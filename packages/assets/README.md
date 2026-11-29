@@ -20,7 +20,7 @@ await storage.put(key, bytes, { contentType });
 const url = await storage.url(key);
 ```
 
-`storageConfigFromEnv` reads `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and the optional `S3_PUBLIC_URL`. Set `S3_PUBLIC_URL` for a stable public base; without it, reads come back as presigned GETs.
+`storageConfigFromEnv` reads `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and the optional `S3_PUBLIC_URL` and `S3_REGION` (default `auto`). Set `S3_PUBLIC_URL` for a stable public base; without it, reads come back as presigned GETs.
 
 ## Keys
 
@@ -29,6 +29,10 @@ const url = await storage.url(key);
 ```ts
 import { defaultKeyFor, contentTypeFor } from "@usegraft/assets";
 ```
+
+Videos (`.mp4`, `.m4v`, `.webm`, `.mov`) get a video type too, so Safari plays them from the bucket.
+
+`cacheControlFor` picks the `Cache-Control` an upload stores with the object: a year and `immutable` for a new key, five minutes for a replacement. `graft asset put` and `put_asset` send it. Cached copies of a replaced file stay until they expire, so give a changed file a new key (`hero-v2.mp4`) on a live page.
 
 Upload from the CLI with `graft asset put <file> [key]`, and reference the result from a collection with `field.asset()`.
 

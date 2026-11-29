@@ -4,7 +4,12 @@
  * The `path` argument reads from the machine running the server and therefore exists only when the mount granted a root to read from.
  */
 import { readFileSync } from "node:fs";
-import { AssetKeyTakenError, contentTypeFor, defaultKeyFor } from "@usegraft/assets";
+import {
+  AssetKeyTakenError,
+  cacheControlFor,
+  contentTypeFor,
+  defaultKeyFor,
+} from "@usegraft/assets";
 import { AssetRef } from "@usegraft/core";
 import { resolveContained } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
@@ -141,7 +146,10 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
 
         const type = contentType ?? contentTypeFor(key);
         try {
-          await storage.put(key, bytes, type, { ifAbsent: overwrite !== true });
+          await storage.put(key, bytes, type, {
+            ifAbsent: overwrite !== true,
+            cacheControl: cacheControlFor({ overwrite: overwrite === true }),
+          });
         } catch (error) {
           if (error instanceof AssetKeyTakenError) throw keyTaken();
           throw error;

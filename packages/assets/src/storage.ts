@@ -19,6 +19,12 @@ export interface PutOptions {
    * AssetKeyTakenError. A store that ignores the header writes as usual.
    */
   ifAbsent?: boolean;
+  /**
+   * Sent as `Cache-Control` and stored with the object, so the bucket (or the
+   * CDN in front of a public bucket) serves it with that header. See
+   * `cacheControlFor`.
+   */
+  cacheControl?: string;
 }
 
 /** The key already held an object, and the put asked for `ifAbsent`. */
@@ -81,6 +87,7 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     async put(key, body, contentType, options = {}) {
       const headers: Record<string, string> = {};
       if (contentType) headers["content-type"] = contentType;
+      if (options.cacheControl) headers["cache-control"] = options.cacheControl;
       if (options.ifAbsent) headers["if-none-match"] = "*";
       const res = await aws.fetch(urlFor(key), { method: "PUT", body, headers });
       if (res.status === 412 && options.ifAbsent) throw new AssetKeyTakenError(key);

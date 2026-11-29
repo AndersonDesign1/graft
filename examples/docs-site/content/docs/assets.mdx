@@ -59,7 +59,12 @@ graft asset put ./hero.svg pages/home/hero.svg
 
 The second argument is the key. Keys are lowercase paths, and `..` is not
 allowed. The command prints the frontmatter to paste into your page. The file's
-content type is worked out from its name.
+content type is worked out from its name, for images, PDFs and videos (`.mp4`,
+`.m4v`, `.webm`, `.mov`).
+
+Each upload also stores a `Cache-Control` header with the file: a year and
+`immutable` for a new key, five minutes for a replacement. A CDN in front of a
+public bucket, such as an R2 custom domain, keeps the file that long.
 
 Agents upload with the `put_asset` MCP tool. An agent on your machine passes a
 file `path`. A remote agent sends the file as `base64` with a `key`.

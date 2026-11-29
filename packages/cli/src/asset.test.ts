@@ -1,7 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AssetKeyTakenError, type Storage } from "@usegraft/assets";
+import {
+  AssetKeyTakenError,
+  IMMUTABLE_CACHE_CONTROL,
+  type PutOptions,
+  REPLACED_CACHE_CONTROL,
+  type Storage,
+} from "@usegraft/assets";
 import { GraftError } from "@usegraft/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { assetPutCommand, contentTypeFor, defaultKeyFor } from "./commands/asset";
@@ -11,6 +17,9 @@ describe("contentTypeFor", () => {
     ["hero.svg", "image/svg+xml"],
     ["photo.JPG", "image/jpeg"],
     ["doc.pdf", "application/pdf"],
+    ["reel.mp4", "video/mp4"],
+    ["reel.WEBM", "video/webm"],
+    ["take.mov", "video/quicktime"],
     ["blob.bin", "application/octet-stream"],
   ])("%s → %s", (file, expected) => {
     expect(contentTypeFor(file)).toBe(expected);
@@ -70,12 +79,16 @@ function memoryStorage(
   { blindExists = false } = {},
 ): Storage & {
   objects: Map<string, Uint8Array | string>;
+  puts: { key: string; contentType?: string; options?: PutOptions }[];
 } {
   const objects = new Map<string, Uint8Array | string>(Object.entries(initial));
+  const puts: { key: string; contentType?: string; options?: PutOptions }[] = [];
   const unused = () => Promise.reject(new Error("not used by asset put"));
   return {
     objects,
-    put: async (key, body, _contentType, options) => {
+    puts,
+    put: async (key, body, contentType, options) => {
+      puts.push({ key, contentType, options });
       if (options?.ifAbsent && objects.has(key)) throw new AssetKeyTakenError(key);
       objects.set(key, body);
     },
@@ -105,8 +118,27 @@ describe("assetPutCommand key guard", () => {
   it("uploads to a free key", async () => {
     const storage = memoryStorage();
     const result = await assetPutCommand({ cwd: dir, file, storage });
-    expect(result).toEqual({ key: "assets/hero.png", contentType: "image/png", bytes: 9 });
+    expect(result).toEqual({
+      key: "assets/hero.png",
+      contentType: "image/png",
+      cacheControl: IMMUTABLE_CACHE_CONTROL,
+      bytes: 9,
+    });
     expect(storage.objects.has("assets/hero.png")).toBe(true);
+  });
+
+  it("sends a video with its type and an immutable cache header", async () => {
+    const reel = join(dir, "reel.mp4");
+    writeFileSync(reel, "video bytes");
+    const storage = memoryStorage();
+    await assetPutCommand({ cwd: dir, file: reel, key: "case-studies/reel-v1.mp4", storage });
+    expect(storage.puts).toEqual([
+      {
+        key: "case-studies/reel-v1.mp4",
+        contentType: "video/mp4",
+        options: { ifAbsent: true, cacheControl: IMMUTABLE_CACHE_CONTROL },
+      },
+    ]);
   });
 
   it("refuses a taken key with ASSET_EXISTS and leaves the stored binary alone", async () => {
@@ -139,7 +171,12 @@ describe("assetPutCommand key guard", () => {
 
   it("replaces a taken key with overwrite", async () => {
     const storage = memoryStorage({ "assets/hero.png": "old bytes" });
-    await assetPutCommand({ cwd: dir, file, storage, overwrite: true });
+    const result = await assetPutCommand({ cwd: dir, file, storage, overwrite: true });
+    expect(result.cacheControl).toBe(REPLACED_CACHE_CONTROL);
+    expect(storage.puts.at(-1)?.options).toEqual({
+      ifAbsent: false,
+      cacheControl: REPLACED_CACHE_CONTROL,
+    });
     expect(new TextDecoder().decode(storage.objects.get("assets/hero.png") as Uint8Array)).toBe(
       "new bytes",
     );
