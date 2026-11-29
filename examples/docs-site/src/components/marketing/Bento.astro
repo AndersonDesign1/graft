@@ -1,70 +1,52 @@
 ---
 /**
- * Everything in the box: the parts of a CMS you would otherwise bolt on,
- * each with a picture of it at work. No picture sits whole inside its cell.
- * Each one comes in from an edge and is cut by it: screenshots stacked and
- * running off the corner, drawings on cards that slide in from the side,
- * the roles rising out of the floor. A field of dots lights the corner the
- * picture comes from. The editor is real screenshots; the rest are drawn
- * for this page in the ink color and move only to show what the feature
- * does.
+ * Everything in the box: the parts of a CMS you would otherwise bolt on.
  *
- * The preview drawing tells its whole story: a branch leaves the live line,
- * a page on it gets a new headline, reviewers see it, and when the branch
- * rejoins, the live page takes the change.
+ * Each cell is about one thing, so each holds one object, big, on glass, with
+ * room around it, and that object is the one lit thing in the cell. Graft has
+ * no brand accent (see @usegraft/tokens): emphasis is brightness, so "lit"
+ * means the brightest surface in dark and the darkest ink in light, with a
+ * soft halo. The editor is real screenshots; the rest are built here and move
+ * slowly, only to show what the feature does. Without motion each shows the
+ * end of its story.
  */
-import { Blocks, FileClock, GitBranch, Image, PenLine, Search, Users } from "lucide-react";
+import {
+  Blocks,
+  Database,
+  Eye,
+  FileClock,
+  GitBranch,
+  Image,
+  MessageSquare,
+  PenLine,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  User,
+  Users,
+} from "lucide-react";
 import "../../styles/bento.css";
 import Shot from "./Shot.astro";
 
 const roles = [
-  { name: "Viewer", can: "Reads" },
-  { name: "Contributor", can: "Drafts" },
-  { name: "Editor", can: "Publishes" },
-  { name: "Admin", can: "Approves" },
+  { name: "Viewer", can: "Reads", Icon: Eye },
+  { name: "Contributor", can: "Drafts", Icon: PenLine },
+  { name: "Editor", can: "Publishes", Icon: Send },
+  { name: "Admin", can: "Approves", Icon: ShieldCheck },
 ];
 
-// Search: the index is every page of the site, 22 to a row; three match.
-const matches = new Map([
-  [15, 0],
-  [26, 1],
-  [55, 2],
-]);
-const docs = Array.from({ length: 66 }, (_, i) => ({
-  x: 8 + (i % 22) * 25,
-  y: 48 + Math.floor(i / 22) * 32,
-  match: matches.get(i),
-}));
-// Each result row: [x, width, matched?] spans, the matched words in ink.
-const results: [number, number, boolean][][] = [
-  [
-    [34, 58, true],
-    [98, 40, true],
-    [144, 150, false],
-  ],
-  [
-    [34, 110, false],
-    [150, 58, true],
-    [214, 90, false],
-  ],
-  [
-    [34, 70, false],
-    [110, 40, true],
-    [156, 120, false],
-  ],
-];
+// Search: the site's pages as a field, 14 to a row; three of them match,
+// found in this order as the lens passes.
+const matches = [9, 30, 47];
+const pages = Array.from({ length: 56 }, (_, i) => matches.indexOf(i));
 
-// The log, newest first: people and agents take turns.
-const history = [
-  { who: "agent", w: 64, w2: 54, when: "now" },
-  { who: "person", w: 92, w2: 40, when: "4m" },
-  { who: "agent", w: 58, w2: 76, when: "1h" },
-  { who: "person", w: 80, w2: 46, when: "3h" },
-  { who: "agent", w: 66, w2: 58, when: "1d" },
+// The record, newest first: people and agents take turns.
+const changes = [
+  { who: "agent", what: "Updated the pricing page", when: "now" },
+  { who: "person", what: "Published Getting started", when: "4m" },
+  { who: "agent", what: "Fixed three broken links", when: "1h" },
 ];
-
-// Images: the pages that link the one uploaded file.
-const pages = [8, 66, 124];
 ---
 
 <section class="screen" id="everything">
@@ -85,300 +67,172 @@ const pages = [8, 66, 124];
         </div>
         <div class="cell-art">
           <div class="cell-stack" aria-hidden="true">
-          <Shot name="list" alt="" />
-          <Shot name="changes" alt="" />
-          <Shot name="write" alt="" />
-        </div>
+            <Shot name="list" alt="" />
+            <Shot name="changes" alt="" />
+            <Shot name="write" alt="" />
+          </div>
         </div>
       </article>
 
-      <article class="cell cell-b" data-from="bottom">
+      <article class="cell cell-b">
         <div class="cell-text">
           <GitBranch size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>Preview</b> before it goes live</h3>
           <p>Change a page on a branch, share it, then merge. Your live site waits.</p>
         </div>
-        <div class="cell-art">
-          <div class="cell-card cell-card-bottom" aria-hidden="true">
-            <svg class="bx bx-preview" viewBox="0 0 560 150" preserveAspectRatio="xMinYMax meet">
-              <defs>
-                <linearGradient id="bx-shine" x1="0" x2="1">
-                  <stop offset="0" stop-color="currentColor" stop-opacity="0"></stop>
-                  <stop offset="0.5" stop-color="currentColor" stop-opacity="0.35"></stop>
-                  <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
-                </linearGradient>
-                <clipPath id="bx-live-clip"><rect width="64" height="48" rx="5"></rect></clipPath>
-              </defs>
-              <!-- the live line keeps serving visitors the whole time -->
-              <path class="bx-rail" d="M6 120 H554"></path>
-              <path class="bx-traffic" d="M6 120 H554"></path>
-              <path class="bx-branch" pathLength="1" d="M110 120 C150 120 150 46 196 46 H350 C392 46 392 120 434 120"></path>
-              <circle class="bx-node" cx="110" cy="120" r="3.5"></circle>
-              <circle class="bx-node bx-merge" cx="434" cy="120" r="3.5"></circle>
-              <circle class="bx-ripple" cx="434" cy="120" r="6"></circle>
-              <circle class="bx-ripple bx-ripple-2" cx="434" cy="120" r="6"></circle>
-              <text class="bx-label" x="6" y="142">live</text>
-              <text class="bx-label bx-branch-label" x="196" y="34">preview</text>
-
-              <!-- the page on the branch gets a new headline -->
-              <g transform="translate(240 60)">
-                <g class="bx-ppage">
-                  <rect class="bx-card" width="64" height="48" rx="5"></rect>
-                  <rect class="bx-dim bx-old" x="8" y="9" width="28" height="5" rx="1.5"></rect>
-                  <rect class="bx-ink bx-new" x="8" y="9" width="44" height="5" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="21" width="46" height="3" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="28" width="38" height="3" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="35" width="42" height="3" rx="1.5"></rect>
-                </g>
-              </g>
-
-              <!-- the people it was shared with look and approve -->
-              {
-                [64, 90].map((y, n) => (
-                  <g transform={`translate(326 ${y})`}>
-                    <g class="bx-rev" style={`--n:${n}`}>
-                      <circle class="bx-avatar" r="8" />
-                      <circle class="bx-ink" cy="-2" r="2.6" />
-                      <path class="bx-ink-line" d="M-4.5 4.5 Q0 0.5 4.5 4.5" />
-                      <path class="bx-check" pathLength="1" d="M12 0 l3 3 l6 -6" />
-                    </g>
-                  </g>
-                ))
-              }
-
-              <!-- the change travels back and joins the live line -->
-              <circle class="bx-pulse" r="4"></circle>
-
-              <!-- the live page takes the change only after the merge -->
-              <g transform="translate(474 66)">
-                <rect class="bx-card" width="64" height="48" rx="5"></rect>
-                <g clip-path="url(#bx-live-clip)">
-                  <rect class="bx-dim bx-live-old" x="8" y="9" width="28" height="5" rx="1.5"></rect>
-                  <rect class="bx-ink bx-live-new" x="8" y="9" width="44" height="5" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="21" width="46" height="3" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="28" width="38" height="3" rx="1.5"></rect>
-                  <rect class="bx-dim" x="8" y="35" width="42" height="3" rx="1.5"></rect>
-                  <rect class="bx-shine" x="-28" width="24" height="48" fill="url(#bx-shine)"></rect>
-                </g>
-              </g>
+        <div class="cell-art" aria-hidden="true">
+          <div class="pv">
+            <svg class="pv-thread" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path class="pv-thread-line" d="M30 33 C30 12 38 12 48 14"></path>
+              <path class="pv-thread-glow" d="M30 33 C30 12 38 12 48 14" pathLength="1"></path>
             </svg>
+            <div class="glass pv-page pv-live">
+              <span class="pv-chip">Live</span>
+              <i class="bar bar-old"></i>
+              <i class="bar bar-new"></i>
+              <i class="line"></i>
+              <i class="line short"></i>
+              <i class="line"></i>
+            </div>
+            <div class="glass lit pv-page pv-preview">
+              <span class="pv-chip">Preview</span>
+              <i class="bar"></i>
+              <i class="line"></i>
+              <i class="line short"></i>
+              <i class="line"></i>
+              <span class="pv-faces"><User size={12} /><User size={12} /></span>
+            </div>
           </div>
         </div>
       </article>
 
-      <article class="cell cell-c" data-from="right">
+      <article class="cell cell-c">
         <div class="cell-text">
           <Search size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>Search</b>, with no search service</h3>
           <p>Ranked results and highlighted snippets across all your content.</p>
         </div>
-        <div class="cell-art">
-          <div class="cell-card cell-card-right" aria-hidden="true">
-            <svg class="bx bx-search" viewBox="0 0 560 150" preserveAspectRatio="xMinYMax meet">
-              <defs>
-                <linearGradient id="bx-beam" x1="0" x2="1">
-                  <stop offset="0" stop-color="currentColor" stop-opacity="0"></stop>
-                  <stop offset="0.85" stop-color="currentColor" stop-opacity="0.14"></stop>
-                  <stop offset="1" stop-color="currentColor" stop-opacity="0.5"></stop>
-                </linearGradient>
-              </defs>
-              <rect class="bx-field" x="1" y="1" width="558" height="34" rx="8"></rect>
-              <circle class="bx-line" cx="19" cy="17" r="5.5"></circle>
-              <path class="bx-line" d="m23.5 21.5 4.5 4.5"></path>
-              <text class="bx-query" x="38" y="22">pricing plans</text>
-
-              <!-- every page of the site, the index the search reads -->
-              <g class="bx-index">
-                {
-                  docs.map((doc) => (
-                    <g transform={`translate(${doc.x} ${doc.y})`}>
-                      <g
-                        class:list={["bx-doc", doc.match !== undefined && "bx-match"]}
-                        style={
-                          doc.match !== undefined
-                            ? `--n:${doc.match};--dx:${11 - doc.x}px;--dy:${51 + doc.match * 34 - doc.y}px`
-                            : undefined
-                        }
-                      >
-                        <rect class="bx-sheet" width="16" height="20" rx="2.5" />
-                        <rect class="bx-sheet-line" x="3.5" y="5" width="9" height="1.6" rx="0.8" />
-                        <rect class="bx-sheet-line" x="3.5" y="9" width="7" height="1.6" rx="0.8" />
-                      </g>
-                    </g>
-                  ))
-                }
-              </g>
-              <rect class="bx-beam" x="-60" y="42" width="60" height="100" fill="url(#bx-beam)"></rect>
-
-              <!-- the matches, ranked, with the words that matched lit -->
-              {
-                results.map((row, n) => (
-                  <g transform={`translate(1 ${46 + n * 34})`}>
-                    <g class="bx-row" style={`--n:${n}`}>
-                      <rect class="bx-row-bg" width="558" height="26" rx="6" />
-                      <rect class="bx-sheet" x="10" y="5" width="13" height="16" rx="2" />
-                      {row.map(([x, w, hit]) => (
-                        <rect class={hit ? "bx-ink bx-hl" : "bx-dim"} x={x} y="10" width={w} height="6" rx="2" />
-                      ))}
-                      <text class="bx-rank" x="544" y="17">{n + 1}</text>
-                    </g>
-                  </g>
-                ))
-              }
-            </svg>
+        <div class="cell-art" aria-hidden="true">
+          <div class="sr">
+            <div class="glass sr-field">
+              <Search size={16} strokeWidth={1.75} />
+              <span class="sr-query">pricing plans</span>
+              <span class="sr-count">3 results</span>
+            </div>
+            <div class="sr-board">
+            <div class="sr-pages">
+              {pages.map((found) => (
+                <i class:list={["sr-page", found >= 0 && `sr-match sr-m${found}`]} />
+              ))}
+            </div>
+            <div class="sr-track">
+              <div class="sr-x">
+                <div class="sr-y">
+                  <div class="glass lit sr-lens"><Search size={22} strokeWidth={1.75} /></div>
+                </div>
+              </div>
+            </div>
+            </div>
           </div>
         </div>
       </article>
 
-      <article class="cell cell-d" data-from="bottom">
+      <article class="cell cell-d">
         <div class="cell-text">
           <Users size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>Roles</b> for your team</h3>
           <p>Sign-in and four roles, built in.</p>
         </div>
         <div class="cell-art">
-          <ol class="cell-stairs" aria-label="Roles and what each can do">
+          <ol class="rl" aria-label="Roles and what each can do">
             {
-              roles.map((role, i) => (
-                <li style={`--step:${i}`}>
-                  <span class="stair-name">{role.name}</span>
-                  <span class="stair-can">{role.can}</span>
+              roles.map(({ name, can, Icon }, i) => (
+                <li class="glass rl-key" style={`--i:${i}`}>
+                  <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <span class="rl-name">{name}</span>
+                  <span class="rl-can">{can}</span>
                 </li>
               ))
             }
           </ol>
-          <div class="stair-run" aria-hidden="true">
-            <div class="stair-hop">
-              <svg class="stair-token" viewBox="0 0 24 28">
-                <path class="bx-token" d="M3 4a3 3 0 0 1 3-3h9l6 6v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z"></path>
-                <path class="bx-token-fold" d="M15 1v6h6"></path>
-                <path class="bx-token-check" pathLength="1" d="m8 16 3 3 6-6"></path>
-              </svg>
-            </div>
-          </div>
         </div>
       </article>
 
-      <article class="cell cell-e" data-from="right">
+      <article class="cell cell-e">
         <div class="cell-text">
           <FileClock size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>A record</b> of every change</h3>
           <p>Who did what and when, for people and agents.</p>
         </div>
-        <div class="cell-art">
-          <div class="cell-card cell-card-right" aria-hidden="true">
-            <svg class="bx bx-log" viewBox="0 0 220 96" preserveAspectRatio="xMinYMax meet">
-              <path class="bx-line bx-spine" d="M10 0 V118"></path>
-              <g class="bx-rows">
-                {
-                  history.map((row, n) => (
-                    <g class:list={["bx-entry", n === 0 && "bx-entry-new"]} transform={`translate(0 ${8 + n * 22})`}>
-                      {row.who === "agent" ? (
-                        <g class="bx-agent">
-                          <rect class="bx-actor" x="-5" y="-5" width="10" height="10" rx="2.5" transform="translate(10 0) rotate(45)" />
-                          <path class="bx-spark" d="M10 -2.6 V2.6 M7.4 0 H12.6" />
-                        </g>
-                      ) : (
-                        <g class="bx-person">
-                          <circle class="bx-actor" cx="10" r="5.5" />
-                          <circle class="bx-ink" cx="10" cy="-1.4" r="1.7" />
-                          <path class="bx-ink-line" d="M7 3.2 Q10 0.8 13 3.2" />
-                        </g>
-                      )}
-                      <rect class={n === 0 ? "bx-ink" : "bx-dim"} x="24" y="-3" width={row.w} height="6" rx="2" />
-                      <rect class="bx-dim" x={30 + row.w} y="-3" width={row.w2} height="6" rx="2" />
-                      <text class="bx-when" x="214" y="2.6">{row.when}</text>
-                    </g>
-                  ))
-                }
-              </g>
-              <circle class="bx-stamp" cx="10" cy="8" r="6"></circle>
-            </svg>
+        <div class="cell-art" aria-hidden="true">
+          <div class="rc">
+            {
+              changes.map((change, i) => (
+                <div class:list={["glass rc-card", i === 0 && "lit"]} style={`--i:${i}`}>
+                  <span class="rc-actor" data-who={change.who}>
+                    {change.who === "agent" ? <Sparkles size={16} /> : <User size={16} />}
+                  </span>
+                  <span class="rc-what">{change.what}</span>
+                  <span class="rc-meta">
+                    {change.who === "agent" ? "An agent" : "Ada"}, {change.when}
+                  </span>
+                </div>
+              ))
+            }
           </div>
         </div>
       </article>
 
-      <article class="cell cell-side cell-f" data-from="bottom">
+      <article class="cell cell-f">
         <div class="cell-text">
           <Image size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>Images and files</b> in your own bucket</h3>
           <p>Upload once and link them from any page.</p>
         </div>
-        <div class="cell-art">
-          <div class="cell-card cell-card-right" aria-hidden="true">
-            <svg class="bx bx-media" viewBox="0 0 270 180" preserveAspectRatio="xMinYMin meet">
-              <!-- the bucket's back rim, the upload, then the bucket's front -->
-              <path class="bx-line" d="M22 74 H106"></path>
-              <g class="bx-upload">
-                <rect class="bx-card" x="38" y="44" width="48" height="38" rx="5"></rect>
-                <path class="bx-line" d="m44 74 10-11 8 8 6-6 12 9"></path>
-                <circle class="bx-line" cx="74" cy="54" r="3.5"></circle>
-              </g>
-              <path class="bx-bucket" d="M20 74 H108 L99 146 Q98 152 92 152 H36 Q30 152 29 146 Z"></path>
-              <path class="bx-rim" d="M20 74 H108"></path>
-              <text class="bx-label" x="64" y="122" text-anchor="middle">your bucket</text>
-
-              <!-- one file, linked from every page that uses it -->
+        <div class="cell-art" aria-hidden="true">
+          <div class="md">
+            <div class="md-tiles">
               {
-                pages.map((y, n) => (
-                  <g style={`--n:${n}`}>
-                    <path class="bx-link" pathLength="1" d={`M108 ${104 + n * 6} C140 ${104 + n * 6} 138 ${y + 22} 168 ${y + 22}`} />
-                    <g class="bx-page" transform={`translate(170 ${y})`}>
-                      <rect class="bx-card" width="92" height="44" rx="5" />
-                      <rect class="bx-slot" x="7" y="7" width="34" height="30" rx="3" />
-                      <g class="bx-thumb">
-                        <path class="bx-line" d="m11 33 9-10 7 7 5-5 8 8" />
-                        <circle class="bx-line" cx="33" cy="15" r="2.6" />
-                      </g>
-                      <rect class="bx-dim" x="48" y="10" width="34" height="4" rx="1.5" />
-                      <rect class="bx-dim" x="48" y="19" width="26" height="3" rx="1.5" />
-                      <rect class="bx-dim" x="48" y="26" width="30" height="3" rx="1.5" />
-                    </g>
-                  </g>
+                [0, 1, 2].map((n) => (
+                  <div class:list={["glass md-tile", n === 1 && "lit"]} style={`--n:${n}`}>
+                    <Image size={26} strokeWidth={1.5} />
+                  </div>
                 ))
               }
-            </svg>
+            </div>
+            <div class="glass md-bucket">
+              <span class="md-name">your-bucket</span>
+              <span class="md-uses">Used on 3 pages</span>
+            </div>
           </div>
         </div>
       </article>
 
-      <article class="cell cell-side cell-g" data-from="right">
+      <article class="cell cell-g">
         <div class="cell-text">
           <Blocks size={20} strokeWidth={1.75} />
           <h3 class="cell-title"><b>Forms, orders and comments</b> when you need them</h3>
           <p>Add Postgres and Graft stores what your visitors send.</p>
         </div>
-        <div class="cell-art">
-          <div class="cell-card cell-card-right" aria-hidden="true">
-            <svg class="bx bx-form" viewBox="0 0 270 180" preserveAspectRatio="xMinYMin meet">
-              <!-- a visitor fills the form and sends it -->
-              <rect class="bx-card" x="4" y="14" width="112" height="124" rx="8"></rect>
-              <rect class="bx-field" x="14" y="28" width="92" height="20" rx="5"></rect>
-              <rect class="bx-ink bx-typed" x="20" y="36" width="52" height="4" rx="2"></rect>
-              <rect class="bx-field" x="14" y="56" width="92" height="38" rx="5"></rect>
-              <rect class="bx-ink bx-typed bx-typed-2" x="20" y="64" width="74" height="4" rx="2"></rect>
-              <rect class="bx-ink bx-typed bx-typed-3" x="20" y="72" width="46" height="4" rx="2"></rect>
-              <g class="bx-btn">
-                <rect class="bx-ink" x="14" y="104" width="52" height="22" rx="6"></rect>
-                <path class="bx-btn-arrow" d="M34 115 h12 m-4 -4 4 4 -4 4"></path>
-              </g>
-              <path class="bx-line bx-wire" d="M68 115 C110 115 112 44 146 44"></path>
-              <rect class="bx-packet" x="-6" y="-4" width="12" height="8" rx="2"></rect>
-
-              <!-- Postgres keeps it: the new row lands and the count goes up -->
-              <g class="bx-db">
-                <path class="bx-drum" d="M148 44 V138 A44 10 0 0 0 236 138 V44"></path>
-                <ellipse class="bx-drum-top" cx="192" cy="44" rx="44" ry="10"></ellipse>
-                <path class="bx-line" d="M148 76 A44 10 0 0 0 236 76 M148 108 A44 10 0 0 0 236 108"></path>
-                <ellipse class="bx-glow" cx="192" cy="44" rx="44" ry="10"></ellipse>
-                <rect class="bx-dim" x="164" y="86" width="56" height="5" rx="2"></rect>
-                <rect class="bx-dim" x="164" y="96" width="44" height="5" rx="2"></rect>
-                <rect class="bx-ink bx-newrow" x="164" y="118" width="56" height="5" rx="2"></rect>
-                <rect class="bx-dim" x="164" y="128" width="38" height="5" rx="2"></rect>
-              </g>
-              <text class="bx-count bx-count-old" x="192" y="24" text-anchor="middle">128 rows</text>
-              <text class="bx-count bx-count-new" x="192" y="24" text-anchor="middle">129 rows</text>
+        <div class="cell-art" aria-hidden="true">
+          <div class="fm">
+            <svg class="fm-arc" viewBox="0 0 100 40" preserveAspectRatio="none">
+              <path class="fm-arc-line" d="M18 34 C38 2 62 2 82 34"></path>
             </svg>
+            <span class="fm-px"><span class="fm-packet"></span></span>
+            <div class="glass lit fm-medal fm-send">
+              <MessageSquare size={26} strokeWidth={1.5} />
+            </div>
+            <div class="glass fm-medal fm-db">
+              <Database size={26} strokeWidth={1.5} />
+            </div>
+            <div class="fm-count">
+              <span class="fm-num">
+                <span class="fm-n fm-old">128</span>
+                <span class="fm-n fm-new">129</span>
+              </span>
+              rows
+            </div>
           </div>
         </div>
       </article>

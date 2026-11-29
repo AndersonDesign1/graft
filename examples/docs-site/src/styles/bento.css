@@ -1,503 +1,479 @@
 /*
- * The bento's drawings. Each one acts out the sentence on its card, start to
- * finish, then rests and plays again:
+ * The bento. Each cell holds one object, big, on glass, with room around it,
+ * and that object is the one lit thing in the cell.
  *
- *   Preview  a branch leaves the live line, its page gets a new headline,
- *            two reviewers approve, the change rides back, a ripple marks the
- *            merge and only then does the live page take the headline.
- *   Search   the query is typed, a beam reads every page of the site, three
- *            pages light up and fly into place as ranked results.
- *   Roles    a page climbs the four roles, one step per role, and the last
- *            step approves it.
- *   Record   a new entry lands on top of the log, signed by who made it:
- *            a person (round) or an agent (diamond).
- *   Images   one file drops into your bucket, then links run out to every
- *            page that uses it.
- *   Forms    a visitor types and sends, the message rides into Postgres, a
- *            new row lands and the count goes up.
+ * Graft has no brand accent (tokens.css says why), so "lit" is brightness:
+ * the brightest surface in dark and the darkest ink in light, with a halo,
+ * the way the primary button is. Glass is a step lighter than the cell, with
+ * a top highlight and a soft drop shadow, so the objects stand off the page.
  *
- * Without motion (reduced motion, or before the page is ready) every drawing
- * shows the end of its story, so nothing is missing.
- *
- * Motion follows the rest of the site: transform, opacity and stroke offsets
- * only, custom ease-out curves, enter with opacity, blur and a short move,
- * staggers under 100ms, and every loop pauses off screen and under the pointer
- * (marketing.css).
+ * Motion is slow and moves only the lit object, to act out the card:
+ *   Preview  the thread carries the change across, then the live page takes
+ *            the new headline.
+ *   Search   the query types, the lens passes over the site's pages and
+ *            lights the three that match.
+ *   Roles    each role's key presses and lights in turn.
+ *   Record   a new change slides to the front; the older ones step back.
+ *   Images   the files drop into your bucket.
+ *   Forms    a message rides from the visitor into Postgres and the count
+ *            goes up.
+ * Without motion each cell shows the end of its story. Loops pause off
+ * screen and under the pointer (marketing.css).
  */
 
-/* The shared vocabulary: ink, quieter ink, cards and lines. */
-.lab .bx {
-  overflow: visible;
+.lab .bento {
+  --bx-cell: light-dark(
+    color-mix(in oklch, var(--foreground) 2.5%, var(--background)),
+    color-mix(in oklch, var(--foreground) 4%, var(--background))
+  );
+  --bx-glass: light-dark(
+    var(--background),
+    color-mix(in oklch, var(--foreground) 8%, var(--background))
+  );
+  --bx-edge: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
+  --bx-top: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.16));
+  --bx-inner: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.05));
+  --bx-drop: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
+  --bx-halo: light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.26));
+  --bx-lit: var(--foreground);
+  --bx-on-lit: var(--background);
+
+  gap: clamp(1rem, 1.6vw, 1.25rem);
 }
 
-.lab .bx :is(.bx-line, .bx-rail, .bx-branch, .bx-link, .bx-ink-line, .bx-check) {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+/* Bigger cells with room to breathe: two to a row, the editor across. */
+.lab .bento .cell {
+  min-height: 26rem;
+  gap: var(--space-8);
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  border-radius: 1.75rem;
+  background: var(--bx-cell);
+  box-shadow:
+    inset 0 0 0 1px var(--bx-edge),
+    inset 0 0 36px var(--bx-inner);
 }
 
-.lab .bx .bx-line {
-  stroke-width: 1.25;
-  opacity: 0.45;
+.lab .bento .cell-a {
+  grid-column: 1 / -1;
+  min-height: 28rem;
+  padding-bottom: 0;
 }
 
-.lab .bx .bx-ink {
-  fill: currentColor;
+.lab .bento .cell-b,
+.lab .bento .cell-e {
+  grid-column: span 7;
 }
 
-.lab .bx .bx-ink-line {
-  stroke-width: 1.25;
+.lab .bento .cell-c,
+.lab .bento .cell-d {
+  grid-column: span 5;
 }
 
-.lab .bx .bx-dim {
-  fill: currentColor;
-  opacity: 0.2;
+.lab .bento .cell-f,
+.lab .bento .cell-g {
+  grid-column: span 6;
 }
 
-.lab .bx .bx-card {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.35;
-  vector-effect: non-scaling-stroke;
+.lab .bento .cell-text {
+  max-width: 26rem;
 }
 
-.lab .bx .bx-field {
-  fill: currentColor;
-  fill-opacity: 0.05;
-  stroke: currentColor;
-  stroke-opacity: 0.3;
-  vector-effect: non-scaling-stroke;
+.lab .bento .cell p {
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
-.lab .bx .bx-label {
-  fill: currentColor;
-  font-family: var(--font-sans);
-  font-size: 9px;
-  opacity: 0.6;
+/* The stage fills the rest of the cell and centres its one object. */
+.lab .bento .cell:not(.cell-a) .cell-art {
+  display: grid;
+  place-items: center;
+  height: auto;
+  min-height: 15rem;
 }
 
-.lab .bx .bx-node {
-  fill: currentColor;
+.lab .bento .cell-a .cell-art {
+  min-height: 22rem;
 }
 
-/* Anything that grows, pops or pulses does it from its own middle. */
-.lab .bx :is(.bx-ppage, .bx-rev, .bx-match, .bx-ripple, .bx-stamp, .bx-thumb, .bx-btn, .bx-glow) {
-  transform-box: fill-box;
-  transform-origin: center;
+/* Glass, and the one lit thing. */
+.lab .bento .glass {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--bx-glass);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    inset 0 0 0 1px var(--bx-edge),
+    0 24px 40px -18px var(--bx-drop);
 }
 
-.lab .bx :is(.bx-new, .bx-live-new, .bx-typed) {
-  transform-box: fill-box;
-  transform-origin: left center;
+.lab .bento .lit {
+  background: var(--bx-lit);
+  color: var(--bx-on-lit);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo),
+    0 24px 40px -18px var(--bx-drop);
 }
 
 /* Preview ------------------------------------------------------------- */
 
-.lab .bx-preview .bx-rail {
-  stroke-width: 1.25;
-  opacity: 0.3;
+.lab .pv {
+  position: relative;
+  width: min(100%, 30rem);
+  height: 15rem;
 }
 
-/* Visitors keep arriving on the live line the whole time. */
-.lab .bx-preview .bx-traffic {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-dasharray: 1 22;
-  opacity: 0.55;
+.lab .pv-page {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  width: 52%;
+  height: 10rem;
+  padding: 1rem 1.125rem;
 }
 
-.lab .bx-preview .bx-branch {
-  stroke-width: 1.5;
-  stroke-dasharray: 1;
+.lab .pv-live {
+  top: 0;
+  right: 0;
+}
+
+.lab .pv-preview {
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+}
+
+.lab .pv-chip {
+  justify-self: start;
+  margin-bottom: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
   opacity: 0.6;
 }
 
-.lab .bx-preview .bx-old,
-.lab .bx-preview .bx-live-old,
-.lab .bx-preview .bx-ripple,
-.lab .bx-preview .bx-pulse,
-.lab .bx-preview .bx-shine {
+.lab .pv-page i {
+  display: block;
+  height: 0.3125rem;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.lab .pv-page .bar {
+  width: 70%;
+  height: 0.5rem;
+  opacity: 0.9;
+}
+
+.lab .pv-page .short {
+  width: 55%;
+}
+
+.lab .pv-live .bar-old,
+.lab .pv-live .bar-new {
+  grid-row: 2;
+  grid-column: 1;
+  transform-origin: left center;
+}
+
+.lab .pv-live .bar-old {
+  width: 45%;
   opacity: 0;
 }
 
-.lab .bx-preview .bx-avatar {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.45;
+.lab .pv-faces {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  display: flex;
 }
 
-.lab .bx-preview .bx-check {
-  stroke-width: 1.75;
-  stroke-dasharray: 1;
+.lab .pv-faces svg {
+  box-sizing: content-box;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--bx-on-lit);
+  color: var(--bx-lit);
 }
 
-.lab .bx-preview .bx-ripple {
+.lab .pv-faces svg + svg {
+  margin-left: -0.375rem;
+}
+
+.lab .pv-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lab .pv-thread path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 
-.lab .bx-preview .bx-pulse {
-  fill: currentColor;
-  offset-path: path("M304 46 H350 C392 46 392 120 434 120");
-  offset-distance: 100%;
-  offset-rotate: 0deg;
-  filter: drop-shadow(0 0 4px currentColor);
+.lab .pv-thread-line {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  opacity: 0.4;
 }
 
-html.motion .lab .bx-preview .bx-traffic {
-  animation: bx-traffic 1.4s linear infinite;
+.lab .pv-thread-glow {
+  stroke-width: 3;
+  stroke-dasharray: 0.18 1.2;
+  stroke-dashoffset: 1.2;
+  filter: drop-shadow(0 0 6px currentColor);
+  opacity: 0;
 }
 
-html.motion .lab .bx-preview .bx-branch {
-  animation: pv-branch 10s var(--ease-in-out) infinite;
+/* The live page lights for a moment when it takes the change. */
+.lab .pv-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo);
+  opacity: 0;
+  pointer-events: none;
 }
 
-html.motion .lab .bx-preview .bx-branch-label {
-  animation: pv-fade 10s var(--ease-out) infinite;
+html.motion .lab .pv-preview {
+  animation: pv-float 9s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .bx-preview .bx-ppage {
-  animation: pv-page 10s var(--ease-out) infinite;
+html.motion .lab .pv-thread-glow {
+  animation: pv-glow 9s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .bx-preview .bx-old {
-  animation: pv-old 10s var(--ease-out) infinite;
+html.motion .lab .pv-live .bar-old {
+  animation: pv-old 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-preview .bx-new {
-  animation: pv-new 10s var(--ease-out) infinite;
+html.motion .lab .pv-live .bar-new {
+  animation: pv-new 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-preview .bx-rev {
-  animation: pv-rev 10s var(--ease-out) infinite;
-  animation-delay: calc(var(--n) * 350ms);
+html.motion .lab .pv-live::after {
+  animation: pv-take 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-preview .bx-check {
-  animation: pv-check 10s var(--ease-out) infinite;
-  animation-delay: calc(var(--n) * 350ms);
-}
-
-html.motion .lab .bx-preview .bx-pulse {
-  animation: pv-pulse 10s var(--ease-in-out) infinite;
-}
-
-html.motion .lab .bx-preview .bx-ripple {
-  animation: pv-ripple 10s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-preview .bx-ripple-2 {
-  animation-delay: 180ms;
-}
-
-html.motion .lab .bx-preview .bx-live-old {
-  animation: pv-live-old 10s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-preview .bx-live-new {
-  animation: pv-live-new 10s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-preview .bx-shine {
-  animation: pv-shine 10s var(--ease-in-out) infinite;
-}
-
-@keyframes bx-traffic {
-  to {
-    stroke-dashoffset: -23;
-  }
-}
-
-@keyframes pv-branch {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 0.6;
-  }
-  16%,
-  90% {
-    stroke-dashoffset: 0;
-    opacity: 0.6;
-  }
-  97% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-}
-
-@keyframes pv-fade {
+@keyframes pv-float {
   0%,
-  12% {
-    opacity: 0;
-  }
-  18%,
-  90% {
-    opacity: 0.6;
-  }
-  97%,
   100% {
-    opacity: 0;
-  }
-}
-
-@keyframes pv-page {
-  0%,
-  14% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.92);
-    filter: blur(4px);
-  }
-  24%,
-  90% {
-    opacity: 1;
     transform: none;
-    filter: blur(0);
   }
-  97%,
-  100% {
+  25% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pv-glow {
+  0%,
+  28% {
+    stroke-dashoffset: 1.2;
     opacity: 0;
-    transform: translateY(-4px);
-    filter: blur(4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  52% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  56%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
   }
 }
 
 @keyframes pv-old {
   0%,
-  28% {
-    opacity: 0.2;
+  52% {
+    opacity: 0.35;
   }
-  33%,
-  100% {
+  56%,
+  94% {
     opacity: 0;
+  }
+  100% {
+    opacity: 0.35;
   }
 }
 
 @keyframes pv-new {
   0%,
-  32% {
+  54% {
     opacity: 0;
     transform: scaleX(0);
   }
-  33% {
-    opacity: 1;
+  55% {
+    opacity: 0.9;
     transform: scaleX(0);
   }
-  42%,
-  100% {
-    opacity: 1;
+  64%,
+  94% {
+    opacity: 0.9;
     transform: scaleX(1);
   }
-}
-
-@keyframes pv-rev {
-  0%,
-  44% {
-    opacity: 0;
-    transform: scale(0.6);
-    filter: blur(4px);
-  }
-  50%,
-  88% {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-  94%,
-  100% {
-    opacity: 0;
-    transform: scale(0.9);
-    filter: blur(4px);
-  }
-}
-
-@keyframes pv-check {
-  0%,
-  50% {
-    stroke-dashoffset: 1;
-  }
-  55%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes pv-pulse {
-  0%,
-  57% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  58% {
-    offset-distance: 0%;
-    opacity: 1;
-  }
-  71% {
-    offset-distance: 100%;
-    opacity: 1;
-  }
-  73%,
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-@keyframes pv-ripple {
-  0%,
-  71% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  72% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  84%,
-  100% {
-    opacity: 0;
-    transform: scale(4.5);
-  }
-}
-
-@keyframes pv-live-old {
-  0%,
-  74% {
-    opacity: 0.2;
-  }
-  77%,
-  96% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0.2;
-  }
-}
-
-@keyframes pv-live-new {
-  0%,
-  75% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  76% {
-    opacity: 1;
-    transform: scaleX(0);
-  }
-  82%,
-  92% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  97%,
   100% {
     opacity: 0;
     transform: scaleX(1);
   }
 }
 
-@keyframes pv-shine {
+@keyframes pv-take {
   0%,
-  76% {
+  54% {
     opacity: 0;
-    transform: translateX(0);
   }
-  77% {
+  60% {
     opacity: 1;
-    transform: translateX(0);
   }
-  88% {
-    opacity: 1;
-    transform: translateX(104px);
-  }
-  89%,
+  78%,
   100% {
     opacity: 0;
-    transform: translateX(104px);
   }
 }
 
 /* Search -------------------------------------------------------------- */
 
-.lab .bx-search .bx-query {
-  fill: currentColor;
-  font-family: var(--font-sans);
-  font-size: 13px;
+.lab .sr {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 24rem);
 }
 
-.lab .bx-search .bx-sheet {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.45;
-  vector-effect: non-scaling-stroke;
+.lab .sr-field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 99px;
+  font-size: 0.875rem;
 }
 
-.lab .bx-search .bx-sheet-line {
-  fill: currentColor;
-  opacity: 0.35;
+.lab .sr-field svg {
+  opacity: 0.6;
 }
 
-/* At rest the search is done: the index sits back, the matches have become
-   the results. */
-.lab .bx-search .bx-doc {
-  opacity: 0.12;
-}
-
-.lab .bx-search .bx-match,
-.lab .bx-search .bx-beam {
-  opacity: 0;
-}
-
-.lab .bx-search .bx-row-bg {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.2;
-  vector-effect: non-scaling-stroke;
-}
-
-.lab .bx-search .bx-rank {
-  fill: currentColor;
-  font-family: var(--font-mono);
-  font-size: 10px;
+.lab .sr-count {
+  margin-left: auto;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  text-anchor: end;
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
-html.motion .lab .bx-search .bx-query {
-  animation: sr-type 9s steps(13, end) infinite;
+.lab .sr-board {
+  position: relative;
+  padding: 0.25rem;
 }
 
-html.motion .lab .bx-search .bx-beam {
-  animation: sr-beam 9s var(--ease-in-out) infinite;
+.lab .sr-pages {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.375rem;
 }
 
-html.motion .lab .bx-search .bx-doc {
-  animation: sr-doc 9s var(--ease-out) infinite;
+.lab .sr-page {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.14;
 }
 
-html.motion .lab .bx-search .bx-match {
-  animation: sr-match 9s var(--ease-in-out) infinite;
+/* At rest the search is done: its three pages are lit. */
+.lab .sr-match {
+  opacity: 1;
+  box-shadow: 0 0 14px 1px var(--bx-halo);
 }
 
-html.motion .lab .bx-search .bx-row {
-  animation: sr-row 9s var(--ease-out) infinite;
-  animation-delay: calc(var(--n) * 70ms);
+/* The lens rides two full-size layers, one across and one down, so it can
+   be placed in percent of the board while moving only by transform. */
+.lab .sr-track {
+  position: absolute;
+  inset: 0.25rem;
+  pointer-events: none;
+}
+
+.lab .sr-x,
+.lab .sr-y {
+  position: absolute;
+  inset: 0;
+}
+
+.lab .sr-x {
+  transform: translateX(39.3%);
+}
+
+.lab .sr-y {
+  transform: translateY(87.5%);
+}
+
+.lab .sr-lens {
+  position: absolute;
+  top: -1.75rem;
+  left: -1.75rem;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+}
+
+html.motion .lab .sr-query {
+  animation: sr-type 10s steps(13, end) infinite;
+}
+
+html.motion .lab .sr-count {
+  animation: sr-count 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .sr-x {
+  animation: sr-x 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .sr-y {
+  animation: sr-y 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .sr-lens {
+  animation: sr-lens 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .sr-m0 {
+  animation: sr-hit-0 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .sr-m1 {
+  animation: sr-hit-1 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .sr-m2 {
+  animation: sr-hit-2 10s var(--ease-out) infinite;
 }
 
 @keyframes sr-type {
   0%,
-  4% {
+  2% {
     clip-path: inset(0 100% 0 0);
   }
-  26%,
+  18%,
   94% {
     clip-path: inset(0 0 0 0);
   }
@@ -506,791 +482,697 @@ html.motion .lab .bx-search .bx-row {
   }
 }
 
-@keyframes sr-beam {
+@keyframes sr-count {
   0%,
-  8% {
+  58% {
     opacity: 0;
-    transform: translateX(0);
   }
-  10% {
-    opacity: 1;
+  64%,
+  94% {
+    opacity: 0.55;
   }
-  32% {
-    opacity: 1;
-    transform: translateX(620px);
-  }
-  34%,
   100% {
     opacity: 0;
-    transform: translateX(620px);
   }
 }
 
-@keyframes sr-doc {
+/* Across: in from the left, then to each match. */
+@keyframes sr-x {
   0%,
-  34% {
-    opacity: 0.5;
-  }
-  44%,
-  92% {
-    opacity: 0.12;
-  }
-  100% {
-    opacity: 0.5;
-  }
-}
-
-@keyframes sr-match {
-  0%,
-  22% {
-    opacity: 0.5;
-    transform: none;
+  18% {
+    transform: translateX(-10%);
   }
   28%,
-  36% {
-    opacity: 1;
-    transform: scale(1.3);
+  32% {
+    transform: translateX(67.9%);
   }
-  50% {
-    opacity: 1;
-    transform: translate(var(--dx), var(--dy)) scale(0.8);
+  42%,
+  46% {
+    transform: translateX(17.9%);
   }
-  54%,
-  94% {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(0.8);
-  }
+  56%,
   100% {
-    opacity: 0.5;
-    transform: none;
+    transform: translateX(39.3%);
   }
 }
 
-@keyframes sr-row {
+@keyframes sr-y {
   0%,
-  48% {
-    opacity: 0;
-    transform: translateY(6px);
-    filter: blur(4px);
+  18% {
+    transform: translateY(40%);
+  }
+  28%,
+  32% {
+    transform: translateY(12.5%);
+  }
+  42%,
+  46% {
+    transform: translateY(62.5%);
   }
   56%,
-  90% {
+  100% {
+    transform: translateY(87.5%);
+  }
+}
+
+@keyframes sr-lens {
+  0%,
+  16% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  22%,
+  92% {
     opacity: 1;
-    transform: none;
     filter: blur(0);
   }
-  96%,
+  98%,
   100% {
     opacity: 0;
-    transform: translateY(-4px);
     filter: blur(4px);
+  }
+}
+
+@keyframes sr-hit-0 {
+  0%,
+  27% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  30%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+}
+
+@keyframes sr-hit-1 {
+  0%,
+  41% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  44%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+}
+
+@keyframes sr-hit-2 {
+  0%,
+  55% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  58%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
   }
 }
 
 /* Roles --------------------------------------------------------------- */
 
-.lab .cell-d .cell-stairs li {
-  position: relative;
+.lab .rl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 26rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* A step lights while the page stands on it, and stays lit once passed. */
-.lab .cell-d .cell-stairs li::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--foreground) 10%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 35%, transparent);
-  opacity: 0;
-  pointer-events: none;
+.lab .rl-key {
+  display: grid;
+  align-content: space-between;
+  gap: 0.25rem;
+  aspect-ratio: 4 / 5;
+  min-width: 0;
+  padding: 0.875rem;
 }
 
-.lab .cell-d .cell-stairs li:last-child::after {
-  opacity: 1;
+.lab .rl-key svg {
+  margin-bottom: auto;
 }
 
-.lab .stair-run {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.lab .rl-name {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The hop moves across; the token inside it rises step by step. */
-.lab .stair-hop {
-  position: absolute;
-  inset: auto 0 0 0;
-  transform: translateX(75%);
+.lab .rl-can {
+  font-size: 0.75rem;
+  opacity: 0.6;
 }
 
-.lab .stair-token {
-  position: absolute;
-  bottom: 0;
-  left: calc(12.5% - 0.75rem);
-  width: 1.5rem;
-  height: 1.75rem;
-  overflow: visible;
-  color: var(--foreground);
-  transform: translateY(-9.5rem);
-  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.25));
+/* At rest the top role is lit. */
+.lab .rl-key:last-child {
+  background: var(--bx-lit);
+  color: var(--bx-on-lit);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo),
+    0 24px 40px -18px var(--bx-drop);
 }
 
-.lab .stair-token .bx-token {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+html.motion .lab .rl-key {
+  animation: rl-press 10s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 2.5s);
 }
 
-.lab .stair-token .bx-token-fold {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.lab .stair-token .bx-token-check {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-}
-
-html.motion .lab .stair-hop {
-  animation: rl-hop 8s var(--ease-in-out) infinite;
-}
-
-html.motion .lab .stair-token {
-  animation: rl-rise 8s var(--ease-out) infinite;
-}
-
-html.motion .lab .stair-token .bx-token-check {
-  animation: rl-check 8s var(--ease-out) infinite;
-}
-
-html.motion .lab .cell-d .cell-stairs li::after {
-  animation: 8s var(--ease-out) infinite;
-}
-
-html.motion .lab .cell-d .cell-stairs li:nth-child(1)::after {
-  animation-name: rl-lit-1;
-}
-
-html.motion .lab .cell-d .cell-stairs li:nth-child(2)::after {
-  animation-name: rl-lit-2;
-}
-
-html.motion .lab .cell-d .cell-stairs li:nth-child(3)::after {
-  animation-name: rl-lit-3;
-}
-
-html.motion .lab .cell-d .cell-stairs li:nth-child(4)::after {
-  animation-name: rl-lit-4;
-}
-
-@keyframes rl-hop {
+/* Lit and pressed for its quarter of the loop, plain the rest. */
+@keyframes rl-press {
   0%,
+  2% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      inset 0 0 0 1px var(--bx-edge),
+      0 24px 40px -18px var(--bx-drop);
+  }
+  6%,
   22% {
-    transform: translateX(0);
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: translateY(3px) scale(0.98);
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      0 0 0 1px var(--bx-lit),
+      0 0 56px 2px var(--bx-halo),
+      0 12px 24px -14px var(--bx-drop);
   }
-  30%,
-  42% {
-    transform: translateX(25%);
-  }
-  50%,
-  62% {
-    transform: translateX(50%);
-  }
-  70%,
+  27%,
   100% {
-    transform: translateX(75%);
-  }
-}
-
-/* Up to each step's top, with an arc between: apex, then land. */
-@keyframes rl-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(-3.25rem);
-    filter: blur(4px);
-  }
-  10% {
-    opacity: 1;
-    transform: translateY(-4.25rem);
-    filter: blur(0);
-  }
-  22% {
-    transform: translateY(-4.25rem);
-  }
-  26% {
-    transform: translateY(-7.5rem);
-  }
-  30%,
-  42% {
-    transform: translateY(-6rem);
-  }
-  46% {
-    transform: translateY(-9.25rem);
-  }
-  50%,
-  62% {
-    transform: translateY(-7.75rem);
-  }
-  66% {
-    transform: translateY(-11rem);
-  }
-  70%,
-  92% {
-    opacity: 1;
-    transform: translateY(-9.5rem);
-  }
-  98%,
-  100% {
-    opacity: 0;
-    transform: translateY(-9.5rem);
-  }
-}
-
-@keyframes rl-check {
-  0%,
-  70% {
-    stroke-dashoffset: 1;
-  }
-  76%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes rl-lit-1 {
-  0%,
-  9% {
-    opacity: 0;
-  }
-  12%,
-  92% {
-    opacity: 1;
-  }
-  98%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes rl-lit-2 {
-  0%,
-  29% {
-    opacity: 0;
-  }
-  32%,
-  92% {
-    opacity: 1;
-  }
-  98%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes rl-lit-3 {
-  0%,
-  49% {
-    opacity: 0;
-  }
-  52%,
-  92% {
-    opacity: 1;
-  }
-  98%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes rl-lit-4 {
-  0%,
-  69% {
-    opacity: 0;
-  }
-  72%,
-  92% {
-    opacity: 1;
-  }
-  98%,
-  100% {
-    opacity: 0;
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      inset 0 0 0 1px var(--bx-edge),
+      0 24px 40px -18px var(--bx-drop);
   }
 }
 
 /* Record -------------------------------------------------------------- */
 
-.lab .bx-log .bx-spine {
-  opacity: 0.25;
+.lab .rc {
+  position: relative;
+  width: min(100%, 30rem);
+  height: 11rem;
 }
 
-.lab .bx-log .bx-actor {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.55;
-  vector-effect: non-scaling-stroke;
+/* The newest change at the front; the older ones step back above it. */
+.lab .rc-card {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: calc(3 - var(--i));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.875rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  transform: translateY(calc(var(--i) * -1.375rem)) scale(calc(1 - var(--i) * 0.05));
+  transform-origin: top center;
+  opacity: calc(1 - var(--i) * 0.3);
 }
 
-.lab .bx-log .bx-entry-new .bx-actor {
-  stroke-opacity: 1;
+.lab .rc-actor {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklch, currentColor 12%, transparent);
 }
 
-.lab .bx-log .bx-spark {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
-  stroke-linecap: round;
+/* An agent's mark is square-ish, a person's round. */
+.lab .rc-actor[data-who="agent"] {
+  border-radius: 0.75rem;
 }
 
-.lab .bx-log .bx-when {
-  fill: currentColor;
-  font-family: var(--font-mono);
-  font-size: 8px;
+.lab .rc-what {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab .rc-meta {
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  text-anchor: end;
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
-.lab .bx-log .bx-stamp {
-  fill: none;
-  stroke: currentColor;
-  opacity: 0;
+html.motion .lab .rc-card {
+  animation: rc-cycle 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * -3s);
 }
 
-html.motion .lab .bx-log .bx-rows {
-  animation: lg-shift 6s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-log .bx-entry-new {
-  animation: lg-new 6s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-log .bx-stamp {
-  animation: lg-stamp 6s var(--ease-out) infinite;
-}
-
-/* The rows sit one place up, then make room as the new entry lands. The
-   whole list blinks out at the end so the loop starts clean. */
-@keyframes lg-shift {
-  0% {
-    opacity: 0;
-    transform: translateY(-22px);
-  }
-  6%,
-  52% {
-    opacity: 1;
-    transform: translateY(-22px);
-  }
-  66%,
-  92% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes lg-new {
+/* Front, then one step back, then two, then out; a new one slides in. */
+@keyframes rc-cycle {
   0%,
-  54% {
-    opacity: 0;
-    filter: blur(4px);
-  }
-  68%,
-  100% {
+  30% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: none;
     opacity: 1;
     filter: blur(0);
   }
-}
-
-@keyframes lg-stamp {
-  0%,
-  66% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  67% {
+  36%,
+  63% {
+    z-index: 2;
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: translateY(-1.375rem) scale(0.95);
     opacity: 0.7;
-    transform: scale(1);
+    filter: blur(0);
   }
-  82%,
-  100% {
+  69%,
+  90% {
+    z-index: 1;
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: translateY(-2.75rem) scale(0.9);
+    opacity: 0.4;
+    filter: blur(0);
+  }
+  94% {
+    z-index: 0;
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: translateY(-3.5rem) scale(0.86);
     opacity: 0;
-    transform: scale(2.6);
+    filter: blur(0);
+  }
+  95% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: translateY(1.5rem) scale(1.02);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  100% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
   }
 }
 
 /* Images -------------------------------------------------------------- */
 
-.lab .bx-media .bx-bucket {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.45;
-  vector-effect: non-scaling-stroke;
+.lab .md {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(100%, 26rem);
 }
 
-.lab .bx-media .bx-rim {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
+.lab .md-tiles {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 7.5rem;
+  margin-bottom: -2.25rem;
+}
+
+.lab .md-tile {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 3rem);
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1.125rem;
+  transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
+}
+
+.lab .md-tile.lit {
+  z-index: 1;
+  transform: translateY(-0.75rem);
+}
+
+.lab .md-bucket {
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 1.375rem 1.5rem;
+  border-radius: 1.25rem;
+}
+
+.lab .md-name {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.lab .md-uses {
+  font-size: 0.8125rem;
   opacity: 0.6;
 }
 
-.lab .bx-media .bx-link {
-  stroke-width: 1.25;
-  stroke-dasharray: 1;
-  opacity: 0.5;
+html.motion .lab .md-tile {
+  animation: md-drop 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 140ms);
 }
 
-.lab .bx-media .bx-slot {
-  fill: currentColor;
-  opacity: 0.07;
+html.motion .lab .md-tile.lit {
+  animation-name: md-drop-lit;
 }
 
-html.motion .lab .bx-media .bx-upload {
-  animation: md-drop 8s var(--ease-out) infinite;
+html.motion .lab .md-uses {
+  animation: md-uses 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-media .bx-rim {
-  animation: md-rim 8s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-media .bx-link {
-  animation: md-link 8s var(--ease-in-out) infinite;
-  animation-delay: calc(var(--n) * 500ms);
-}
-
-html.motion .lab .bx-media .bx-thumb {
-  animation: md-thumb 8s var(--ease-out) infinite;
-  animation-delay: calc(var(--n) * 500ms);
-}
-
-/* The file falls, lands with a small give, and waits in the bucket. */
 @keyframes md-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(-72px);
-  }
-  4% {
-    opacity: 1;
-  }
-  16% {
-    transform: translateY(3px);
-  }
-  20%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  97%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes md-rim {
   0%,
-  15% {
-    opacity: 0.6;
-    stroke-width: 2;
-  }
-  18% {
-    opacity: 1;
-    stroke-width: 3.5;
-  }
-  28%,
-  100% {
-    opacity: 0.6;
-    stroke-width: 2;
-  }
-}
-
-/* Ends by 82%: the last link starts a second later and must be done
-   before the loop does. */
-@keyframes md-link {
-  0%,
-  24% {
-    stroke-dashoffset: 1;
-    opacity: 0.5;
-  }
-  36%,
-  74% {
-    stroke-dashoffset: 0;
-    opacity: 0.5;
-  }
-  80%,
-  100% {
-    stroke-dashoffset: 0;
+  6% {
     opacity: 0;
+    transform: translateX(calc((var(--n) - 1) * 85%)) translateY(-3rem)
+      rotate(calc((var(--n) - 1) * 9deg));
+    filter: blur(4px);
   }
-}
-
-@keyframes md-thumb {
-  0%,
-  34% {
-    opacity: 0;
-    transform: scale(0.7);
-    filter: blur(3px);
-  }
-  40%,
-  74% {
+  18%,
+  92% {
     opacity: 1;
-    transform: none;
+    transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
     filter: blur(0);
   }
-  80%,
+  98%,
   100% {
     opacity: 0;
-    transform: none;
-    filter: blur(3px);
+    transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
+    filter: blur(4px);
+  }
+}
+
+@keyframes md-drop-lit {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(-4rem);
+    filter: blur(4px);
+  }
+  18%,
+  92% {
+    opacity: 1;
+    transform: translateY(-0.75rem);
+    filter: blur(0);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+    filter: blur(4px);
+  }
+}
+
+@keyframes md-uses {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  34%,
+  92% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
 /* Forms --------------------------------------------------------------- */
 
-.lab .bx-form .bx-btn-arrow {
+.lab .fm {
+  position: relative;
+  width: min(100%, 26rem);
+  height: 13rem;
+}
+
+.lab .fm-medal {
+  position: absolute;
+  bottom: 2.5rem;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+}
+
+.lab .fm-send {
+  left: 4%;
+}
+
+.lab .fm-db {
+  right: 4%;
+}
+
+/* The arc and the packet run between the two medals' centres. */
+.lab .fm-arc,
+.lab .fm-px {
+  position: absolute;
+  left: calc(4% + 2.75rem);
+  right: calc(4% + 2.75rem);
+  bottom: 5.25rem;
+  height: 6rem;
+}
+
+.lab .fm-arc {
+  width: auto;
+  overflow: visible;
+}
+
+.lab .fm-arc-line {
   fill: none;
-  stroke: var(--background);
+  stroke: currentColor;
   stroke-width: 1.5;
+  stroke-dasharray: 2 5;
   stroke-linecap: round;
-  stroke-linejoin: round;
+  opacity: 0.4;
+  vector-effect: non-scaling-stroke;
 }
 
-.lab .bx-form .bx-wire {
-  stroke-dasharray: 2 4;
-  opacity: 0.35;
+/* translateX(100%) of a box as wide as the gap carries the packet across. */
+.lab .fm-px {
+  z-index: 2;
+  pointer-events: none;
 }
 
-.lab .bx-form .bx-packet {
-  fill: currentColor;
-  offset-path: path("M68 115 C110 115 112 44 146 44");
-  offset-distance: 100%;
+.lab .fm-packet {
+  position: absolute;
+  bottom: -0.375rem;
+  left: -0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--bx-lit);
+  box-shadow: 0 0 16px 3px var(--bx-halo);
   opacity: 0;
-  filter: drop-shadow(0 0 5px currentColor);
 }
 
-.lab .bx-form .bx-drum {
-  fill: var(--background);
-  stroke: currentColor;
-  stroke-opacity: 0.45;
-  vector-effect: non-scaling-stroke;
+.lab .fm-count {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 5.5rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  opacity: 0.7;
 }
 
-.lab .bx-form .bx-drum-top {
-  fill: color-mix(in srgb, currentColor 6%, var(--background));
-  stroke: currentColor;
-  stroke-opacity: 0.55;
-  vector-effect: non-scaling-stroke;
-}
-
-.lab .bx-form .bx-glow {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  opacity: 0;
-  vector-effect: non-scaling-stroke;
-}
-
-.lab .bx-form .bx-count {
-  fill: currentColor;
-  font-family: var(--font-mono);
-  font-size: 10px;
+.lab .fm-num {
+  position: relative;
+  display: inline-grid;
   font-variant-numeric: tabular-nums;
-  opacity: 0.6;
 }
 
-.lab .bx-form .bx-count-old {
+.lab .fm-n {
+  grid-area: 1 / 1;
+}
+
+.lab .fm-old {
   opacity: 0;
 }
 
-html.motion .lab .bx-form .bx-typed {
-  animation: fm-type 7s var(--ease-out) infinite;
+html.motion .lab .fm-send {
+  animation: fm-press 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-form .bx-typed-2 {
-  animation-name: fm-type-2;
+/* The packet rides two layers too: across steadily, up then down. */
+html.motion .lab .fm-px {
+  animation: fm-across 8s linear infinite;
 }
 
-html.motion .lab .bx-form .bx-typed-3 {
-  animation-name: fm-type-3;
+html.motion .lab .fm-packet {
+  animation: fm-arc 8s infinite;
 }
 
-html.motion .lab .bx-form .bx-btn {
-  animation: fm-press 7s var(--ease-out) infinite;
+html.motion .lab .fm-db {
+  animation: fm-take 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-form .bx-packet {
-  animation: fm-packet 7s var(--ease-in-out) infinite;
+html.motion .lab .fm-old {
+  animation: fm-old 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .bx-form .bx-glow {
-  animation: fm-glow 7s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-form .bx-newrow {
-  animation: fm-row 7s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-form .bx-count-old {
-  animation: fm-count-old 7s var(--ease-out) infinite;
-}
-
-html.motion .lab .bx-form .bx-count-new {
-  animation: fm-count-new 7s var(--ease-out) infinite;
-}
-
-@keyframes fm-type {
-  0%,
-  4% {
-    transform: scaleX(0);
-  }
-  14%,
-  92% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes fm-type-2 {
-  0%,
-  16% {
-    transform: scaleX(0);
-  }
-  25%,
-  92% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes fm-type-3 {
-  0%,
-  25% {
-    transform: scaleX(0);
-  }
-  31%,
-  92% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0);
-  }
+html.motion .lab .fm-new {
+  animation: fm-new 8s var(--ease-out) infinite;
 }
 
 @keyframes fm-press {
   0%,
-  34% {
+  10% {
     transform: none;
   }
-  36% {
-    transform: scale(0.92);
+  13% {
+    transform: scale(0.94);
   }
-  40%,
+  18%,
   100% {
     transform: none;
   }
 }
 
-@keyframes fm-packet {
+@keyframes fm-across {
   0%,
-  37% {
-    offset-distance: 0%;
+  16% {
+    transform: translateX(0);
+  }
+  50%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fm-arc {
+  0%,
+  15% {
     opacity: 0;
+    transform: none;
   }
-  38% {
-    offset-distance: 0%;
+  16% {
     opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
   }
-  56% {
-    offset-distance: 100%;
+  33% {
+    transform: translateY(-4.5rem);
+    animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+  }
+  50% {
     opacity: 1;
+    transform: none;
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes fm-take {
+  0%,
+  49% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+  }
+  53%,
+  64% {
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+  }
+  74%,
+  100% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+  }
+}
+
+@keyframes fm-old {
+  0%,
+  52% {
+    opacity: 1;
+    transform: none;
   }
   58%,
+  94% {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
   100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-@keyframes fm-glow {
-  0%,
-  56% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  57% {
-    opacity: 0.8;
-    transform: scale(1);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.3);
-  }
-}
-
-@keyframes fm-row {
-  0%,
-  58% {
-    opacity: 0;
-    transform: translateY(-8px);
-    filter: blur(3px);
-  }
-  68%,
-  92% {
     opacity: 1;
     transform: none;
-    filter: blur(0);
-  }
-  100% {
-    opacity: 0;
-    transform: none;
   }
 }
 
-@keyframes fm-count-old {
+@keyframes fm-new {
   0%,
-  60% {
-    opacity: 0.6;
-    transform: none;
-  }
-  66%,
-  94% {
+  54% {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(0.5rem);
+  }
+  60%,
+  94% {
+    opacity: 1;
+    transform: none;
   }
   100% {
-    opacity: 0.6;
-    transform: none;
+    opacity: 0;
+    transform: translateY(0.5rem);
   }
 }
 
-@keyframes fm-count-new {
-  0%,
-  62% {
-    opacity: 0;
-    transform: translateY(6px);
+/* Narrow screens: one cell to a row, the keys two by two. */
+@media (max-width: 63.99rem) {
+  .lab .bento .cell-a,
+  .lab .bento .cell-b,
+  .lab .bento .cell-c,
+  .lab .bento .cell-d,
+  .lab .bento .cell-e,
+  .lab .bento .cell-f,
+  .lab .bento .cell-g {
+    grid-column: 1 / -1;
   }
-  68%,
-  94% {
-    opacity: 0.6;
-    transform: none;
+
+  .lab .bento .cell {
+    min-height: 0;
   }
-  100% {
-    opacity: 0;
-    transform: translateY(6px);
+}
+
+@media (max-width: 39.99rem) {
+  .lab .rl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab .rl-key {
+    aspect-ratio: 3 / 2;
   }
 }
