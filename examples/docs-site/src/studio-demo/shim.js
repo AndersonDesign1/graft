@@ -134,7 +134,8 @@
   /**
    * A list that was not recorded, such as a search, worked out from the full
    * recorded list the way Studio's server does it: every word must appear,
-   * then the status and field filters, the sort and the limit.
+   * ranked by the title, then the status and field filters, the sort and the
+   * limit.
    */
   function listEntries(data, url) {
     const params = url.searchParams;
@@ -150,6 +151,15 @@
         const text = textOf(data, item);
         return terms.every((term) => text.includes(term));
       });
+      // Ranked like the server: a title that names the words comes first.
+      const rank = (item) => {
+        const title = `${item.title} ${item.slug}`.toLowerCase();
+        return terms.filter((term) => title.includes(term)).length;
+      };
+      items = items
+        .map((item, i) => ({ item, i, score: rank(item) }))
+        .sort((a, b) => b.score - a.score || a.i - b.i)
+        .map(({ item }) => item);
     }
     const status = params.get("status");
     if (status === "unpublished") items = items.filter((item) => item.status !== "published");
