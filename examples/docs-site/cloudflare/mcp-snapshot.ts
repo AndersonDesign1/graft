@@ -164,7 +164,6 @@ export const GET: APIRoute = async () => {
     readResource,
     listCollections,
     listPackages: await allPackageListings(tools),
-    notFoundSample: await call("get_content", { collection: "docs", slug: "no-such-doc" }),
     listContent,
     getContent,
     explainError,

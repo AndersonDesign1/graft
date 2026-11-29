@@ -14,6 +14,7 @@
  *
  * No bindings besides the static assets, no database, no KV.
  */
+import { DEFAULT_MAX_BODY_BYTES, GraftError, readBodyText } from "@usegraft/contracts";
 import snapshot from "graft-docs-mcp-snapshot";
 
 type Json = Record<string, unknown>;
@@ -77,9 +78,19 @@ async function handleMcp(request: Request): Promise<Response> {
       { status: 405, headers: { allow: "POST" } },
     );
   }
+  // The same 1 MiB ceiling as createDocsMcpHandler, enforced while reading.
+  let text: string;
+  try {
+    text = await readBodyText(request, DEFAULT_MAX_BODY_BYTES);
+  } catch (error) {
+    if (!(error instanceof GraftError)) throw error;
+    return Response.json(rpcError(null, -32600, `${error.message} ${error.fix ?? ""}`.trim()), {
+      status: 413,
+    });
+  }
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(text);
   } catch {
     return Response.json(rpcError(null, -32700, "Parse error: invalid JSON"), { status: 400 });
   }
@@ -94,11 +105,20 @@ async function handleMcp(request: Request): Promise<Response> {
   return Response.json(Array.isArray(body) ? replies : replies[0]);
 }
 
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A recorded answer by a caller-supplied key. Never an inherited property. */
+function own<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 function answer(message: JsonRpcRequest): Json | null {
   const { id, method, params = {} } = message ?? {};
   if (typeof method !== "string") return rpcError(id, -32600, "Invalid Request");
   // A notification (no id) gets no reply.
   if (id === undefined) return null;
+  if (!isObject(params)) return rpcError(id, -32602, "Invalid params: expected an object");
   const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
 
   switch (method) {
@@ -118,13 +138,22 @@ function answer(message: JsonRpcRequest): Json | null {
     case "resources/templates/list":
       return ok(snapshot.resourceTemplates);
     case "resources/read": {
-      const found = snapshot.readResource[String(params.uri)];
-      return found ? ok(found) : rpcError(id, -32002, `Resource not found: ${String(params.uri)}`);
+      if (typeof params.uri !== "string")
+        return rpcError(id, -32602, "Invalid params: uri must be a string");
+      const found = own(snapshot.readResource, params.uri);
+      return found ? ok(found) : rpcError(id, -32002, `Resource not found: ${params.uri}`);
     }
     case "completion/complete":
       return ok(complete(params));
-    case "tools/call":
-      return ok(callTool(String(params.name), (params.arguments ?? {}) as Json));
+    case "tools/call": {
+      const args = params.arguments ?? {};
+      if (typeof params.name !== "string" || !isObject(args))
+        return rpcError(id, -32602, "Invalid params: expected a tool name and an arguments object");
+      const problem = invalidArgument(params.name, args);
+      return ok(
+        problem ? toolError(`Input validation error: ${problem}`) : callTool(params.name, args),
+      );
+    }
     default:
       return rpcError(id, -32601, `Method not found: ${method}`);
   }
@@ -151,7 +180,7 @@ function success(payload: Json): ToolResult {
 }
 
 function fail(code: string, message: string, fix: string, details?: Json): ToolResult {
-  const explanation = snapshot.explainError[code]?.structuredContent as
+  const explanation = own(snapshot.explainError, code)?.structuredContent as
     | { howToRecover?: unknown }
     | undefined;
   const payload = {
@@ -178,20 +207,56 @@ function unknownCollection(name: string): ToolResult {
   );
 }
 
+function toolError(message: string): ToolResult {
+  return { isError: true, content: [{ type: "text", text: `MCP error -32602: ${message}` }] };
+}
+
+/** Check arguments against the recorded input schema of the real tool. */
+function invalidArgument(name: string, args: Json): string | undefined {
+  const tools = snapshot.tools.tools as Array<{
+    name: string;
+    inputSchema: { required?: string[]; properties?: Record<string, { type?: string }> };
+  }>;
+  const schema = tools.find((tool) => tool.name === name)?.inputSchema;
+  if (!schema) return undefined;
+  const missing = schema.required?.find((key) => args[key] === undefined);
+  if (missing) return `"${missing}" is required`;
+  for (const [key, value] of Object.entries(args)) {
+    const type = own(schema.properties ?? {}, key)?.type;
+    if (type && typeof value !== type) return `"${key}" must be a ${type}`;
+  }
+  return undefined;
+}
+
+/** The real handler's miss, for the document that was actually asked for. */
+function documentNotFound(collection: string, slug: string): ToolResult {
+  const existing = snapshot.documents
+    .filter((doc) => doc.collection === collection)
+    .map((doc) => doc.slug)
+    .sort();
+  return fail(
+    "DOCUMENT_NOT_FOUND",
+    `No document "${slug}" in collection "${collection}"`,
+    `Existing slugs: ${existing.join(", ")}. Use one of those, or author it with write_content.`,
+    { collection, slug, existing },
+  );
+}
+
 function callTool(name: string, args: Json): ToolResult {
   switch (name) {
     case "list_collections":
       return expand(snapshot.listCollections);
     case "list_content": {
       const collection = String(args.collection ?? "");
-      const listing = snapshot.listContent[collection];
+      const listing = own(snapshot.listContent, collection);
       return listing ? expand(listing) : unknownCollection(collection);
     }
     case "get_content": {
       const collection = String(args.collection ?? "");
-      if (!snapshot.listContent[collection]) return unknownCollection(collection);
-      const found = snapshot.getContent[`${collection}/${String(args.slug ?? "")}`];
-      return expand(found ?? snapshot.notFoundSample);
+      if (!own(snapshot.listContent, collection)) return unknownCollection(collection);
+      const slug = String(args.slug ?? "");
+      const found = own(snapshot.getContent, `${collection}/${slug}`);
+      return found ? expand(found) : documentNotFound(collection, slug);
     }
     case "explain_error": {
       let parsed: { error?: string; fix?: string; message?: string } | undefined;
@@ -203,7 +268,7 @@ function callTool(name: string, args: Json): ToolResult {
         }
       }
       const code = typeof args.code === "string" ? args.code : (parsed?.error ?? "");
-      const recorded = snapshot.explainError[code];
+      const recorded = own(snapshot.explainError, code);
       if (!recorded) {
         const unknown = expand(snapshot.explainError["?unknown"]!);
         return success({ ...(unknown.structuredContent ?? {}), code });
@@ -217,7 +282,7 @@ function callTool(name: string, args: Json): ToolResult {
     }
     case "list_packages": {
       const key = [args.framework ?? "", args.tier ?? "", args.includeIndirect ?? ""].join("|");
-      const listing = snapshot.listPackages[key];
+      const listing = own(snapshot.listPackages, key);
       return listing
         ? expand(listing)
         : fail(
@@ -229,10 +294,7 @@ function callTool(name: string, args: Json): ToolResult {
     case "search_content":
       return searchContent(args);
     default:
-      return {
-        isError: true,
-        content: [{ type: "text", text: `MCP error -32602: Tool ${name} not found` }],
-      };
+      return toolError(`Tool ${name} not found`);
   }
 }
 
@@ -314,7 +376,7 @@ function searchContent(args: Json): ToolResult {
     );
   }
   const collection = typeof args.collection === "string" ? args.collection : undefined;
-  if (collection !== undefined && !snapshot.listContent[collection])
+  if (collection !== undefined && !own(snapshot.listContent, collection))
     return unknownCollection(collection);
   const limit = typeof args.limit === "number" && args.limit > 0 ? Math.floor(args.limit) : 20;
 

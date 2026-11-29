@@ -21,7 +21,6 @@ declare module "graft-docs-mcp-snapshot" {
     readResource: Record<string, Json>;
     listCollections: ToolResult;
     listPackages: Record<string, ToolResult>;
-    notFoundSample: ToolResult;
     listContent: Record<string, ToolResult>;
     getContent: Record<string, ToolResult>;
     explainError: Record<string, ToolResult>;
