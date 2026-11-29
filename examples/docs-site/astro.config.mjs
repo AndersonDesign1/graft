@@ -9,7 +9,8 @@ import { defineConfig } from "astro/config";
 // this app's own .env overrides on top. Both loads are harmless when the file
 // is absent (CI, prod) — and this site needs no DATABASE_URL at all now that it
 // reads the compiled static index.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseEnv } from "node:util";
 
 for (const rel of ["../../.env", "./.env"]) {
@@ -63,6 +64,45 @@ function markdownNegotiation() {
         );
         writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
         logger.info("routed Accept: text/markdown on /docs/<slug> to /docs/<slug>.md");
+      },
+    },
+  };
+}
+
+/**
+ * Opt-in static build for Cloudflare (Workers Static Assets), selected with
+ * DEPLOY_TARGET=cloudflare. Vercel never sets it, so the Vercel build above is
+ * unchanged. See CLOUDFLARE.md.
+ *
+ * /api/search and /mcp read `.graft/index.db` through node:sqlite, which the
+ * Workers runtime does not provide, so this build has no server at all: those
+ * two routes are switched to prerender (so Astro needs no adapter) and their
+ * build-time output is deleted, leaving them as 404s. /docs is written to a
+ * `_redirects` rule, and the Accept: text/markdown rewrite is skipped (the
+ * `/docs/<slug>.md` twins are still served by URL).
+ */
+const isCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
+const ON_DEMAND = ["src/pages/api/search.ts", "src/pages/mcp.ts"];
+
+/** @returns {import("astro").AstroIntegration} */
+function cloudflareStatic() {
+  return {
+    name: "graft-docs:cloudflare-static",
+    hooks: {
+      "astro:route:setup": ({ route }) => {
+        if (ON_DEMAND.includes(route.component)) route.prerender = true;
+      },
+      "astro:build:done": ({ dir, logger }) => {
+        const out = fileURLToPath(dir);
+        // The two on-demand routes, plus the meta-refresh page Astro writes for
+        // the /docs redirect (the _redirects rule below replaces it).
+        for (const file of ["api", "mcp", "docs/index.html"]) {
+          rmSync(join(out, file), { force: true, recursive: true });
+        }
+        writeFileSync(join(out, "_redirects"), "/docs /docs/what-is-graft 308\n");
+        logger.info(
+          "static Cloudflare build: /api/search and /mcp omitted, /docs redirect in _redirects",
+        );
       },
     },
   };
@@ -124,8 +164,8 @@ export default defineConfig({
   // routes do: /api/search and /mcp both read the compiled index. Vercel traces
   // imports, not data files, so it has to be named or the functions deploy
   // without the thing they read.
-  adapter: vercel({ includeFiles: [".graft/index.db"] }),
-  integrations: [react(), markdownNegotiation()],
+  adapter: isCloudflare ? undefined : vercel({ includeFiles: [".graft/index.db"] }),
+  integrations: [react(), isCloudflare ? cloudflareStatic() : markdownNegotiation()],
   vite: {
     // Tailwind v4 processes the fumadocs-ui stylesheet (docs shell only; the
     // landing + tokens stay hand-written CSS).
