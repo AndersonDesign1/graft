@@ -59,8 +59,14 @@ if (!html.includes(marker)) {
   console.error("studio-demo: Studio's index.html has no module script to load the demo before.");
   process.exit(1);
 }
+// Studio's bundle links its files relative to the page ("./assets/…"). Hosts
+// differ on whether /studio-demo/index.html stays put or redirects to
+// /studio-demo (Cloudflare's drop-trailing-slash does), and after that redirect
+// "./assets" points at the site root and the frame loads blank. Absolute paths
+// work either way.
+const absolute = html.replace(/(src|href)="\.\//g, '$1="/studio-demo/');
 writeFileSync(
   join(out, "index.html"),
-  html.replace(marker, `<script src="./demo-shim.js"></script>\n    ${marker}`),
+  absolute.replace(marker, `<script src="/studio-demo/demo-shim.js"></script>\n    ${marker}`),
 );
 console.log("studio-demo: wrote public/studio-demo/");

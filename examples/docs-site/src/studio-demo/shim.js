@@ -6,8 +6,10 @@
  * `/api/studio/v1/*` from responses recorded against a real `graft studio`
  * running on this site's own content. It loads before the app's module.
  *
- * Reads are replayed. A field edit (`PUT /entry`) is kept in memory, so the
- * entry reads back changed and shows as a draft until the frame reloads.
+ * Reads are replayed, and searches and filters are worked out from the
+ * recorded lists, so a visitor can look around freely. A field edit
+ * (`PUT /entry`) is kept in memory, so the entry reads back changed and shows
+ * as a draft until the frame reloads; nothing is saved anywhere.
  * Everything else that writes is refused with a GraftError-shaped body, so
  * Studio prints the reason and the fix the way it prints any other.
  */
@@ -56,9 +58,10 @@
   }
 
   const realFetch = window.fetch.bind(window);
-  const fixtures = realFetch(new URL("./demo-fixtures.json", location.href)).then((res) =>
-    res.json(),
-  );
+  // Next to this script, not the page: the page's own URL can lose its
+  // trailing slash on some hosts.
+  const here = document.currentScript?.src ?? location.href;
+  const fixtures = realFetch(new URL("./demo-fixtures.json", here)).then((res) => res.json());
 
   const json = (body, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -114,6 +117,61 @@
     });
   }
 
+  /** Every recorded entry of a collection, in the site's own order. */
+  const allOf = (data, collection) =>
+    data[`/entries?collection=${collection}&dir=asc&limit=100&sort=site`] ??
+    data[`/entries?collection=${collection}&limit=200`];
+
+  /** The text a search looks through: title, slug, string fields and the body. */
+  const textOf = (data, item) => {
+    const entry = data[`/entry?collection=${item.collection}&slug=${item.slug}`];
+    const fields = Object.values(entry?.data ?? item.fields ?? {}).filter(
+      (value) => typeof value === "string",
+    );
+    return [item.title, item.slug, ...fields, entry?.body ?? ""].join(" ").toLowerCase();
+  };
+
+  /**
+   * A list that was not recorded, such as a search, worked out from the full
+   * recorded list the way Studio's server does it: every word must appear,
+   * then the status and field filters, the sort and the limit.
+   */
+  function listEntries(data, url) {
+    const params = url.searchParams;
+    const base = allOf(data, params.get("collection"));
+    if (!base) return undefined;
+    let items = base.items.map((item) => {
+      const edited = data[`/entry?collection=${item.collection}&slug=${item.slug}`];
+      return edited?.status === "changed" ? { ...item, status: "changed" } : item;
+    });
+    const terms = (params.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length > 0) {
+      items = items.filter((item) => {
+        const text = textOf(data, item);
+        return terms.every((term) => text.includes(term));
+      });
+    }
+    const status = params.get("status");
+    if (status === "unpublished") items = items.filter((item) => item.status !== "published");
+    else if (status) items = items.filter((item) => item.status === status);
+    for (const [key, value] of params) {
+      if (key.startsWith("where.")) {
+        items = items.filter((item) => String(item.fields?.[key.slice(6)] ?? "") === value);
+      }
+    }
+    const sort = params.get("sort") ?? "site";
+    if (sort !== "site") {
+      const pick = (item) =>
+        String(sort === "title" ? item.title : (item[sort] ?? item.fields?.[sort] ?? ""));
+      items = [...items].sort((a, b) => pick(a).localeCompare(pick(b)));
+      if (params.get("dir") === "desc") items.reverse();
+    }
+    const total = items.length;
+    const limit = Number(params.get("limit"));
+    if (limit > 0) items = items.slice(0, limit);
+    return { ...base, total, items, nextCursor: null };
+  }
+
   window.fetch = async (input, init) => {
     const href = typeof input === "string" || input instanceof URL ? String(input) : input.url;
     const url = new URL(href, location.href);
@@ -126,6 +184,13 @@
     const data = await fixtures;
     const hit = data[keyOf(url)];
     if (hit !== undefined) return json(hit);
+    if (url.pathname === `${API}/entries`) {
+      const list = listEntries(data, url);
+      if (list) return json(list);
+    }
+    if (url.pathname === `${API}/assets`) {
+      return json({ storage: false, storageReason: "This demo has no file storage.", items: [] });
+    }
     return json(
       {
         error: "DEMO_NOT_RECORDED",
