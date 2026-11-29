@@ -17,7 +17,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "changeset": "changeset",
-    "version-packages": "changeset version && node scripts/gen-changelog.mjs",
+    "version-packages": "changeset version && node scripts/gen-changelog.mjs && oxfmt",
     "release": "pnpm build && changeset publish",
     "version:canary": "changeset version --snapshot canary",
     "release:canary": "pnpm build && changeset publish --tag canary --no-git-tag",
