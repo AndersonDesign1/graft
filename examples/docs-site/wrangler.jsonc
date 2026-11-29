@@ -13,4 +13,10 @@
     "run_worker_first": ["/mcp", "/docs/*"],
   },
   "observability": { "enabled": true },
+  // Production domains. www redirects to the apex with a zone Redirect Rule.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "graft.page", "custom_domain": true },
+    { "pattern": "www.graft.page", "custom_domain": true },
+  ],
 }
