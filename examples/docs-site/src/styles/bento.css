@@ -43,6 +43,7 @@
 
 /* Bigger cells with room to breathe: two to a row, the editor across. */
 .lab .bento .cell {
+  grid-template-rows: auto 1fr;
   min-height: 26rem;
   gap: var(--space-8);
   padding: clamp(1.75rem, 3vw, 2.5rem);
@@ -86,7 +87,8 @@
 /* The stage fills the rest of the cell and centres its one object. */
 .lab .bento .cell:not(.cell-a) .cell-art {
   display: grid;
-  place-items: center;
+  align-items: center;
+  justify-items: stretch;
   height: auto;
   min-height: 15rem;
 }
@@ -95,8 +97,9 @@
   min-height: 22rem;
 }
 
-/* Glass, and the one lit thing. */
-.lab .bento .glass {
+/* Glass, and the one lit thing. Kept at low specificity so each object's
+   own rules (its position above all) win over the shared surface. */
+.lab :where(.bento .glass) {
   position: relative;
   border-radius: 1rem;
   background: var(--bx-glass);
@@ -106,7 +109,7 @@
     0 24px 40px -18px var(--bx-drop);
 }
 
-.lab .bento .lit {
+.lab :where(.bento) .lit {
   background: var(--bx-lit);
   color: var(--bx-on-lit);
   box-shadow:
@@ -119,8 +122,10 @@
 /* Preview ------------------------------------------------------------- */
 
 .lab .pv {
+  justify-self: center;
   position: relative;
-  width: min(100%, 30rem);
+  width: 100%;
+  max-width: 30rem;
   height: 15rem;
 }
 
@@ -353,9 +358,11 @@ html.motion .lab .pv-live::after {
 /* Search -------------------------------------------------------------- */
 
 .lab .sr {
+  justify-self: center;
   display: grid;
   gap: 1.25rem;
-  width: min(100%, 24rem);
+  width: 100%;
+  max-width: 24rem;
 }
 
 .lab .sr-field {
@@ -607,6 +614,7 @@ html.motion .lab .sr-m2 {
 /* Roles --------------------------------------------------------------- */
 
 .lab .rl {
+  justify-self: center;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
@@ -696,8 +704,10 @@ html.motion .lab .rl-key {
 /* Record -------------------------------------------------------------- */
 
 .lab .rc {
+  justify-self: center;
   position: relative;
-  width: min(100%, 30rem);
+  width: 100%;
+  max-width: 30rem;
   height: 11rem;
 }
 
@@ -808,10 +818,12 @@ html.motion .lab .rc-card {
 /* Images -------------------------------------------------------------- */
 
 .lab .md {
+  justify-self: center;
   position: relative;
   display: grid;
   justify-items: center;
-  width: min(100%, 26rem);
+  width: 100%;
+  max-width: 26rem;
 }
 
 .lab .md-tiles {
@@ -932,8 +944,10 @@ html.motion .lab .md-uses {
 /* Forms --------------------------------------------------------------- */
 
 .lab .fm {
+  justify-self: center;
   position: relative;
-  width: min(100%, 26rem);
+  width: 100%;
+  max-width: 26rem;
   height: 13rem;
 }
 
@@ -1011,6 +1025,7 @@ html.motion .lab .md-uses {
 .lab .fm-num {
   position: relative;
   display: inline-grid;
+  margin-right: 0.25em;
   font-variant-numeric: tabular-nums;
 }
 
