@@ -17,10 +17,9 @@
  * `allowAnonymous` escape, so opening this endpoint cannot open that one.
  */
 import type { APIRoute } from "astro";
-import { resolve } from "node:path";
 import { createDocsMcpHandler, type GraftMcpHandler } from "@usegraft/mcp";
 import { collections } from "../../graft.config";
-import { staticIndexPath } from "../lib/graft";
+import { contentDir, staticIndexPath } from "../lib/graft";
 
 let handler: GraftMcpHandler | null = null;
 
@@ -35,7 +34,7 @@ export const prerender = false;
 function getHandler(): GraftMcpHandler {
   handler ??= createDocsMcpHandler({
     name: "graft-docs",
-    contentDir: resolve(import.meta.dirname, "../..", "content"),
+    contentDir,
     collections,
     staticIndexPath,
   });

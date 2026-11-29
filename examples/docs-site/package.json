@@ -52,6 +52,7 @@
     "@usegraft/compiler": "workspace:*",
     "@usegraft/mdx-safety": "workspace:*",
     "@usegraft/studio": "workspace:*",
+    "pagefind": "1.6.0",
     "rehype-raw": "^7.0.0",
     "tailwindcss": "^4.3.3"
   },
