@@ -1,0 +1,1296 @@
+/*
+ * The bento's drawings. Each one acts out the sentence on its card, start to
+ * finish, then rests and plays again:
+ *
+ *   Preview  a branch leaves the live line, its page gets a new headline,
+ *            two reviewers approve, the change rides back, a ripple marks the
+ *            merge and only then does the live page take the headline.
+ *   Search   the query is typed, a beam reads every page of the site, three
+ *            pages light up and fly into place as ranked results.
+ *   Roles    a page climbs the four roles, one step per role, and the last
+ *            step approves it.
+ *   Record   a new entry lands on top of the log, signed by who made it:
+ *            a person (round) or an agent (diamond).
+ *   Images   one file drops into your bucket, then links run out to every
+ *            page that uses it.
+ *   Forms    a visitor types and sends, the message rides into Postgres, a
+ *            new row lands and the count goes up.
+ *
+ * Without motion (reduced motion, or before the page is ready) every drawing
+ * shows the end of its story, so nothing is missing.
+ *
+ * Motion follows the rest of the site: transform, opacity and stroke offsets
+ * only, custom ease-out curves, enter with opacity, blur and a short move,
+ * staggers under 100ms, and every loop pauses off screen and under the pointer
+ * (marketing.css).
+ */
+
+/* The shared vocabulary: ink, quieter ink, cards and lines. */
+.lab .bx {
+  overflow: visible;
+}
+
+.lab .bx :is(.bx-line, .bx-rail, .bx-branch, .bx-link, .bx-ink-line, .bx-check) {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx .bx-line {
+  stroke-width: 1.25;
+  opacity: 0.45;
+}
+
+.lab .bx .bx-ink {
+  fill: currentColor;
+}
+
+.lab .bx .bx-ink-line {
+  stroke-width: 1.25;
+}
+
+.lab .bx .bx-dim {
+  fill: currentColor;
+  opacity: 0.2;
+}
+
+.lab .bx .bx-card {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx .bx-field {
+  fill: currentColor;
+  fill-opacity: 0.05;
+  stroke: currentColor;
+  stroke-opacity: 0.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx .bx-label {
+  fill: currentColor;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.lab .bx .bx-node {
+  fill: currentColor;
+}
+
+/* Anything that grows, pops or pulses does it from its own middle. */
+.lab .bx :is(.bx-ppage, .bx-rev, .bx-match, .bx-ripple, .bx-stamp, .bx-thumb, .bx-btn, .bx-glow) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lab .bx :is(.bx-new, .bx-live-new, .bx-typed) {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+/* Preview ------------------------------------------------------------- */
+
+.lab .bx-preview .bx-rail {
+  stroke-width: 1.25;
+  opacity: 0.3;
+}
+
+/* Visitors keep arriving on the live line the whole time. */
+.lab .bx-preview .bx-traffic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1 22;
+  opacity: 0.55;
+}
+
+.lab .bx-preview .bx-branch {
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  opacity: 0.6;
+}
+
+.lab .bx-preview .bx-old,
+.lab .bx-preview .bx-live-old,
+.lab .bx-preview .bx-ripple,
+.lab .bx-preview .bx-pulse,
+.lab .bx-preview .bx-shine {
+  opacity: 0;
+}
+
+.lab .bx-preview .bx-avatar {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+}
+
+.lab .bx-preview .bx-check {
+  stroke-width: 1.75;
+  stroke-dasharray: 1;
+}
+
+.lab .bx-preview .bx-ripple {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+
+.lab .bx-preview .bx-pulse {
+  fill: currentColor;
+  offset-path: path("M304 46 H350 C392 46 392 120 434 120");
+  offset-distance: 100%;
+  offset-rotate: 0deg;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+html.motion .lab .bx-preview .bx-traffic {
+  animation: bx-traffic 1.4s linear infinite;
+}
+
+html.motion .lab .bx-preview .bx-branch {
+  animation: pv-branch 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-branch-label {
+  animation: pv-fade 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-ppage {
+  animation: pv-page 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-old {
+  animation: pv-old 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-new {
+  animation: pv-new 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-rev {
+  animation: pv-rev 10s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 350ms);
+}
+
+html.motion .lab .bx-preview .bx-check {
+  animation: pv-check 10s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 350ms);
+}
+
+html.motion .lab .bx-preview .bx-pulse {
+  animation: pv-pulse 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-ripple {
+  animation: pv-ripple 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-ripple-2 {
+  animation-delay: 180ms;
+}
+
+html.motion .lab .bx-preview .bx-live-old {
+  animation: pv-live-old 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-live-new {
+  animation: pv-live-new 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-preview .bx-shine {
+  animation: pv-shine 10s var(--ease-in-out) infinite;
+}
+
+@keyframes bx-traffic {
+  to {
+    stroke-dashoffset: -23;
+  }
+}
+
+@keyframes pv-branch {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.6;
+  }
+  16%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 0.6;
+  }
+  97% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes pv-fade {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  18%,
+  90% {
+    opacity: 0.6;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pv-page {
+  0%,
+  14% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    filter: blur(4px);
+  }
+  24%,
+  90% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes pv-old {
+  0%,
+  28% {
+    opacity: 0.2;
+  }
+  33%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pv-new {
+  0%,
+  32% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  33% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  42%,
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pv-rev {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(4px);
+  }
+  50%,
+  88% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(4px);
+  }
+}
+
+@keyframes pv-check {
+  0%,
+  50% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pv-pulse {
+  0%,
+  57% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  58% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  71% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  73%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes pv-ripple {
+  0%,
+  71% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: scale(4.5);
+  }
+}
+
+@keyframes pv-live-old {
+  0%,
+  74% {
+    opacity: 0.2;
+  }
+  77%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes pv-live-new {
+  0%,
+  75% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  76% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  82%,
+  92% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pv-shine {
+  0%,
+  76% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  77% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  88% {
+    opacity: 1;
+    transform: translateX(104px);
+  }
+  89%,
+  100% {
+    opacity: 0;
+    transform: translateX(104px);
+  }
+}
+
+/* Search -------------------------------------------------------------- */
+
+.lab .bx-search .bx-query {
+  fill: currentColor;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.lab .bx-search .bx-sheet {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-search .bx-sheet-line {
+  fill: currentColor;
+  opacity: 0.35;
+}
+
+/* At rest the search is done: the index sits back, the matches have become
+   the results. */
+.lab .bx-search .bx-doc {
+  opacity: 0.12;
+}
+
+.lab .bx-search .bx-match,
+.lab .bx-search .bx-beam {
+  opacity: 0;
+}
+
+.lab .bx-search .bx-row-bg {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-search .bx-rank {
+  fill: currentColor;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: end;
+  opacity: 0.45;
+}
+
+html.motion .lab .bx-search .bx-query {
+  animation: sr-type 9s steps(13, end) infinite;
+}
+
+html.motion .lab .bx-search .bx-beam {
+  animation: sr-beam 9s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .bx-search .bx-doc {
+  animation: sr-doc 9s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-search .bx-match {
+  animation: sr-match 9s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .bx-search .bx-row {
+  animation: sr-row 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 70ms);
+}
+
+@keyframes sr-type {
+  0%,
+  4% {
+    clip-path: inset(0 100% 0 0);
+  }
+  26%,
+  94% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes sr-beam {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  10% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    transform: translateX(620px);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateX(620px);
+  }
+}
+
+@keyframes sr-doc {
+  0%,
+  34% {
+    opacity: 0.5;
+  }
+  44%,
+  92% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes sr-match {
+  0%,
+  22% {
+    opacity: 0.5;
+    transform: none;
+  }
+  28%,
+  36% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(0.8);
+  }
+  54%,
+  94% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.8);
+  }
+  100% {
+    opacity: 0.5;
+    transform: none;
+  }
+}
+
+@keyframes sr-row {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(4px);
+  }
+  56%,
+  90% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+    filter: blur(4px);
+  }
+}
+
+/* Roles --------------------------------------------------------------- */
+
+.lab .cell-d .cell-stairs li {
+  position: relative;
+}
+
+/* A step lights while the page stands on it, and stays lit once passed. */
+.lab .cell-d .cell-stairs li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 35%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab .cell-d .cell-stairs li:last-child::after {
+  opacity: 1;
+}
+
+.lab .stair-run {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The hop moves across; the token inside it rises step by step. */
+.lab .stair-hop {
+  position: absolute;
+  inset: auto 0 0 0;
+  transform: translateX(75%);
+}
+
+.lab .stair-token {
+  position: absolute;
+  bottom: 0;
+  left: calc(12.5% - 0.75rem);
+  width: 1.5rem;
+  height: 1.75rem;
+  overflow: visible;
+  color: var(--foreground);
+  transform: translateY(-9.5rem);
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.25));
+}
+
+.lab .stair-token .bx-token {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.lab .stair-token .bx-token-fold {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.lab .stair-token .bx-token-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+html.motion .lab .stair-hop {
+  animation: rl-hop 8s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .stair-token {
+  animation: rl-rise 8s var(--ease-out) infinite;
+}
+
+html.motion .lab .stair-token .bx-token-check {
+  animation: rl-check 8s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell-d .cell-stairs li::after {
+  animation: 8s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell-d .cell-stairs li:nth-child(1)::after {
+  animation-name: rl-lit-1;
+}
+
+html.motion .lab .cell-d .cell-stairs li:nth-child(2)::after {
+  animation-name: rl-lit-2;
+}
+
+html.motion .lab .cell-d .cell-stairs li:nth-child(3)::after {
+  animation-name: rl-lit-3;
+}
+
+html.motion .lab .cell-d .cell-stairs li:nth-child(4)::after {
+  animation-name: rl-lit-4;
+}
+
+@keyframes rl-hop {
+  0%,
+  22% {
+    transform: translateX(0);
+  }
+  30%,
+  42% {
+    transform: translateX(25%);
+  }
+  50%,
+  62% {
+    transform: translateX(50%);
+  }
+  70%,
+  100% {
+    transform: translateX(75%);
+  }
+}
+
+/* Up to each step's top, with an arc between: apex, then land. */
+@keyframes rl-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(-3.25rem);
+    filter: blur(4px);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(-4.25rem);
+    filter: blur(0);
+  }
+  22% {
+    transform: translateY(-4.25rem);
+  }
+  26% {
+    transform: translateY(-7.5rem);
+  }
+  30%,
+  42% {
+    transform: translateY(-6rem);
+  }
+  46% {
+    transform: translateY(-9.25rem);
+  }
+  50%,
+  62% {
+    transform: translateY(-7.75rem);
+  }
+  66% {
+    transform: translateY(-11rem);
+  }
+  70%,
+  92% {
+    opacity: 1;
+    transform: translateY(-9.5rem);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: translateY(-9.5rem);
+  }
+}
+
+@keyframes rl-check {
+  0%,
+  70% {
+    stroke-dashoffset: 1;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rl-lit-1 {
+  0%,
+  9% {
+    opacity: 0;
+  }
+  12%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rl-lit-2 {
+  0%,
+  29% {
+    opacity: 0;
+  }
+  32%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rl-lit-3 {
+  0%,
+  49% {
+    opacity: 0;
+  }
+  52%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rl-lit-4 {
+  0%,
+  69% {
+    opacity: 0;
+  }
+  72%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Record -------------------------------------------------------------- */
+
+.lab .bx-log .bx-spine {
+  opacity: 0.25;
+}
+
+.lab .bx-log .bx-actor {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-log .bx-entry-new .bx-actor {
+  stroke-opacity: 1;
+}
+
+.lab .bx-log .bx-spark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.lab .bx-log .bx-when {
+  fill: currentColor;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: end;
+  opacity: 0.45;
+}
+
+.lab .bx-log .bx-stamp {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0;
+}
+
+html.motion .lab .bx-log .bx-rows {
+  animation: lg-shift 6s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-log .bx-entry-new {
+  animation: lg-new 6s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-log .bx-stamp {
+  animation: lg-stamp 6s var(--ease-out) infinite;
+}
+
+/* The rows sit one place up, then make room as the new entry lands. The
+   whole list blinks out at the end so the loop starts clean. */
+@keyframes lg-shift {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+  6%,
+  52% {
+    opacity: 1;
+    transform: translateY(-22px);
+  }
+  66%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes lg-new {
+  0%,
+  54% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  68%,
+  100% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes lg-stamp {
+  0%,
+  66% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  67% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Images -------------------------------------------------------------- */
+
+.lab .bx-media .bx-bucket {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-media .bx-rim {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.lab .bx-media .bx-link {
+  stroke-width: 1.25;
+  stroke-dasharray: 1;
+  opacity: 0.5;
+}
+
+.lab .bx-media .bx-slot {
+  fill: currentColor;
+  opacity: 0.07;
+}
+
+html.motion .lab .bx-media .bx-upload {
+  animation: md-drop 8s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-media .bx-rim {
+  animation: md-rim 8s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-media .bx-link {
+  animation: md-link 8s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--n) * 500ms);
+}
+
+html.motion .lab .bx-media .bx-thumb {
+  animation: md-thumb 8s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 500ms);
+}
+
+/* The file falls, lands with a small give, and waits in the bucket. */
+@keyframes md-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-72px);
+  }
+  4% {
+    opacity: 1;
+  }
+  16% {
+    transform: translateY(3px);
+  }
+  20%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes md-rim {
+  0%,
+  15% {
+    opacity: 0.6;
+    stroke-width: 2;
+  }
+  18% {
+    opacity: 1;
+    stroke-width: 3.5;
+  }
+  28%,
+  100% {
+    opacity: 0.6;
+    stroke-width: 2;
+  }
+}
+
+/* Ends by 82%: the last link starts a second later and must be done
+   before the loop does. */
+@keyframes md-link {
+  0%,
+  24% {
+    stroke-dashoffset: 1;
+    opacity: 0.5;
+  }
+  36%,
+  74% {
+    stroke-dashoffset: 0;
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes md-thumb {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: blur(3px);
+  }
+  40%,
+  74% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: none;
+    filter: blur(3px);
+  }
+}
+
+/* Forms --------------------------------------------------------------- */
+
+.lab .bx-form .bx-btn-arrow {
+  fill: none;
+  stroke: var(--background);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lab .bx-form .bx-wire {
+  stroke-dasharray: 2 4;
+  opacity: 0.35;
+}
+
+.lab .bx-form .bx-packet {
+  fill: currentColor;
+  offset-path: path("M68 115 C110 115 112 44 146 44");
+  offset-distance: 100%;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+.lab .bx-form .bx-drum {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-form .bx-drum-top {
+  fill: color-mix(in srgb, currentColor 6%, var(--background));
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-form .bx-glow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .bx-form .bx-count {
+  fill: currentColor;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.lab .bx-form .bx-count-old {
+  opacity: 0;
+}
+
+html.motion .lab .bx-form .bx-typed {
+  animation: fm-type 7s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-typed-2 {
+  animation-name: fm-type-2;
+}
+
+html.motion .lab .bx-form .bx-typed-3 {
+  animation-name: fm-type-3;
+}
+
+html.motion .lab .bx-form .bx-btn {
+  animation: fm-press 7s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-packet {
+  animation: fm-packet 7s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-glow {
+  animation: fm-glow 7s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-newrow {
+  animation: fm-row 7s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-count-old {
+  animation: fm-count-old 7s var(--ease-out) infinite;
+}
+
+html.motion .lab .bx-form .bx-count-new {
+  animation: fm-count-new 7s var(--ease-out) infinite;
+}
+
+@keyframes fm-type {
+  0%,
+  4% {
+    transform: scaleX(0);
+  }
+  14%,
+  92% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fm-type-2 {
+  0%,
+  16% {
+    transform: scaleX(0);
+  }
+  25%,
+  92% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fm-type-3 {
+  0%,
+  25% {
+    transform: scaleX(0);
+  }
+  31%,
+  92% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fm-press {
+  0%,
+  34% {
+    transform: none;
+  }
+  36% {
+    transform: scale(0.92);
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes fm-packet {
+  0%,
+  37% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  38% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  56% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  58%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes fm-glow {
+  0%,
+  56% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  57% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes fm-row {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(-8px);
+    filter: blur(3px);
+  }
+  68%,
+  92% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes fm-count-old {
+  0%,
+  60% {
+    opacity: 0.6;
+    transform: none;
+  }
+  66%,
+  94% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+
+@keyframes fm-count-new {
+  0%,
+  62% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  68%,
+  94% {
+    opacity: 0.6;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

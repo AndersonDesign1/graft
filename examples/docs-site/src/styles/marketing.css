@@ -2700,13 +2700,6 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   white-space: nowrap;
 }
 
-/* Image cards fanned from one point, standing in the middle of the stage. */
-.lab .cell-fan {
-  position: absolute;
-  inset: 1.5rem 0 auto 0;
-  height: 16rem;
-}
-
 .lab .fan-card {
   position: absolute;
   top: 0;
@@ -2820,18 +2813,6 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   fill: var(--muted);
   stroke: currentColor;
   stroke-opacity: 0.5;
-}
-
-/* At rest the story is over: the branch is merged and both pages show the
-   new headline. */
-.lab .art-old,
-.lab .art-live-old {
-  opacity: 0;
-}
-
-.lab .art-preview .art-dot {
-  offset-path: path("M110 92 C152 92 152 34 198 34 H342 C388 34 388 92 430 92");
-  offset-distance: 100%;
 }
 
 /* Other pages. */
@@ -3795,43 +3776,6 @@ html.motion .lab [data-steps]:focus-within .step-progress {
   }
 }
 
-/* Search: the query is typed, the results arrive, then it rests and repeats. */
-html.motion .lab .art-search .art-type {
-  animation: art-type 7s steps(13, end) infinite;
-}
-
-html.motion .lab .art-search .art-result {
-  animation: art-result 7s var(--ease-out) infinite;
-  animation-delay: calc(var(--n) * 140ms);
-}
-
-@keyframes art-type {
-  0% {
-    clip-path: inset(0 100% 0 0);
-  }
-  22%,
-  100% {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes art-result {
-  0%,
-  24% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  32%,
-  92% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
 /* A branch leaves the main line, a change travels it, and it rejoins. */
 html.motion .lab .art-branch .art-draw {
   stroke-dasharray: 1;
@@ -3873,131 +3817,6 @@ html.motion .lab .art-branch .art-dot {
   }
 }
 
-/* Preview: the branch draws, its page gets the new headline, the change
-   travels back, and only then does the live page take it. */
-html.motion .lab .art-preview .art-draw {
-  stroke-dasharray: 1;
-  animation: pv-draw 9s var(--ease-in-out) infinite;
-}
-
-html.motion .lab .art-preview .art-page-preview,
-html.motion .lab .art-preview .art-branch-label {
-  animation: pv-page 9s var(--ease-out) infinite;
-}
-
-html.motion .lab .art-preview .art-new {
-  animation: pv-new 9s var(--ease-out) infinite;
-}
-
-html.motion .lab .art-preview .art-old {
-  animation: pv-old 9s var(--ease-out) infinite;
-}
-
-html.motion .lab .art-preview .art-dot {
-  animation: pv-dot 9s var(--ease-in-out) infinite;
-}
-
-html.motion .lab .art-preview .art-live-new {
-  animation: pv-live-new 9s var(--ease-out) infinite;
-}
-
-html.motion .lab .art-preview .art-live-old {
-  animation: pv-live-old 9s var(--ease-out) infinite;
-}
-
-@keyframes pv-draw {
-  0% {
-    stroke-dashoffset: 1;
-  }
-  18%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes pv-page {
-  0%,
-  16% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  22%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes pv-old {
-  0%,
-  34% {
-    opacity: 1;
-  }
-  38%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes pv-new {
-  0%,
-  34% {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-  }
-  42%,
-  100% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes pv-dot {
-  0%,
-  46% {
-    offset-distance: 50%;
-    opacity: 0;
-  }
-  50% {
-    offset-distance: 50%;
-    opacity: 1;
-  }
-  66%,
-  70% {
-    offset-distance: 100%;
-    opacity: 1;
-  }
-  76%,
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-@keyframes pv-live-old {
-  0%,
-  66% {
-    opacity: 1;
-  }
-  70%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes pv-live-new {
-  0%,
-  66% {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-  }
-  74%,
-  100% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-}
-
 /* Images: tiles arrive one after another, as an upload would. */
 html.motion .lab .art-media .art-tile {
   animation: art-tile 6s var(--ease-out) infinite;
@@ -4015,59 +3834,12 @@ html.motion .lab .art-media .art-tile {
   }
 }
 
-/* A form: what a visitor sends travels to a new row. */
-html.motion .lab .art-form .art-send {
-  stroke-dasharray: 1;
-  animation: art-send 5s var(--ease-in-out) infinite;
-}
-
-html.motion .lab .art-form .art-saved {
-  animation: art-saved 5s var(--ease-out) infinite;
-}
-
-@keyframes art-send {
-  0%,
-  15% {
-    stroke-dashoffset: 1;
-  }
-  45%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes art-saved {
-  0%,
-  45% {
-    opacity: 0.07;
-  }
-  55%,
-  85% {
-    opacity: 0.4;
-  }
-  100% {
-    opacity: 0.07;
-  }
-}
-
-/* The log: a new entry lands on top and the rest move down one row. */
-html.motion .lab .art-log .art-rows {
-  animation: art-log 5s var(--ease-in-out) infinite;
-}
-
-@keyframes art-log {
-  0%,
-  70% {
-    transform: none;
-  }
-  82%,
-  100% {
-    transform: translateY(22px);
-  }
+html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cell-card) {
+  transform: translateX(4rem);
 }
 
 /* The pictures arrive from the edge they are cut by, once, with the grid. */
-html.motion .lab .bento :is(.cell-stack, .cell-card, .cell-stairs, .cell-fan) {
+html.motion .lab .bento :is(.cell-stack, .cell-card, .cell-stairs) {
   transition: transform 900ms var(--ease-out) 150ms;
 }
 
@@ -4075,17 +3847,13 @@ html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cel
   transform: translateX(4rem);
 }
 
-html.motion
-  .lab
-  .bento:not([data-in])
-  [data-from="bottom"]
-  :is(.cell-card, .cell-stairs, .cell-fan) {
+html.motion .lab .bento:not([data-in]) [data-from="bottom"] :is(.cell-card, .cell-stairs) {
   transform: translateY(4rem);
 }
 
 /* Under a real pointer, a cell's picture leans in a little. */
 @media (hover: hover) and (pointer: fine) {
-  html.motion .lab .bento[data-in] .cell :is(.cell-stack, .cell-card, .cell-fan) {
+  html.motion .lab .bento[data-in] .cell :is(.cell-stack, .cell-card) {
     transition: transform 400ms var(--ease-out);
   }
 
@@ -4093,7 +3861,7 @@ html.motion
     transform: translate(-2%, -3%);
   }
 
-  html.motion .lab .cell:hover :is(.cell-card, .cell-fan) {
+  html.motion .lab .cell:hover .cell-card {
     transform: translateY(-0.5rem);
   }
 }
