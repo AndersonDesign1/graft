@@ -13,6 +13,9 @@
     "run_worker_first": ["/mcp", "/docs/*"],
   },
   "observability": { "enabled": true },
+  // Previews don't inherit top-level settings; this Worker needs none of its
+  // own, so an empty block lets `wrangler preview` build branch previews.
+  "previews": {},
   // Production domains. www redirects to the apex with a zone Redirect Rule.
   "workers_dev": true,
   "routes": [
