@@ -9,8 +9,8 @@ import { defineConfig } from "astro/config";
 // this app's own .env overrides on top. Both loads are harmless when the file
 // is absent (CI, prod) — and this site needs no DATABASE_URL at all now that it
 // reads the compiled static index.
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { parseEnv } from "node:util";
 
 for (const rel of ["../../.env", "./.env"]) {
@@ -67,6 +67,19 @@ function markdownNegotiation() {
       },
     },
   };
+}
+
+/**
+ * Every file under content/, relative to this package. /mcp's document tools
+ * (list_content, get_content, resources) read the authored MDX, not the index,
+ * so the Vercel function needs the files as well as `.graft/index.db`.
+ * Listed one by one because `includeFiles` copies files, not directories.
+ */
+function authoredContentFiles() {
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  return readdirSync(join(root, "content"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)));
 }
 
 /**
@@ -198,7 +211,9 @@ export default defineConfig({
   // routes do: /api/search and /mcp both read the compiled index. Vercel traces
   // imports, not data files, so it has to be named or the functions deploy
   // without the thing they read.
-  adapter: isCloudflare ? undefined : vercel({ includeFiles: [".graft/index.db"] }),
+  adapter: isCloudflare
+    ? undefined
+    : vercel({ includeFiles: [".graft/index.db", ...authoredContentFiles()] }),
   integrations: [react(), isCloudflare ? cloudflareStatic() : markdownNegotiation()],
   vite: {
     // The Cloudflare build answers docs search from Pagefind in the browser.

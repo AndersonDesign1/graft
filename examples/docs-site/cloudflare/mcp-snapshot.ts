@@ -9,18 +9,15 @@
  * The build hook moves the file out of dist/, so it is bundled into the
  * Worker rather than served as a public asset.
  */
-import { resolve } from "node:path";
 import type { APIRoute } from "astro";
 import { createDocsMcpHandler } from "@usegraft/mcp";
 import { collections } from "../graft.config";
-import { staticIndexPath } from "../src/lib/graft";
+import { contentDir, staticIndexPath } from "../src/lib/graft";
 
-// Same factory and options as src/pages/mcp.ts. contentDir is taken from the
-// build's cwd (this package) because import.meta.dirname points into the
-// bundled prerender chunk, where ../../content does not exist.
+// Same factory and options as src/pages/mcp.ts.
 const handler = createDocsMcpHandler({
   name: "graft-docs",
-  contentDir: resolve(process.cwd(), "content"),
+  contentDir,
   collections,
   staticIndexPath,
 });
