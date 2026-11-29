@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # Cloudflare (wrangler) local state
 .wrangler/
+
+# Cloudflare build: generated MCP snapshot
+cloudflare/.generated/

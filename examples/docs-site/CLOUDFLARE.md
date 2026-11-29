@@ -1,36 +1,46 @@
 # Deploying graft.page (examples/docs-site) to Cloudflare
 
 Vercel stays the default and is unchanged. Setting `DEPLOY_TARGET=cloudflare`
-at build time switches `astro.config.mjs` to a **fully static build** for
-Cloudflare: no adapter, no server, no Worker code. `wrangler.jsonc` is
+at build time switches `astro.config.mjs` to the Cloudflare build: static
+pages, plus one small Worker. There is no database, no D1, no KV and no
+binding other than the static assets. `wrangler.jsonc` and `cloudflare/` are
 ignored by Vercel.
 
-## What works and what doesn't on Cloudflare
+## What the Cloudflare build serves
 
-| Feature                                                                                                    | Cloudflare static build                             |
-| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Landing, /why, /security, all /docs pages, /og/\*.png, llms.txt, llms-full.txt, /docs/<slug>.md, /start.md | Works (static files)                                |
-| `/docs` -> `/docs/what-is-graft`                                                                           | Works (308 from `_redirects`)                       |
-| Docs search (`/api/search`)                                                                                | **Off** (404). The search dialog will find nothing. |
-| Public docs MCP (`/mcp`)                                                                                   | **Off** (404)                                       |
-| `Accept: text/markdown` on `/docs/<slug>`                                                                  | **Off**. The `.md` twins still work by URL.         |
+| Feature                                                                                                    | How                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Landing, /why, /security, all /docs pages, /og/\*.png, llms.txt, llms-full.txt, /docs/<slug>.md, /start.md | Static assets                                                                                                                                                                        |
+| `/docs` -> `/docs/what-is-graft`                                                                           | 308 from `_redirects`                                                                                                                                                                |
+| Docs search dialog                                                                                         | [Pagefind](https://pagefind.app) index in `dist/pagefind`, queried in the browser (`src/lib/pagefind-search.ts`). Results are shaped by the same `toSearchResults` as `/api/search`. |
+| Public docs MCP (`POST /mcp`)                                                                              | The Worker (`cloudflare/worker.ts`)                                                                                                                                                  |
+| `Accept: text/markdown` on `/docs/<slug>`                                                                  | The Worker serves the `.md` twin, `Vary: Accept` on both                                                                                                                             |
 
-Why: `/api/search` and `/mcp` read the compiled SQLite index
-(`.graft/index.db`) with `node:sqlite` and `node:fs`. The Workers runtime has
-neither, even with `nodejs_compat`. Porting them is not a config change.
+`/api/search` itself does not exist on Cloudflare. Nothing on the site calls
+it in that build.
 
-Options for search and MCP (decision needed):
+### How /mcp works without SQLite
 
-1. **Ship static now** (this branch): docs and landing back online, search and
-   MCP off until one of the options below lands.
-2. **D1 or Turso adapter later**: load the compiled index into Cloudflare D1
-   (SQLite-compatible, FTS5 supported) or Turso/libSQL at build time and give
-   `@usegraft/db` a remote reader. Needs a new reader in `@usegraft/db` and
-   the Cloudflare adapter for the two routes. Medium-sized change.
-3. **Client-side search**: fumadocs' static (Orama) search exported at build
-   time would bring search back without any server. MCP would stay off.
-4. **Keep graft.page on Vercel** (once the team is unpaused) and only move
-   the other sites.
+The real handler reads `.graft/index.db` through `node:sqlite`, which Workers
+don't have. So during the build, `cloudflare/mcp-snapshot.ts` (a prerendered
+route, injected only in the Cloudflare build) runs the real docs MCP handler
+in Node and records its answers: `initialize`, `tools/list`, resources,
+`list_collections`, `list_content`, `get_content` for every document,
+`list_packages` for every filter combination, and `explain_error` for every
+code. The build hook moves that JSON to `cloudflare/.generated/` (gitignored,
+not a public asset). wrangler bundles it into the Worker.
+
+At runtime the Worker replays those answers. It computes only
+`search_content` itself, over the recorded documents. The query syntax is the
+same (words, `"phrases"`, `-exclusions`, `or`) and the response shape is the
+same (`branch`, `chain`, `query`, `hits[]` with snippet and rank). Ranking is
+a simple weighted match (slug over frontmatter over body), not SQLite's
+BM25, so result order can differ slightly from Vercel. The same six tools are
+published: `list_collections`, `list_content`, `get_content`,
+`search_content`, `explain_error`, `list_packages`.
+
+Content only changes on deploy, so a snapshot taken at build time is always
+current. Worker size is about 0.6 MB gzipped.
 
 ## Dashboard setup (Workers & Pages > Create > Import a repository)
 
@@ -45,20 +55,14 @@ Options for search and MCP (decision needed):
 | Worker name                          | `graft-page` (must match `name` in `wrangler.jsonc`)                                                                                                          |
 
 The build command builds the workspace packages first (the CLI that runs
-`graft compile`, and the packages the site imports), then the site itself.
+`graft compile`, and the packages the site imports), then the site.
 `DEPLOY_TARGET` is passed inline because turbo's strict env mode would drop it
 if the site were built through turbo.
 
-**Build variables:** `NODE_VERSION` = `22.16` (the site needs Node >= 22.16
-for `node:sqlite` at build time) and `PNPM_VERSION` = `12.4.2`.
+**Build variables:** `NODE_VERSION` = `22.16` (the build needs Node >= 22.16
+for `node:sqlite`) and `PNPM_VERSION` = `12.4.2`.
 
-**Runtime variables:** none. The static build has no server.
-
-**KV / other bindings:** none. Nothing here uses Workers KV.
-
-Cloudflare Pages works too (same build command, output directory
-`examples/docs-site/dist`, `_redirects` is honoured), but Workers is
-Cloudflare's recommended path for new projects.
+**Runtime variables, secrets, bindings:** none.
 
 ## Custom domain
 
@@ -70,9 +74,9 @@ canonical origin is the apex). The zone must be on Cloudflare DNS.
 
 `landing-live` only adds static pages (/agents, /start, /studio) and a
 `studio-demo` step in the `build` script; it does not touch
-`astro.config.mjs`. After it merges, the same Cloudflare build works: the
-`docs-site^...` turbo step already builds `@usegraft/studio`, which the new
-`studio-demo` script needs.
+`astro.config.mjs` or the search dialog. After it merges, the same Cloudflare
+build works: the `docs-site^...` turbo step already builds `@usegraft/studio`,
+which `studio-demo` needs.
 
 ## Local check
 
@@ -80,7 +84,9 @@ canonical origin is the apex). The zone must be on Cloudflare DNS.
 pnpm turbo run build --filter='docs-site^...'
 cd examples/docs-site
 DEPLOY_TARGET=cloudflare pnpm build
-npx wrangler dev   # serves ./dist on http://localhost:8787
+npx wrangler dev          # http://localhost:8787
+curl -s localhost:8787/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
 Note: `pnpm build` rewrites the committed `.graft/index.db`; discard that

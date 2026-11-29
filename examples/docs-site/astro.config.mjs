@@ -9,7 +9,7 @@ import { defineConfig } from "astro/config";
 // this app's own .env overrides on top. Both loads are harmless when the file
 // is absent (CI, prod) — and this site needs no DATABASE_URL at all now that it
 // reads the compiled static index.
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
@@ -75,11 +75,15 @@ function markdownNegotiation() {
  * unchanged. See CLOUDFLARE.md.
  *
  * /api/search and /mcp read `.graft/index.db` through node:sqlite, which the
- * Workers runtime does not provide, so this build has no server at all: those
- * two routes are switched to prerender (so Astro needs no adapter) and their
- * build-time output is deleted, leaving them as 404s. /docs is written to a
- * `_redirects` rule, and the Accept: text/markdown rewrite is skipped (the
- * `/docs/<slug>.md` twins are still served by URL).
+ * Workers runtime does not provide, so Astro builds no server here: those two
+ * routes are switched to prerender (so no adapter is needed) and their output
+ * is deleted. Instead:
+ * - search runs in the browser against a Pagefind index built below;
+ * - /mcp is a small Worker (cloudflare/worker.ts) that replays a snapshot of
+ *   the real docs MCP taken at build time (cloudflare/mcp-snapshot.ts) and
+ *   computes search_content itself;
+ * - the same Worker does the Accept: text/markdown rewrite on /docs/<slug>;
+ * - /docs is a `_redirects` rule.
  */
 const isCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
 const ON_DEMAND = ["src/pages/api/search.ts", "src/pages/mcp.ts"];
@@ -89,19 +93,49 @@ function cloudflareStatic() {
   return {
     name: "graft-docs:cloudflare-static",
     hooks: {
+      "astro:config:setup": ({ injectRoute }) => {
+        injectRoute({
+          pattern: "/_cf/mcp-snapshot.json",
+          entrypoint: new URL("./cloudflare/mcp-snapshot.ts", import.meta.url),
+          prerender: true,
+        });
+      },
       "astro:route:setup": ({ route }) => {
         if (ON_DEMAND.includes(route.component)) route.prerender = true;
       },
-      "astro:build:done": ({ dir, logger }) => {
+      "astro:build:done": async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
         // The two on-demand routes, plus the meta-refresh page Astro writes for
         // the /docs redirect (the _redirects rule below replaces it).
-        for (const file of ["api", "mcp", "docs/index.html"]) {
+        // The MCP snapshot is bundled into the Worker, not served as an asset.
+        const generated = fileURLToPath(new URL("./cloudflare/.generated/", import.meta.url));
+        mkdirSync(generated, { recursive: true });
+        const snapshotPath = join(generated, "mcp-snapshot.json");
+        renameSync(join(out, "_cf/mcp-snapshot.json"), snapshotPath);
+
+        // Docs search: a Pagefind index of the docs collection, written to
+        // dist/pagefind and queried in the browser (src/lib/pagefind-search.ts).
+        const { documents } = JSON.parse(readFileSync(snapshotPath, "utf8"));
+        const pagefind = await import("pagefind");
+        const { index, errors } = await pagefind.createIndex({});
+        if (!index) throw new Error(`Pagefind could not start: ${errors.join("; ")}`);
+        for (const doc of documents) {
+          if (doc.collection !== "docs") continue;
+          await index.addCustomRecord({
+            url: `/docs/${doc.slug}`,
+            content: [doc.title, doc.description, doc.body].filter(Boolean).join("\n\n"),
+            language: "en",
+            meta: { title: doc.title, slug: doc.slug },
+          });
+        }
+        await index.writeFiles({ outputPath: join(out, "pagefind") });
+        await pagefind.close();
+        for (const file of ["_cf", "api", "mcp", "docs/index.html"]) {
           rmSync(join(out, file), { force: true, recursive: true });
         }
         writeFileSync(join(out, "_redirects"), "/docs /docs/what-is-graft 308\n");
         logger.info(
-          "static Cloudflare build: /api/search and /mcp omitted, /docs redirect in _redirects",
+          "Cloudflare build: Pagefind index in dist/pagefind, MCP snapshot in cloudflare/.generated, /docs redirect in _redirects",
         );
       },
     },
@@ -167,6 +201,10 @@ export default defineConfig({
   adapter: isCloudflare ? undefined : vercel({ includeFiles: [".graft/index.db"] }),
   integrations: [react(), isCloudflare ? cloudflareStatic() : markdownNegotiation()],
   vite: {
+    // The Cloudflare build answers docs search from Pagefind in the browser.
+    ...(isCloudflare && {
+      define: { "import.meta.env.PUBLIC_GRAFT_SEARCH": JSON.stringify("pagefind") },
+    }),
     // Tailwind v4 processes the fumadocs-ui stylesheet (docs shell only; the
     // landing + tokens stay hand-written CSS).
     plugins: [tailwindcss()],

@@ -1,9 +1,16 @@
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "graft-page",
+  "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-11-23",
+  "alias": {
+    "graft-docs-mcp-snapshot": "./cloudflare/.generated/mcp-snapshot.json",
+  },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/mcp", "/docs/*"],
   },
+  "observability": { "enabled": true },
 }
