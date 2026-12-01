@@ -18,7 +18,9 @@ import {
   GitBranch,
   Image,
   MessageSquare,
+  Pause,
   PenLine,
+  Play,
   Search,
   Send,
   ShieldCheck,
@@ -57,6 +59,18 @@ const changes = [
         Search, previews, roles, images and a full history come with Graft. There is nothing to
         buy, connect or maintain on the side.
       </p>
+      {/* The cells loop for as long as they are on screen, so anyone can
+          stop them (WCAG 2.2.2). Shown only when the page allows motion. */}
+      <button
+        type="button"
+        class="btn btn-ghost btn-small bento-pause"
+        data-bento-pause
+        aria-pressed="false"
+      >
+        <Pause class="bento-pause-off" size={14} strokeWidth={2} aria-hidden="true" />
+        <Play class="bento-pause-on" size={14} strokeWidth={2} aria-hidden="true" />
+        <span data-bento-pause-label>Pause animations</span>
+      </button>
     </div>
     <div class="bento" data-reveal>
       <article class="cell cell-side cell-a" data-from="right">
@@ -274,13 +288,27 @@ const changes = [
 </section>
 
 <script>
-  // The editor clip plays only while its window is on screen and only when
-  // the page allows motion; otherwise its poster, the first frame, stands.
+  const bento = document.querySelector<HTMLElement>(".bento");
+  const pauseButton = document.querySelector<HTMLButtonElement>("[data-bento-pause]");
+  const syncs: (() => void)[] = [];
+  pauseButton?.addEventListener("click", () => {
+    const paused = pauseButton.getAttribute("aria-pressed") !== "true";
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    const label = pauseButton.querySelector("[data-bento-pause-label]");
+    if (label) label.textContent = paused ? "Play animations" : "Pause animations";
+    bento?.toggleAttribute("data-paused", paused);
+    for (const sync of syncs) sync();
+  });
+
+  // The editor clip plays only while its window is on screen, only when the
+  // page allows motion and the cells are not paused; otherwise it holds.
   for (const shot of document.querySelectorAll<HTMLElement>("[data-shot-video]")) {
     const videos = [...shot.querySelectorAll("video")];
     let visible = false;
     const sync = () => {
-      const moving = document.documentElement.classList.contains("motion");
+      const moving =
+        document.documentElement.classList.contains("motion") &&
+        !bento?.hasAttribute("data-paused");
       for (const video of videos) {
         // Only the clip for the current scheme is shown; the other never loads.
         const shown = getComputedStyle(video).display !== "none";
@@ -293,5 +321,22 @@ const changes = [
       sync();
     }).observe(shot);
     document.addEventListener("graft:theme", () => requestAnimationFrame(sync));
+    syncs.push(sync);
+  }
+
+  // The rows count only goes up. Each loop the shown number fades to the next
+  // one; as the loop restarts, the old number (now hidden) takes the new value,
+  // so the two cross-fade between equal digits and nothing steps back.
+  for (const count of document.querySelectorAll<HTMLElement>(".fm-count")) {
+    const old = count.querySelector<HTMLElement>(".fm-old");
+    const next = count.querySelector<HTMLElement>(".fm-new");
+    if (!old || !next) continue;
+    next.addEventListener("animationiteration", () => {
+      old.textContent = next.textContent;
+      // The next number changes once its span has faded out.
+      setTimeout(() => {
+        next.textContent = String(Number(old.textContent) + 1);
+      }, 400);
+    });
   }
 </script>

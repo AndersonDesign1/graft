@@ -1186,37 +1186,40 @@ html.motion .lab .fm-new {
   }
 }
 
+/* As a loop restarts, the script gives the old number the new one's value,
+   so the cross-fade at 0-2% is between equal digits and the count never
+   steps back. */
 @keyframes fm-old {
-  0%,
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  2%,
   52% {
     opacity: 1;
     transform: none;
   }
   58%,
-  94% {
+  100% {
     opacity: 0;
     transform: translateY(-0.5rem);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
   }
 }
 
 @keyframes fm-new {
-  0%,
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  2%,
   54% {
     opacity: 0;
     transform: translateY(0.5rem);
   }
   60%,
-  94% {
+  100% {
     opacity: 1;
     transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(0.5rem);
   }
 }
 

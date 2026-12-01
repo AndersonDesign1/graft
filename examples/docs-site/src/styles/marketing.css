@@ -670,13 +670,13 @@ html[data-theme="dark"] .lab .studio-poster-light {
   pointer-events: auto;
 }
 
-.lab .studio-frame[data-active] {
+.lab .studio-frame[data-active]:has(.studio-live:focus) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-/* Until it is clicked, Studio sits softly blurred under a short message.
-   The blur is the gate's backdrop, so it is the same strength over the
+/* Until it is clicked, Studio sits lightly blurred under a short message,
+   enough to read as a product shot. Once open it stays open. The blur is the gate's backdrop, so it is the same strength over the
    screenshot and over the scaled app, and it fades out with the gate. */
 .lab .studio-gate {
   position: absolute;
@@ -686,9 +686,9 @@ html[data-theme="dark"] .lab .studio-poster-light {
   place-items: center;
   padding: var(--space-4);
   border: 0;
-  background: color-mix(in oklch, var(--background) 28%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: color-mix(in oklch, var(--background) 14%, transparent);
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
   color: var(--foreground);
   font: inherit;
   cursor: pointer;
@@ -2550,6 +2550,22 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   grid-column: 8 / -1;
 }
 
+.lab .bento-pause {
+  display: none;
+  grid-column: 8 / -1;
+  justify-self: start;
+  gap: var(--space-2);
+}
+
+html.motion .lab .bento-pause {
+  display: inline-flex;
+}
+
+.lab .bento-pause[aria-pressed="true"] .bento-pause-off,
+.lab .bento-pause[aria-pressed="false"] .bento-pause-on {
+  display: none;
+}
+
 .lab .bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -3833,6 +3849,11 @@ html.motion .lab :is(.belt, .bento, .composer, .b-hero):not([data-onscreen]) * {
   animation-play-state: paused;
 }
 
+/* The bento's own pause button holds every cell where it is. */
+html.motion .lab .bento[data-paused] * {
+  animation-play-state: paused;
+}
+
 @keyframes belt {
   to {
     transform: translateX(-100%);
@@ -4105,7 +4126,8 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   }
 
   .lab .bento-head .h2,
-  .lab .bento-head .lead {
+  .lab .bento-head .lead,
+  .lab .bento-pause {
     grid-column: 1 / -1;
   }
 

@@ -163,15 +163,6 @@ const fetchpriority = eager ? "high" : undefined;
     );
     near.observe(frame);
 
-    const release = () => {
-      if (!frame.dataset.active && !wanted) return;
-      wanted = false;
-      delete frame.dataset.active;
-      note.textContent = resting;
-      gateNote.textContent = gateResting;
-      iframe.tabIndex = -1;
-      gate.tabIndex = 0;
-    };
     gate.addEventListener("click", () => {
       if (frame.dataset.live === "true") {
         activate();
@@ -181,26 +172,19 @@ const fetchpriority = eager ? "high" : undefined;
       gateNote.textContent = "Opening Studio…";
       void load();
     });
-    // A mouse leaving hands the page back. A finger lifting is not leaving.
-    frame.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "mouse") release();
-    });
-    // Scrolled away, on any device.
-    new IntersectionObserver((entries) => {
-      if (entries.every((entry) => !entry.isIntersecting)) release();
-    }).observe(frame);
+    // Once opened, the Studio stays open: leaving and coming back should not
+    // ask for a second click. Escape only hands keyboard focus back to the page.
+    frame.tabIndex = -1;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !frame.dataset.active) return;
-      release();
-      gate.focus();
+      frame.focus();
     };
-    addEventListener("keydown", onEscape);
-    // Focus is inside the Studio while it is live, so Escape is heard there too.
+    // Focus is inside the Studio while it is live, so Escape is heard there.
     iframe.addEventListener("load", () => {
       try {
         iframe.contentWindow?.addEventListener("keydown", onEscape);
       } catch {
-        /* another origin: the page's own Escape and the pointer still release it */
+        /* another origin: Tab and the pointer still leave it */
       }
     });
     document.addEventListener("graft:theme", (event) => {
