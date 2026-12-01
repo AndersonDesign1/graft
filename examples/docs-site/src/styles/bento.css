@@ -35,6 +35,8 @@
   --bx-inner: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.05));
   --bx-drop: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
   --bx-halo: light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.26));
+  /* An opaque card, for stacks where one card hides the next. */
+  --bx-card: color-mix(in oklch, var(--background) 93%, var(--foreground));
   --bx-lit: var(--foreground);
   --bx-on-lit: var(--background);
 
@@ -723,7 +725,20 @@ html.motion .lab .rl-key {
   padding: 1rem 1.25rem;
   transform: translateY(calc(var(--i) * -1.375rem)) scale(calc(1 - var(--i) * 0.05));
   transform-origin: top center;
-  opacity: calc(1 - var(--i) * 0.3);
+}
+
+/* The cards behind are solid and show only their top edge, so their words
+   never show through the card in front. */
+.lab .rc-card:not(.lit) {
+  background: var(--bx-card);
+}
+
+.lab .rc-card:last-child {
+  background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
+}
+
+.lab .rc-card:not(:first-child) > * {
+  opacity: 0;
 }
 
 .lab .rc-actor {
@@ -760,6 +775,26 @@ html.motion .lab .rc-card {
   animation-delay: calc(var(--i) * -3s);
 }
 
+/* A card's words show only while it is in front. */
+html.motion .lab .rc-card > * {
+  animation: rc-face 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * -3s);
+}
+
+@keyframes rc-face {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  35%,
+  95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 /* Front, then one step back, then two, then out; a new one slides in. */
 @keyframes rc-cycle {
   0%,
@@ -769,33 +804,29 @@ html.motion .lab .rc-card {
     color: var(--bx-on-lit);
     transform: none;
     opacity: 1;
-    filter: blur(0);
   }
   36%,
   63% {
     z-index: 2;
-    background: var(--bx-glass);
+    background: var(--bx-card);
     color: var(--foreground);
     transform: translateY(-1.375rem) scale(0.95);
-    opacity: 0.7;
-    filter: blur(0);
+    opacity: 1;
   }
   69%,
   90% {
     z-index: 1;
-    background: var(--bx-glass);
+    background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
     color: var(--foreground);
     transform: translateY(-2.75rem) scale(0.9);
-    opacity: 0.4;
-    filter: blur(0);
+    opacity: 1;
   }
   94% {
     z-index: 0;
-    background: var(--bx-glass);
+    background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
     color: var(--foreground);
     transform: translateY(-3.5rem) scale(0.86);
     opacity: 0;
-    filter: blur(0);
   }
   95% {
     z-index: 3;
@@ -811,7 +842,6 @@ html.motion .lab .rc-card {
     color: var(--bx-on-lit);
     transform: none;
     opacity: 1;
-    filter: blur(0);
   }
 }
 

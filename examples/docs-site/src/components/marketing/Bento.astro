@@ -69,7 +69,42 @@ const changes = [
           <div class="cell-stack" aria-hidden="true">
             <Shot name="list" alt="" />
             <Shot name="changes" alt="" />
-            <Shot name="write" alt="" />
+            {/* The front window is a short clip of the real Studio: open an
+                entry, retitle it, and it becomes a draft. It loads nothing
+                until it is on screen, plays only while it is, and stays on
+                its first frame for anyone who prefers less motion. */}
+            <div class="window shot shot-video" data-shot-video>
+              <div class="window-bar">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-title">graft studio</span>
+              </div>
+              <video
+                class="studio-poster-dark"
+                width="1280"
+                height="800"
+                poster="/marketing/studio-edit-dark.jpg"
+                preload="none"
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+              >
+                <source src="/marketing/studio-edit-dark.webm" type="video/webm" />
+              </video>
+              <video
+                class="studio-poster-light"
+                width="1280"
+                height="800"
+                poster="/marketing/studio-edit-light.jpg"
+                preload="none"
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+              >
+                <source src="/marketing/studio-edit-light.webm" type="video/webm" />
+              </video>
+            </div>
           </div>
         </div>
       </article>
@@ -237,3 +272,26 @@ const changes = [
     </div>
   </div>
 </section>
+
+<script>
+  // The editor clip plays only while its window is on screen and only when
+  // the page allows motion; otherwise its poster, the first frame, stands.
+  for (const shot of document.querySelectorAll<HTMLElement>("[data-shot-video]")) {
+    const videos = [...shot.querySelectorAll("video")];
+    let visible = false;
+    const sync = () => {
+      const moving = document.documentElement.classList.contains("motion");
+      for (const video of videos) {
+        // Only the clip for the current scheme is shown; the other never loads.
+        const shown = getComputedStyle(video).display !== "none";
+        if (visible && moving && shown) void video.play().catch(() => {});
+        else video.pause();
+      }
+    };
+    new IntersectionObserver((entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
+      sync();
+    }).observe(shot);
+    document.addEventListener("graft:theme", () => requestAnimationFrame(sync));
+  }
+</script>

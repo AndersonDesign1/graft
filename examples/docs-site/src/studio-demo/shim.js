@@ -98,7 +98,10 @@
     if (typeof request.body === "string") entry.body = request.body;
     entry.status = "changed";
     const drafts = data["/drafts"];
-    if (drafts && !drafts.changes.some((change) => change.path === entry.path)) {
+    const listed = drafts?.changes.find((change) => change.path === entry.path);
+    // Keep the commit list's title current as the title is edited.
+    if (listed) listed.title = entry.data?.title ?? entry.slug;
+    else if (drafts) {
       drafts.changes.push({
         path: entry.path,
         collection: entry.collection,

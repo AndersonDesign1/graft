@@ -3200,7 +3200,7 @@ html[data-switching] .lab *::after {
   border-bottom-left-radius: 0;
 }
 
-.lab .shot img {
+.lab .shot :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
