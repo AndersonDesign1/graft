@@ -17,8 +17,9 @@
  *   Images   the files drop into your bucket.
  *   Forms    a message rides from the visitor into Postgres and the count
  *            goes up.
- * Without motion each cell shows the end of its story. Loops pause off
- * screen and under the pointer (marketing.css).
+ * At rest each cell shows the end of its story. A cell acts it out while
+ * the pointer is over it, and on a touch screen once as it scrolls in; the
+ * script in Bento.astro sets [data-play] and lets the last loop finish.
  */
 
 .lab .bento {
@@ -252,23 +253,23 @@
   pointer-events: none;
 }
 
-html.motion .lab .pv-preview {
+html.motion .lab .cell[data-play] .pv-preview {
   animation: pv-float 9s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .pv-thread-glow {
+html.motion .lab .cell[data-play] .pv-thread-glow {
   animation: pv-glow 9s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .pv-live .bar-old {
+html.motion .lab .cell[data-play] .pv-live .bar-old {
   animation: pv-old 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .pv-live .bar-new {
+html.motion .lab .cell[data-play] .pv-live .bar-new {
   animation: pv-new 9s var(--ease-out) infinite;
 }
 
-html.motion .lab .pv-live::after {
+html.motion .lab .cell[data-play] .pv-live::after {
   animation: pv-take 9s var(--ease-out) infinite;
 }
 
@@ -445,35 +446,35 @@ html.motion .lab .pv-live::after {
   border-radius: 50%;
 }
 
-html.motion .lab .sr-query {
+html.motion .lab .cell[data-play] .sr-query {
   animation: sr-type 10s steps(13, end) infinite;
 }
 
-html.motion .lab .sr-count {
+html.motion .lab .cell[data-play] .sr-count {
   animation: sr-count 10s var(--ease-out) infinite;
 }
 
-html.motion .lab .sr-x {
+html.motion .lab .cell[data-play] .sr-x {
   animation: sr-x 10s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .sr-y {
+html.motion .lab .cell[data-play] .sr-y {
   animation: sr-y 10s var(--ease-in-out) infinite;
 }
 
-html.motion .lab .sr-lens {
+html.motion .lab .cell[data-play] .sr-lens {
   animation: sr-lens 10s var(--ease-out) infinite;
 }
 
-html.motion .lab .sr-m0 {
+html.motion .lab .cell[data-play] .sr-m0 {
   animation: sr-hit-0 10s var(--ease-out) infinite;
 }
 
-html.motion .lab .sr-m1 {
+html.motion .lab .cell[data-play] .sr-m1 {
   animation: sr-hit-1 10s var(--ease-out) infinite;
 }
 
-html.motion .lab .sr-m2 {
+html.motion .lab .cell[data-play] .sr-m2 {
   animation: sr-hit-2 10s var(--ease-out) infinite;
 }
 
@@ -663,7 +664,7 @@ html.motion .lab .sr-m2 {
     0 24px 40px -18px var(--bx-drop);
 }
 
-html.motion .lab .rl-key {
+html.motion .lab .cell[data-play] .rl-key {
   animation: rl-press 10s var(--ease-out) infinite;
   animation-delay: calc(var(--i) * 2.5s);
 }
@@ -770,13 +771,13 @@ html.motion .lab .rl-key {
   opacity: 0.6;
 }
 
-html.motion .lab .rc-card {
+html.motion .lab .cell[data-play] .rc-card {
   animation: rc-cycle 9s var(--ease-out) infinite;
   animation-delay: calc(var(--i) * -3s);
 }
 
 /* A card's words show only while it is in front. */
-html.motion .lab .rc-card > * {
+html.motion .lab .cell[data-play] .rc-card > * {
   animation: rc-face 9s var(--ease-out) infinite;
   animation-delay: calc(var(--i) * -3s);
 }
@@ -906,16 +907,16 @@ html.motion .lab .rc-card > * {
   opacity: 0.6;
 }
 
-html.motion .lab .md-tile {
+html.motion .lab .cell[data-play] .md-tile {
   animation: md-drop 9s var(--ease-out) infinite;
   animation-delay: calc(var(--n) * 140ms);
 }
 
-html.motion .lab .md-tile.lit {
+html.motion .lab .cell[data-play] .md-tile.lit {
   animation-name: md-drop-lit;
 }
 
-html.motion .lab .md-uses {
+html.motion .lab .cell[data-play] .md-uses {
   animation: md-uses 9s var(--ease-out) infinite;
 }
 
@@ -1078,33 +1079,33 @@ html.motion .lab .md-uses {
   opacity: 0;
 }
 
-html.motion .lab .fm-send {
+html.motion .lab .cell[data-play] .fm-send {
   animation: fm-press 8s var(--ease-out) infinite;
 }
 
 /* The packet rides the wire: the outer layer carries it across, the inner
    one only fades it in and out, so the two never fight over transform. */
-html.motion .lab .fm-px {
+html.motion .lab .cell[data-play] .fm-px {
   animation: fm-across 8s infinite;
 }
 
-html.motion .lab .fm-packet {
+html.motion .lab .cell[data-play] .fm-packet {
   animation: fm-packet 8s linear infinite;
 }
 
-html.motion .lab .fm-wire::after {
+html.motion .lab .cell[data-play] .fm-wire::after {
   animation: fm-trail 8s infinite;
 }
 
-html.motion .lab .fm-db {
+html.motion .lab .cell[data-play] .fm-db {
   animation: fm-take 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .fm-old {
+html.motion .lab .cell[data-play] .fm-old {
   animation: fm-old 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .fm-new {
+html.motion .lab .cell[data-play] .fm-new {
   animation: fm-new 8s var(--ease-out) infinite;
 }
 

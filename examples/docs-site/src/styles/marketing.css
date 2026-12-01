@@ -2550,22 +2550,6 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   grid-column: 8 / -1;
 }
 
-.lab .bento-pause {
-  display: none;
-  grid-column: 8 / -1;
-  justify-self: start;
-  gap: var(--space-2);
-}
-
-html.motion .lab .bento-pause {
-  display: inline-flex;
-}
-
-.lab .bento-pause[aria-pressed="true"] .lucide-pause,
-.lab .bento-pause[aria-pressed="false"] .lucide-play {
-  display: none;
-}
-
 .lab .bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -3845,12 +3829,7 @@ html.motion .lab .belt[data-dir="back"] .belt-track {
 }
 
 /* Loops rest while they are off screen; the layout marks what is on it. */
-html.motion .lab :is(.belt, .bento, .composer, .b-hero):not([data-onscreen]) * {
-  animation-play-state: paused;
-}
-
-/* The bento's own pause button holds every cell where it is. */
-html.motion .lab .bento[data-paused] * {
+html.motion .lab :is(.belt, .composer, .b-hero):not([data-onscreen]) * {
   animation-play-state: paused;
 }
 
@@ -3970,13 +3949,6 @@ html.motion .lab .bento:not([data-in]) [data-from="bottom"] :is(.cell-card, .cel
 
   html.motion .lab .cell:hover .cell-card {
     transform: translateY(-0.5rem);
-  }
-}
-
-/* The bento holds its motion under the pointer, like every loop here. */
-@media (hover: hover) and (pointer: fine) {
-  html.motion .lab .cell:hover * {
-    animation-play-state: paused;
   }
 }
 
@@ -4126,8 +4098,7 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   }
 
   .lab .bento-head .h2,
-  .lab .bento-head .lead,
-  .lab .bento-pause {
+  .lab .bento-head .lead {
     grid-column: 1 / -1;
   }
 

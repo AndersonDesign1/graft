@@ -18,9 +18,7 @@ import {
   GitBranch,
   Image,
   MessageSquare,
-  Pause,
   PenLine,
-  Play,
   Search,
   Send,
   ShieldCheck,
@@ -59,18 +57,6 @@ const changes = [
         Search, previews, roles, images and a full history come with Graft. There is nothing to
         buy, connect or maintain on the side.
       </p>
-      {/* The cells loop for as long as they are on screen, so anyone can
-          stop them (WCAG 2.2.2). Shown only when the page allows motion. */}
-      <button
-        type="button"
-        class="btn btn-ghost btn-small bento-pause"
-        data-bento-pause
-        aria-pressed="false"
-      >
-        <Pause size={14} strokeWidth={2} aria-hidden="true" />
-        <Play size={14} strokeWidth={2} aria-hidden="true" />
-        <span data-bento-pause-label>Pause animations</span>
-      </button>
     </div>
     <div class="bento" data-reveal>
       <article class="cell cell-side cell-a" data-from="right">
@@ -84,9 +70,9 @@ const changes = [
             <Shot name="list" alt="" />
             <Shot name="changes" alt="" />
             {/* The front window is a short clip of the real Studio: open an
-                entry, retitle it, and it becomes a draft. It loads nothing
-                until it is on screen, plays only while it is, and stays on
-                its first frame for anyone who prefers less motion. */}
+                entry, retitle it, and it becomes a draft. Like the other
+                cells it plays under the pointer, or once on a touch screen,
+                and otherwise rests on its first frame. */}
             <div class="window shot shot-video" data-shot-video>
               <div class="window-bar">
                 <span class="window-dots"><i></i><i></i><i></i></span>
@@ -97,9 +83,8 @@ const changes = [
                 width="1280"
                 height="800"
                 poster="/marketing/studio-edit-dark.jpg"
-                preload="none"
+                preload="metadata"
                 muted
-                loop
                 playsinline
                 disablepictureinpicture
               >
@@ -110,9 +95,8 @@ const changes = [
                 width="1280"
                 height="800"
                 poster="/marketing/studio-edit-light.jpg"
-                preload="none"
+                preload="metadata"
                 muted
-                loop
                 playsinline
                 disablepictureinpicture
               >
@@ -288,55 +272,87 @@ const changes = [
 </section>
 
 <script>
-  const bento = document.querySelector<HTMLElement>(".bento");
-  const pauseButton = document.querySelector<HTMLButtonElement>("[data-bento-pause]");
-  const syncs: (() => void)[] = [];
-  pauseButton?.addEventListener("click", () => {
-    const paused = pauseButton.getAttribute("aria-pressed") !== "true";
-    pauseButton.setAttribute("aria-pressed", String(paused));
-    const label = pauseButton.querySelector("[data-bento-pause-label]");
-    if (label) label.textContent = paused ? "Play animations" : "Pause animations";
-    bento?.toggleAttribute("data-paused", paused);
-    for (const sync of syncs) sync();
-  });
+  // Each cell rests on the end of its story and acts it out on demand: while
+  // the pointer is over it, or on a touch screen once as it scrolls in. When
+  // the pointer leaves, the loop runs to its end so nothing snaps back.
+  const motion = () => document.documentElement.classList.contains("motion");
+  const hover = matchMedia("(hover: hover) and (pointer: fine)");
 
-  // The editor clip plays only while its window is on screen, only when the
-  // page allows motion and the cells are not paused; otherwise it holds.
-  for (const shot of document.querySelectorAll<HTMLElement>("[data-shot-video]")) {
-    const videos = [...shot.querySelectorAll("video")];
-    let visible = false;
-    const sync = () => {
-      const moving =
-        document.documentElement.classList.contains("motion") &&
-        !bento?.hasAttribute("data-paused");
-      for (const video of videos) {
-        // Only the clip for the current scheme is shown; the other never loads.
-        const shown = getComputedStyle(video).display !== "none";
-        if (visible && moving && shown) void video.play().catch(() => {});
-        else video.pause();
+  for (const cell of document.querySelectorAll<HTMLElement>(".bento .cell")) {
+    const videos = [...cell.querySelectorAll("video")];
+    // Only the clip for the current scheme is shown; the other never loads.
+    const shown = () => videos.filter((video) => getComputedStyle(video).display !== "none");
+    let started = 0;
+    let stop: ReturnType<typeof setTimeout> | undefined;
+
+    // One loop of the cell: its longest animation, or the clip's length.
+    const period = () => {
+      let longest = 0;
+      for (const animation of cell.getAnimations({ subtree: true })) {
+        const duration = Number(animation.effect?.getTiming().duration) || 0;
+        longest = Math.max(longest, duration);
+      }
+      return longest;
+    };
+
+    const play = (loop: boolean) => {
+      if (!motion()) return;
+      clearTimeout(stop);
+      stop = undefined;
+      if (!cell.hasAttribute("data-play")) {
+        cell.setAttribute("data-play", "");
+        started = performance.now();
+      }
+      for (const video of shown()) {
+        video.loop = loop;
+        void video.play().catch(() => {});
       }
     };
-    new IntersectionObserver((entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
-      sync();
-    }).observe(shot);
-    document.addEventListener("graft:theme", () => requestAnimationFrame(sync));
-    syncs.push(sync);
+
+    // Let the loop in progress finish, then rest.
+    const finish = () => {
+      if (!cell.hasAttribute("data-play") || stop) return;
+      for (const video of videos) video.loop = false;
+      const loop = period();
+      const left = loop ? loop - ((performance.now() - started) % loop) : 0;
+      stop = setTimeout(() => {
+        cell.removeAttribute("data-play");
+        stop = undefined;
+      }, left);
+    };
+
+    if (hover.matches) {
+      cell.addEventListener("pointerenter", () => play(true));
+      cell.addEventListener("pointerleave", finish);
+    } else {
+      const once = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          once.disconnect();
+          play(false);
+          // Wait a frame so the animations exist before measuring them.
+          requestAnimationFrame(finish);
+        },
+        { threshold: 0.6 },
+      );
+      once.observe(cell);
+    }
   }
 
-  // The rows count only goes up. Each loop the shown number fades to the next
-  // one; as the loop restarts, the old number (now hidden) takes the new value,
-  // so the two cross-fade between equal digits and nothing steps back.
+  // The rows count only goes up. Each time the loop starts, the number on
+  // show moves to the outgoing span and the incoming one gets the next value
+  // once it has faded out, so the cross-fade is between equal digits.
   for (const count of document.querySelectorAll<HTMLElement>(".fm-count")) {
     const old = count.querySelector<HTMLElement>(".fm-old");
     const next = count.querySelector<HTMLElement>(".fm-new");
     if (!old || !next) continue;
-    next.addEventListener("animationiteration", () => {
+    const turn = () => {
       old.textContent = next.textContent;
-      // The next number changes once its span has faded out.
       setTimeout(() => {
         next.textContent = String(Number(old.textContent) + 1);
       }, 400);
-    });
+    };
+    next.addEventListener("animationstart", turn);
+    next.addEventListener("animationiteration", turn);
   }
 </script>
