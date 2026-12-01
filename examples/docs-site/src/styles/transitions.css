@@ -1,10 +1,12 @@
 /**
  * Page transitions between Graft's pages, landing and docs alike.
  *
- * Every page is its own static file, so these are cross-document view
- * transitions: the browser crossfades from one page to the next with no
- * router and no script. Each page's own scripts still run as they would on a
- * plain load. Browsers without support simply navigate as before.
+ * Both layouts load Astro's <ClientRouter />, so a link swaps the page in
+ * place inside a view transition, with prefetching and a fallback for
+ * browsers that lack the API. Page scripts run through onPage()
+ * (scripts/page.ts) so they set up again after every swap. The at-rule below
+ * covers the navigations the router leaves to the browser, such as a reload
+ * or a link marked data-astro-reload.
  *
  * The bars that look the same on both sides of a navigation are named, so
  * they hold still while the content under them changes. A name must be unique

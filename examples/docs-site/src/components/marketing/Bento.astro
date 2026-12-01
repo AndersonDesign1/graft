@@ -272,6 +272,9 @@ const changes = [
 </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   // Each cell rests on the end of its story and acts it out on demand: while
   // the pointer is over it, or on a touch screen once as it scrolls in. When
   // the pointer leaves, the loop runs to its end so nothing snaps back.
@@ -355,4 +358,5 @@ const changes = [
     next.addEventListener("animationstart", turn);
     next.addEventListener("animationiteration", turn);
   }
+  });
 </script>

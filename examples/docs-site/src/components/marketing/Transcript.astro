@@ -44,6 +44,9 @@
 </div>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   for (const el of document.querySelectorAll<HTMLElement>("[data-transcript]")) {
     const turns = [...el.querySelectorAll<HTMLElement>(".turn")];
@@ -78,4 +81,5 @@
     );
     seen.observe(el);
   }
+  });
 </script>

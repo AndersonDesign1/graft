@@ -24,6 +24,9 @@ const prompt = "Set up a Graft site for me.";
 </dialog>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   // Any agent button opens the prompt; a tap on the backdrop closes it, as
   // do Escape and the Close button.
   const dialog = document.querySelector<HTMLDialogElement>("[data-agent-dialog]");
@@ -35,4 +38,5 @@ const prompt = "Set up a Graft site for me.";
       if (event.target === dialog) dialog.close();
     });
   }
+  });
 </script>

@@ -79,6 +79,9 @@ ask the operator why it was refused."</span></code></pre>
 </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   for (const gate of document.querySelectorAll<HTMLElement>("[data-gate]")) {
     const result = gate.querySelector<HTMLElement>(".gate-result")!;
     const reset = gate.querySelector<HTMLButtonElement>("[data-gate-reset]")!;
@@ -100,4 +103,5 @@ ask the operator why it was refused."</span></code></pre>
       reset.hidden = true;
     });
   }
+  });
 </script>

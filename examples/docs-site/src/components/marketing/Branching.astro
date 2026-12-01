@@ -128,6 +128,9 @@ const timeline = (lines: string[][]) => {
 </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   // The steps play through on their own, one every few seconds, while the
   // section is on screen. Each tab carries its own loading fill, and the
   // end of that fill is what moves to the next step, so pausing the fill
@@ -179,5 +182,6 @@ const timeline = (lines: string[][]) => {
     ).observe(group);
     for (const tab of tabs) tab.addEventListener("click", () => (group.dataset.picked = "true"));
   }
+  });
 </script>
 

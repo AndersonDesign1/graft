@@ -14,6 +14,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/global.css";
 import "../styles/marketing.css";
 import "../styles/transitions.css";
+import { ClientRouter } from "astro:transitions";
 import AgentSetup from "../components/marketing/AgentSetup.astro";
 import { cardFor } from "../lib/marketing-cards";
 import Mark from "../components/marketing/Mark.astro";
@@ -48,6 +49,7 @@ const links = [
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <ClientRouter />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -202,6 +204,10 @@ const links = [
     <AgentSetup />
 
     <script>
+      import { keepPageState, onPage } from "../scripts/page";
+
+      keepPageState();
+      onPage((signal) => {
       const root = document.documentElement;
 
       // Theme: System follows the OS and is the default. Light or Dark is
@@ -233,9 +239,13 @@ const links = [
         }
       };
       apply(stored());
-      system.addEventListener("change", () => {
-        if (stored() === "system") apply("system");
-      });
+      system.addEventListener(
+        "change",
+        () => {
+          if (stored() === "system") apply("system");
+        },
+        { signal },
+      );
       choices.forEach((button, i) => {
         button.addEventListener("click", () => {
           const choice = button.dataset.themeChoice ?? "system";
@@ -402,20 +412,21 @@ const links = [
           if (event.key !== "Escape" || menuButton.getAttribute("aria-expanded") !== "true") return;
           setMenu(false);
           menuButton.focus();
-        });
+        }, { signal });
         document.addEventListener("click", (event) => {
           if (!header.contains(event.target as Node)) setMenu(false);
-        });
+        }, { signal });
         matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
           if (event.matches) setMenu(false);
-        });
+        }, { signal });
       }
 
       // The nav takes a ground once the page has moved under it.
       const nav = document.querySelector(".lab-nav");
       const onScroll = () => nav?.toggleAttribute("data-scrolled", window.scrollY > 8);
       onScroll();
-      addEventListener("scroll", onScroll, { passive: true });
+      addEventListener("scroll", onScroll, { passive: true, signal });
+      });
     </script>
   </body>
 </html>

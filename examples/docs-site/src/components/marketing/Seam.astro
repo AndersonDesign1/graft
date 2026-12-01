@@ -146,6 +146,9 @@ const file = hero ? "content/pages/home.mdx" : "content/pages/pricing.mdx";
   </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   // The seam: the file drives the page, and the schema sits between them.
   for (const seam of document.querySelectorAll<HTMLElement>("[data-seam]")) {
     const status = seam.querySelector<HTMLElement>("[data-seam-status]")!;
@@ -196,4 +199,5 @@ const file = hero ? "content/pages/home.mdx" : "content/pages/pricing.mdx";
     }
   }
 
+  });
 </script>

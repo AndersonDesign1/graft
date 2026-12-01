@@ -105,6 +105,9 @@ const sdks = [
   </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   // Framework tabs, and the field that lights up on both sides.
   for (const group of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
     const tabs = [...group.querySelectorAll<HTMLButtonElement>("[data-tab]")];
@@ -137,4 +140,5 @@ const sdks = [
       mark.addEventListener("pointerleave", () => set(false));
     }
   }
+  });
 </script>

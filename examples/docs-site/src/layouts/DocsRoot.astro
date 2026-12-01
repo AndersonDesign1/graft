@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/fumadocs.css";
 import "../styles/transitions.css";
+import { ClientRouter } from "astro:transitions";
 
 interface Props {
   title: string;
@@ -34,6 +35,7 @@ const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? "https://graft.page"
 <html lang="en" suppressHydrationWarning>
   <head>
     <meta charset="utf-8" />
+    <ClientRouter />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
@@ -62,6 +64,11 @@ const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? "https://graft.page"
     <a href="#nd-page" class="skip-link">Skip to content</a>
     <slot />
     <script>
+      import { keepPageState } from "../scripts/page";
+
+      // Swaps between docs and the landing keep the landing's scheme.
+      keepPageState();
+
       // Copy buttons on code fences (components/mdx/Pre.tsx) and agent
       // prompts (components/mdx/AgentPrompt.tsx). The body is static HTML, so
       // one listener on the document answers every button, including any

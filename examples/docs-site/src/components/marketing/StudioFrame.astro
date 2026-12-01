@@ -74,6 +74,9 @@ const fetchpriority = eager ? "high" : undefined;
 </div>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage((signal) => {
   // Asked once per page, with a GET: some static hosts do not answer HEAD.
   const checked = new Map<string, Promise<boolean>>();
   const demoExists = (url: string) => {
@@ -187,9 +190,14 @@ const fetchpriority = eager ? "high" : undefined;
         /* another origin: Tab and the pointer still leave it */
       }
     });
-    document.addEventListener("graft:theme", (event) => {
-      if (!(event instanceof CustomEvent)) return;
-      iframe.contentWindow?.postMessage({ graftStudioTheme: event.detail }, location.origin);
-    });
+    document.addEventListener(
+      "graft:theme",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+        iframe.contentWindow?.postMessage({ graftStudioTheme: event.detail }, location.origin);
+      },
+      { signal },
+    );
   }
+  });
 </script>

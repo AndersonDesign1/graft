@@ -66,6 +66,9 @@ import Transcript from "./Transcript.astro";
 </section>
 
 <script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
   for (const group of document.querySelectorAll<HTMLElement>("[data-audience]")) {
     const tabs = [...group.querySelectorAll<HTMLButtonElement>("[data-way]")];
     const select = (tab: HTMLButtonElement) => {
@@ -88,4 +91,5 @@ import Transcript from "./Transcript.astro";
       });
     });
   }
+  });
 </script>
