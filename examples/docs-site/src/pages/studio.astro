@@ -14,10 +14,10 @@ import StudioFrame from "../components/marketing/StudioFrame.astro";
 import Marketing from "../layouts/Marketing.astro";
 
 const day = [
-  { name: "list", title: "Find it", body: "Every page in one list. Search it, filter drafts, or sort it the way your site does.", alt: "Studio's list of documentation pages with a search field and a drafts filter." },
-  { name: "write", title: "Write it", body: "A form for the page's details and a rich text editor for the rest.", alt: "Studio's editor with a page's fields and its content." },
-  { name: "changes", title: "Review it", body: "See exactly what changed, line by line, before anyone publishes.", alt: "Studio showing the lines removed and added in a page." },
-  { name: "history", title: "Undo it", body: "Open a page's history and bring back any earlier version as a draft.", alt: "Studio's history panel listing earlier versions of a page." },
+  { name: "list", clip: "1-find-it/studio-find-it", title: "Find it", body: "Every page in one list. Search it, filter drafts, or sort it the way your site does.", alt: "Studio's list of documentation pages with a search field and a drafts filter." },
+  { name: "write", clip: "2-write-it/studio-write-it", title: "Write it", body: "A form for the page's details and a rich text editor for the rest.", alt: "Studio's editor with a page's fields and its content." },
+  { name: "changes", clip: "3-review-it/studio-review-it", title: "Review it", body: "See exactly what changed, line by line, before anyone publishes.", alt: "Studio showing the lines removed and added in a page." },
+  { name: "history", clip: "4-undo-it/studio-undo-it", title: "Undo it", body: "Open a page's history and bring back any earlier version as a draft.", alt: "Studio's history panel listing earlier versions of a page." },
 ] as const;
 const saves = [
   { who: "Content in Git", title: "Publish saves to your repository", body: "Changes are saved to your repository. On GitHub, a contributor's work becomes a pull request for an editor to merge." , link: "/docs/studio-hosting", label: "Read about hosting on GitHub"},
@@ -75,7 +75,7 @@ const roles = [
                 <p>{item.body}</p>
               </div>
               <div class="tray day-tray" data-peel>
-                <Shot name={item.name} alt={item.alt} />
+                <Shot name={item.name} alt={item.alt} clip={item.clip} />
               </div>
             </article>
           ))

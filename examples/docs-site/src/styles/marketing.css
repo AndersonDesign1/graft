@@ -3207,7 +3207,7 @@ html[data-switching] .lab *::after {
 }
 
 /* A screen in the day grid shows its upper part; the tray cuts the rest. */
-.lab .day-tray .shot img {
+.lab .day-tray .shot :is(img, video) {
   aspect-ratio: 16 / 6;
   object-fit: cover;
   object-position: top left;
