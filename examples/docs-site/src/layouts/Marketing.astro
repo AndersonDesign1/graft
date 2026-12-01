@@ -13,6 +13,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/global.css";
 import "../styles/marketing.css";
+import "../styles/transitions.css";
 import AgentSetup from "../components/marketing/AgentSetup.astro";
 import { cardFor } from "../lib/marketing-cards";
 import Mark from "../components/marketing/Mark.astro";
@@ -92,12 +93,19 @@ const links = [
     <a class="lab-skip" href="#main">Skip to content</a>
     <header class="lab-nav">
       <nav class="wrap lab-nav-row" aria-label="Main">
-        <a class="lab-wordmark" href="/">graft.</a>
+        {/* The bar's few pages are fetched as soon as it is on screen, so a
+            click lands at once and the view transition has the next page
+            ready. Every other link on the site prefetches on hover. */}
+        <a class="lab-wordmark" href="/" data-astro-prefetch="viewport">graft.</a>
         <ul class="lab-nav-links">
           {
             links.map((link) => (
               <li>
-                <a href={link.href} aria-current={link.current ? "page" : undefined}>
+                <a
+                  href={link.href}
+                  aria-current={link.current ? "page" : undefined}
+                  data-astro-prefetch="viewport"
+                >
                   {link.label}
                 </a>
               </li>
@@ -116,7 +124,9 @@ const links = [
         >
           Menu
         </button>
-        <a class="btn btn-primary btn-small" href="/start">Get started</a>
+        <a class="btn btn-primary btn-small" href="/start" data-astro-prefetch="viewport">
+          Get started
+        </a>
       </nav>
       <div class="lab-nav-panel" id="nav-panel" hidden>
         <ul class="wrap">

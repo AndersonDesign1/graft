@@ -1,0 +1,48 @@
+/**
+ * Page transitions between Graft's pages, landing and docs alike.
+ *
+ * Every page is its own static file, so these are cross-document view
+ * transitions: the browser crossfades from one page to the next with no
+ * router and no script. Each page's own scripts still run as they would on a
+ * plain load. Browsers without support simply navigate as before.
+ *
+ * The bars that look the same on both sides of a navigation are named, so
+ * they hold still while the content under them changes. A name must be unique
+ * on a page, which is why each one names a single landmark.
+ */
+@view-transition {
+  navigation: auto;
+}
+
+/* Quick, and eased out: a navigation someone asked for should land at once. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The landing's bar, and the docs' bar and sidebar. */
+.lab-nav {
+  view-transition-name: site-nav;
+}
+
+#nd-nav {
+  view-transition-name: docs-nav;
+}
+
+#nd-sidebar {
+  view-transition-name: docs-sidebar;
+}
+
+/* Bars that persist do not fade; they are simply there on both pages. */
+::view-transition-group(site-nav),
+::view-transition-group(docs-nav),
+::view-transition-group(docs-sidebar) {
+  animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

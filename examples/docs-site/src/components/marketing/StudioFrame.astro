@@ -7,11 +7,15 @@
  * exists (`scripts/studio-demo.mjs`), the screenshot is replaced by the live
  * app in an iframe, drawn at 1280x800 and scaled to the frame.
  *
- * The iframe ignores the pointer until someone presses "Use the live
- * Studio" in the window's bar: a frame that scrolls inside itself would
- * otherwise trap the page's own scroll on the way past. Moving the pointer
- * away, or Escape, hands the page back.
+ * Until someone clicks it, the window shows Studio softly blurred under a
+ * short message, and the iframe ignores the pointer: a frame that scrolls
+ * inside itself would otherwise trap the page's own scroll on the way past.
+ * A click (or Enter on the focused message) clears the blur and hands the
+ * pointer to Studio. Moving the mouse away, Escape, or scrolling the window
+ * out of view puts the blur back. On touch, lifting a finger is not leaving,
+ * so only Escape or scrolling away does.
  */
+import { MousePointerClick } from "lucide-react";
 interface Props {
   /** Studio's hash route to open, such as "/c/pages/home". */
   route?: string;
@@ -29,7 +33,6 @@ const fetchpriority = eager ? "high" : undefined;
     <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="window-title">graft studio</span>
     <span class="window-note" data-studio-note>This site's own content</span>
-    <button class="window-action studio-use" type="button" hidden>Use the live Studio</button>
   </div>
   <div class="studio-view">
     <img
@@ -53,7 +56,21 @@ const fetchpriority = eager ? "high" : undefined;
       decoding="async"
     />
     <iframe class="studio-live" title="Graft Studio, live demo" tabindex="-1" hidden></iframe>
+    <button class="studio-gate" type="button" data-studio-gate>
+      <span class="studio-gate-card">
+        <MousePointerClick size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span class="studio-gate-title">Try the live Studio</span>
+        <span class="studio-gate-note" data-studio-gate-note>Click to look around. Edits stay in this tab.</span>
+      </span>
+    </button>
   </div>
+  {/* Without scripts there is no live Studio to reveal: show the screenshot plainly. */}
+  <noscript>
+    <style is:inline>
+      .lab .studio-gate { display: none; }
+      .lab .studio-frame .studio-poster { filter: none; }
+    </style>
+  </noscript>
 </div>
 
 <script>
@@ -73,7 +90,9 @@ const fetchpriority = eager ? "high" : undefined;
   for (const frame of document.querySelectorAll<HTMLElement>("[data-studio]")) {
     const view = frame.querySelector<HTMLElement>(".studio-view")!;
     const iframe = frame.querySelector<HTMLIFrameElement>(".studio-live")!;
-    const use = frame.querySelector<HTMLButtonElement>(".studio-use")!;
+    const gate = frame.querySelector<HTMLButtonElement>("[data-studio-gate]")!;
+    const gateNote = frame.querySelector<HTMLElement>("[data-studio-gate-note]")!;
+    const gateResting = gateNote.textContent;
 
     const note = frame.querySelector<HTMLElement>("[data-studio-note]")!;
     const resting = note.textContent;
@@ -89,22 +108,40 @@ const fetchpriority = eager ? "high" : undefined;
       view.style.setProperty("--studio-scale", String(width / logical));
     }).observe(view);
 
-    const load = async () => {
-      // The address comes from the markup, so the page works wherever it is served.
-      const demo = new URL(frame.dataset.demo ?? "", location.href).href;
-      if (!(await demoExists(demo))) return;
-      const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-      iframe.src = `${demo}?theme=${theme}#${frame.dataset.route}`;
-      iframe.addEventListener(
-        "load",
-        () => {
-          iframe.hidden = false;
-          use.hidden = false;
-          frame.dataset.live = "true";
-        },
-        { once: true },
-      );
+    // Clicked before the app had loaded: open it the moment it has.
+    let wanted = false;
+
+    const activate = () => {
+      frame.dataset.active = "true";
+      note.textContent = "Live. Edits stay in this tab.";
+      iframe.tabIndex = 0;
+      gate.tabIndex = -1;
+      iframe.focus();
     };
+
+    let loading: Promise<void> | undefined;
+    const load = () =>
+      (loading ??= (async () => {
+        // The address comes from the markup, so the page works wherever it is served.
+        const demo = new URL(frame.dataset.demo ?? "", location.href).href;
+        if (!(await demoExists(demo))) {
+          // No demo on this host: the screenshot is all there is, so show it plainly.
+          frame.dataset.static = "true";
+          gate.hidden = true;
+          return;
+        }
+        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        iframe.src = `${demo}?theme=${theme}#${frame.dataset.route}`;
+        iframe.addEventListener(
+          "load",
+          () => {
+            iframe.hidden = false;
+            frame.dataset.live = "true";
+            if (wanted) activate();
+          },
+          { once: true },
+        );
+      })());
     // The live app is several megabytes, so it waits until the page itself
     // has loaded and the browser is idle; the poster stands in until then.
     const whenIdle = () =>
@@ -127,21 +164,35 @@ const fetchpriority = eager ? "high" : undefined;
     near.observe(frame);
 
     const release = () => {
+      if (!frame.dataset.active && !wanted) return;
+      wanted = false;
       delete frame.dataset.active;
       note.textContent = resting;
+      gateNote.textContent = gateResting;
       iframe.tabIndex = -1;
-      use.hidden = frame.dataset.live !== "true";
+      gate.tabIndex = 0;
     };
-    use.addEventListener("click", () => {
-      frame.dataset.active = "true";
-      note.textContent = "Live. Edits stay in this tab.";
-      iframe.tabIndex = 0;
-      use.hidden = true;
-      iframe.focus();
+    gate.addEventListener("click", () => {
+      if (frame.dataset.live === "true") {
+        activate();
+        return;
+      }
+      wanted = true;
+      gateNote.textContent = "Opening Studio…";
+      void load();
     });
-    frame.addEventListener("pointerleave", release);
+    // A mouse leaving hands the page back. A finger lifting is not leaving.
+    frame.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") release();
+    });
+    // Scrolled away, on any device.
+    new IntersectionObserver((entries) => {
+      if (entries.every((entry) => !entry.isIntersecting)) release();
+    }).observe(frame);
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") release();
+      if (event.key !== "Escape" || !frame.dataset.active) return;
+      release();
+      gate.focus();
     };
     addEventListener("keydown", onEscape);
     // Focus is inside the Studio while it is live, so Escape is heard there too.

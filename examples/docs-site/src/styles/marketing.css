@@ -675,6 +675,92 @@ html[data-theme="dark"] .lab .studio-poster-light {
   outline-offset: 2px;
 }
 
+/* Until it is clicked, Studio sits softly blurred under a short message.
+   The blur is the gate's backdrop, so it is the same strength over the
+   screenshot and over the scaled app, and it fades out with the gate. */
+.lab .studio-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  border: 0;
+  background: color-mix(in oklch, var(--background) 28%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lab .studio-gate[hidden] {
+  display: none;
+}
+
+.lab .studio-gate:focus-visible {
+  outline-offset: -4px;
+}
+
+.lab .studio-frame[data-active] .studio-gate {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab .studio-gate-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  max-width: 22rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 1rem;
+  background: color-mix(in oklch, var(--background) 86%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow-floating);
+  text-align: center;
+}
+
+.lab .studio-gate-title {
+  font-weight: var(--weight-medium);
+}
+
+.lab .studio-gate-note {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+html.motion .lab .studio-gate {
+  transition:
+    opacity 260ms var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+html.motion .lab .studio-frame[data-active] .studio-gate {
+  transition:
+    opacity 220ms var(--ease-out),
+    visibility 0s linear 220ms;
+}
+
+html.motion .lab .studio-gate-card {
+  transition: transform 160ms var(--ease-out);
+}
+
+html.motion .lab .studio-frame[data-active] .studio-gate-card {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.motion .lab .studio-gate:hover .studio-gate-card {
+    transform: translateY(-2px);
+  }
+}
+
+html.motion .lab .studio-gate:active .studio-gate-card {
+  transform: scale(var(--press-scale));
+}
+
 /* ------------------------------------------------ code and turns ------ */
 
 .lab .tk-k {
