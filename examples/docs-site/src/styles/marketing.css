@@ -2561,8 +2561,8 @@ html.motion .lab .bento-pause {
   display: inline-flex;
 }
 
-.lab .bento-pause[aria-pressed="true"] .bento-pause-off,
-.lab .bento-pause[aria-pressed="false"] .bento-pause-on {
+.lab .bento-pause[aria-pressed="true"] .lucide-pause,
+.lab .bento-pause[aria-pressed="false"] .lucide-play {
   display: none;
 }
 
