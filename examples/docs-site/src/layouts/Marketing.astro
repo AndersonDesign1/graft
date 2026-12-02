@@ -355,27 +355,42 @@ const links = [
         }
         const isOpen = (details: HTMLDetailsElement) =>
           details.open && details.dataset.closing === undefined;
+        // Opening, the card grows to the answer's height and the answer
+        // settles in a beat later, a little from above. Closing is quicker:
+        // the answer fades first and the card folds up under it.
         const move = (details: HTMLDetailsElement, open: boolean) => {
           const body = details.querySelector<HTMLElement>(".faq-a");
+          const text = body?.firstElementChild as HTMLElement | null;
           if (!body) {
             details.open = open;
             return;
           }
           const from = details.open ? body.getBoundingClientRect().height : 0;
-          for (const running of body.getAnimations()) running.cancel();
+          for (const running of [...body.getAnimations(), ...(text?.getAnimations() ?? [])]) running.cancel();
           details.open = true;
           const to = open ? body.scrollHeight : 0;
           if (open) delete details.dataset.closing;
           else details.dataset.closing = "";
-          const slide = body.animate(
-            [
-              { height: `${from}px`, opacity: open && from === 0 ? 0 : 1 },
-              { height: `${to}px`, opacity: open ? 1 : 0 },
-            ],
-            { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+          const fold = body.animate(
+            [{ height: `${from}px` }, { height: `${to}px` }],
+            open
+              ? { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+              : { duration: 280, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
           );
-          slide.addEventListener("finish", () => {
+          text?.animate(
+            open
+              ? [
+                  { opacity: 0, transform: "translateY(-0.375rem)" },
+                  { opacity: 1, transform: "none" },
+                ]
+              : [{ opacity: 1 }, { opacity: 0 }],
+            open
+              ? { duration: 360, delay: 70, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" }
+              : { duration: 160, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+          );
+          fold.addEventListener("finish", () => {
             if (open) return;
+            for (const running of text?.getAnimations() ?? []) running.cancel();
             details.open = false;
             delete details.dataset.closing;
           });

@@ -2008,12 +2008,32 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   flex: none;
   color: var(--faint-foreground);
   font-weight: var(--weight-regular);
-  transition: transform var(--duration-base) var(--ease-out);
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .faq-list summary:hover::after {
+    color: var(--foreground);
+  }
+}
+
+.lab .faq-list summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
 }
 
 /* The plus turns into a cross: the same mark, telling you it closes. */
 .lab .faq-list details[open]:not([data-closing]) summary::after {
   transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab .faq-list summary::after {
+    transition: none;
+  }
 }
 
 .lab .faq-a {

@@ -1663,3 +1663,78 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   font-size: var(--type-meta);
   color: var(--ink-faint);
 }
+
+/* ---- Disclosures: a <details> in a page ---------------------------------
+   A quiet bordered block whose summary carries a chevron that turns. Where
+   the browser can animate a box to its content's height, the body opens
+   and closes by its height and fades; elsewhere it simply opens. */
+.prose details {
+  margin-block: var(--space-6);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-outer);
+  padding-inline: var(--space-4);
+  interpolate-size: allow-keywords;
+}
+
+.prose details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.prose details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prose details > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.125rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.prose details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.prose details > summary:focus-visible {
+  outline: 2px solid var(--focus-ring, currentColor);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.prose details::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size 360ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    content-visibility 360ms allow-discrete;
+}
+
+.prose details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.prose details[open] {
+  padding-block-end: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose details::details-content,
+  .prose details > summary::before {
+    transition: none;
+  }
+}
