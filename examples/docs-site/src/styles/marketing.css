@@ -317,21 +317,21 @@ html.motion .lab .icon-swap > .icon {
   }
 }
 
-/* The menu on narrow screens. Hidden on wide ones, where the links sit in
-   the bar. */
+/* The menu on narrow screens: a two-line mark that turns into a cross.
+   Hidden on wide ones, where the links sit in the bar. A 44px target. */
 .lab-nav-menu {
   display: none;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
   color: var(--foreground);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
@@ -352,40 +352,124 @@ html.motion .lab .icon-swap > .icon {
   outline-offset: 2px;
 }
 
+.lab-nav-menu-icon {
+  position: relative;
+  width: 1.125rem;
+  height: 0.75rem;
+}
+
+.lab-nav-menu-icon::before,
+.lab-nav-menu-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 280ms var(--ease-out);
+}
+
+.lab-nav-menu-icon::before {
+  top: 0.125rem;
+}
+
+.lab-nav-menu-icon::after {
+  bottom: 0.125rem;
+}
+
+.lab-nav-menu[aria-expanded="true"] .lab-nav-menu-icon::before {
+  transform: translateY(0.1875rem) rotate(45deg);
+}
+
+.lab-nav-menu[aria-expanded="true"] .lab-nav-menu-icon::after {
+  transform: translateY(-0.1875rem) rotate(-45deg);
+}
+
+/* Open, the bar is solid and the page behind holds still. The bar drops
+   its blur too, so nothing behind it shows through the sheet's edge. */
 .lab-nav[data-menu] {
+  border-bottom-color: var(--border);
   background: var(--background);
+  backdrop-filter: none;
+}
+
+html[data-menu-open] {
+  overflow: hidden;
 }
 
 .lab-nav-panel {
   position: absolute;
-  inset: var(--nav-h) 0 auto;
-  padding-block: var(--space-2) var(--space-6);
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(100dvh - var(--nav-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--background);
-  box-shadow: var(--shadow-floating);
+}
+
+.lab-nav-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 100%;
+  padding-block: var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
 }
 
 .lab-nav-panel ul {
   display: grid;
-  margin: 0 auto;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.lab-nav-panel a {
+.lab-nav-panel li a {
   display: block;
   padding-block: var(--space-3);
   color: var(--muted-foreground);
   font-size: var(--text-h3);
   font-weight: var(--weight-medium);
   text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .lab-nav-panel a[aria-current="page"] {
   color: var(--foreground);
 }
 
+.lab-nav-panel a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.lab-nav-panel-github {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  margin-top: auto;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .lab-nav-panel a:hover {
     color: var(--foreground);
+  }
+}
+
+/* The sheet's rows arrive one after another as it opens. */
+html.motion .lab-nav[data-menu] .lab-nav-panel :is(li, .lab-nav-panel-github) {
+  animation: menu-row-in 360ms var(--ease-out) calc(40ms + var(--i) * 35ms) backwards;
+}
+
+@keyframes menu-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
   }
 }
 
@@ -4040,7 +4124,7 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   }
 
   .lab-nav-menu {
-    display: inline-flex;
+    display: inline-grid;
   }
 
   .lab-nav-github {

@@ -1,3 +1,5 @@
+import { prefetch } from "astro:prefetch";
+
 /**
  * Page lifecycle under Astro's <ClientRouter />.
  *
@@ -26,6 +28,22 @@ let routed = false;
 export function keepPageState(): void {
   if (routed) return;
   routed = true;
+  // Links prefetch on hover, which a phone never does. There, the page
+  // starts loading the moment a finger touches a link, a little before the
+  // tap completes.
+  if (matchMedia("(hover: none)").matches) {
+    document.addEventListener(
+      "touchstart",
+      (event) => {
+        const link = (event.target as Element | null)?.closest?.("a[href]");
+        if (!(link instanceof HTMLAnchorElement)) return;
+        if (link.origin !== location.origin || link.pathname === location.pathname) return;
+        if (link.target && link.target !== "_self") return;
+        prefetch(link.href);
+      },
+      { passive: true, capture: true },
+    );
+  }
   document.addEventListener("astro:before-swap", (event) => {
     const next = event.newDocument;
     if (!next.body.classList.contains("lab")) return;

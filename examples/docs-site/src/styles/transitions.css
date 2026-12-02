@@ -55,6 +55,11 @@
   view-transition-name: docs-sidebar;
 }
 
+/* The phone menu's sheet, when a link in it was the way out. */
+.lab-nav-panel {
+  view-transition-name: nav-panel;
+}
+
 /* A bar on both pages is simply there: no fade, no move. */
 ::view-transition-group(site-nav),
 ::view-transition-group(docs-nav),
@@ -66,7 +71,8 @@
    the page instead of vanishing or popping in. */
 ::view-transition-old(site-nav):only-child,
 ::view-transition-old(docs-nav):only-child,
-::view-transition-old(docs-sidebar):only-child {
+::view-transition-old(docs-sidebar):only-child,
+::view-transition-old(nav-panel):only-child {
   animation: 150ms cubic-bezier(0.4, 0, 1, 1) both graft-page-out;
 }
 

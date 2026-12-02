@@ -117,31 +117,45 @@ const links = [
         <a class="lab-nav-github" href="https://github.com/AndersonDesign1/graft" aria-label="Graft on GitHub">
           <Mark name="github" size={18} />
         </a>
+        <a class="btn btn-primary btn-small" href="/start" data-astro-prefetch="viewport">
+          Get started
+        </a>
         <button
           type="button"
           class="lab-nav-menu"
+          aria-label="Menu"
           aria-expanded="false"
           aria-controls="nav-panel"
           data-nav-menu
         >
-          Menu
+          <span class="lab-nav-menu-icon" aria-hidden="true"></span>
         </button>
-        <a class="btn btn-primary btn-small" href="/start" data-astro-prefetch="viewport">
-          Get started
-        </a>
       </nav>
+      {/* On a phone the bar's links are hidden, so they are fetched the
+          moment the menu opens instead: by the time a finger lands on one,
+          the page is ready. */}
       <div class="lab-nav-panel" id="nav-panel" hidden>
-        <ul class="wrap">
-          {
-            links.map((link) => (
-              <li>
-                <a href={link.href} aria-current={link.current ? "page" : undefined}>
-                  {link.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+        <div class="wrap lab-nav-panel-body">
+          <ul>
+            {
+              links.map((link, i) => (
+                <li style={`--i: ${i}`}>
+                  <a
+                    href={link.href}
+                    aria-current={link.current ? "page" : undefined}
+                    data-astro-prefetch="viewport"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a class="lab-nav-panel-github" href="https://github.com/AndersonDesign1/graft" style={`--i: ${links.length}`}>
+            <Mark name="github" size={18} />
+            Graft on GitHub
+          </a>
+        </div>
       </div>
     </header>
 
@@ -381,19 +395,32 @@ const links = [
         }
       }
 
-      // The menu on narrow screens: a panel under the bar that slides down.
-      // A link, Escape, a tap outside or a wider window closes it.
+      // The menu on narrow screens: a sheet under the bar that fills the
+      // screen. While it is open the page behind it is inert and does not
+      // scroll, so Tab stays in the bar and the sheet. Escape, a wider
+      // window or the button closes it, and focus goes back to the button.
+      // A link in it leaves it open: the page changes under a view
+      // transition, and the sheet fades out with the old page.
       const menuButton = document.querySelector<HTMLButtonElement>("[data-nav-menu]");
       const panel = document.getElementById("nav-panel");
       const header = document.querySelector<HTMLElement>(".lab-nav");
       if (menuButton && panel && header) {
-        const setMenu = (open: boolean) => {
-          if (open === (menuButton.getAttribute("aria-expanded") === "true")) return;
+        const isOpen = () => menuButton.getAttribute("aria-expanded") === "true";
+        const setMenu = (open: boolean, { restoreFocus = false } = {}) => {
+          if (open === isOpen()) return;
           menuButton.setAttribute("aria-expanded", String(open));
-          menuButton.textContent = open ? "Close" : "Menu";
           header.toggleAttribute("data-menu", open);
+          root.toggleAttribute("data-menu-open", open);
+          for (const el of document.body.children) {
+            if (el !== header && el instanceof HTMLElement) el.inert = open;
+          }
           for (const running of panel.getAnimations()) running.cancel();
-          if (open) panel.hidden = false;
+          if (open) {
+            panel.hidden = false;
+            panel.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+          } else if (restoreFocus) {
+            menuButton.focus();
+          }
           if (!root.classList.contains("motion")) {
             panel.hidden = !open;
             return;
@@ -404,30 +431,26 @@ const links = [
               { opacity: 1, transform: "none" },
             ],
             {
-              duration: open ? 220 : 160,
+              duration: open ? 240 : 160,
               easing: "cubic-bezier(0.23, 1, 0.32, 1)",
               direction: open ? "normal" : "reverse",
             },
           );
           if (!open) slide.addEventListener("finish", () => (panel.hidden = true));
         };
-        menuButton.addEventListener("click", () =>
-          setMenu(menuButton.getAttribute("aria-expanded") !== "true"),
-        );
-        panel.addEventListener("click", (event) => {
-          if ((event.target as Element).closest("a")) setMenu(false);
-        });
+        menuButton.addEventListener("click", () => setMenu(!isOpen()));
         addEventListener("keydown", (event) => {
-          if (event.key !== "Escape" || menuButton.getAttribute("aria-expanded") !== "true") return;
-          setMenu(false);
-          menuButton.focus();
-        }, { signal });
-        document.addEventListener("click", (event) => {
-          if (!header.contains(event.target as Node)) setMenu(false);
+          if (event.key !== "Escape" || !isOpen()) return;
+          setMenu(false, { restoreFocus: true });
         }, { signal });
         matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
           if (event.matches) setMenu(false);
         }, { signal });
+        // A link that stays on this page, such as a fragment, still closes it.
+        panel.addEventListener("click", (event) => {
+          const link = (event.target as Element).closest("a");
+          if (link && link.pathname === location.pathname && link.origin === location.origin) setMenu(false);
+        });
       }
 
       // The nav takes a ground once the page has moved under it.
