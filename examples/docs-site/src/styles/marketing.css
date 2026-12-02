@@ -331,7 +331,6 @@ html.motion .lab .icon-swap > .icon {
   background: transparent;
   color: var(--foreground);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     transform var(--duration-press) var(--ease-out);

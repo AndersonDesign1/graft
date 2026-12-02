@@ -14,6 +14,10 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scrollbar-gutter: stable;
+  /* Phones paint a grey or blue box over whatever is tapped. Every control
+     here shows its own press state, and keyboard focus keeps its ring, so
+     the flash is only noise. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
