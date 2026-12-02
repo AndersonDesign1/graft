@@ -286,8 +286,17 @@ const links = [
         },
         { threshold: 0.12 },
       );
+      // A page reached by a link shows what is already on screen at once;
+      // it arrived through the view transition, so a second entrance would
+      // only make the switch more noticeable.
+      const arrived = "arrived" in root.dataset;
       for (const el of document.querySelectorAll("[data-reveal], [data-peel]")) {
         const seen = el.hasAttribute("data-peel") ? (el.parentElement ?? el) : el;
+        if (arrived && seen.getBoundingClientRect().top < innerHeight) {
+          el.setAttribute("data-instant", "");
+          el.setAttribute("data-in", "");
+          continue;
+        }
         watched.set(seen, [...(watched.get(seen) ?? []), el]);
         arrive.observe(seen);
       }

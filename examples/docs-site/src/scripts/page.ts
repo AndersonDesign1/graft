@@ -43,5 +43,7 @@ export function keepPageState(): void {
           ? "dark"
           : "light";
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) html.classList.add("motion");
+    // Reached by a link, not loaded: the view transition is its entrance.
+    html.dataset.arrived = "";
   });
 }

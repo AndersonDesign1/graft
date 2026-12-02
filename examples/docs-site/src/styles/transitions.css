@@ -8,19 +8,38 @@
  * covers the navigations the router leaves to the browser, such as a reload
  * or a link marked data-astro-reload.
  *
- * The bars that look the same on both sides of a navigation are named, so
- * they hold still while the content under them changes. A name must be unique
- * on a page, which is why each one names a single landmark.
+ * The aim is a change you barely notice. The bars that look the same on both
+ * sides hold still, the old content steps back quickly, and the new content
+ * settles in a beat later with a small rise. A page reached this way also
+ * skips its first-visit entrance (see keepPageState in scripts/page.ts), so
+ * it arrives complete instead of building itself up after the swap.
  */
 @view-transition {
   navigation: auto;
 }
 
-/* Quick, and eased out: a navigation someone asked for should land at once. */
-::view-transition-old(root),
+/* The old page steps back fast and eases in, so it never lingers as a
+   double image; the new one starts a beat later and eases out over a little
+   longer, which reads as the page settling rather than switching. */
+::view-transition-old(root) {
+  animation: 150ms cubic-bezier(0.4, 0, 1, 1) both graft-page-out;
+}
+
 ::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation: 300ms cubic-bezier(0.23, 1, 0.32, 1) 50ms both graft-page-in;
+}
+
+@keyframes graft-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes graft-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 /* The landing's bar, and the docs' bar and sidebar. */
@@ -36,15 +55,55 @@
   view-transition-name: docs-sidebar;
 }
 
-/* Bars that persist do not fade; they are simply there on both pages. */
+/* A bar on both pages is simply there: no fade, no move. */
 ::view-transition-group(site-nav),
 ::view-transition-group(docs-nav),
 ::view-transition-group(docs-sidebar) {
   animation-duration: 0s;
 }
 
+/* A bar on one side only, as between the landing and the docs, fades with
+   the page instead of vanishing or popping in. */
+::view-transition-old(site-nav):only-child,
+::view-transition-old(docs-nav):only-child,
+::view-transition-old(docs-sidebar):only-child {
+  animation: 150ms cubic-bezier(0.4, 0, 1, 1) both graft-page-out;
+}
+
+::view-transition-new(site-nav):only-child,
+::view-transition-new(docs-nav):only-child,
+::view-transition-new(docs-sidebar):only-child {
+  animation: 300ms cubic-bezier(0.23, 1, 0.32, 1) 50ms both graft-bar-in;
+}
+
+@keyframes graft-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A page reached by a link already arrived through the transition, so its
+   hero does not play the first-visit entrance on top of it. */
+html[data-arrived] .lab [data-enter] :is(.h1, .c-line, .lead, .actions, .facts, .tray, .b-pane, .c-pill),
+html[data-arrived] .lab [data-enter] .w-line > span {
+  animation: none !important;
+}
+
+/* Sections already on screen when such a page lands are shown as they are;
+   the ones further down still rise into view as they are reached. */
+html[data-arrived] .lab [data-instant],
+html[data-arrived] .lab [data-instant] > * {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
