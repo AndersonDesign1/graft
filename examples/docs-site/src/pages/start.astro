@@ -115,7 +115,7 @@ const outcomes = [
 
   <NoCode />
 
-  <section class="screen" id="path">
+  <section class="screen screen-short" id="path">
     <div class="wrap path-wrap">
       <div class="stack-head" data-reveal>
         <h2 class="h2">From one sentence to a site online</h2>
@@ -125,7 +125,7 @@ const outcomes = [
         {
           path.map((step) => (
             <li>
-              <h3 class="h3">{step.title}</h3>
+              <h3>{step.title}</h3>
               <p>{step.body}</p>
             </li>
           ))
@@ -134,7 +134,7 @@ const outcomes = [
     </div>
   </section>
 
-  <section class="screen" id="kinds">
+  <section class="screen screen-short" id="kinds">
     <div class="wrap kinds">
       <div class="stack-head" data-reveal>
         <h2 class="h2">Start from the kind of site you want</h2>
@@ -181,16 +181,16 @@ const outcomes = [
     <div class="wrap split split-wide">
       <div class="split-text" data-reveal>
         <h2 class="h2">What you end up with</h2>
-        <ol class="numbered">
+        <ul class="outcomes">
           {
             outcomes.map((item) => (
               <li>
-                <h3 class="h3">{item.title}</h3>
+                <h3>{item.title}</h3>
                 <p>{item.body}</p>
               </li>
             ))
           }
-        </ol>
+        </ul>
       </div>
       <div class="tray split-visual" data-peel>
         <Shot name="write" alt="The Studio editor with a page open, its fields above and its content below." />
@@ -225,7 +225,9 @@ const outcomes = [
 
   <section class="screen screen-short" id="cost">
     <div class="wrap run">
-      <h2 class="h2" data-reveal><span>What it costs</span></h2>
+      <div class="stack-head" data-reveal>
+        <h2 class="h2">What it costs</h2>
+      </div>
       <div class="closing-cards">
         <div class="closing-card">
           <p class="who">Graft</p>

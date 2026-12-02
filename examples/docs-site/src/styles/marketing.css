@@ -3336,6 +3336,12 @@ html[data-switching] .lab *::after {
   background: var(--muted);
 }
 
+/* A run under a centered head keeps the same head-to-content gap as every
+   other stacked section. */
+.lab .run:has(> .stack-head) {
+  gap: var(--space-4);
+}
+
 /* Start: the sentence you would say, in a box you could type it into. */
 .lab .start-hero .wrap {
   align-content: center;
@@ -3572,17 +3578,19 @@ html[data-switching] .lab *::after {
   width: 40%;
 }
 
-/* The path: six stops on one line, three to a row. */
+/* The path: six steps, three to a row. Each is laid out the way a step is
+   in the docs: a round number beside its title, the line under the title,
+   and the title at the step size. */
 .lab .path-wrap {
   display: grid;
   align-content: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
 }
 
 .lab .path {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-12) var(--col-gap);
+  gap: var(--space-8) var(--col-gap);
   margin: 0;
   padding: 0;
   counter-reset: stop;
@@ -3590,35 +3598,55 @@ html[data-switching] .lab *::after {
 }
 
 .lab .path li {
-  position: relative;
   display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-2);
-  padding-top: var(--space-8);
+  gap: var(--space-2) var(--space-4);
   counter-increment: stop;
 }
 
-/* Each stop is a node on the line, with its number in it. */
 .lab .path li::before {
   content: counter(stop);
-  position: absolute;
-  top: 0;
-  left: 0;
+  grid-row: 1 / span 2;
   display: grid;
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--muted-foreground);
   font-size: var(--lab-label);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-medium);
-  transform: translateY(-50%);
 }
 
-.lab .path p {
+.lab :is(.path, .outcomes) h3 {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lab :is(.path, .outcomes) p {
+  margin: 0;
   color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+/* What you end up with: three things, not a sequence, so no numbers. */
+.lab .outcomes {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .outcomes li {
+  display: grid;
+  gap: var(--space-2);
 }
 
 /* Jargon, struck out, and what is said in its place. */
@@ -4226,8 +4254,8 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   }
 
   .lab .path {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8) var(--col-gap);
   }
 
   .lab .tier-switch {
@@ -4294,6 +4322,10 @@ html.motion .lab [data-peel][data-in] .term-cmd {
 
   .lab .wall-grid,
   .lab .kind-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .path {
     grid-template-columns: minmax(0, 1fr);
   }
 
