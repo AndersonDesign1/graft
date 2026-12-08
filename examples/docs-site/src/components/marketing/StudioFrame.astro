@@ -3,7 +3,7 @@
  * A window holding the real Studio.
  *
  * It first shows a screenshot of Studio (so the frame is never empty and
- * costs one image). When the frame nears the viewport, and the static demo
+ * costs one image: only the poster for the current theme is fetched). When the frame nears the viewport, and the static demo
  * exists (`scripts/studio-demo.mjs`), the screenshot is replaced by the live
  * app in an iframe, drawn at 1280x800 and scaled to the frame.
  *
@@ -24,8 +24,17 @@ interface Props {
 }
 const { route = "/c/pages/home", eager = false } = Astro.props;
 const alt = "Graft Studio with the home page open: a list of pages, the page's fields, and its changes.";
-const loading = eager ? "eager" : "lazy";
-const fetchpriority = eager ? "high" : undefined;
+// Both posters start lazy: the one the theme hides is never drawn, so it is
+// never fetched. A hero frame then hurries the one that shows, right after
+// the two posters are parsed, before the theme's own stylesheet lands.
+const hurry = `(() => {
+  const view = document.currentScript?.parentElement;
+  const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const poster = view?.querySelector(".studio-poster-" + theme);
+  if (!poster) return;
+  poster.loading = "eager";
+  poster.fetchPriority = "high";
+})();`;
 ---
 
 <div class="window studio-frame" data-studio data-route={route} data-demo="/studio-demo/index.html">
@@ -41,8 +50,7 @@ const fetchpriority = eager ? "high" : undefined;
       width="2560"
       height="1600"
       alt={alt}
-      loading={loading}
-      fetchpriority={fetchpriority}
+      loading="lazy"
       decoding="async"
     />
     <img
@@ -51,10 +59,10 @@ const fetchpriority = eager ? "high" : undefined;
       width="2560"
       height="1600"
       alt={alt}
-      loading={loading}
-      fetchpriority={fetchpriority}
+      loading="lazy"
       decoding="async"
     />
+    {eager && <script is:inline set:html={hurry} />}
     <iframe class="studio-live" title="Graft Studio, live demo" tabindex="-1" hidden></iframe>
     <button class="studio-gate" type="button" data-studio-gate>
       <span class="studio-gate-card">

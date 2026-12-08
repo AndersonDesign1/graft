@@ -11,6 +11,10 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
+// The headline and the paragraph under it, fetched with the page instead of
+// after the stylesheet asks for them, so the first view rarely swaps fonts.
+import plexSans400 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import plexSans500 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url";
 import "../styles/global.css";
 import "../styles/marketing.css";
 import "../styles/transitions.css";
@@ -64,6 +68,8 @@ const links = [
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href={plexSans500} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={plexSans400} crossorigin />
     <script is:inline>
       try {
         var t = localStorage.getItem("graft-theme");

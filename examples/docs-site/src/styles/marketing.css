@@ -1131,26 +1131,28 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 
 @media (prefers-reduced-motion: no-preference) {
   .lab [data-enter] :is(.h1:not(.w-h1), .c-line, .lead, .actions, .facts, .tray, .b-pane) {
-    animation: lab-rise 700ms var(--ease-out) backwards;
+    animation: lab-rise 450ms var(--ease-out) backwards;
   }
 
+  /* The headline leads, the words and buttons follow it, and the picture
+     comes last, all started within about a fifth of a second. */
   .lab [data-enter] :is(.lead, .c-line:nth-child(2)) {
-    animation-delay: 70ms;
+    animation-delay: 60ms;
   }
 
   .lab [data-enter] :is(.actions, .c-line:nth-child(3)) {
-    animation-delay: 140ms;
+    animation-delay: 120ms;
   }
 
   .lab [data-enter] :is(.tray, .facts) {
-    animation-delay: 210ms;
+    animation-delay: 180ms;
   }
 }
 
 @keyframes lab-rise {
   from {
     opacity: 0;
-    transform: translateY(0.75rem);
+    transform: translateY(0.5rem);
   }
 }
 
@@ -1300,6 +1302,14 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 .lab .b-input:focus-visible {
   background: color-mix(in srgb, var(--primary) 14%, transparent);
   outline-offset: 0;
+}
+
+/* Any touch screen, tablets included, zooms the page when a field under 16px
+   takes focus, so the demo's fields are 16px wherever a finger types. */
+@media (pointer: coarse) {
+  .lab .b-input {
+    font-size: max(1rem, 1em);
+  }
 }
 
 .lab .b-schema {
@@ -1565,7 +1575,7 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
 
 @media (prefers-reduced-motion: no-preference) {
   .lab [data-enter] .c-pill {
-    animation: pill-open 900ms var(--ease-out) 360ms backwards;
+    animation: pill-open 500ms var(--ease-out) 180ms backwards;
   }
 }
 
@@ -3830,7 +3840,7 @@ html[data-switching] .lab *::after {
    adds .motion to <html>), so the page is complete without it. */
 
 html.motion .lab [data-enter] .w-line > span {
-  animation: line-up 900ms var(--ease-out) calc(var(--i) * 120ms) both;
+  animation: line-up 520ms var(--ease-out) calc(var(--i) * 60ms) both;
 }
 
 @keyframes line-up {
@@ -3845,13 +3855,13 @@ html.motion .lab [data-peel] {
   clip-path: inset(100% 0 0 0 round var(--tray-radius));
   transform: translateY(2.5rem);
   transition:
-    clip-path 900ms var(--ease-out),
-    transform 900ms var(--ease-out);
+    clip-path 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
 }
 
 html.motion .lab [data-peel] > .window {
   transform: translateY(3.5rem);
-  transition: transform 1000ms var(--ease-out);
+  transition: transform 650ms var(--ease-out);
 }
 
 html.motion .lab [data-peel][data-in] {
@@ -3865,31 +3875,31 @@ html.motion .lab [data-peel][data-in] > .window {
 
 html.motion .lab .w-hero-tray {
   animation: none;
-  transition-delay: 120ms;
+  transition-delay: 180ms;
 }
 
 html.motion .lab .w-hero-tray > .window {
-  transition-delay: 120ms;
+  transition-delay: 180ms;
 }
 
 html.motion .lab [data-reveal] > * {
   opacity: 0;
-  transform: translateY(0.75rem);
+  transform: translateY(0.5rem);
   transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out);
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
 }
 
 html.motion .lab [data-reveal] > :nth-child(2) {
-  transition-delay: 80ms;
+  transition-delay: 50ms;
 }
 
 html.motion .lab [data-reveal] > :nth-child(3) {
-  transition-delay: 160ms;
+  transition-delay: 100ms;
 }
 
 html.motion .lab [data-reveal] > :nth-child(n + 4) {
-  transition-delay: 240ms;
+  transition-delay: 150ms;
 }
 
 html.motion .lab [data-reveal][data-in] > * {
@@ -4057,7 +4067,7 @@ html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cel
 
 /* The pictures arrive from the edge they are cut by, once, with the grid. */
 html.motion .lab .bento :is(.cell-stack, .cell-card, .cell-stairs) {
-  transition: transform 900ms var(--ease-out) 150ms;
+  transition: transform 600ms var(--ease-out) 80ms;
 }
 
 html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cell-card) {
@@ -4126,11 +4136,11 @@ html:not(.motion) .lab .belt-track[aria-hidden] {
 /* Terminals play once their tray is in view, not on load, so the visitor
    sees the command typed and the output arrive line by line. */
 html.motion .lab [data-peel][data-in] .term-line {
-  animation: line-in 500ms var(--ease-out) calc(var(--d) * 1ms) both;
+  animation: line-in 300ms var(--ease-out) calc(var(--d) * 0.6ms) both;
 }
 
 html.motion .lab [data-peel][data-in] .term-cmd {
-  animation: term-type calc(var(--c) * 38ms) steps(var(--c), end) calc(var(--d) * 1ms) both;
+  animation: term-type calc(var(--c) * 28ms) steps(var(--c), end) calc(var(--d) * 0.6ms) both;
 }
 
 @keyframes term-type {
