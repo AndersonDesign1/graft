@@ -1065,18 +1065,20 @@ html.motion .lab .cell[data-play] .md-uses {
 }
 
 .lab .fm-num {
-  position: relative;
-  display: inline-grid;
+  display: inline-flex;
   margin-right: 0.25em;
   font-variant-numeric: tabular-nums;
 }
 
-.lab .fm-n {
-  grid-area: 1 / 1;
+/* Each digit has its own slot, so a digit rolls on its own and the slot
+   clips it as it leaves. */
+.lab .fm-d {
+  display: inline-grid;
+  overflow: hidden;
 }
 
-.lab .fm-old {
-  opacity: 0;
+.lab .fm-n {
+  grid-area: 1 / 1;
 }
 
 html.motion .lab .cell[data-play] .fm-send {
@@ -1101,13 +1103,6 @@ html.motion .lab .cell[data-play] .fm-db {
   animation: fm-take 8s var(--ease-out) infinite;
 }
 
-html.motion .lab .cell[data-play] .fm-old {
-  animation: fm-old 8s var(--ease-out) infinite;
-}
-
-html.motion .lab .cell[data-play] .fm-new {
-  animation: fm-new 8s var(--ease-out) infinite;
-}
 
 @keyframes fm-press {
   0%,
@@ -1184,43 +1179,6 @@ html.motion .lab .cell[data-play] .fm-new {
   100% {
     background: var(--bx-glass);
     color: var(--foreground);
-  }
-}
-
-/* As a loop restarts, the script gives the old number the new one's value,
-   so the cross-fade at 0-2% is between equal digits and the count never
-   steps back. */
-@keyframes fm-old {
-  0% {
-    opacity: 0;
-    transform: none;
-  }
-  2%,
-  52% {
-    opacity: 1;
-    transform: none;
-  }
-  58%,
-  100% {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-}
-
-@keyframes fm-new {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  2%,
-  54% {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  60%,
-  100% {
-    opacity: 1;
-    transform: none;
   }
 }
 

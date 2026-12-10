@@ -258,9 +258,10 @@ const changes = [
               <Database size={26} strokeWidth={1.5} />
             </div>
             <div class="fm-count">
-              <span class="fm-num">
-                <span class="fm-n fm-old">128</span>
-                <span class="fm-n fm-new">129</span>
+              <span class="fm-num" data-value="128">
+                {"128".split("").map((digit) => (
+                  <span class="fm-d"><span class="fm-n">{digit}</span></span>
+                ))}
               </span>
               rows
             </div>
@@ -342,21 +343,62 @@ const changes = [
     }
   }
 
-  // The rows count only goes up. Each time the loop starts, the number on
-  // show moves to the outgoing span and the incoming one gets the next value
-  // once it has faded out, so the cross-fade is between equal digits.
+  // The rows count only goes up, one more each time the database takes a
+  // row. Only the digits that change roll, each in its own slot, ones first,
+  // so 129 to 130 turns two digits and leaves the 1 still.
   for (const count of document.querySelectorAll<HTMLElement>(".fm-count")) {
-    const old = count.querySelector<HTMLElement>(".fm-old");
-    const next = count.querySelector<HTMLElement>(".fm-new");
-    if (!old || !next) continue;
-    const turn = () => {
-      old.textContent = next.textContent;
-      setTimeout(() => {
-        next.textContent = String(Number(old.textContent) + 1);
-      }, 400);
+    const num = count.querySelector<HTMLElement>(".fm-num");
+    const cell = count.closest<HTMLElement>(".cell");
+    const db = cell?.querySelector<HTMLElement>(".fm-db");
+    if (!num || !cell || !db) continue;
+    let value = Number(num.dataset.value) || 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const roll = () => {
+      if (!motion() || !cell.hasAttribute("data-play")) return;
+      const from = String(value);
+      const to = String(value + 1);
+      value += 1;
+      num.dataset.value = to;
+      // A new place (999 to 1000) gets an empty slot on the left first.
+      while (num.children.length < to.length) {
+        const slot = document.createElement("span");
+        slot.className = "fm-d";
+        slot.innerHTML = '<span class="fm-n"></span>';
+        num.prepend(slot);
+      }
+      const old = from.padStart(to.length, " ");
+      const slots = [...num.children] as HTMLElement[];
+      let order = 0;
+      for (let i = to.length - 1; i >= 0; i--) {
+        if (old[i] === to[i]) continue;
+        const slot = slots[i]!;
+        const leaving = slot.lastElementChild as HTMLElement;
+        const arriving = document.createElement("span");
+        arriving.className = "fm-n";
+        arriving.textContent = to[i]!;
+        slot.append(arriving);
+        const timing = { duration: 420, delay: order * 60, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" as const };
+        leaving.animate(
+          [{ transform: "none", opacity: 1 }, { transform: "translateY(-100%)", opacity: 0 }],
+          { ...timing, fill: "forwards" },
+        ).addEventListener("finish", () => leaving.remove());
+        arriving.animate(
+          [{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          timing,
+        );
+        order += 1;
+      }
     };
-    next.addEventListener("animationstart", turn);
-    next.addEventListener("animationiteration", turn);
+    // The database lights up a little before the middle of its loop; the
+    // count turns as it does.
+    const onLoop = (event: AnimationEvent) => {
+      if (event.target !== db || event.animationName !== "fm-take") return;
+      clearTimeout(timer);
+      const loop = parseFloat(getComputedStyle(db).animationDuration) * 1000 || 8000;
+      timer = setTimeout(roll, loop * 0.5);
+    };
+    db.addEventListener("animationstart", onLoop);
+    db.addEventListener("animationiteration", onLoop);
   }
   });
 </script>

@@ -843,7 +843,10 @@ html.motion .lab .studio-frame[data-active] .studio-gate {
 }
 
 html.motion .lab .studio-gate-card {
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 html.motion .lab .studio-frame[data-active] .studio-gate-card {
@@ -853,6 +856,13 @@ html.motion .lab .studio-frame[data-active] .studio-gate-card {
 @media (hover: hover) and (pointer: fine) {
   html.motion .lab .studio-gate:hover .studio-gate-card {
     transform: translateY(-2px);
+  }
+
+  .lab .studio-gate:hover .studio-gate-card {
+    background: color-mix(in oklch, var(--background) 94%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--border-strong),
+      var(--shadow-floating);
   }
 }
 
@@ -1133,7 +1143,8 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lab .theme-switch button:hover {
+  .lab .theme-switch button:not([aria-checked="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
     color: var(--foreground);
   }
 }
@@ -1494,7 +1505,8 @@ html.motion .lab .b-hero[data-state="busy"] .b-seam-line {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lab .window-tabs button:hover {
+  .lab .window-tabs button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
     color: var(--foreground);
   }
 }
@@ -2353,7 +2365,8 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lab .switch button:hover {
+  .lab .switch button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
     color: var(--foreground);
   }
 }
@@ -2433,7 +2446,8 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lab .step-tabs button:hover {
+  .lab .step-tabs button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
     color: var(--foreground);
   }
 }
