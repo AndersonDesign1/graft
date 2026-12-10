@@ -460,8 +460,8 @@ html[data-menu-open] {
   }
 }
 
-/* The sheet's rows arrive one after another as it opens. */
-html.motion .lab-nav[data-menu] .lab-nav-panel :is(li, .lab-nav-panel-github) {
+/* The sheet's rows arrive one after another as it opens from closed. */
+html.motion .lab-nav-panel[data-enter] :is(li, .lab-nav-panel-github) {
   animation: menu-row-in 360ms var(--ease-out) calc(40ms + var(--i) * 35ms) backwards;
 }
 
@@ -506,15 +506,31 @@ html.motion .lab-nav[data-menu] .lab-nav-panel :is(li, .lab-nav-panel-github) {
   justify-self: end;
 }
 
+/* It eases in, and eases out a little faster. Both are transitions, so
+   closing it halfway through opening turns it around from where it is. */
 @media (prefers-reduced-motion: no-preference) {
-  .lab .agent-dialog[open] {
+  .lab .agent-dialog,
+  .lab .agent-dialog::backdrop {
+    opacity: 0;
     transition:
-      opacity var(--duration-base) var(--ease-out),
-      transform var(--duration-base) var(--ease-out);
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out),
+      overlay var(--duration-fast) allow-discrete,
+      display var(--duration-fast) allow-discrete;
   }
 
+  .lab .agent-dialog {
+    transform: scale(0.96);
+  }
+
+  .lab .agent-dialog[open],
   .lab .agent-dialog[open]::backdrop {
-    transition: opacity var(--duration-base) var(--ease-out);
+    opacity: 1;
+    transition-duration: var(--duration-base);
+  }
+
+  .lab .agent-dialog[open] {
+    transform: none;
   }
 
   @starting-style {
