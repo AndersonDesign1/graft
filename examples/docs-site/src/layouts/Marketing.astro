@@ -266,6 +266,9 @@ const links = [
 
       keepPageState();
       onPage((signal) => {
+      // The router runs this after every swap, docs pages too. Those follow
+      // the system scheme on their own, so leave them as they come.
+      if (!document.body.classList.contains("lab")) return;
       const root = document.documentElement;
 
       // Theme: System follows the OS and is the default. Light or Dark is
@@ -529,6 +532,27 @@ const links = [
         addEventListener("keydown", (event) => {
           if (event.key !== "Escape" || !isOpen()) return;
           setMenu(false, { restoreFocus: true });
+        }, { signal });
+        // Tab and Shift+Tab go round the bar and the sheet while it is open,
+        // instead of leaving the page for the browser's own controls.
+        addEventListener("keydown", (event) => {
+          if (event.key !== "Tab" || !isOpen()) return;
+          const stops = [
+            ...header.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ].filter((el) => el.getClientRects().length > 0 && el.tabIndex >= 0);
+          const first = stops[0];
+          const last = stops.at(-1);
+          if (!first || !last) return;
+          const here = document.activeElement;
+          if (event.shiftKey && (here === first || !header.contains(here))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (here === last || !header.contains(here))) {
+            event.preventDefault();
+            first.focus();
+          }
         }, { signal });
         matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
           if (event.matches) setMenu(false);

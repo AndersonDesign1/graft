@@ -5,7 +5,8 @@
  * `graft compile --json` on a page with no title, copied as printed.
  *
  * The turns play once when the window comes into view, and Replay runs them
- * again. With reduced motion, or without script, all four are simply there.
+ * again (scripts/transcript.ts). With reduced motion, or without script, all
+ * four are simply there and Replay stays hidden.
  */
 import { RotateCcw } from "lucide-react";
 ---
@@ -14,7 +15,7 @@ import { RotateCcw } from "lucide-react";
   <div class="window-bar">
     <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="window-title">graft mcp</span>
-    <button class="window-action window-action-icon" type="button" data-replay aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+    <button class="window-action window-action-icon" type="button" data-replay hidden aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
   </div>
   <ol class="turns">
     <li class="turn" data-who="agent">
@@ -45,42 +46,5 @@ import { RotateCcw } from "lucide-react";
 </div>
 
 <script>
-  import { onPage } from "../../scripts/page";
-
-  onPage(() => {
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  for (const el of document.querySelectorAll<HTMLElement>("[data-transcript]")) {
-    const turns = [...el.querySelectorAll<HTMLElement>(".turn")];
-    let timers: number[] = [];
-    let replayed = false;
-    const play = () => {
-      for (const timer of timers) clearTimeout(timer);
-      if (still.matches) return;
-      el.dataset.playing = "true";
-      // Inside a tray that peels open, wait for the tray: two entrances at
-      // once compete for the eye.
-      const start = el.closest("[data-peel]") && !replayed ? 950 : 250;
-      replayed = true;
-      for (const turn of turns) delete turn.dataset.shown;
-      timers = turns.map((turn, i) =>
-        window.setTimeout(
-          () => {
-            turn.dataset.shown = "true";
-          },
-          start + i * 1400,
-        ),
-      );
-    };
-    el.querySelector("[data-replay]")?.addEventListener("click", play);
-    const seen = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen.disconnect();
-        play();
-      },
-      { threshold: 0.5 },
-    );
-    seen.observe(el);
-  }
-  });
+  import "../../scripts/transcript";
 </script>

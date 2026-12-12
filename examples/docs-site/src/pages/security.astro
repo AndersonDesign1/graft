@@ -1,9 +1,9 @@
 ---
 /**
- * Security, in the new design. Every section of the old page is here: the
- * four defaults, the gate step by step, the two credentials and what each
- * can do, the audit row, an agent edit as a diff, the mechanisms with their
- * docs, and the questions read from the `security` document.
+ * Security, in the new design: the four defaults, the gate step by step, the
+ * two credentials and what each can do, the audit row, an agent edit as a
+ * diff with the one thing a stolen site password can still do, the mechanisms
+ * with their docs, and the questions read from the `security` document.
  */
 import FaqList from "../components/marketing/FaqList.astro";
 import Rings from "../components/marketing/Rings.astro";
@@ -15,7 +15,7 @@ const doc = await getGraft().getContent("pages", "security");
 const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 
 const pillars = [
-  { title: "Git is the record", body: "Every content change lands as a file in your repository. A change is something you can read and undo before it is anything else." },
+  { title: "Every change can be read first", body: "With content in files, each change lands in your repository. With content in Postgres, a save is a draft you check before you publish it." },
   { title: "Destructive waits for you", body: "Anything marked destructive never runs on the first call. It files a request for that one action and stops until a person decides." },
   { title: "Identity is verified, never assumed", body: "Sign-in tokens are checked against the providers you name. A bad token is refused outright, never quietly treated as a guest." },
   { title: "Your infrastructure, nothing phoning home", body: "Your database and your file storage. No telemetry, and no Graft cloud in the path to trust or secure." },
@@ -214,10 +214,13 @@ const receipts = [
       <div class="split-text" data-reveal>
         <h2 class="h2">An agent's edit is something you can read</h2>
         <p class="lead">
-          Agents write files, not hidden records. Every edit shows up as lines removed and lines
-          added, in Studio and in Git, before it goes live.
+          Every agent edit shows up in Studio as lines removed and lines added before it goes
+          live. When your content is in files, Git keeps the same diff.
         </p>
         <a class="link" href="/docs/the-model">Read how Graft works</a>
+        <a class="link" href="/docs/hardening#what-hardening-does-not-protect">
+          What a stolen site password can still do
+        </a>
       </div>
       <div class="tray split-visual" data-peel>
         <Shot name="changes" alt="Studio showing the lines removed and added in a page." />

@@ -3,15 +3,19 @@
 const { chromium } = require('playwright');
 const out = process.argv[2];
 const targets = JSON.parse(process.argv[3]);
+// A local server is reached directly, never through the proxy.
+const loopback = (url) => ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname);
 (async () => {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
   const browser = await chromium.launch();
+  try {
   for (const t of targets) {
+    let ctx;
     try {
-      const ctx = await browser.newContext({
+      ctx = await browser.newContext({
         viewport: { width: t.w || 1440, height: t.h || 900 }, deviceScaleFactor: 1,
         colorScheme: t.scheme || 'dark', ignoreHTTPSErrors: false,
-        proxy: t.url.includes('127.0.0.1') ? undefined : proxy,
+        proxy: loopback(t.url) ? undefined : proxy,
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
       });
       const page = await ctx.newPage();
@@ -33,8 +37,8 @@ const targets = JSON.parse(process.argv[3]);
         await page.waitForTimeout(900);
         await page.screenshot({ path: `${out}/${t.name}-${i}.png` });
       }
-      await ctx.close();
     } catch (e) { console.log(JSON.stringify({ name: t.name, error: String(e).slice(0, 300) })); }
+    finally { await ctx?.close(); }
   }
-  await browser.close();
+  } finally { await browser.close(); }
 })();

@@ -11,9 +11,9 @@
  * short message, and the iframe ignores the pointer: a frame that scrolls
  * inside itself would otherwise trap the page's own scroll on the way past.
  * A click (or Enter on the focused message) clears the blur and hands the
- * pointer to Studio. Moving the mouse away, Escape, or scrolling the window
- * out of view puts the blur back. On touch, lifting a finger is not leaving,
- * so only Escape or scrolling away does.
+ * pointer to Studio. Once opened it stays open: leaving and coming back does
+ * not ask for a second click, and Escape only hands keyboard focus back to
+ * the page.
  */
 import { MousePointerClick } from "lucide-react";
 interface Props {
@@ -192,6 +192,10 @@ const hurry = `(() => {
     };
     // Focus is inside the Studio while it is live, so Escape is heard there.
     iframe.addEventListener("load", () => {
+      // A theme switched while the app was loading went to the old document;
+      // tell the new one the theme the page has now.
+      const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      iframe.contentWindow?.postMessage({ graftStudioTheme: theme }, location.origin);
       try {
         iframe.contentWindow?.addEventListener("keydown", onEscape);
       } catch {

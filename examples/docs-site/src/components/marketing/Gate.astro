@@ -96,12 +96,15 @@ ask the operator why it was refused."</span></code></pre>
         gate.dataset.state = state;
         result.textContent = words[state];
         reset.hidden = false;
+        // The pressed button is hidden now; keep focus in the demo.
+        reset.focus();
       });
     }
     reset.addEventListener("click", () => {
       gate.dataset.state = "pending";
       result.textContent = "";
       reset.hidden = true;
+      gate.querySelector<HTMLButtonElement>("[data-gate-decide]")?.focus();
     });
   }
   });

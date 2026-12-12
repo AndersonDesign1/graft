@@ -3,7 +3,9 @@
  * The seam. A graft joins two stems along one cut; here the cut runs down the
  * screen, with the file on one side, the page it becomes on the other, and
  * `graft compile` on the line between. The file is editable, the page follows
- * it, and an empty title is refused with the error the real compiler prints.
+ * it, and an empty title is refused with the error the real compiler prints
+ * for this schema: a title that must hold at least one character other than
+ * a space.
  *
  * As a hero the right side is the page itself. As a section it is a heading
  * and the page in a browser window.
@@ -71,7 +73,7 @@ const file = hero ? "content/pages/home.mdx" : "content/pages/pricing.mdx";
           </div>
           <pre class="b-schema"><code><span class="tk-kw">export const</span> pages = <span class="tk-t">defineCollection</span>(<span class="tk-p">&#123;</span>
   fields: <span class="tk-p">&#123;</span>
-    <span data-seam-key="title">title: field.<span class="tk-t">string</span>(),</span>
+    <span data-seam-key="title">title: field.<span class="tk-t">string</span>(<span class="tk-p">&#123;</span> pattern: <span class="tk-s">/\S/</span> <span class="tk-p">&#125;</span>),</span>
     <span data-seam-key="tagline">tagline: field.<span class="tk-t">string</span>(<span class="tk-p">&#123;</span> optional: <span class="tk-kw">true</span> <span class="tk-p">&#125;</span>),</span>
   <span class="tk-p">&#125;</span>,
 <span class="tk-p">&#125;</span>);</code></pre>
@@ -139,7 +141,7 @@ const file = hero ? "content/pages/home.mdx" : "content/pages/pricing.mdx";
           <p class="turn-head"><span class="turn-who">Graft</span><code>SCHEMA_VALIDATION_FAILED</code></p>
           <pre><code><span class="tk-k">"message"</span>: <span class="tk-s">"{file.replace("content/", "")} does not match collection \"pages\""</span>
 <span class="tk-fix"><span class="tk-k">"fix"</span>: "Update the frontmatter to satisfy the \"pages\" schema —
-  title: Invalid input: expected string, received undefined"</span></code></pre>
+  title: Invalid string: must match pattern /\S/"</span></code></pre>
         </div>
       </div>
     </div>

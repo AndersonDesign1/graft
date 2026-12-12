@@ -85,9 +85,12 @@ const jsonLd = {
     {
       "@type": "BreadcrumbList",
       itemListElement: [
+        // /docs only redirects, so the trail names the docs' first page.
         { "@type": "ListItem", position: 1, name: "Graft", item: `${origin}/` },
-        { "@type": "ListItem", position: 2, name: "Docs", item: `${origin}/docs` },
-        { "@type": "ListItem", position: 3, name: doc.data.title, item: pageUrl },
+        { "@type": "ListItem", position: 2, name: "Docs", item: `${origin}/docs/what-is-graft` },
+        ...(doc.slug === "what-is-graft"
+          ? []
+          : [{ "@type": "ListItem", position: 3, name: doc.data.title, item: pageUrl }]),
       ],
     },
   ],

@@ -48,7 +48,7 @@ const prompt = "Set up a Graft site for me.";
         <div class="window-bar">
           <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="window-title">Your agent</span>
-          <button class="window-action window-action-icon" type="button" data-replay aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+          <button class="window-action window-action-icon" type="button" data-replay hidden aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <ol class="turns">
           <li class="turn say" data-who="graft">
@@ -83,3 +83,7 @@ const prompt = "Set up a Graft site for me.";
     </div>
   </div>
 </section>
+
+<script>
+  import "../../scripts/transcript";
+</script>

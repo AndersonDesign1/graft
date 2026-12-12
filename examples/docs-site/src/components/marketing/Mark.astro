@@ -17,6 +17,10 @@ const files = import.meta.glob<string>("./marks/*.svg", {
   eager: true,
 });
 const raw = files[`./marks/${name}.svg`];
+// A typo or a missing mark fails the build instead of drawing nothing.
+if (raw === undefined && name !== "t3-code") {
+  throw new Error(`Mark: no ./marks/${name}.svg. Add the file or fix the name.`);
+}
 const svg = raw
   ?.replace(/<title>.*?<\/title>/, "")
   .replace(/\s(width|height|style|role)="[^"]*"/g, "")

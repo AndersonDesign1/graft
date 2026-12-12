@@ -191,6 +191,21 @@
     data[`/entries?collection=${collection}&dir=asc&limit=100&sort=site`] ??
     data[`/entries?collection=${collection}&limit=200`];
 
+  /**
+   * A list row as it stands after the visitor's saves: an edited entry's
+   * title, the fields the row shows and its status come from the entry.
+   */
+  const current = (data, item) => {
+    const entry = data[`/entry?collection=${item.collection}&slug=${item.slug}`];
+    if (entry?.status !== "changed") return item;
+    const fields = item.fields
+      ? Object.fromEntries(
+          Object.keys(item.fields).map((key) => [key, entry.data?.[key] ?? item.fields[key]]),
+        )
+      : item.fields;
+    return { ...item, status: "changed", title: entry.data?.title ?? item.title, fields };
+  };
+
   /** The text a search looks through: title, slug, string fields and the body. */
   const textOf = (data, item) => {
     const entry = data[`/entry?collection=${item.collection}&slug=${item.slug}`];
@@ -210,10 +225,7 @@
     const params = url.searchParams;
     const base = allOf(data, params.get("collection"));
     if (!base) return undefined;
-    let items = base.items.map((item) => {
-      const edited = data[`/entry?collection=${item.collection}&slug=${item.slug}`];
-      return edited?.status === "changed" ? { ...item, status: "changed" } : item;
-    });
+    let items = base.items.map((item) => current(data, item));
     const terms = (params.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length > 0) {
       items = items.filter((item) => {
@@ -262,6 +274,10 @@
     if (method !== "GET") return refuse();
     const data = await fixtures;
     const hit = data[keyOf(url)];
+    // A recorded list still shows what the visitor has saved since.
+    if (hit !== undefined && url.pathname === `${API}/entries` && Array.isArray(hit.items)) {
+      return json({ ...hit, items: hit.items.map((item) => current(data, item)) });
+    }
     if (hit !== undefined) return json(hit);
     if (url.pathname === `${API}/entries`) {
       const list = listEntries(data, url);

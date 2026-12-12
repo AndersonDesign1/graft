@@ -116,7 +116,9 @@ const agentPoints = [
                   <th scope="row">{row.topic}</th>
                   <td data-label="Most CMSs">{row.most}</td>
                   <td data-label="Graft">
-                    {row.graft} <a class="vs-doc" href={row.href}>How it works</a>
+                    {row.graft} <a class="vs-doc" href={row.href}>
+                      How it works<span class="visually-hidden">: {row.topic}</span>
+                    </a>
                   </td>
                 </tr>
               ))

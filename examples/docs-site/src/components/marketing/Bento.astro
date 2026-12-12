@@ -83,7 +83,7 @@ const changes = [
                 width="1280"
                 height="800"
                 poster="/marketing/studio-edit-dark.jpg"
-                preload="metadata"
+                preload="none"
                 muted
                 playsinline
                 disablepictureinpicture
@@ -95,7 +95,7 @@ const changes = [
                 width="1280"
                 height="800"
                 poster="/marketing/studio-edit-light.jpg"
-                preload="metadata"
+                preload="none"
                 muted
                 playsinline
                 disablepictureinpicture
@@ -275,7 +275,7 @@ const changes = [
 <script>
   import { onPage } from "../../scripts/page";
 
-  onPage(() => {
+  onPage((signal) => {
   // Each cell rests on the end of its story and acts it out on demand: while
   // the pointer is over it, or on a touch screen once as it scrolls in. When
   // the pointer leaves, the loop runs to its end so nothing snaps back.
@@ -312,6 +312,28 @@ const changes = [
         void video.play().catch(() => {});
       }
     };
+
+    // A theme switch while a clip plays hides it and shows the other scheme's
+    // clip: hand the playback over, at the same point, with the same looping.
+    if (videos.length > 1) {
+      document.addEventListener(
+        "graft:theme",
+        () =>
+          requestAnimationFrame(() => {
+            const playing = videos.find((video) => !video.paused);
+            if (!playing) return;
+            const visible = shown();
+            if (visible.includes(playing)) return;
+            playing.pause();
+            for (const video of visible) {
+              video.loop = playing.loop;
+              video.currentTime = playing.currentTime;
+              void video.play().catch(() => {});
+            }
+          }),
+        { signal },
+      );
+    }
 
     // Let the loop in progress finish, then rest.
     const finish = () => {

@@ -1,8 +1,8 @@
 # Page rules
 
-Where these live in code: `examples/docs-site/src/styles/lab.css`,
-`src/layouts/Lab.astro` and `src/components/lab/`. Reuse those components
-before writing new ones.
+Where these live in code: `examples/docs-site/src/styles/marketing.css`,
+`src/layouts/Marketing.astro` and `src/components/marketing/`. Reuse those
+components before writing new ones.
 
 ## Layout
 
@@ -12,8 +12,9 @@ before writing new ones.
   carries a heading and a row of marks is shorter (`.screen-short`). Check
   with `scripts/shoot-sections.cjs`, which prints every section's height.
 - A split puts words on the left and the product on the right, every time.
-- Display type: h1 up to 80px, h2 up to 52px, weight 500, tight tracking.
-  The roles are the `--lab-*` custom properties at the top of `lab.css`.
+- Display type: the hero headline up to 64px (`.w-h1`), h2 up to 52px,
+  weight 500, tight tracking. The roles are the `--lab-*` custom properties
+  at the top of `marketing.css`.
 
 ## The hero
 
@@ -34,7 +35,7 @@ before writing new ones.
 
 ## Marks
 
-- Use `Mark.astro`. The files are in `src/components/lab/marks/` and come
+- Use `Mark.astro`. The files are in `src/components/marketing/marks/` and come
   from `@lobehub/icons-static-svg` (agents, MIT) and `simple-icons` (stack,
   CC0). Framework marks already in `components/icons/FrameworkIcons.tsx` stay
   there.
@@ -43,7 +44,7 @@ before writing new ones.
   file (T3 Code is a PNG from its site).
 - When you add a mark, add its source to `public/third-party-notices.txt`.
 - Check the list of agents against what people use today before reusing it.
-  It lives in `src/components/lab/agents.ts`.
+  It lives in `src/components/marketing/agents.ts`.
 
 ## Motion
 
@@ -65,7 +66,7 @@ Rules that keep it from turning into noise:
 
 - One entrance per element, ever. Nothing replays on scroll.
 - A clipped element never counts as visible to an IntersectionObserver.
-  Watch its parent (see the observer in `Lab.astro`).
+  Watch its parent (see the observer in `Marketing.astro`).
 - A loop pauses on hover and focus.
 - An embedded app must not scroll the page that hosts it. The Studio demo's
   shim keeps `focus()` and `scrollIntoView()` inside the frame.

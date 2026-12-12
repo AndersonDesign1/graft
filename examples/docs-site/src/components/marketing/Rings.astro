@@ -25,10 +25,18 @@ const radii = Array.from({ length: rings }, (_, i) => 18 + i * 30 + ((i * 37) % 
     ></feTurbulence>
     <feDisplacementMap in="SourceGraphic" scale="90"></feDisplacementMap>
   </filter>
-  <g filter={`url(#${id})`} fill="none" stroke="currentColor" vector-effect="non-scaling-stroke">
+  <g filter={`url(#${id})`} fill="none" stroke="currentColor">
     {
+      // vector-effect is not inherited, so each circle carries it: the
+      // widths stay in screen pixels however large the ground is drawn.
       radii.map((r, i) => (
-        <circle cx={cx * 10} cy={cy * 10} r={r} stroke-width={i % 5 === 4 ? 1.6 : 0.8} />
+        <circle
+          cx={cx * 10}
+          cy={cy * 10}
+          r={r}
+          stroke-width={i % 5 === 4 ? 1.6 : 0.8}
+          vector-effect="non-scaling-stroke"
+        />
       ))
     }
   </g>

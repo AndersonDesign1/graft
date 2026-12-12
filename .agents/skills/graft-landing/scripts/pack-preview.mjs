@@ -26,7 +26,7 @@ for (const route of routes) {
   const page = fileOf(route);
   const up = "../".repeat(page.split("/").length - 1);
   let html = readFileSync(join(src, page), "utf8");
-  html = html.replace(/\b(href|src|data-demo)="\/([^"/][^"]*|)"/g, (_, attr, path) => {
+  html = html.replace(/\b(href|src|poster|data-demo)="\/([^"/][^"]*|)"/g, (_, attr, path) => {
     const [, bare, rest] = path.match(/^([^?#]*)(.*)$/);
     const route = bare.replace(/\/$/, "");
     if (routes.includes(route)) return `${attr}="${up}${fileOf(route)}${rest}"`;

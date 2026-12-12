@@ -20,8 +20,8 @@ Write this before any layout. It is the contract for the page.
    longer version.
 4. Mark what the old page had that the new one drops. Ask before dropping it.
 
-`examples/docs-site/src/pages/lab/map.astro` is the inventory for the landing
-page, as a page the user can read. Update it when the landing page changes.
+The list under "What the landing page carries" below is the inventory for
+the landing page. Update it when the landing page changes.
 
 ## What the landing page carries
 

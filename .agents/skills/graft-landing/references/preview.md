@@ -14,7 +14,7 @@ git checkout examples/docs-site/.graft/index.db  # the build restamps it
 
 `examples/docs-site/scripts/studio-demo.mjs` copies the Studio bundle into
 `public/studio-demo` with the recorded API responses. Re-record them with
-`scripts/record-studio.cjs` against a real `graft studio` on a copy of the
+`.agents/skills/graft-landing/scripts/record-studio.cjs` against a real `graft studio` on a copy of the
 content when Studio's API or the content changes, then gzip the result to
 `src/studio-demo/fixtures.json.gz`.
 
@@ -41,7 +41,7 @@ everything else as supporting files. What the host refuses:
 - A file or folder whose name starts with `_`. Astro's `_astro` is renamed
   to `site-assets` by the pack script.
 - A text file containing U+FFFD. Studio's editor bundle has one inside a
-  template literal; write it as the escape `�` in the copy.
+  template literal; write it as the escape `\uFFFD` in the copy.
 - More than 255 files in one publish. Send the site first, then Studio, and
   only the Studio chunks it needs at start.
 

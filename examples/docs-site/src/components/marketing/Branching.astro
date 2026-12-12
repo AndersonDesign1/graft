@@ -130,7 +130,7 @@ const timeline = (lines: string[][]) => {
 <script>
   import { onPage } from "../../scripts/page";
 
-  onPage(() => {
+  onPage((signal) => {
   // The steps play through on their own, one every few seconds, while the
   // section is on screen. Each tab carries its own loading fill, and the
   // end of that fill is what moves to the next step, so pausing the fill
@@ -153,15 +153,21 @@ const timeline = (lines: string[][]) => {
       }
     };
     const stop = () => delete group.dataset.auto;
+    // Picked by hand, with the pointer or the keys: the tour stays stopped,
+    // even when the section scrolls out and back in.
+    const pick = () => {
+      group.dataset.picked = "true";
+      stop();
+    };
     tabs.forEach((tab, i) => {
       tab.addEventListener("click", () => {
-        stop();
+        pick();
         select(tab);
       });
       tab.addEventListener("keydown", (event) => {
         const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
-        stop();
+        pick();
         const next = tabs[(i + step + tabs.length) % tabs.length]!;
         select(next);
         next.focus();
@@ -172,15 +178,16 @@ const timeline = (lines: string[][]) => {
       });
     });
     if (calm) continue;
-    new IntersectionObserver(
+    const seen = new IntersectionObserver(
       ([entry]) => {
         if (group.dataset.picked) return;
         if (entry?.isIntersecting) group.dataset.auto = "";
         else stop();
       },
       { threshold: 0.5 },
-    ).observe(group);
-    for (const tab of tabs) tab.addEventListener("click", () => (group.dataset.picked = "true"));
+    );
+    seen.observe(group);
+    signal.addEventListener("abort", () => seen.disconnect());
   }
   });
 </script>

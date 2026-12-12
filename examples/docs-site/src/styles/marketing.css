@@ -1038,7 +1038,17 @@ html.motion .lab .studio-gate:active .studio-gate-card {
   font-weight: var(--weight-medium);
 }
 
-.lab .gate-result:empty,
+/* Empty, it takes no room but stays in the page, so a screen reader still
+   announces the decision when it is written in. */
+.lab .gate-result:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .lab .gate[data-state="pending"] .gate-after,
 .lab .gate[data-state="approved"] .gate-after[data-for="denied"],
 .lab .gate[data-state="denied"] .gate-after[data-for="approved"],
@@ -4061,6 +4071,12 @@ html.motion .lab [data-tabs] [data-panel]:not([hidden]) {
 
 html.motion .lab .belt-track {
   animation: belt 52s linear infinite;
+}
+
+/* The hosts belt has six vendors to a track, half what it had: half the
+   time keeps it at the same speed. */
+html.motion .lab .tiers-belt .belt-track {
+  animation-duration: 26s;
 }
 
 html.motion .lab .belt[data-dir="back"] .belt-track {

@@ -19,12 +19,6 @@ const places = [
   { name: "Railway", mark: "railway" },
   { name: "Fly.io", mark: "flydotio" },
   { name: "Docker", mark: "docker" },
-  { name: "Vercel", mark: "vercel" },
-  { name: "Netlify", mark: "netlify" },
-  { name: "Cloudflare", mark: "cloudflare" },
-  { name: "Railway", mark: "railway" },
-  { name: "Fly.io", mark: "flydotio" },
-  { name: "Docker", mark: "docker" },
 ];
 ---
 
@@ -78,7 +72,9 @@ const places = [
       <p>It runs anywhere your site already does</p>
       <div class="belt" data-dir="forth" role="group" aria-label="Places Graft runs">
         {
-          [0, 1, 2].map((copy) => (
+          // Each vendor once per track; the copies after the first are for
+          // the loop alone, so screen readers hear the names once.
+          [0, 1, 2, 3, 4].map((copy) => (
             <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
               {places.map((place) => (
                 <li class="chip">

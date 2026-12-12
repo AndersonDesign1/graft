@@ -85,7 +85,7 @@ These came from corrections. Do not reopen them without being asked.
   the feature does.
 - **The landing page summarises; other pages go deep.** Each big message
   gets its own page (Agents, Studio, Start, Why, Security). Draft them under
-  `/lab` and list them on `/lab/map`.
+  `/lab` and list them in the inventory in `references/content.md`.
 - **Show the product live.** Studio is the real bundle on recorded data, not
   a screenshot. Product windows sit on a tray, never on the bare page.
 - **Motion is part of the brief.** The headline rises by line, product

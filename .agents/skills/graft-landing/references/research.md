@@ -5,7 +5,8 @@ page lacks. Not a mood board.
 
 ## Capture
 
-Chromium and Playwright are installed in cloud sessions. From any directory:
+Chromium and Playwright are installed in cloud sessions. From the repository
+root:
 
 ```sh
 SK=.agents/skills/graft-landing/scripts

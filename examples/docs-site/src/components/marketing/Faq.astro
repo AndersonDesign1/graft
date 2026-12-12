@@ -4,27 +4,20 @@
  * so the section is served by the CMS it describes.
  */
 import { getGraft } from "../../lib/graft";
+import FaqList from "./FaqList.astro";
 
 const doc = await getGraft().getContent("pages", "home");
-const faqs = doc?.data.faqs ?? [];
+const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 ---
 
-<section class="screen" id="questions">
-  <div class="wrap split faq">
-    <div class="split-text">
-      <h2 class="h2">Questions people ask first</h2>
-      <p class="lead">Short answers here. The docs have the long ones.</p>
-      <a class="link" href="/docs/what-is-graft">Read what Graft is</a>
-    </div>
-    <div class="split-visual faq-list">
-      {
-        faqs.map((faq, i) => (
-          <details name="faq" open={i === 0}>
-            <summary>{faq.question}</summary>
-            <div class="faq-a"><p>{faq.answer}</p></div>
-          </details>
-        ))
-      }
-    </div>
-  </div>
-</section>
+{
+  faqs.length > 0 && (
+    <FaqList
+      heading="Questions people ask first"
+      lead="Short answers here. The docs have the long ones."
+      group="faq"
+      items={faqs}
+      link={{ href: "/docs/what-is-graft", label: "Read what Graft is" }}
+    />
+  )
+}

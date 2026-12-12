@@ -391,7 +391,8 @@ const outcomes = [
 
   // Words that ask for an extra. Each one that matches is ticked.
   const EXTRA_CUES: [string, RegExp][] = [
-    ["commerce", /\b(take orders|orders?|order online|deliver(y|ies)|sell online|checkout)\b/],
+    // "order" alone is too common a word ("in order to"), so only order-taking phrases count.
+    ["commerce", /\b(take orders|taking orders|online orders?|orders? online|pre-?orders?|deliver(y|ies)|sell online|checkout)\b/],
     ["comments", /\bcomments?\b/],
     ["contact", /\b(contact|enquir(y|ies)|inquir(y|ies)|get in touch)\b/],
     ["faq", /\b(faqs?|questions)\b/],
@@ -432,6 +433,8 @@ const outcomes = [
       .normalize("NFKD")
       .replace(/[^a-z0-9\s-]/g, " ")
       .split(/\s+/)
+      // A leading hyphen would make npm read the folder as a flag.
+      .map((word) => word.replace(/^-+|-+$/g, ""))
       .filter((word) => word && !FILLER.has(word) && !(word in LABELS) && word !== "store");
     return words.slice(0, 2).join("-") || "my-site";
   };
@@ -474,7 +477,8 @@ const outcomes = [
       };
       // It is one sentence: Enter does not start a new line.
       input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") event.preventDefault();
+        // Enter that confirms an input method's composition is left alone.
+        if (event.key === "Enter" && !event.isComposing) event.preventDefault();
       });
       const rests: (() => void)[] = [];
       const promptEl = form.querySelector<HTMLElement>("[data-prompt]")!;
@@ -483,6 +487,7 @@ const outcomes = [
       const cmdText = form.querySelector<HTMLElement>("[data-cmd-text]")!;
       const copyCmd = form.querySelector<HTMLButtonElement>("[data-copy-cmd]")!;
       const cmdNote = form.querySelector<HTMLElement>("[data-cmd-note]")!;
+      const DEFAULTS: Record<Single, string> = { template: "", edit: "online", database: "new" };
       // A group the visitor clicked stays as they set it, whatever they type next.
       const chosen = new Set<string>();
 
@@ -525,9 +530,9 @@ const outcomes = [
             const found = words.search(cue);
             if (found !== -1 && found < at) [best, at] = [value, found];
           }
-          // Nothing recognised leaves the kind of site to the agent's question.
-          if (best) pick(name, best);
-          else if (name === "template") pick(name, "");
+          // Nothing recognised goes back to the group's default, so deleting a
+          // word undoes what it chose; an unknown kind of site is the agent's question.
+          pick(name, best ?? DEFAULTS[name]);
         }
         if (!chosen.has("extras")) {
           for (const [value, cue] of EXTRA_CUES) {
