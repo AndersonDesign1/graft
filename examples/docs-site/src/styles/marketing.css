@@ -4626,6 +4626,10 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   flex: 1 1 12ch;
   min-width: 0;
   padding: 0;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+  line-height: inherit;
   border: 0;
   background: transparent;
   color: var(--foreground);

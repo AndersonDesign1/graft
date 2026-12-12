@@ -147,17 +147,16 @@ const outcomes = [
       <form class="composer" data-builder aria-label="Build what to tell your agent" onsubmit="return false">
         <label class="composer-line" for="builder-want">
           <span>Make me</span>
-          <input
+          <textarea
             id="builder-want"
             class="composer-input"
-            type="text"
             name="want"
+            rows="1"
             autocomplete="off"
             spellcheck="true"
-            maxlength="120"
+            maxlength="160"
             placeholder={wants[0]}
-            data-wants={JSON.stringify(wants)}
-          />
+            data-wants={JSON.stringify(wants)}></textarea>
         </label>
         <div class="composer-answers">
           {
@@ -462,7 +461,17 @@ const outcomes = [
 
   onPage((signal) => {
     for (const form of document.querySelectorAll<HTMLFormElement>("[data-builder]")) {
-      const input = form.querySelector<HTMLInputElement>(".composer-input")!;
+      const input = form.querySelector<HTMLTextAreaElement>(".composer-input")!;
+      // The box grows with what they type, so all of it stays in view.
+      const fit = () => {
+        input.style.height = "auto";
+        input.style.height = `${input.scrollHeight}px`;
+      };
+      // It is one sentence: Enter does not start a new line.
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") event.preventDefault();
+      });
+      const rests: (() => void)[] = [];
       const promptEl = form.querySelector<HTMLElement>("[data-prompt]")!;
       const copyPrompt = form.querySelector<HTMLButtonElement>("[data-copy-prompt]")!;
       const cmdWrap = form.querySelector<HTMLElement>("[data-cmd]")!;
@@ -496,9 +505,11 @@ const outcomes = [
           cmdText.textContent = command;
           copyCmd.dataset.copy = command;
         }
+        for (const rest of rests) rest();
       };
 
       input.addEventListener("input", () => {
+        fit();
         const words = input.value.toLowerCase();
         for (const name of Object.keys(CUES) as Single[]) {
           let best: string | undefined;
@@ -531,11 +542,16 @@ const outcomes = [
       // picked one means. Screen readers get the same words with each choice.
       for (const group of form.querySelectorAll<HTMLElement>("[data-group]")) {
         const line = group.querySelector<HTMLElement>("[data-hint-line]")!;
-        const rest = () => {
+        const settle = () => {
           const picked = group.querySelector<HTMLInputElement>('input[type="radio"]:checked');
           line.textContent = picked
             ? (picked.closest<HTMLElement>("[data-hint]")?.dataset.hint ?? "")
             : (line.dataset.rest ?? "");
+        };
+        const rest = () => {
+          // Leave the line alone while they are pointing at or on a choice.
+          if (group.matches(":hover") || group.contains(document.activeElement)) return;
+          settle();
         };
         for (const chip of group.querySelectorAll<HTMLElement>("[data-hint]")) {
           const show = () => {
@@ -545,12 +561,13 @@ const outcomes = [
           chip.addEventListener("pointerleave", () => {
             const focused = document.activeElement?.closest<HTMLElement>("[data-hint]");
             if (focused && group.contains(focused)) line.textContent = focused.dataset.hint ?? "";
-            else rest();
+            else settle();
           });
           chip.addEventListener("focusin", show);
-          chip.addEventListener("focusout", rest);
+          chip.addEventListener("focusout", () => requestAnimationFrame(rest));
           chip.addEventListener("change", show);
         }
+        rests.push(rest);
       }
 
       // The examples turn over in the empty box, unless motion is unwelcome.
