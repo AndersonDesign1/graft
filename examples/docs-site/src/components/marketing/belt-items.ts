@@ -29,3 +29,13 @@ export const frameworks = {
   vue: { name: "Vue", mark: "vuedotjs" },
   typescript: { name: "TypeScript", Icon: TypescriptIcon },
 } satisfies Record<string, BeltItem>;
+
+/** Where Graft runs, as the Stack and Tiers belts show them. */
+export const hosts: BeltItem[] = [
+  { name: "Vercel", mark: "vercel" },
+  { name: "Netlify", mark: "netlify" },
+  { name: "Cloudflare", mark: "cloudflare" },
+  { name: "Railway", mark: "railway" },
+  { name: "Fly.io", mark: "flydotio" },
+  { name: "Docker", mark: "docker" },
+];

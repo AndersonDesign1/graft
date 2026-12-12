@@ -280,8 +280,11 @@ kbd {
   color: var(--ink);
 }
 
-a:active {
-  opacity: 0.6;
+/* iOS keeps :active after a tap, so the press state is for fine pointers. */
+@media (hover: hover) and (pointer: fine) {
+  a:active {
+    opacity: 0.6;
+  }
 }
 
 #nd-page .prose a:not(.doc-card):not(.step-anchor) {

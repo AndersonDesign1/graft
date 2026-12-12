@@ -4,16 +4,7 @@
  * for data users write at runtime.
  */
 import Belt from "./Belt.astro";
-import type { BeltItem } from "./belt-items";
-
-const places: BeltItem[] = [
-  { name: "Vercel", mark: "vercel" },
-  { name: "Netlify", mark: "netlify" },
-  { name: "Cloudflare", mark: "cloudflare" },
-  { name: "Railway", mark: "railway" },
-  { name: "Fly.io", mark: "flydotio" },
-  { name: "Docker", mark: "docker" },
-];
+import { hosts } from "./belt-items";
 ---
 
 <section class="screen" id="tiers">
@@ -53,7 +44,7 @@ const places: BeltItem[] = [
     <div class="tiers-belt">
       <p>It runs anywhere your site already does</p>
       {/* Six vendors to a track: five tracks fill a wide screen. */}
-      <Belt label="Places Graft runs" items={places} size={20} copies={5} />
+      <Belt label="Places Graft runs" items={hosts} size={20} copies={5} />
     </div>
   </div>
 </section>

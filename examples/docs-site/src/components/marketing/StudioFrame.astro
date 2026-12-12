@@ -194,8 +194,10 @@ const hurry = `(() => {
       frame.focus();
     };
     frame.addEventListener("focusout", (event) => {
+      // Focus has to land on something outside the frame: with no target,
+      // the window itself lost focus and the frame keeps it.
       const next = event.relatedTarget;
-      if (frame.dataset.active && !(next instanceof Node && frame.contains(next))) iframe.tabIndex = 0;
+      if (frame.dataset.active && next instanceof Node && !frame.contains(next)) iframe.tabIndex = 0;
     });
     // Focus is inside the Studio while it is live, so Escape is heard there.
     iframe.addEventListener("load", () => {

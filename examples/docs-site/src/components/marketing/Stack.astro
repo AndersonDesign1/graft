@@ -4,13 +4,9 @@
  * it runs. Three belts of real marks drift past each other and stop under the
  * pointer; with reduced motion they rest as three wrapped rows.
  */
-import {
-  DockerIcon,
-  PostgresqlIcon,
-  SqliteIcon,
-} from "../icons/FrameworkIcons";
+import { PostgresqlIcon, SqliteIcon } from "../icons/FrameworkIcons";
 import Belt from "./Belt.astro";
-import { type BeltItem, frameworks as fw } from "./belt-items";
+import { type BeltItem, frameworks as fw, hosts } from "./belt-items";
 import { agents } from "./agents";
 
 const frameworks: BeltItem[] = [
@@ -25,12 +21,7 @@ const frameworks: BeltItem[] = [
   fw.typescript,
 ];
 const places: BeltItem[] = [
-  { name: "Vercel", mark: "vercel" },
-  { name: "Netlify", mark: "netlify" },
-  { name: "Cloudflare", mark: "cloudflare" },
-  { name: "Railway", mark: "railway" },
-  { name: "Fly.io", mark: "flydotio" },
-  { name: "Docker", Icon: DockerIcon },
+  ...hosts,
   { name: "Postgres", Icon: PostgresqlIcon },
   { name: "SQLite", Icon: SqliteIcon },
   { name: "Git", mark: "git" },
