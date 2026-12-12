@@ -137,9 +137,12 @@ html[data-theme="dark"] .lab {
   }
 }
 
-/* A text link shows its press too, in place of the phone's tap flash. */
-.lab a:not(.btn):active {
-  opacity: 0.6;
+/* A text link dims while pressed with a mouse. iOS keeps :active after a
+   tap, so touch screens get no press state here. */
+@media (hover: hover) and (pointer: fine) {
+  .lab a:not(.btn):active {
+    opacity: 0.6;
+  }
 }
 
 .lab .btn-primary,

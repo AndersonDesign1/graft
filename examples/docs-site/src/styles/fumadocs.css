@@ -30,8 +30,9 @@
 
 body {
   font-family: var(--font-sans);
-  /* No grey or blue box over a tapped link or control on phones: links
-     dim while pressed instead (below), and keyboard focus keeps its ring. */
+  /* No grey or blue box over a tapped link or control on phones. Links dim
+     while pressed with a mouse (below); a tap opens the link with no flash,
+     and keyboard focus keeps its ring. */
   -webkit-tap-highlight-color: transparent;
 }
 
