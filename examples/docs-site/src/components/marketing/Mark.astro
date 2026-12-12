@@ -3,7 +3,7 @@
  * A real brand mark, inlined so a one-color mark takes the text color in
  * both schemes. The files in ./marks are the vendors' own marks as two open
  * icon sets publish them (see public/third-party-notices.txt); none is
- * redrawn. T3 Code publishes its mark only as a PNG, served from /agents.
+ * redrawn.
  */
 interface Props {
   name: string;
@@ -18,7 +18,7 @@ const files = import.meta.glob<string>("./marks/*.svg", {
 });
 const raw = files[`./marks/${name}.svg`];
 // A typo or a missing mark fails the build instead of drawing nothing.
-if (raw === undefined && name !== "t3-code") {
+if (raw === undefined) {
   throw new Error(`Mark: no ./marks/${name}.svg. Add the file or fix the name.`);
 }
 const svg = raw
@@ -28,10 +28,4 @@ const svg = raw
   .replace(/<svg(?![^>]*\sfill=)/, '<svg fill="currentColor"');
 ---
 
-{
-  name === "t3-code" ? (
-    <img class="mark mark-img" src="/agents/t3-code.png" alt="" width={size} height={size} />
-  ) : (
-    <Fragment set:html={svg} />
-  )
-}
+<Fragment set:html={svg} />

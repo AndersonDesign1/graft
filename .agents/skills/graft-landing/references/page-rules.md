@@ -40,8 +40,8 @@ components before writing new ones.
   CC0). Framework marks already in `components/icons/FrameworkIcons.tsx` stay
   there.
 - Never draw a logo, recolor one, or put one beside a name it does not stand
-  for. If a product publishes no vector mark, use its own published icon
-  file (T3 Code is a PNG from its site).
+  for. Before using a mark, read the product's trademark policy; if it keeps
+  its logo for itself (T3 Code does), show the name as text.
 - When you add a mark, add its source to `public/third-party-notices.txt`.
 - Check the list of agents against what people use today before reusing it.
   It lives in `src/components/marketing/agents.ts`.

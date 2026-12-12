@@ -1,6 +1,6 @@
 ---
 /**
- * A belt of real marks that drifts and stops under the pointer; with reduced
+ * A belt of real marks (a name with no mark shows as text) that drifts and stops under the pointer; with reduced
  * motion it rests as one wrapped row. Each item is named once per track: the
  * copies after the first exist only for the loop, so screen readers hear the
  * names once.
@@ -26,7 +26,7 @@ const { label, items, dir = "forth", size = 22, copies = 3 } = Astro.props;
       <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
         {items.map((item) => (
           <li class="chip">
-            {item.Icon ? <item.Icon size={size} /> : <Mark name={item.mark ?? ""} size={size} />}
+            {item.Icon ? <item.Icon size={size} /> : item.mark ? <Mark name={item.mark} size={size} /> : null}
             {item.name}
           </li>
         ))}

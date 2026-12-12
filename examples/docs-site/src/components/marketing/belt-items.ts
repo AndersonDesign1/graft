@@ -10,7 +10,7 @@ import {
   TypescriptIcon,
 } from "../icons/FrameworkIcons";
 
-/** One chip on a belt: a framework icon component, or a mark from ./marks. */
+/** One chip on a belt: a framework icon component, a mark from ./marks, or the name alone. */
 export interface BeltItem {
   name: string;
   Icon?: ComponentType<IconProps>;

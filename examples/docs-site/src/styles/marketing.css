@@ -2221,10 +2221,6 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   flex: none;
 }
 
-.lab .mark-img {
-  border-radius: 22%;
-}
-
 /* Who a part of the page is for, with the marks of who that is. */
 .lab .who {
   display: flex;
