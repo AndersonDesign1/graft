@@ -74,9 +74,11 @@ canonical origin is the apex). The zone must be on Cloudflare DNS.
 
 `landing-live` only adds static pages (/agents, /start, /studio) and a
 `studio-demo` step in the `build` script; it does not touch
-`astro.config.mjs` or the search dialog. After it merges, the same Cloudflare
-build works: the `docs-site^...` turbo step already builds `@usegraft/studio`,
-which `studio-demo` needs.
+`astro.config.mjs` or the search dialog. It already carries this Cloudflare
+setup, so pushes to it make a Preview build, and the same build works after it
+merges: the `docs-site^...` turbo step already builds `@usegraft/studio`, which
+`studio-demo` needs. The Studio demo is static files in `dist/studio-demo`, so
+it needs no Worker route.
 
 ## Local check
 

@@ -1,0 +1,32 @@
+---
+/** Questions and answers for a page, one open at a time. */
+interface Props {
+  heading: string;
+  lead?: string;
+  group: string;
+  items: { q: string; a: string }[];
+  /** A link under the lead, such as to the docs that hold the long answers. */
+  link?: { href: string; label: string };
+}
+const { heading, lead, group, items, link } = Astro.props;
+---
+
+<section class="screen" id="questions">
+  <div class="wrap split faq">
+    <div class="split-text" data-reveal>
+      <h2 class="h2">{heading}</h2>
+      {lead && <p class="lead">{lead}</p>}
+      {link && <a class="link" href={link.href}>{link.label}</a>}
+    </div>
+    <div class="split-visual faq-list">
+      {
+        items.map((item, i) => (
+          <details name={group} open={i === 0}>
+            <summary>{item.q}</summary>
+            <div class="faq-a"><p>{item.a}</p></div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

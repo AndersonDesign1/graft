@@ -1,0 +1,582 @@
+---
+/**
+ * The shell for graft.page's marketing pages: the landing page, Agents,
+ * Studio, Start, Why and Security. Docs have their own shell.
+ *
+ * The pages work in both schemes. The page stamps `data-theme` before first
+ * paint: the visitor's choice if they made one, otherwise their system's.
+ */
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+// The headline and the paragraph under it, fetched with the page instead of
+// after the stylesheet asks for them, so the first view rarely swaps fonts.
+import plexSans400 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import plexSans500 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url";
+import "../styles/global.css";
+import "../styles/marketing.css";
+import "../styles/transitions.css";
+import { ClientRouter } from "astro:transitions";
+import AgentSetup from "../components/marketing/AgentSetup.astro";
+import { cardFor } from "../lib/marketing-cards";
+import Mark from "../components/marketing/Mark.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  variant: "landing" | "page";
+}
+
+const { title, description, variant } = Astro.props;
+
+// The page's address and its social card, for search results and shares.
+const canonical = new URL(Astro.url.pathname, "https://graft.page").href;
+const ogImage = new URL(`/og/site/${cardFor(Astro.url.pathname)}.png`, "https://graft.page").href;
+
+// On the home page, tell search engines what Graft is: the site, and the free,
+// open-source software it describes. Escaped so "<" can never close the tag.
+const jsonLd =
+  Astro.url.pathname === "/"
+    ? JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", name: "Graft", url: "https://graft.page/" },
+          {
+            "@type": "SoftwareApplication",
+            name: "Graft",
+            description,
+            url: "https://graft.page/",
+            image: ogImage,
+            applicationCategory: "DeveloperApplication",
+            operatingSystem: "Any",
+            license: "https://opensource.org/licenses/MIT",
+            codeRepository: "https://github.com/AndersonDesign1/graft",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          },
+        ],
+      }).replace(/</g, "\\u003c")
+    : undefined;
+
+// The nav's links, shared by the bar on wide screens and the menu on narrow
+// ones. Docs is its own site, so it is never the current page here.
+const links = [
+  { href: "/agents", label: "Agents" },
+  { href: "/studio", label: "Studio" },
+  { href: "/docs", label: "Docs" },
+  { href: "/why", label: "Why Graft" },
+  { href: "/security", label: "Security" },
+].map((link) => ({
+  ...link,
+  current: link.href !== "/docs" && Astro.url.pathname.startsWith(link.href),
+}));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <ClientRouter />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Graft" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta property="og:image:alt" content={title} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href={plexSans500} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={plexSans400} crossorigin />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem("graft-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (_) {
+        /* private mode: the system scheme stands */
+      }
+      // Entrances only run where motion is welcome and script is on, so a
+      // page without either is simply complete.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("motion");
+        // If the page's script never runs, nothing would arrive: show it all.
+        setTimeout(() => {
+          if (!("ready" in document.documentElement.dataset)) {
+            document.documentElement.classList.remove("motion");
+          }
+        }, 4000);
+      }
+      // The styles key off data-theme, so a page that follows the system
+      // scheme resolves it here, before first paint.
+      if (!document.documentElement.dataset.theme) {
+        document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+    </script>
+  </head>
+  <body class="lab" data-variant={variant}>
+    <a class="lab-skip" href="#main">Skip to content</a>
+    <header class="lab-nav">
+      <nav class="wrap lab-nav-row" aria-label="Main">
+        {/* The bar's few pages are fetched as soon as it is on screen, so a
+            click lands at once and the view transition has the next page
+            ready. Every other link on the site prefetches on hover. */}
+        <a class="lab-wordmark" href="/" data-astro-prefetch="viewport">graft.</a>
+        <ul class="lab-nav-links">
+          {
+            links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  aria-current={link.current ? "page" : undefined}
+                  data-astro-prefetch="viewport"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="lab-nav-github" href="https://github.com/AndersonDesign1/graft" aria-label="Graft on GitHub">
+          <Mark name="github" size={18} />
+        </a>
+        <a class="btn btn-primary btn-small" href="/docs/getting-started">
+          Get started
+        </a>
+        <button
+          type="button"
+          class="lab-nav-menu"
+          aria-label="Menu"
+          aria-expanded="false"
+          aria-controls="nav-panel"
+          data-nav-menu
+        >
+          <span class="lab-nav-menu-icon" aria-hidden="true"></span>
+        </button>
+      </nav>
+      {/* On a phone the bar's links are hidden, so they are fetched the
+          moment the menu opens instead: by the time a finger lands on one,
+          the page is ready. */}
+      <div class="lab-nav-panel" id="nav-panel" hidden>
+        <div class="wrap lab-nav-panel-body">
+          <ul>
+            {
+              links.map((link, i) => (
+                <li style={`--i: ${i}`}>
+                  <a
+                    href={link.href}
+                    aria-current={link.current ? "page" : undefined}
+                    data-astro-prefetch="viewport"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a class="lab-nav-panel-github" href="https://github.com/AndersonDesign1/graft" style={`--i: ${links.length}`}>
+            <Mark name="github" size={18} />
+            Graft on GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="closing">
+      <div class="wrap closing-grid">
+        <slot name="closing">
+        <div class="closing-lead">
+          <h2 class="h2">Set up Graft with your agent</h2>
+          <p class="lead">
+            Paste one sentence into the agent you use. It asks three questions, then sets up your
+            site, your editor and a database if you want one.
+          </p>
+          <div class="actions">
+            <button class="btn btn-primary" type="button" data-agent-open>Set up with your agent</button>
+            <a class="btn btn-ghost" href="/docs/getting-started">Read the guide</a>
+          </div>
+        </div>
+        </slot>
+        <div class="closing-links">
+          <ul>
+            <li><a href="/docs/what-is-graft">What is Graft</a></li>
+            <li><a href="/docs/getting-started">Getting started</a></li>
+            <li><a href="/start">Start without code</a></li>
+            <li><a href="/docs/the-model">How Graft works</a></li>
+            <li><a href="/docs/studio">Studio</a></li>
+            <li><a href="/docs/agent-surface">Agents and MCP</a></li>
+          </ul>
+          <ul>
+            <li><a href="/docs/cli-reference">CLI reference</a></li>
+            <li><a href="/docs/schema">Schema</a></li>
+            <li><a href="/docs/reading-content">Reading content</a></li>
+            <li><a href="/docs/search">Search</a></li>
+            <li><a href="/docs/deploy">Deploy</a></li>
+          </ul>
+          <ul>
+            <li><a href="/docs/next">Next.js</a></li>
+            <li><a href="/docs/astro">Astro</a></li>
+            <li><a href="/docs/sveltekit">SvelteKit</a></li>
+            <li><a href="/docs/tanstack-start">TanStack Start</a></li>
+          </ul>
+          <ul>
+            <li><a href="https://github.com/AndersonDesign1/graft">GitHub</a></li>
+            <li><a href="/docs/changelog">Changelog</a></li>
+            <li><a href="/security">Security</a></li>
+            <li><a href="/why">Why Graft</a></li>
+            <li><a href="/compare">Graft vs most CMSs</a></li>
+            <li><a href="/docs/powered-by-graft">Powered by Graft</a></li>
+          </ul>
+        </div>
+        <p class="closing-legal">
+          <span class="lab-wordmark">graft.</span>
+          <span>Open source under the MIT license.</span>
+          <span class="theme-switch" role="radiogroup" aria-label="Color scheme" data-theme-switch>
+            <button type="button" role="radio" aria-checked="false" aria-label="System" title="System" data-theme-choice="system">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="Light" title="Light" data-theme-choice="light">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="Dark" title="Dark" data-theme-choice="dark">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+            </button>
+          </span>
+        </p>
+      </div>
+    </footer>
+    <AgentSetup />
+    <p class="visually-hidden" aria-live="polite" data-copy-status></p>
+
+    <script>
+      import { keepPageState, onPage } from "../scripts/page";
+
+      keepPageState();
+      onPage((signal) => {
+      // The router runs this after every swap, docs pages too. Those follow
+      // the system scheme on their own, so leave them as they come.
+      if (!document.body.classList.contains("lab")) return;
+      const root = document.documentElement;
+
+      // Theme: System follows the OS and is the default. Light or Dark is
+      // remembered and wins from then on. Every change tells any Studio frame.
+      const system = matchMedia("(prefers-color-scheme: dark)");
+      const choices = [...document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]")];
+      const stored = () => {
+        try {
+          const t = localStorage.getItem("graft-theme");
+          return t === "light" || t === "dark" ? t : "system";
+        } catch {
+          return "system"; // private mode: nothing stored
+        }
+      };
+      const apply = (choice: string) => {
+        const next = choice === "system" ? (system.matches ? "dark" : "light") : choice;
+        if (root.dataset.theme !== next) {
+          // A scheme change is not something to animate: every color on the
+          // page would cross-fade at once.
+          root.dataset.switching = "";
+          root.dataset.theme = next;
+          requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.switching));
+          document.dispatchEvent(new CustomEvent("graft:theme", { detail: next }));
+        }
+        for (const button of choices) {
+          const on = button.dataset.themeChoice === choice;
+          button.setAttribute("aria-checked", String(on));
+          button.tabIndex = on ? 0 : -1;
+        }
+      };
+      apply(stored());
+      system.addEventListener(
+        "change",
+        () => {
+          if (stored() === "system") apply("system");
+        },
+        { signal },
+      );
+      choices.forEach((button, i) => {
+        button.addEventListener("click", () => {
+          const choice = button.dataset.themeChoice ?? "system";
+          try {
+            if (choice === "system") localStorage.removeItem("graft-theme");
+            else localStorage.setItem("graft-theme", choice);
+          } catch {
+            /* private mode: the choice lasts until the next navigation */
+          }
+          apply(choice);
+        });
+        button.addEventListener("keydown", (event) => {
+          const step = ["ArrowRight", "ArrowDown"].includes(event.key)
+            ? 1
+            : ["ArrowLeft", "ArrowUp"].includes(event.key)
+              ? -1
+              : 0;
+          if (!step) return;
+          event.preventDefault();
+          const next = choices[(i + step + choices.length) % choices.length]!;
+          next.focus();
+          next.click();
+        });
+      });
+
+      // Sections arrive once, the first time they are seen: text rises and
+      // a tray peels up from its lower edge.
+      // A peeling tray starts fully clipped, and a clipped box never counts
+      // as seen, so its parent is watched in its place.
+      const watched = new Map<Element, Element[]>();
+      const arrive = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            for (const el of watched.get(entry.target) ?? []) el.setAttribute("data-in", "");
+            arrive.unobserve(entry.target);
+          }
+        },
+        { threshold: 0.12 },
+      );
+      // A page reached by a link shows what is already on screen at once;
+      // it arrived through the view transition, so a second entrance would
+      // only make the switch more noticeable.
+      const arrived = "arrived" in root.dataset;
+      for (const el of document.querySelectorAll("[data-reveal], [data-peel]")) {
+        const seen = el.hasAttribute("data-peel") ? (el.parentElement ?? el) : el;
+        if (arrived && seen.getBoundingClientRect().top < innerHeight) {
+          el.setAttribute("data-instant", "");
+          el.setAttribute("data-in", "");
+          continue;
+        }
+        watched.set(seen, [...(watched.get(seen) ?? []), el]);
+        arrive.observe(seen);
+      }
+
+      // Loops run only while they are on screen.
+      const onscreen = new IntersectionObserver((entries) => {
+        for (const entry of entries) entry.target.toggleAttribute("data-onscreen", entry.isIntersecting);
+      });
+      for (const el of document.querySelectorAll(".belt, .bento, .composer, .b-hero")) {
+        onscreen.observe(el);
+      }
+      root.dataset.ready = "";
+
+      // Copy buttons keep their label and say the result through a live region.
+      // One timer for the page's status line, so an older click cannot clear
+      // the message a newer one just wrote.
+      let statusReset: ReturnType<typeof setTimeout> | undefined;
+      for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+        // A second click restarts the countdown, so the check does not
+        // vanish early on the first click's timer.
+        let reset: ReturnType<typeof setTimeout> | undefined;
+        button.addEventListener("click", async () => {
+          clearTimeout(reset);
+          // One status region for the page, outside every button, so the
+          // result is announced and never becomes part of a button's name.
+          const live = document.querySelector("[data-copy-status]");
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? "");
+            button.dataset.copied = "true";
+            if (live) live.textContent = "Copied";
+          } catch {
+            if (live) live.textContent = "Copy failed";
+          }
+          reset = setTimeout(() => delete button.dataset.copied, 2000);
+          clearTimeout(statusReset);
+          statusReset = setTimeout(() => {
+            if (live) live.textContent = "";
+          }, 2000);
+        });
+      }
+
+      // Questions open and close by their height, so an answer slides in
+      // under its question instead of snapping. Without script, or with
+      // reduced motion, the browser's own one-open-at-a-time details stand.
+      if (root.classList.contains("motion")) {
+        const all = [...document.querySelectorAll<HTMLDetailsElement>(".faq-list details")];
+        // The group is kept by hand: a shared name would close the other
+        // answer at once, before it could slide shut.
+        for (const details of all) {
+          details.dataset.group = details.name;
+          details.removeAttribute("name");
+        }
+        const isOpen = (details: HTMLDetailsElement) =>
+          details.open && details.dataset.closing === undefined;
+        // Opening, the card grows to the answer's height and the answer
+        // settles in a beat later, a little from above. Closing is quicker:
+        // the answer fades first and the card folds up under it.
+        const move = (details: HTMLDetailsElement, open: boolean) => {
+          const body = details.querySelector<HTMLElement>(".faq-a");
+          const text = body?.firstElementChild as HTMLElement | null;
+          if (!body) {
+            details.open = open;
+            return;
+          }
+          const from = details.open ? body.getBoundingClientRect().height : 0;
+          // Read where the answer's text is before stopping it, so a question
+          // clicked again halfway turns around from there instead of jumping.
+          const moving = (text?.getAnimations().length ?? 0) > 0;
+          const shown = moving && text ? Number(getComputedStyle(text).opacity) : open ? 0 : 1;
+          for (const running of [...body.getAnimations(), ...(text?.getAnimations() ?? [])]) running.cancel();
+          details.open = true;
+          const to = open ? body.scrollHeight : 0;
+          if (open) delete details.dataset.closing;
+          else details.dataset.closing = "";
+          const fold = body.animate(
+            [{ height: `${from}px` }, { height: `${to}px` }],
+            open
+              ? { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+              : { duration: 280, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+          );
+          text?.animate(
+            open
+              ? moving
+                ? [{ opacity: shown }, { opacity: 1 }]
+                : [
+                    { opacity: 0, transform: "translateY(-0.375rem)" },
+                    { opacity: 1, transform: "none" },
+                  ]
+              : [{ opacity: shown }, { opacity: 0 }],
+            open
+              ? {
+                  duration: moving ? 240 : 360,
+                  delay: moving ? 0 : 70,
+                  easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+                  fill: "backwards",
+                }
+              : { duration: 160, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+          );
+          fold.addEventListener("finish", () => {
+            if (open) return;
+            for (const running of text?.getAnimations() ?? []) running.cancel();
+            details.open = false;
+            delete details.dataset.closing;
+          });
+        };
+        for (const details of all) {
+          details.querySelector("summary")?.addEventListener("click", (event) => {
+            event.preventDefault();
+            const opening = !isOpen(details);
+            if (opening) {
+              for (const other of all) {
+                if (other !== details && other.dataset.group === details.dataset.group && isOpen(other))
+                  move(other, false);
+              }
+            }
+            move(details, opening);
+          });
+        }
+      }
+
+      // The menu on narrow screens: a sheet under the bar that fills the
+      // screen. While it is open the page behind it is inert and does not
+      // scroll, so Tab stays in the bar and the sheet. Escape, a wider
+      // window or the button closes it, and focus goes back to the button.
+      // A link in it leaves it open: the page changes under a view
+      // transition, and the sheet fades out with the old page.
+      const menuButton = document.querySelector<HTMLButtonElement>("[data-nav-menu]");
+      const panel = document.getElementById("nav-panel");
+      const header = document.querySelector<HTMLElement>(".lab-nav");
+      if (menuButton && panel && header) {
+        const isOpen = () => menuButton.getAttribute("aria-expanded") === "true";
+        const setMenu = (open: boolean, { restoreFocus = false } = {}) => {
+          if (open === isOpen()) return;
+          menuButton.setAttribute("aria-expanded", String(open));
+          header.toggleAttribute("data-menu", open);
+          root.toggleAttribute("data-menu-open", open);
+          for (const el of document.body.children) {
+            if (el !== header && el instanceof HTMLElement) el.inert = open;
+          }
+          // Where the sheet is right now, read before its animation stops, so
+          // the button pressed again halfway turns it around from there.
+          const wasHidden = panel.hidden;
+          const now = getComputedStyle(panel);
+          const at = { opacity: now.opacity, transform: now.transform };
+          for (const running of panel.getAnimations()) running.cancel();
+          if (open) {
+            // The rows rise in only on a fresh open, not when a closing sheet
+            // is caught and reopened: the mark comes off once it is hidden.
+            if (wasHidden) panel.setAttribute("data-enter", "");
+            panel.hidden = false;
+            panel.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+          } else if (restoreFocus) {
+            menuButton.focus();
+          }
+          if (!root.classList.contains("motion")) {
+            panel.hidden = !open;
+            if (!open) panel.removeAttribute("data-enter");
+            return;
+          }
+          const away = { opacity: "0", transform: "translateY(-0.5rem)" };
+          const slide = panel.animate(
+            [open && wasHidden ? away : at, open ? { opacity: "1", transform: "none" } : away],
+            {
+              duration: open ? 240 : 160,
+              easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+              fill: open ? "none" : "forwards",
+            },
+          );
+          if (!open) {
+            slide.addEventListener("finish", () => {
+              panel.hidden = true;
+              panel.removeAttribute("data-enter");
+              slide.cancel();
+            });
+          }
+        };
+        menuButton.addEventListener("click", () => setMenu(!isOpen()));
+        addEventListener("keydown", (event) => {
+          if (event.key !== "Escape" || !isOpen()) return;
+          setMenu(false, { restoreFocus: true });
+        }, { signal });
+        // Tab and Shift+Tab go round the bar and the sheet while it is open,
+        // instead of leaving the page for the browser's own controls.
+        addEventListener("keydown", (event) => {
+          if (event.key !== "Tab" || !isOpen()) return;
+          const stops = [
+            ...header.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ].filter((el) => el.getClientRects().length > 0 && el.tabIndex >= 0);
+          const first = stops[0];
+          const last = stops.at(-1);
+          if (!first || !last) return;
+          const here = document.activeElement;
+          if (event.shiftKey && (here === first || !header.contains(here))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (here === last || !header.contains(here))) {
+            event.preventDefault();
+            first.focus();
+          }
+        }, { signal });
+        matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
+          if (event.matches) setMenu(false);
+        }, { signal });
+        // A link that stays on this page, such as a fragment, still closes it.
+        panel.addEventListener("click", (event) => {
+          const link = (event.target as Element).closest("a");
+          if (link && link.pathname === location.pathname && link.origin === location.origin) setMenu(false);
+        });
+      }
+
+      // The nav takes a ground once the page has moved under it.
+      const nav = document.querySelector(".lab-nav");
+      const onScroll = () => nav?.toggleAttribute("data-scrolled", window.scrollY > 8);
+      onScroll();
+      addEventListener("scroll", onScroll, { passive: true, signal });
+      });
+    </script>
+  </body>
+</html>

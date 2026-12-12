@@ -1,0 +1,23 @@
+---
+/**
+ * The questions, read from this site's own `home` document through the SDK,
+ * so the section is served by the CMS it describes.
+ */
+import { getGraft } from "../../lib/graft";
+import FaqList from "./FaqList.astro";
+
+const doc = await getGraft().getContent("pages", "home");
+const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
+---
+
+{
+  faqs.length > 0 && (
+    <FaqList
+      heading="Questions people ask first"
+      lead="Short answers here. The docs have the long ones."
+      group="faq"
+      items={faqs}
+      link={{ href: "/docs/what-is-graft", label: "Read what Graft is" }}
+    />
+  )
+}

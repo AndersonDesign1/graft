@@ -1,0 +1,80 @@
+---
+/**
+ * Starting with no technical knowledge. The exchange is the one the docs
+ * give an agent for exactly this job (/docs/start): the three questions, the
+ * command, and the words it reports back with.
+ */
+import { RotateCcw } from "lucide-react";
+import Command from "./Command.astro";
+import Rings from "./Rings.astro";
+
+/** The Start page shows this section too, where a link back to itself would go nowhere. */
+const onStart = Astro.url.pathname.replace(/\/$/, "") === "/start";
+
+const prompt = "Set up a Graft site for me.";
+---
+
+<section class="screen" id="plain-words">
+  <div class="wrap split">
+    <div class="split-text" data-reveal>
+      <h2 class="h2">No code needed to get started</h2>
+      <p class="lead">
+        Tell your agent what you want in plain words. It asks you three questions, sets up your
+        site, your editor and a database, and tells you what it did.
+      </p>
+      <ul class="points">
+        <li>You answer in plain words, and "I don't know" is fine</li>
+        <li>You get a working site with example content</li>
+        <li>You edit it in a browser from then on</li>
+      </ul>
+      <div class="prompt">
+        <p class="prompt-label">Give your agent this</p>
+        <Command command={prompt} class="prompt-copy" />
+      </div>
+      {!onStart && <a class="link" href="/start">Read the no-code guide</a>}
+    </div>
+    <div class="tray split-visual" data-peel>
+      <Rings cx={76} cy={70} seed={41} />
+      <div class="window transcript chat" data-transcript>
+        <div class="window-bar">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window-title">Your agent</span>
+          <button class="window-action window-action-icon" type="button" data-replay hidden aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+        </div>
+        <ol class="turns">
+          <li class="turn say" data-who="graft">
+            <p class="turn-head"><span class="turn-who">You</span></p>
+            <p class="say-text">Make me a website for my bakery that I can edit myself.</p>
+          </li>
+          <li class="turn say" data-who="agent">
+            <p class="turn-head"><span class="turn-who">Agent</span></p>
+            <p class="say-text">
+              Three quick questions. What is the site for? Who changes the content, and how? Do
+              you already have a database?
+            </p>
+          </li>
+          <li class="turn say" data-who="graft">
+            <p class="turn-head"><span class="turn-who">You</span></p>
+            <p class="say-text">A shop. Me, in a browser. I don't know.</p>
+          </li>
+          <li class="turn" data-who="agent">
+            <p class="turn-head"><span class="turn-who">Agent</span><code>runs one command</code></p>
+            <pre><code><span class="cli-bin">npm</span> <span class="cli-cmd">create</span> graft@latest bakery -- --template shop
+  --edit online --database new --yes</code></pre>
+          </li>
+          <li class="turn say" data-who="agent">
+            <p class="turn-head"><span class="turn-who">Agent</span></p>
+            <p class="say-text">
+              Your site is set up with example content. I also made a free database for it. I'll
+              walk you through keeping it next.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../../scripts/transcript";
+</script>

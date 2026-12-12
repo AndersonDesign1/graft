@@ -1,0 +1,95 @@
+---
+/**
+ * Two ways in. The same content, schema and rules, reached by an agent over
+ * MCP and the CLI and by a person in Studio. A switch picks the reader; each
+ * side says what that reader gets in plain words and shows the real surface.
+ */
+import Rings from "./Rings.astro";
+import StudioFrame from "./StudioFrame.astro";
+import Transcript from "./Transcript.astro";
+---
+
+<section class="screen" id="agents">
+  <div class="wrap audience" data-audience>
+    <div class="audience-head" data-reveal>
+      <h2 class="h2">One CMS, two ways in</h2>
+      <div class="switch" role="tablist" aria-label="Who is working">
+        <button type="button" role="tab" id="way-tab-agents" aria-controls="way-agents" aria-selected="true" data-way="agents">
+          For agents
+        </button>
+        <button type="button" role="tab" id="way-tab-people" aria-controls="way-people" aria-selected="false" tabindex="-1" data-way="people">
+          For your team
+        </button>
+      </div>
+    </div>
+
+    <div class="split audience-row" id="way-agents" role="tabpanel" aria-labelledby="way-tab-agents" data-way-panel="agents">
+      <div class="split-text">
+        <h3 class="h3">Agents that edit content without breaking it</h3>
+        <p class="lead">
+          Graft hands an agent your content model
+          and a set of tools, so it knows what a page needs before it writes one.
+</p>
+        <ul class="points">
+          <li>Reads your content model first, so every field is filled in right</li>
+          <li>Gets a fix with every error, so it corrects its own work</li>
+          <li>Needs a person's approval before anything is deleted</li>
+        </ul>
+        <a class="link" href="/docs/agent-surface">See what agents can do</a>
+      </div>
+      <div class="tray split-visual" data-peel>
+        <Rings cx={20} cy={78} seed={11} />
+        <Transcript />
+      </div>
+    </div>
+
+    <div class="split audience-row" id="way-people" role="tabpanel" aria-labelledby="way-tab-people" data-way-panel="people" hidden>
+      <div class="split-text">
+        <h3 class="h3">A CMS your content team will recognize</h3>
+        <p class="lead">
+          Editors get Studio: lists of content, a rich text editor, drafts and publish. It works
+          like the CMS they already know, with no code to touch.
+</p>
+        <ul class="points">
+          <li>Create, edit and publish from the browser</li>
+          <li>Review every change before it goes live</li>
+          <li>Restore any earlier version of a page</li>
+        </ul>
+        <a class="link" href="/docs/studio">Read about Studio</a>
+      </div>
+      <div class="tray split-visual">
+        <Rings cx={80} cy={24} seed={16} />
+        <StudioFrame route="/c/docs/getting-started" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
+  for (const group of document.querySelectorAll<HTMLElement>("[data-audience]")) {
+    const tabs = [...group.querySelectorAll<HTMLButtonElement>("[data-way]")];
+    const select = (tab: HTMLButtonElement) => {
+      for (const other of tabs) {
+        const on = other === tab;
+        other.setAttribute("aria-selected", String(on));
+        other.tabIndex = on ? 0 : -1;
+        const panel = group.querySelector<HTMLElement>(`[data-way-panel="${other.dataset.way}"]`);
+        if (panel) panel.hidden = !on;
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        const next = tabs[(i + step + tabs.length) % tabs.length]!;
+        select(next);
+        next.focus();
+      });
+    });
+  }
+  });
+</script>

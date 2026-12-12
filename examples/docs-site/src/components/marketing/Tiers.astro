@@ -1,0 +1,50 @@
+---
+/**
+ * The two storage engines. A content site needs no services; Postgres is
+ * for data users write at runtime.
+ */
+import Belt from "./Belt.astro";
+import { hosts } from "./belt-items";
+---
+
+<section class="screen" id="tiers">
+  <div class="wrap tiers">
+    <div class="tiers-head">
+      <h2 class="h2">Run it with no database, or on your own Postgres</h2>
+      <p class="lead">
+        Host it yourself, anywhere. A content site runs with no database at all. Add your own
+        Postgres when you need forms, orders or comments.
+</p>
+    </div>
+    <div class="tiers-grid">
+      <div class="tier">
+        <p class="tier-name">Static</p>
+        <p class="tier-line"><code>.graft/index.db</code>, built by <code>graft compile</code></p>
+        <ul class="facts">
+          <li><span>Content</span><span>Typed reads and full-text search</span></li>
+          <li><span>Previews</span><span>A Git branch is a preview</span></li>
+          <li><span>Hosting</span><span>Vercel, Netlify, Cloudflare Pages</span></li>
+          <li><span>Services</span><span>None</span></li>
+        </ul>
+      </div>
+      <div class="tier-switch" aria-hidden="true">
+        <code><span class="tk-kw">export const</span> index = <span class="tk-s">"postgres"</span>;</code>
+      </div>
+      <div class="tier">
+        <p class="tier-name">Postgres</p>
+        <p class="tier-line">Your database, after <code>graft db migrate</code></p>
+        <ul class="facts">
+          <li><span>Data</span><span>Orders, submissions, comments</span></li>
+          <li><span>Functions</span><span>Typed, with auth and rate limits</span></li>
+          <li><span>Safety</span><span>Audit log and approvals</span></li>
+          <li><span>Previews</span><span>Copy-on-write branches</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="tiers-belt">
+      <p>It runs anywhere your site already does</p>
+      {/* Six vendors to a track: five tracks fill a wide screen. */}
+      <Belt label="Places Graft runs" items={hosts} size={20} copies={5} />
+    </div>
+  </div>
+</section>
