@@ -4765,3 +4765,23 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* What the choice under the pointer or focus means, in plain words. Two
+   lines are kept so the box does not jump as the words change. */
+.lab .composer-hint {
+  min-height: calc(2 * 1.45em);
+  margin-top: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.lab .composer-chip input[type="checkbox"]:checked + span::before {
+  content: "";
+  width: 0.5em;
+  height: 0.3em;
+  margin-right: 0.45em;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateY(-0.12em) rotate(-45deg);
+}

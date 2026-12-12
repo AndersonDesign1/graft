@@ -25,36 +25,59 @@ const prompt = "Set up a Graft site for me.";
  * visitor can settle here. Each value is the create-graft flag it becomes.
  * Typing in the box picks them from the visitor's words; a click overrides.
  */
-const questionsAsked = [
+const questionsAsked: {
+  name: string;
+  legend: string;
+  type: "radio" | "checkbox";
+  initial?: string;
+  hint?: string;
+  options: { value: string; label: string; hint: string }[];
+}[] = [
   {
     name: "template",
     legend: "What is the site for?",
+    type: "radio",
     initial: "",
     options: [
-      { value: "", label: "Not sure" },
-      { value: "blog", label: "Blog" },
-      { value: "docs", label: "Docs" },
-      { value: "shop", label: "Shop or menu" },
-      { value: "portfolio", label: "Portfolio" },
-      { value: "blank", label: "Something else" },
+      { value: "", label: "Not sure", hint: "Your agent will ask you what the site is for." },
+      { value: "blog", label: "News or a blog", hint: "Posts with a date, newest first. Good for a church, a club or a newsletter." },
+      { value: "shop", label: "Shop or menu", hint: "Things you sell, each with a price. Good for a shop, a restaurant, a salon or other services." },
+      { value: "portfolio", label: "Portfolio", hint: "Work to show, newest first. Good for an agency, a freelancer or an artist." },
+      { value: "docs", label: "Guides or docs", hint: "Pages in reading order, like a manual for your product or service." },
+      { value: "blank", label: "Something else", hint: "A plain site with pages such as home, about and contact." },
     ],
   },
   {
     name: "edit",
     legend: "Who will change it?",
+    type: "radio",
     initial: "online",
     options: [
-      { value: "online", label: "Me, in a browser" },
-      { value: "code", label: "Developers, in code" },
+      { value: "online", label: "Me, in a browser", hint: "You change words and pictures on a web page, like editing a document. No code." },
+      { value: "code", label: "Developers, in code", hint: "Developers change the site's files, and you never have to open them." },
     ],
   },
   {
     name: "database",
     legend: "Do you have a database?",
+    type: "radio",
     initial: "new",
     options: [
-      { value: "new", label: "No, make me one" },
-      { value: "own", label: "Yes, my own Postgres" },
+      { value: "new", label: "No, make me one", hint: "A database is where your site keeps its content. Your agent makes a free one for you." },
+      { value: "own", label: "Yes, my own Postgres", hint: "Postgres is a kind of database. Pick this only if you already have one." },
+    ],
+  },
+  {
+    name: "extras",
+    legend: "Anything extra?",
+    type: "checkbox",
+    hint: "Pick any you want, or none. You can add them later too.",
+    options: [
+      { value: "commerce", label: "Take orders", hint: "Customers place orders and you see them in one list. Payments are not included." },
+      { value: "comments", label: "Comments", hint: "Visitors can leave comments, and you choose which ones show." },
+      { value: "contact", label: "Contact form", hint: "Saves the messages people send you from your site." },
+      { value: "faq", label: "Questions and answers", hint: "A tidy list of common questions you can put on any page." },
+      { value: "seo", label: "Search and sharing", hint: "Set how each page looks in search results and when someone shares it." },
     ],
   },
 ];
@@ -138,24 +161,31 @@ const outcomes = [
         </label>
         <div class="composer-answers">
           {
-            questionsAsked.map((group) => (
-              <fieldset class="composer-group">
-                <legend>{group.legend}</legend>
-                <div class="composer-chips">
-                  {group.options.map((option) => (
-                    <label class="composer-chip">
-                      <input
-                        type="radio"
-                        name={group.name}
-                        value={option.value}
-                        checked={option.value === group.initial}
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ))
+            questionsAsked.map((group) => {
+              const shown = group.hint ?? group.options.find((option) => option.value === group.initial)?.hint;
+              return (
+                <fieldset class="composer-group" data-group={group.name}>
+                  <legend>{group.legend}</legend>
+                  <div class="composer-chips">
+                    {group.options.map((option) => (
+                      <label class="composer-chip" data-hint={option.hint}>
+                        <input
+                          type={group.type}
+                          name={group.name}
+                          value={option.value}
+                          checked={group.type === "radio" && option.value === group.initial}
+                        />
+                        <span>{option.label}</span>
+                        <span class="visually-hidden">: {option.hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p class="composer-hint" aria-hidden="true" data-hint-line data-rest={group.hint ?? ""}>
+                    {shown}
+                  </p>
+                </fieldset>
+              );
+            })
           }
         </div>
         <div class="composer-out">
@@ -337,16 +367,20 @@ const outcomes = [
    * words pick the three answers the agent would ask about, and the page
    * writes the sentence to paste and the setup command. Nothing is sent.
    */
-  type Answers = { template: string; edit: string; database: string };
+  type Answers = { template: string; edit: string; database: string; extras: string[] };
+  type Single = "template" | "edit" | "database";
 
   // Words that point to each answer. For the kind of site, the cue that comes
   // first in their sentence wins: "a blog for my bakery" is a blog.
-  const CUES: Record<keyof Answers, [string, RegExp][]> = {
+  const CUES: Record<Single, [string, RegExp][]> = {
     template: [
-      ["docs", /\b(docs?|documentation|guides?|manual|reference|help ?cent(er|re)|knowledge ?base|api)\b/],
-      ["shop", /\b(shop|store|sell|selling|products?|menu|catalog(ue)?|merch|orders?|restaurant|caf[eé]|bakery)\b/],
-      ["portfolio", /\b(portfolio|photos?|photography|gallery|showcase|my work|art(work)?|resume|cv)\b/],
-      ["blog", /\b(blog|posts?|articles?|newsletter|journal|writ(e|ing)|news)\b/],
+      ["docs", /\b(docs?|documentation|guides?|manual|handbook|reference|help ?cent(er|re)|knowledge ?base|api)\b/],
+      [
+        "shop",
+        /\b(shop|store|sell|selling|products?|menu|catalog(ue)?|merch|restaurant|caf[eé]|bakery|salon|barber(shop)?|spa|clinic|services|price ?list|catering|boutique|florist|bookshop)\b/,
+      ],
+      ["portfolio", /\b(portfolio|photos?|photograph(y|er)|gallery|showcase|my work|art(work)?|artist|resume|cv|agency|freelanc\w*|designer|architect)\b/],
+      ["blog", /\b(blog|posts?|articles?|newsletter|journal|writ(e|ing)|news|church|ministry|mosque|community|club|charity|non-?profit|podcast|announcements?)\b/],
     ],
     edit: [
       ["code", /\b(developers?|devs?|in code|engineers?|git|markdown|mdx)\b/],
@@ -354,6 +388,28 @@ const outcomes = [
     ],
     database: [["own", /\b(postgres(ql)?|my (own )?database|existing database|neon|supabase|database url)\b/]],
   };
+
+  // Words that ask for an extra. Each one that matches is ticked.
+  const EXTRA_CUES: [string, RegExp][] = [
+    ["commerce", /\b(take orders|orders?|order online|deliver(y|ies)|sell online|checkout)\b/],
+    ["comments", /\bcomments?\b/],
+    ["contact", /\b(contact|enquir(y|ies)|inquir(y|ies)|get in touch)\b/],
+    ["faq", /\b(faqs?|questions)\b/],
+    ["seo", /\b(seo|google|search results)\b/],
+  ];
+
+  // What each extra adds to the sentence, and the `graft add` item behind it.
+  // A contact form has no item: the agent builds it from the guide.
+  const EXTRAS: Record<string, { say: string; item?: string }> = {
+    commerce: { say: "online orders", item: "commerce" },
+    comments: { say: "comments", item: "comments" },
+    contact: { say: "a contact form that saves messages" },
+    faq: { say: "a questions and answers section", item: "faq" },
+    seo: { say: "search engine fields", item: "seo" },
+  };
+
+  const listed = (items: string[]) =>
+    items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
   const LABELS: Record<string, string> = {
     blog: "blog",
@@ -391,13 +447,18 @@ const outcomes = [
         ? "I have my own Postgres database, and I will give you its address."
         : "Make me a new free database.",
     );
+    if (a.extras.length) parts.push(`Also add ${listed(a.extras.map((extra) => EXTRAS[extra].say))}.`);
     return parts.join(" ");
   };
 
-  const commandFor = (want: string, a: Answers) =>
-    `npm create graft@latest ${folderFrom(want)} -- --template ${a.template} --edit ${a.edit} --database ${
+  const commandFor = (want: string, a: Answers) => {
+    const folder = folderFrom(want);
+    const create = `npm create graft@latest ${folder} -- --template ${a.template} --edit ${a.edit} --database ${
       a.database === "own" ? "<your-postgres-url>" : "new"
     } --yes`;
+    const items = a.extras.map((extra) => EXTRAS[extra].item).filter(Boolean);
+    return items.length ? `${create} && cd ${folder} && npx graft add ${items.join(" ")}` : create;
+  };
 
   onPage((signal) => {
     for (const form of document.querySelectorAll<HTMLFormElement>("[data-builder]")) {
@@ -414,9 +475,10 @@ const outcomes = [
         template: (form.elements.namedItem("template") as RadioNodeList).value,
         edit: (form.elements.namedItem("edit") as RadioNodeList).value,
         database: (form.elements.namedItem("database") as RadioNodeList).value,
+        extras: [...form.querySelectorAll<HTMLInputElement>('input[name="extras"]:checked')].map((box) => box.value),
       });
 
-      const pick = (name: keyof Answers, value: string) => {
+      const pick = (name: Single, value: string) => {
         if (chosen.has(name)) return;
         (form.elements.namedItem(name) as RadioNodeList).value = value;
       };
@@ -438,7 +500,7 @@ const outcomes = [
 
       input.addEventListener("input", () => {
         const words = input.value.toLowerCase();
-        for (const name of Object.keys(CUES) as (keyof Answers)[]) {
+        for (const name of Object.keys(CUES) as Single[]) {
           let best: string | undefined;
           let at = Infinity;
           for (const [value, cue] of CUES[name]) {
@@ -449,14 +511,47 @@ const outcomes = [
           if (best) pick(name, best);
           else if (name === "template") pick(name, "");
         }
+        if (!chosen.has("extras")) {
+          for (const [value, cue] of EXTRA_CUES) {
+            const box = form.querySelector<HTMLInputElement>(`input[name="extras"][value="${value}"]`);
+            if (box) box.checked = cue.test(words);
+          }
+        }
         render();
       });
 
       form.addEventListener("change", (event) => {
         const target = event.target as HTMLInputElement;
-        if (target.type === "radio") chosen.add(target.name);
+        if (target.type === "radio" || target.type === "checkbox") chosen.add(target.name);
         render();
       });
+
+      // Each group's line under the choices says, in plain words, what the
+      // choice under the pointer or the focus means, and otherwise what the
+      // picked one means. Screen readers get the same words with each choice.
+      for (const group of form.querySelectorAll<HTMLElement>("[data-group]")) {
+        const line = group.querySelector<HTMLElement>("[data-hint-line]")!;
+        const rest = () => {
+          const picked = group.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+          line.textContent = picked
+            ? (picked.closest<HTMLElement>("[data-hint]")?.dataset.hint ?? "")
+            : (line.dataset.rest ?? "");
+        };
+        for (const chip of group.querySelectorAll<HTMLElement>("[data-hint]")) {
+          const show = () => {
+            line.textContent = chip.dataset.hint ?? "";
+          };
+          chip.addEventListener("pointerenter", show);
+          chip.addEventListener("pointerleave", () => {
+            const focused = document.activeElement?.closest<HTMLElement>("[data-hint]");
+            if (focused && group.contains(focused)) line.textContent = focused.dataset.hint ?? "";
+            else rest();
+          });
+          chip.addEventListener("focusin", show);
+          chip.addEventListener("focusout", rest);
+          chip.addEventListener("change", show);
+        }
+      }
 
       // The examples turn over in the empty box, unless motion is unwelcome.
       const wants: string[] = JSON.parse(input.dataset.wants ?? "[]");
