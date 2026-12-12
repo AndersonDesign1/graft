@@ -93,7 +93,7 @@ const loop = ["Write", "Check", "Index", "Read", "Render"];
         <p class="node-title">MCP tools</p>
         <p class="node-note">
           <span class="marks">
-            {agents.slice(0, 3).map((agent) => agent.mark && <Mark name={agent.mark} size={18} />)}
+            {agents.flatMap(({ mark }) => (mark ? [mark] : [])).slice(0, 3).map((mark) => <Mark name={mark} size={18} />)}
           </span>
           <code>write_content</code>
         </p>

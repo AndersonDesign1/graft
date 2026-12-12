@@ -119,7 +119,7 @@ const steps = [
             <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
               {agents.map((agent) => (
                 <li class="chip">
-                  <Mark name={agent.mark} size={22} />
+                  {agent.mark && <Mark name={agent.mark} size={22} />}
                   {agent.name}
                 </li>
               ))}
@@ -246,7 +246,7 @@ const steps = [
 <span class="tk-p">&#125;</span></code></pre>
           <ul class="win-foot" aria-label="Agents this works with">
             {
-              agents.map((agent) => (
+              agents.flatMap(({ name, mark }) => (mark ? [{ name, mark }] : [])).map((agent) => (
                 <li title={agent.name}>
                   <Mark name={agent.mark} size={18} />
                 </li>
