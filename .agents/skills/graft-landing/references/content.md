@@ -5,8 +5,11 @@ Write this before any layout. It is the contract for the page.
 ## How to build it
 
 1. Read the page being replaced, section by section, and list each heading
-   with the claim under it. The landing page's old sections live in
-   `examples/docs-site/src/components/landing/` and `src/pages/index.astro`.
+   with the claim under it. The landing page's old sections were in
+   `examples/docs-site/src/components/landing/` and
+   `examples/docs-site/src/pages/index.astro`. The new landing page replaced
+   them, so read the old ones from Git history, at a commit before it, with
+   `git show <commit>:<path>`.
 2. Read `README.md` (the product in the maintainers' words), `CONTEXT.md`
    (the names of things) and the description line of every docs page:
 

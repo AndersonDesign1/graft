@@ -1,7 +1,7 @@
 ---
 /**
  * Typed reads: the schema on one side, the read in each framework on the
- * other. Pointing at a field lights it up on both.
+ * other. Pointing at a field, or focusing it, lights it up on both.
  */
 import { AstroIcon, NextjsIcon, SvelteIcon } from "../icons/FrameworkIcons";
 
@@ -46,8 +46,8 @@ const sdks = [
 <span class="tk-kw">export const</span> pages = <span class="tk-t">defineCollection</span>(<span class="tk-p">&#123;</span>
   name: <span class="tk-s">"pages"</span>,
   fields: <span class="tk-p">&#123;</span>
-    <mark data-pair="title">title</mark>: field.<span class="tk-t">string</span>(),
-    <mark data-pair="tagline">tagline</mark>: field.<span class="tk-t">string</span>(<span class="tk-p">&#123;</span> optional: <span class="tk-kw">true</span> <span class="tk-p">&#125;</span>),
+    <mark tabindex="0" data-pair="title">title</mark>: field.<span class="tk-t">string</span>(),
+    <mark tabindex="0" data-pair="tagline">tagline</mark>: field.<span class="tk-t">string</span>(<span class="tk-p">&#123;</span> optional: <span class="tk-kw">true</span> <span class="tk-p">&#125;</span>),
   <span class="tk-p">&#125;</span>,
 <span class="tk-p">&#125;</span>);</code></pre>
         </div>
@@ -68,8 +68,8 @@ const sdks = [
 
 <span class="tk-kw">return</span> (
   &lt;<span class="tk-k">article</span>&gt;
-    &lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
-    <span class="tk-p">&#123;</span>page.data.<mark data-pair="tagline">tagline</mark> &amp;&amp; &lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;<span class="tk-p">&#125;</span>
+    &lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
+    <span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="tagline">tagline</mark> &amp;&amp; &lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;<span class="tk-p">&#125;</span>
     &lt;<span class="tk-t">MdxBody</span> source=<span class="tk-p">&#123;</span>page.body<span class="tk-p">&#125;</span> /&gt;
   &lt;/<span class="tk-k">article</span>&gt;
 );</code></pre>
@@ -79,15 +79,15 @@ const sdks = [
 <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
 <span class="tk-c">---</span>
 
-&lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
-&lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;</code></pre>
+&lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark tabindex="0" data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
+&lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark tabindex="0" data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;</code></pre>
           <pre class="code" role="tabpanel" data-panel="svelte" id={`${uid}-panel-svelte`} aria-labelledby={`${uid}-tab-svelte`} hidden><code><span class="tk-kw">import</span> <span class="tk-p">&#123;</span> graft <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"$lib/server/graft"</span>;
 
 <span class="tk-kw">export const</span> load = <span class="tk-kw">async</span> () =&gt; <span class="tk-p">&#123;</span>
   <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
   <span class="tk-kw">return</span> <span class="tk-p">&#123;</span>
-    title: page?.data.<mark data-pair="title">title</mark>,
-    tagline: page?.data.<mark data-pair="tagline">tagline</mark>,
+    title: page?.data.<mark tabindex="0" data-pair="title">title</mark>,
+    tagline: page?.data.<mark tabindex="0" data-pair="tagline">tagline</mark>,
   <span class="tk-p">&#125;</span>;
 <span class="tk-p">&#125;</span>;</code></pre>
         </div>
@@ -150,6 +150,9 @@ const sdks = [
       };
       mark.addEventListener("pointerenter", () => set(true));
       mark.addEventListener("pointerleave", () => set(false));
+      // The keyboard gets the same pairing: each field takes focus.
+      mark.addEventListener("focus", () => set(true));
+      mark.addEventListener("blur", () => set(false));
     }
   }
   });

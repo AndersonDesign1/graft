@@ -137,6 +137,11 @@ html[data-theme="dark"] .lab {
   }
 }
 
+/* A text link shows its press too, in place of the phone's tap flash. */
+.lab a:not(.btn):active {
+  opacity: 0.6;
+}
+
 .lab .btn-primary,
 .lab .btn-command {
   background: var(--primary);
@@ -2042,11 +2047,6 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
   box-shadow: var(--shadow-floating);
   font-size: 0.8125rem;
   white-space: nowrap;
-}
-
-.lab .tier-error {
-  grid-column: 1 / -1;
-  width: 100%;
 }
 
 .lab .primitives-list li {

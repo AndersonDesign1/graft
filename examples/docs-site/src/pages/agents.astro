@@ -70,10 +70,10 @@ const levels = [
   { name: "Publish", can: "Publishes" },
 ];
 const questions = [
-  { q: "Which agents work with Graft?", a: "Any agent that speaks MCP: Claude Code, Codex, Cursor, OpenCode, T3 Code, Gemini CLI, Copilot and others. Agents that only run shell commands can use the CLI, which prints JSON." },
+  { q: "Which agents work with Graft?", a: "Any agent that speaks MCP: Claude Code, Codex, Cursor, OpenCode, T3 Code, Gemini CLI, Copilot and others. Agents that only run shell commands can use the CLI, which prints JSON with --json." },
   { q: "Does agent access cost extra?", a: "No. Graft is open source under the MIT license. The MCP server is part of it, with every tool included." },
   { q: "Can an agent delete my content?", a: "Not by itself. A delete files an approval request and stops. A person approves or denies it, and an approval works once, for that one page." },
-  { q: "Can I see what an agent did?", a: "Yes. Content changes are files in Git, so every edit has a history. Function calls are recorded in the audit log with who called them and how it went." },
+  { q: "Can I see what an agent did?", a: "Yes. Every edit keeps a history, in Git for content in files and in Postgres for content in the database. With Postgres, the audit log also records each function call, who made it and how it went." },
   { q: "Do my editors need to use an agent?", a: "No. Studio is a full editor in the browser. Agents and editors work on the same drafts, and neither needs the other." },
 ];
 const steps = [
@@ -307,8 +307,8 @@ const steps = [
           <p class="who">For scripts and CI</p>
           <h3 class="h3">The same work, from a terminal</h3>
           <p>
-            Every command prints JSON and exits with a code that says what kind of failure it was,
-            so a script or an agent that runs shell commands can drive Graft too.
+            Commands print JSON with <code>--json</code> and exit with a code that says what kind of
+            failure it was, so a script or an agent that runs shell commands can drive Graft too.
           </p>
           <a class="link" href="/docs/cli">Read about scripting the CLI</a>
         </div>

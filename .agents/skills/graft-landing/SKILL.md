@@ -14,6 +14,12 @@ next page starts where that one ended.
 accessibility. `graft-writing` still owns the voice. This skill adds what a
 marketing page needs on top of both.
 
+The scripts in `scripts/` drive a browser with Playwright, which no package
+in the repository declares. Cloud sessions have it and Chromium already.
+Anywhere else, install them outside the repository first, for example in a
+scratch folder: `npm install playwright && npx playwright install chromium`,
+then run the scripts with that folder's `node_modules` on `NODE_PATH`.
+
 ## The order of work
 
 Do these in order. Each ends in something the user can look at.

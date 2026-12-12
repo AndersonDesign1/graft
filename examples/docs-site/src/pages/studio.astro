@@ -20,7 +20,7 @@ const day = [
   { name: "history", clip: "4-undo-it/studio-undo-it", title: "Undo it", body: "Open a page's history and bring back any earlier version as a draft.", alt: "Studio's history panel listing earlier versions of a page." },
 ] as const;
 const saves = [
-  { who: "Content in Git", title: "Publish saves to your repository", body: "Changes are saved to your repository. On GitHub, a contributor's work becomes a pull request for an editor to merge." , link: "/docs/studio-hosting", label: "Read about hosting on GitHub"},
+  { who: "Content in Git", title: "Publish saves to your repository", body: "Changes are saved to your repository. Hosted on GitHub, a publish is a commit to your production branch and your site redeploys, or a pull request for an editor to merge.", link: "/docs/studio-hosting", label: "Read about hosting on GitHub"},
   { who: "Content in the database", title: "Publish goes live at once", body: "Editors publish with no rebuild and no GitHub setup. Developers can still pull the content into files.", link: "/docs/content-in-the-database", label: "Read about content in the database" },
 ];
 const questions = [
@@ -28,7 +28,7 @@ const questions = [
   { q: "Does Studio need a database?", a: "Not to edit content. Without one, Studio still finds, edits and saves your pages. Sign-in for a team, approvals and preview branches need Postgres." },
   { q: "Who can sign in?", a: "On your own computer, nobody needs to. On a server, people sign in with an email and password, GitHub, Google or your single sign-on, and an admin invites the rest." },
   { q: "Can agents and editors work at the same time?", a: "Yes. An agent's work arrives as drafts in the same place an editor's does, and waits for someone who can publish." },
-  { q: "What happens after I publish?", a: "Your site updates. If it needs a rebuild, add a deploy hook in Settings and Studio calls it after every publish." },
+  { q: "What happens after I publish?", a: "Your site updates. If it needs a rebuild, add a deploy hook in Settings: Studio calls it after a publish to GitHub or of database content, while a commit on your own computer reaches the site when you push it." },
 ];
 const roles = [
   { name: "Viewer", can: "Reads everything" },

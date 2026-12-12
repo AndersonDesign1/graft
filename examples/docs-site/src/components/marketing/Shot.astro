@@ -5,8 +5,9 @@
  *
  * With `clip`, the window holds a short looping recording instead, served
  * from assets.graft.page: `${clip}-dark.webm` and `${clip}-light.webm`, each
- * with a matching `.jpg` poster. It plays while it is on screen and rests on
- * its poster otherwise, or always when the visitor asks for less motion.
+ * with a matching `.jpg` poster. It plays while it is on screen and pauses
+ * where it is otherwise. Until it first plays, and always when the visitor
+ * asks for less motion, it shows its poster.
  */
 interface Props {
   name: "list" | "changes" | "history" | "write";

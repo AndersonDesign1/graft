@@ -289,12 +289,14 @@ const changes = [
     let started = 0;
     let stop: ReturnType<typeof setTimeout> | undefined;
 
-    // One loop of the cell: its longest animation, or the clip's length.
+    // One loop of the cell: where its last animation ends, delay included,
+    // so a late one is not cut off mid-keyframe when the cell comes to rest.
     const period = () => {
       let longest = 0;
       for (const animation of cell.getAnimations({ subtree: true })) {
-        const duration = Number(animation.effect?.getTiming().duration) || 0;
-        longest = Math.max(longest, duration);
+        const timing = animation.effect?.getTiming();
+        const end = (Number(timing?.delay) || 0) + (Number(timing?.duration) || 0);
+        longest = Math.max(longest, end);
       }
       return longest;
     };

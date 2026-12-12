@@ -260,6 +260,7 @@ const links = [
       </div>
     </footer>
     <AgentSetup />
+    <p class="visually-hidden" aria-live="polite" data-copy-status></p>
 
     <script>
       import { keepPageState, onPage } from "../scripts/page";
@@ -378,7 +379,9 @@ const links = [
         let reset: ReturnType<typeof setTimeout> | undefined;
         button.addEventListener("click", async () => {
           clearTimeout(reset);
-          const live = button.querySelector("[aria-live]");
+          // One status region for the page, outside every button, so the
+          // result is announced and never becomes part of a button's name.
+          const live = document.querySelector("[data-copy-status]");
           try {
             await navigator.clipboard.writeText(button.dataset.copy ?? "");
             button.dataset.copied = "true";

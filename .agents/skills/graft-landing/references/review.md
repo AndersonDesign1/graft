@@ -19,7 +19,7 @@ one may replace an older one.
 
 ## Watch the motion at one-tenth speed
 
-Both animation skills require it. With Playwright:
+Review every animation this way. With Playwright:
 
 ```js
 const cdp = await context.newCDPSession(page);

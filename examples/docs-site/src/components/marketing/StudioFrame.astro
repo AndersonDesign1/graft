@@ -188,8 +188,15 @@ const hurry = `(() => {
     frame.tabIndex = -1;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !frame.dataset.active) return;
+      // Out of the app, and Tab goes on to what follows the frame: the app
+      // is skipped until focus has left the frame, then it can be tabbed to again.
+      iframe.tabIndex = -1;
       frame.focus();
     };
+    frame.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (frame.dataset.active && !(next instanceof Node && frame.contains(next))) iframe.tabIndex = 0;
+    });
     // Focus is inside the Studio while it is live, so Escape is heard there.
     iframe.addEventListener("load", () => {
       // A theme switched while the app was loading went to the old document;

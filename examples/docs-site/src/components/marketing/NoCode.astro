@@ -5,6 +5,7 @@
  * command, and the words it reports back with.
  */
 import { RotateCcw } from "lucide-react";
+import Command from "./Command.astro";
 import Rings from "./Rings.astro";
 
 /** The Start page shows this section too, where a link back to itself would go nowhere. */
@@ -28,17 +29,7 @@ const prompt = "Set up a Graft site for me.";
       </ul>
       <div class="prompt">
         <p class="prompt-label">Give your agent this</p>
-        <button class="btn btn-command prompt-copy" type="button" data-copy={prompt}>
-          <span class="btn-command-text">{prompt}</span>
-          <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="14" height="14" x="8" y="8" rx="2"></rect>
-            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
-          </svg>
-          <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5"></path>
-          </svg></span>
-          <span class="visually-hidden" aria-live="polite"></span>
-        </button>
+        <Command command={prompt} class="prompt-copy" />
       </div>
       {!onStart && <a class="link" href="/start">Read the no-code guide</a>}
     </div>

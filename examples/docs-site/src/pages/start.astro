@@ -5,15 +5,10 @@
  * could type it into, and the kinds of site turn over inside it.
  */
 import { BookOpen, Images, Newspaper, ShoppingBag, Square } from "lucide-react";
-import {
-  AstroIcon,
-  NextjsIcon,
-  NuxtIcon,
-  SvelteIcon,
-  TanstackIcon,
-} from "../components/icons/FrameworkIcons";
+import Belt from "../components/marketing/Belt.astro";
+import { frameworks as fw } from "../components/marketing/belt-items";
+import Command from "../components/marketing/Command.astro";
 import FaqList from "../components/marketing/FaqList.astro";
-import Mark from "../components/marketing/Mark.astro";
 import NoCode from "../components/marketing/NoCode.astro";
 import Shot from "../components/marketing/Shot.astro";
 import Marketing from "../layouts/Marketing.astro";
@@ -109,14 +104,7 @@ const promises = [
   "When something fails, it follows the fix Graft gives it before trying anything else",
   "When it is unsure, it checks where things stand and does the one next thing",
 ];
-const builds = [
-  { name: "Next.js", Icon: NextjsIcon },
-  { name: "Nuxt", Icon: NuxtIcon },
-  { name: "SvelteKit", Icon: SvelteIcon },
-  { name: "Astro", Icon: AstroIcon },
-  { name: "React Router", mark: "reactrouter" },
-  { name: "TanStack Start", Icon: TanstackIcon },
-];
+const builds = [fw.next, fw.nuxt, fw.sveltekit, fw.astro, fw.reactRouter, fw.tanstack];
 const questions = [
   { q: "Do I need to know how to code?", a: "No. Your agent does the setup and explains each step in plain words. After that you work in an editor in your browser." },
   { q: "Which agent do I need?", a: "One that can run commands on your computer, such as Claude Code, Codex, Cursor or OpenCode. Give it the line at the top of this page." },
@@ -191,31 +179,11 @@ const outcomes = [
           <p class="composer-label">Give your agent this</p>
           <p class="composer-prompt" data-prompt data-base={prompt}>{prompt}</p>
           <div class="composer-actions">
-            <button class="btn btn-command" type="button" data-copy={prompt} data-copy-prompt>
-              <span class="btn-command-text">Copy</span>
-              <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2"></rect>
-                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
-              </svg>
-              <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5"></path>
-              </svg></span>
-              <span class="visually-hidden" aria-live="polite"></span>
-            </button>
+            <Command command={prompt} label="Copy" data-copy-prompt />
           </div>
           <div class="composer-cmd" data-cmd hidden>
             <p class="composer-label">Or run the setup yourself</p>
-            <button class="btn btn-ghost btn-command" type="button" data-copy="" data-copy-cmd>
-              <span class="btn-command-text" data-cmd-text></span>
-              <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2"></rect>
-                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
-              </svg>
-              <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5"></path>
-              </svg></span>
-              <span class="visually-hidden" aria-live="polite"></span>
-            </button>
+            <Command command="" label="" class="btn-ghost" data-copy-cmd />
             <p class="composer-label" data-cmd-note hidden>Swap the address in quotes for your database's own, and keep the quotes.</p>
           </div>
         </div>
@@ -270,20 +238,7 @@ const outcomes = [
         <h2 class="h2">Built on tools developers already trust</h2>
         <p class="lead">You never have to choose one. If a developer joins later, they will know their way around.</p>
       </div>
-      <div class="belt" data-dir="forth" role="group" aria-label="What your site can be built with">
-        {
-          [0, 1, 2].map((copy) => (
-            <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
-              {builds.map((item) => (
-                <li class="chip">
-                  {"Icon" in item && item.Icon ? <item.Icon size={22} /> : <Mark name={item.mark ?? ""} size={22} />}
-                  {item.name}
-                </li>
-              ))}
-            </ul>
-          ))
-        }
-      </div>
+      <Belt label="What your site can be built with" items={builds} />
     </div>
   </section>
 
@@ -435,7 +390,7 @@ const outcomes = [
       .split(/\s+/)
       // A leading hyphen would make npm read the folder as a flag.
       .map((word) => word.replace(/^-+|-+$/g, ""))
-      .filter((word) => word && !FILLER.has(word) && !(word in LABELS) && word !== "store");
+      .filter((word) => word && !FILLER.has(word) && !Object.hasOwn(LABELS, word) && word !== "store");
     return words.slice(0, 2).join("-") || "my-site";
   };
 
@@ -484,8 +439,8 @@ const outcomes = [
       const promptEl = form.querySelector<HTMLElement>("[data-prompt]")!;
       const copyPrompt = form.querySelector<HTMLButtonElement>("[data-copy-prompt]")!;
       const cmdWrap = form.querySelector<HTMLElement>("[data-cmd]")!;
-      const cmdText = form.querySelector<HTMLElement>("[data-cmd-text]")!;
       const copyCmd = form.querySelector<HTMLButtonElement>("[data-copy-cmd]")!;
+      const cmdText = copyCmd.querySelector<HTMLElement>(".btn-command-text")!;
       const cmdNote = form.querySelector<HTMLElement>("[data-cmd-note]")!;
       const DEFAULTS: Record<Single, string> = { template: "", edit: "online", database: "new" };
       // A group the visitor clicked stays as they set it, whatever they type next.

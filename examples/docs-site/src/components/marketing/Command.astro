@@ -1,17 +1,32 @@
 ---
-/** The install command as a button: pressing it copies the command. */
+/**
+ * A button that copies text: the install command by default, or any command
+ * or prompt. Every copy button on the marketing pages is this component, so
+ * the copy and check icons live in one place. The result ("Copied") is said
+ * by the page's one status region (Marketing.astro), not inside the button,
+ * so it never becomes part of the button's name.
+ */
+import type { HTMLAttributes } from "astro/types";
 import { INIT_CMD } from "../../lib/install";
 
-interface Props {
+interface Props extends Omit<HTMLAttributes<"button">, "type"> {
+  /** What a press copies. */
   command?: string;
+  /** What the button shows, when it is not the command itself. */
+  label?: string;
   /** Outlined, for when another button on the screen is the main one. */
   quiet?: boolean;
 }
-const { command = INIT_CMD, quiet = false } = Astro.props;
+const { command = INIT_CMD, label, quiet = false, class: extra, ...attrs } = Astro.props;
 ---
 
-<button class:list={["btn", "btn-command", quiet && "btn-command-quiet"]} type="button" data-copy={command}>
-  <span class="btn-command-text">{command}</span>
+<button
+  class:list={["btn", "btn-command", quiet && "btn-command-quiet", extra]}
+  type="button"
+  data-copy={command}
+  {...attrs}
+>
+  <span class="btn-command-text">{label ?? command}</span>
   <span class="icon-swap" aria-hidden="true"><svg
     class="icon icon-copy"
     viewBox="0 0 24 24"
@@ -37,5 +52,4 @@ const { command = INIT_CMD, quiet = false } = Astro.props;
   >
     <path d="M20 6 9 17l-5-5"></path>
   </svg></span>
-  <span class="visually-hidden" aria-live="polite"></span>
 </button>

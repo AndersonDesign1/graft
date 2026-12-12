@@ -36,6 +36,7 @@ const steps = [
     body: "Deleting on a branch hides the page on that branch. The live copy is untouched until you merge.",
     lines: [
       ["out", 'delete_content({ slug: "changelog" })'],
+      ["dim", "approval filed, then approved by you"],
       ["ok", "tombstone written on preview"],
       ["dim", "main.changelog still intact"],
     ],
@@ -46,9 +47,10 @@ const steps = [
     title: "Check it first. Then land it.",
     body: "A merge shows what it would do before it does it. Then the content goes live and the branch is gone.",
     lines: [
+      ["cmd", "graft merge preview"],
+      ["out", "would replay 2 data_records onto main"],
       ["cmd", "graft merge preview --apply"],
-      ["out", "Ledger: replaying 2 data_records onto main"],
-      ["ok", "would recompile working tree → main"],
+      ["ok", "recompiled working tree → main"],
       ["dim", 'branch "preview" dropped'],
     ],
   },

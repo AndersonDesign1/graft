@@ -19,7 +19,9 @@ node $SK/capture-sites.cjs <out-dir> '[
 It saves one screenshot per screen and prints, for each site, the body
 background, the font, and the size, weight, leading and tracking of the
 first h1, h2 and paragraph. Capture the current Graft page the same way from
-a local dev server.
+a local dev server, for example
+`{"name":"graft","url":"http://127.0.0.1:4321/"}`. A local address
+(127.0.0.1 or localhost) is reached directly, never through the proxy.
 
 Look at the screenshots. Numbers without looking produce a copy of someone
 else's page.
