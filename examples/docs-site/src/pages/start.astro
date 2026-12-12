@@ -216,6 +216,7 @@ const outcomes = [
               </svg></span>
               <span class="visually-hidden" aria-live="polite"></span>
             </button>
+            <p class="composer-label" data-cmd-note hidden>Swap the address in quotes for your database's own, and keep the quotes.</p>
           </div>
         </div>
       </form>
@@ -450,10 +451,14 @@ const outcomes = [
     return parts.join(" ");
   };
 
+  // A stand-in they swap for their own address. The quotes stay, because a
+  // database address can hold characters the shell would read, like "&".
+  const OWN_DATABASE = "postgres://user:password@host:5432/dbname";
+
   const commandFor = (want: string, a: Answers) => {
     const folder = folderFrom(want);
     const create = `npm create graft@latest ${folder} -- --template ${a.template} --edit ${a.edit} --database ${
-      a.database === "own" ? "<your-postgres-url>" : "new"
+      a.database === "own" ? `"${OWN_DATABASE}"` : "new"
     } --yes`;
     const items = a.extras.map((extra) => EXTRAS[extra].item).filter(Boolean);
     return items.length ? `${create} && cd ${folder} && npx graft add ${items.join(" ")}` : create;
@@ -477,6 +482,7 @@ const outcomes = [
       const cmdWrap = form.querySelector<HTMLElement>("[data-cmd]")!;
       const cmdText = form.querySelector<HTMLElement>("[data-cmd-text]")!;
       const copyCmd = form.querySelector<HTMLButtonElement>("[data-copy-cmd]")!;
+      const cmdNote = form.querySelector<HTMLElement>("[data-cmd-note]")!;
       // A group the visitor clicked stays as they set it, whatever they type next.
       const chosen = new Set<string>();
 
@@ -505,6 +511,7 @@ const outcomes = [
           cmdText.textContent = command;
           copyCmd.dataset.copy = command;
         }
+        cmdNote.hidden = answers.database !== "own";
         for (const rest of rests) rest();
       };
 

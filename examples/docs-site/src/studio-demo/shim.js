@@ -88,14 +88,69 @@
       403,
     );
 
+  /** One frontmatter value as YAML: JSON is valid YAML for quoted text and lists. */
+  const yamlValue = (value) =>
+    typeof value === "string" && /^[^\s"'[{>|&*!%@`#-][^:#]*$/.test(value) && value.trim() === value
+      ? value
+      : JSON.stringify(value);
+
+  /** The file Studio's source mode shows, built from the fields and the body. */
+  const toRaw = (data, body) => {
+    const lines = Object.entries(data ?? {}).map(([key, value]) => `${key}: ${yamlValue(value)}`);
+    return `---\n${lines.join("\n")}\n---\n\n${body ?? ""}`;
+  };
+
+  /** Fields and body read back from a source edit, or null when the demo cannot read it. */
+  const fromRaw = (raw) => {
+    const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    if (!match) return null;
+    const data = {};
+    for (const line of match[1].split("\n")) {
+      if (!line.trim() || line.startsWith("#")) continue;
+      const at = line.indexOf(":");
+      const text = line.slice(at + 1).trim();
+      // Nested fields and block text need a real YAML parser the demo lacks.
+      if (at < 1 || /^[\s-]/.test(line) || /^[>|]/.test(text) || text === "") return null;
+      let value = text;
+      if (/^["[{]/.test(text)) {
+        try {
+          value = JSON.parse(text);
+        } catch {}
+      } else if (/^-?\d+(\.\d+)?$/.test(text)) value = Number(text);
+      data[line.slice(0, at).trim()] = value;
+    }
+    return { data, body: match[2].replace(/^\n/, "") };
+  };
+
+  const refuseSource = () =>
+    json(
+      {
+        error: "DEMO_SOURCE_UNSUPPORTED",
+        message: "This demo saves source edits only for flat frontmatter.",
+        fix: "Switch to the form to edit this entry.",
+      },
+      422,
+    );
+
   async function saveEntry(init) {
     const data = await fixtures;
     const request = JSON.parse(init?.body ?? "{}");
     const key = `/entry?collection=${request.collection}&slug=${request.slug}`;
     const entry = data[key];
     if (!entry) return refuse();
-    if (request.data) entry.data = request.data;
-    if (typeof request.body === "string") entry.body = request.body;
+    // Source mode sends the whole file; the form sends fields and body.
+    // Keep both forms in step so a reopened entry shows the latest edit.
+    if (typeof request.raw === "string") {
+      const parsed = fromRaw(request.raw);
+      if (!parsed) return refuseSource();
+      entry.raw = request.raw;
+      entry.data = parsed.data;
+      entry.body = parsed.body;
+    } else {
+      if (request.data) entry.data = request.data;
+      if (typeof request.body === "string") entry.body = request.body;
+      entry.raw = toRaw(entry.data, entry.body);
+    }
     entry.status = "changed";
     const drafts = data["/drafts"];
     const listed = drafts?.changes.find((change) => change.path === entry.path);

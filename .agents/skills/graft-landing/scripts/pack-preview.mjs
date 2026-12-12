@@ -1,24 +1,37 @@
-// Make a copy of the built /lab pages that works from any folder: every
-// absolute path becomes relative, and links off the previews go to graft.page.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync } from "node:fs";
+// Make a copy of the built marketing pages (or the /lab drafts, when there
+// are any) that works from any folder: every absolute path becomes relative,
+// and links to pages outside the copy go to graft.page.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 
 const [src, out] = process.argv.slice(2);
 rmSync(out, { recursive: true, force: true });
 const put = (rel, data) => { const to = join(out, rel); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, data); };
 const copy = (rel) => { const to = join(out, rel); mkdirSync(dirname(to), { recursive: true }); cpSync(join(src, rel), to); };
+const copyDir = (rel) => { if (existsSync(join(src, rel))) for (const file of readdirSync(join(src, rel))) copy(`${rel}/${file}`); };
 
-const pages = ["lab/index.html", ...["landing", "agents", "studio", "start", "why", "security", "a", "b", "c", "map"].map((p) => `lab/${p}/index.html`)];
-for (const page of pages) {
+// Drafts live under /lab while they are being made; once shipped, the pages
+// are the marketing routes. Pack whichever the build has.
+const labRoutes = existsSync(join(src, "lab"))
+  ? ["lab", ...readdirSync(join(src, "lab"), { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(join(src, "lab", e.name, "index.html")))
+      .map((e) => `lab/${e.name}`)].filter((route) => existsSync(join(src, route, "index.html")))
+  : [];
+const routes = labRoutes.length ? labRoutes : ["", "agents", "studio", "start", "why", "security", "compare"]
+  .filter((route) => existsSync(join(src, route, "index.html")));
+if (!routes.length) throw new Error(`No pages to pack in ${src}: build the docs site first.`);
+const fileOf = (route) => (route ? `${route}/index.html` : "index.html");
+
+for (const route of routes) {
+  const page = fileOf(route);
   const up = "../".repeat(page.split("/").length - 1);
   let html = readFileSync(join(src, page), "utf8");
   html = html.replace(/\b(href|src|data-demo)="\/([^"/][^"]*|)"/g, (_, attr, path) => {
-    if (path === "lab") return `${attr}="${up}lab/index.html"`;
-    const lab = path.match(/^lab\/(landing|agents|studio|start|why|security|a|b|c|map)$/);
-    if (lab) return `${attr}="${up}lab/${lab[1]}/index.html"`;
+    const [bare, rest = ""] = path.split(/(?=[#?])/);
+    if (routes.includes(bare.replace(/\/$/, ""))) return `${attr}="${up}${fileOf(bare.replace(/\/$/, ""))}${rest}"`;
     // The host reserves names that start with "_", so Astro's folder is renamed.
     if (path.startsWith("_astro/")) return `${attr}="${up}${path.replace("_astro/", "site-assets/")}"`;
-    if (/^(agents|lab|studio-demo|favicon)/.test(path)) return `${attr}="${up}${path}"`;
+    if (/^(agents|marketing|lab|studio-demo|favicon)/.test(path)) return `${attr}="${up}${path}"`;
     return `${attr}="https://graft.page/${path}"`;
   });
   put(page, html);
@@ -28,9 +41,10 @@ for (const file of readdirSync(join(src, "_astro"))) {
   if (file.endsWith(".css")) put(`site-assets/${file}`, readFileSync(join(src, "_astro", file), "utf8").replaceAll("url(/_astro/", "url(./"));
   else if (file.endsWith(".woff2") || /^page\./.test(file)) { const to = join(out, "site-assets", file); mkdirSync(dirname(to), { recursive: true }); cpSync(join(src, "_astro", file), to); }
 }
-for (const file of readdirSync(join(src, "agents"))) copy(`agents/${file}`);
+copyDir("agents");
+copyDir("marketing");
 copy("favicon.svg");
-for (const file of readdirSync(join(src, "lab"))) if (file.endsWith(".jpg")) copy(`lab/${file}`);
+if (labRoutes.length) for (const file of readdirSync(join(src, "lab"))) if (file.endsWith(".jpg")) copy(`lab/${file}`);
 for (const file of ["index.html", "demo-shim.js", "demo-fixtures.json"]) copy(`studio-demo/${file}`);
 for (const file of readdirSync(join(src, "studio-demo/assets"))) {
   if (file.endsWith(".ttf") || file.endsWith(".woff")) continue;

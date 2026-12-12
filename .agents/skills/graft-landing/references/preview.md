@@ -21,11 +21,12 @@ content when Studio's API or the content changes, then gzip the result to
 ## Make it portable and publish it
 
 The built pages use absolute paths. `scripts/pack-preview.mjs` copies the
-`/lab` pages and their assets to a folder with every path made relative:
+marketing pages (or the `/lab` drafts, while there are any) and their assets
+to a folder with every path made relative:
 
 ```sh
 node .agents/skills/graft-landing/scripts/pack-preview.mjs \
-  examples/docs-site/.vercel/output/static <scratchpad>/artifact/site
+  <the docs site build folder> <scratchpad>/artifact/site
 ```
 
 Test that folder from a nested path before publishing it (serve it under
