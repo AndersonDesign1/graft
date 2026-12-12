@@ -30,8 +30,11 @@ const fs = require('fs');
       params.delete('branch');
       params.sort();
       const query = params.toString();
-      try { rec[u.pathname.slice(API.length) + (query ? '?' + query : '')] = JSON.parse(body); }
-      catch { skipped.push('not JSON: ' + u.pathname + u.search); }
+      // No body, or one that is not JSON, is left out: the demo answers 404.
+      let parsed = null;
+      try { parsed = body === null ? null : JSON.parse(body); } catch {}
+      if (parsed === null) skipped.push('no JSON body: ' + u.pathname + u.search);
+      else rec[u.pathname.slice(API.length) + (query ? '?' + query : '')] = parsed;
       return;
     }
     const key = m + ' ' + u.pathname + u.search;

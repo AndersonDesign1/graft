@@ -19,8 +19,9 @@ onPage((signal) => {
       if (still.matches) return;
       el.dataset.playing = "true";
       // Inside a tray that peels open, wait for the tray: two entrances at
-      // once compete for the eye.
-      const start = el.closest("[data-peel]") && !replayed ? 950 : 250;
+      // once compete for the eye. A tray already open on arrival has no peel.
+      const tray = el.closest("[data-peel]");
+      const start = tray && !tray.hasAttribute("data-instant") && !replayed ? 950 : 250;
       replayed = true;
       for (const turn of turns) delete turn.dataset.shown;
       timers = turns.map((turn, i) =>
@@ -32,6 +33,9 @@ onPage((signal) => {
         ),
       );
     };
+    // With motion, the turns wait hidden for their entrance instead of
+    // showing and then fading out when it starts.
+    if (!still.matches) el.dataset.playing = "true";
     if (replay) {
       replay.addEventListener("click", play, { signal });
       const show = () => {

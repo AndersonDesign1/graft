@@ -42,6 +42,8 @@ agent and one for the reader.
 | Security `/security` | How the approval gate is enforced, audit, MDX safety, auth |
 | Studio `/studio` | The editor in full: drafts, history, hosting, roles |
 | Agents `/agents` | Every MCP tool, connecting a client, tokens and scopes |
+| Start `/start` | Starting with no code: the prompt builder, what the agent sets up |
+| Compare `/compare` | How Graft differs from most CMSs, naming none, each row linked to its docs |
 | Self-hosting | Deploy shapes, branches and previews, hardening |
 | Docs | Every how-to and reference |
 
