@@ -4,6 +4,7 @@
  * The words arrive line by line and the tray peels up behind them, once, on
  * load.
  */
+import Command from "./Command.astro";
 import Rings from "./Rings.astro";
 import StudioFrame from "./StudioFrame.astro";
 
@@ -15,6 +16,10 @@ const lines = ["The native CMS", "for agents and humans"];
   <div class="wrap w-hero-grid">
     <div class="w-hero-top">
       <div class="w-hero-copy">
+        <a class="hero-beta" href="/docs/upgrading">
+          <span class="hero-beta-tag">Beta</span>
+          <span>Details can still change before 1.0</span>
+        </a>
         <h1 class="h1 w-h1">
           {
             lines.map((line, i) => (
@@ -33,6 +38,7 @@ const lines = ["The native CMS", "for agents and humans"];
           <a class="btn btn-primary" href="/start">Get started</a>
           <button class="btn btn-ghost" type="button" data-agent-open>Set up with your agent</button>
         </div>
+        <Command quiet />
       </div>
 
     </div>

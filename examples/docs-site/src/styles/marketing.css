@@ -1051,7 +1051,7 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 
 .lab .closing-links {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--col-gap);
   grid-column: 8 / -1;
   align-self: start;
@@ -1157,7 +1157,7 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 /* ------------------------------------------------- hero entrance ------ */
 
 @media (prefers-reduced-motion: no-preference) {
-  .lab [data-enter] :is(.h1:not(.w-h1), .c-line, .lead, .actions, .facts, .tray, .b-pane) {
+  .lab [data-enter] :is(.h1:not(.w-h1), .c-line, .hero-beta, .lead, .actions, .w-hero-copy > .btn-command, .facts, .tray, .b-pane) {
     animation: lab-rise 450ms var(--ease-out) backwards;
   }
 
@@ -1169,6 +1169,10 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 
   .lab [data-enter] :is(.actions, .c-line:nth-child(3)) {
     animation-delay: 120ms;
+  }
+
+  .lab [data-enter] .w-hero-copy > .btn-command {
+    animation-delay: 150ms;
   }
 
   .lab [data-enter] :is(.tray, .facts) {
@@ -2253,6 +2257,38 @@ html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
 .lab .w-hero-copy > * {
   min-width: 0;
   max-width: 100%;
+}
+
+/* Above the headline: says Graft is in beta and links to what that means. */
+.lab .hero-beta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.lab .hero-beta-tag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .hero-beta:hover {
+    color: var(--foreground);
+  }
+}
+
+.lab .hero-beta:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
 }
 
 .lab .w-h1 {
