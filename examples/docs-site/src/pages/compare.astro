@@ -100,41 +100,35 @@ const agentPoints = [
           the people who run them.
         </p>
       </div>
-    </div>
-  </section>
-
-  <section class="screen" id="side-by-side">
-    <div class="wrap">
-      <div class="stack-head" data-reveal>
-        <h2 class="h2">Side by side</h2>
-        <p class="lead">"Most CMSs" means the common pattern across the systems most teams use today.</p>
+      <div data-reveal>
+        <table class="vs">
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">Topic</span></th>
+              <th scope="col">Most CMSs</th>
+              <th scope="col">Graft</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              rows.map((row) => (
+                <tr>
+                  <th scope="row">{row.topic}</th>
+                  <td data-label="Most CMSs">{row.most}</td>
+                  <td data-label="Graft">
+                    {row.graft} <a class="vs-doc" href={row.href}>How it works</a>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <p class="vs-note">"Most CMSs" means the common pattern across the systems most teams use today.</p>
       </div>
-      <table class="vs" data-reveal>
-        <thead>
-          <tr>
-            <th scope="col"><span class="visually-hidden">Topic</span></th>
-            <th scope="col">Most CMSs</th>
-            <th scope="col">Graft</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            rows.map((row) => (
-              <tr>
-                <th scope="row">{row.topic}</th>
-                <td data-label="Most CMSs">{row.most}</td>
-                <td data-label="Graft">
-                  {row.graft} <a class="vs-doc" href={row.href}>How it works</a>
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
     </div>
   </section>
 
-  <section class="screen" id="agents-write-better">
+  <section class="screen screen-short" id="agents-write-better">
     <div class="wrap">
       <div class="stack-head" data-reveal>
         <h2 class="h2">How Graft helps agents write better</h2>
@@ -153,7 +147,7 @@ const agentPoints = [
     </div>
   </section>
 
-  <section class="screen" id="check-it">
+  <section class="screen screen-short" id="check-it">
     <div class="wrap">
       <div class="stack-head" data-reveal>
         <h2 class="h2">Check it against yours</h2>

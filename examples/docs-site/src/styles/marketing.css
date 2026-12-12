@@ -4606,3 +4606,9 @@ html.motion .lab [data-peel][data-in] .term-cmd {
     font-weight: var(--weight-medium);
   }
 }
+
+.lab .vs-note {
+  margin-top: var(--space-4);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
