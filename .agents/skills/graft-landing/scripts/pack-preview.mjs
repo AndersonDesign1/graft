@@ -27,8 +27,9 @@ for (const route of routes) {
   const up = "../".repeat(page.split("/").length - 1);
   let html = readFileSync(join(src, page), "utf8");
   html = html.replace(/\b(href|src|data-demo)="\/([^"/][^"]*|)"/g, (_, attr, path) => {
-    const [bare, rest = ""] = path.split(/(?=[#?])/);
-    if (routes.includes(bare.replace(/\/$/, ""))) return `${attr}="${up}${fileOf(bare.replace(/\/$/, ""))}${rest}"`;
+    const [, bare, rest] = path.match(/^([^?#]*)(.*)$/);
+    const route = bare.replace(/\/$/, "");
+    if (routes.includes(route)) return `${attr}="${up}${fileOf(route)}${rest}"`;
     // The host reserves names that start with "_", so Astro's folder is renamed.
     if (path.startsWith("_astro/")) return `${attr}="${up}${path.replace("_astro/", "site-assets/")}"`;
     if (/^(agents|marketing|lab|studio-demo|favicon)/.test(path)) return `${attr}="${up}${path}"`;
@@ -39,7 +40,8 @@ for (const route of routes) {
 for (const file of readdirSync(join(src, "_astro"))) {
   if (file.endsWith(".woff")) continue;
   if (file.endsWith(".css")) put(`site-assets/${file}`, readFileSync(join(src, "_astro", file), "utf8").replaceAll("url(/_astro/", "url(./"));
-  else if (file.endsWith(".woff2") || /^page\./.test(file)) { const to = join(out, "site-assets", file); mkdirSync(dirname(to), { recursive: true }); cpSync(join(src, "_astro", file), to); }
+  // Page scripts and their shared chunks carry hashed names; take every one.
+  else if (file.endsWith(".woff2") || file.endsWith(".js")) { const to = join(out, "site-assets", file); mkdirSync(dirname(to), { recursive: true }); cpSync(join(src, "_astro", file), to); }
 }
 copyDir("agents");
 copyDir("marketing");

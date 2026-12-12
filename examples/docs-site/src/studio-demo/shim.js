@@ -88,9 +88,14 @@
       403,
     );
 
-  /** One frontmatter value as YAML: JSON is valid YAML for quoted text and lists. */
+  /** One frontmatter value as YAML. Text that YAML would read as anything
+   * else (a number, true, a list) or that spans lines is written quoted;
+   * JSON is valid YAML for quoted text and lists. */
   const yamlValue = (value) =>
-    typeof value === "string" && /^[^\s"'[{>|&*!%@`#-][^:#]*$/.test(value) && value.trim() === value
+    typeof value === "string" &&
+    /^[^\s"'[{>|&*!%@`#,?-][^:#\n]*$/.test(value) &&
+    value.trim() === value &&
+    !/^(-?\d+(\.\d+)?|true|false|null|~)$/i.test(value)
       ? value
       : JSON.stringify(value);
 
@@ -115,8 +120,14 @@
       if (/^["[{]/.test(text)) {
         try {
           value = JSON.parse(text);
-        } catch {}
-      } else if (/^-?\d+(\.\d+)?$/.test(text)) value = Number(text);
+        } catch {
+          return null;
+        }
+      } else if (/^'.*'$/.test(text)) value = text.slice(1, -1).replaceAll("''", "'");
+      else if (/^'/.test(text)) return null;
+      else if (/^-?\d+(\.\d+)?$/.test(text)) value = Number(text);
+      else if (/^(true|false)$/.test(text)) value = text === "true";
+      else if (/^(null|~)$/.test(text)) value = null;
       data[line.slice(0, at).trim()] = value;
     }
     return { data, body: match[2].replace(/^\n/, "") };
