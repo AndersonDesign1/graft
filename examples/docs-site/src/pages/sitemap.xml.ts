@@ -20,7 +20,10 @@ export const GET: APIRoute = async ({ site, url }) => {
   const origin = (site ?? url).origin;
   const docs = await getGraft().listContent("docs");
   const entries = [
-    ...PAGES.map((path) => ({ loc: new URL(path, origin).href, lastmod: undefined as string | undefined })),
+    ...PAGES.map((path) => ({
+      loc: new URL(path, origin).href,
+      lastmod: undefined as string | undefined,
+    })),
     ...docs.map((doc) => ({
       loc: new URL(`/docs/${doc.slug}`, origin).href,
       lastmod: doc.updatedAt.toISOString().slice(0, 10),

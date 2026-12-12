@@ -1183,7 +1183,19 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 /* ------------------------------------------------- hero entrance ------ */
 
 @media (prefers-reduced-motion: no-preference) {
-  .lab [data-enter] :is(.h1:not(.w-h1), .c-line, .hero-beta, .lead, .actions, .w-hero-copy > .btn-command, .facts, .tray, .b-pane) {
+  .lab
+    [data-enter]
+    :is(
+      .h1:not(.w-h1),
+      .c-line,
+      .hero-beta,
+      .lead,
+      .actions,
+      .w-hero-copy > .btn-command,
+      .facts,
+      .tray,
+      .b-pane
+    ) {
     animation: lab-rise 450ms var(--ease-out) backwards;
   }
 

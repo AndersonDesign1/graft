@@ -90,7 +90,10 @@
 
 /* A page reached by a link already arrived through the transition, so its
    hero does not play the first-visit entrance on top of it. */
-html[data-arrived] .lab [data-enter] :is(.h1, .c-line, .hero-beta, .lead, .actions, .btn-command, .facts, .tray, .b-pane, .c-pill),
+html[data-arrived]
+  .lab
+  [data-enter]
+  :is(.h1, .c-line, .hero-beta, .lead, .actions, .btn-command, .facts, .tray, .b-pane, .c-pill),
 html[data-arrived] .lab [data-enter] .w-line > span {
   animation: none !important;
 }

@@ -34,7 +34,8 @@ export const MARKETING_CARDS = {
   compare: {
     section: "Compare",
     title: "How Graft differs from most CMSs",
-    description: "Your content in your own repo, with tools built for agents and a person in charge of deletes.",
+    description:
+      "Your content in your own repo, with tools built for agents and a person in charge of deletes.",
   },
   security: {
     section: "Security",

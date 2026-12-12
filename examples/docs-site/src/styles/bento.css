@@ -1103,7 +1103,6 @@ html.motion .lab .cell[data-play] .fm-db {
   animation: fm-take 8s var(--ease-out) infinite;
 }
 
-
 @keyframes fm-press {
   0%,
   10% {
