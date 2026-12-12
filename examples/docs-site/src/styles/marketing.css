@@ -1059,6 +1059,8 @@ html.motion .lab .studio-gate:active .studio-gate-card {
 
 .lab .closing-links ul {
   display: grid;
+  /* A shorter column keeps the same spacing instead of stretching to the tallest. */
+  align-content: start;
   gap: var(--space-3);
   margin: 0;
   padding: 0;
