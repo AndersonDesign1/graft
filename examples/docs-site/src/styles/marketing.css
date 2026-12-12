@@ -4516,3 +4516,93 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   inset: -0.375rem 0;
   content: "";
 }
+
+/* ------------------------------------------------------ compare page --- */
+
+/* Graft next to most CMSs: a topic, the usual pattern, and Graft. The rows
+   are separated by a hairline because the table needs it to be read. */
+.lab .vs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.lab .vs th,
+.lab .vs td {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  vertical-align: top;
+}
+
+.lab .vs thead th {
+  color: var(--faint-foreground);
+  font-weight: var(--weight-medium);
+}
+
+.lab .vs tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.lab .vs tbody th {
+  width: 22%;
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+
+.lab .vs td {
+  width: 39%;
+  color: var(--muted-foreground);
+}
+
+.lab .vs td:last-child {
+  color: var(--foreground);
+}
+
+.lab .vs-doc {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--border-strong);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .vs-doc:hover {
+    color: var(--foreground);
+  }
+}
+
+.lab .stack-head .actions {
+  justify-content: center;
+}
+
+/* On a phone each row becomes a small block: the topic, then each side with
+   its label, so nothing scrolls sideways. */
+@media (max-width: 39.99rem) {
+  .lab .vs thead {
+    display: none;
+  }
+
+  .lab .vs tbody tr,
+  .lab .vs tbody th,
+  .lab .vs td {
+    display: block;
+    width: auto;
+  }
+
+  .lab .vs tbody tr {
+    padding: var(--space-4) 0;
+  }
+
+  .lab .vs th,
+  .lab .vs td {
+    padding: 0 0 var(--space-2);
+  }
+
+  .lab .vs td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--faint-foreground);
+    font-weight: var(--weight-medium);
+  }
+}

@@ -7,6 +7,9 @@
 import { RotateCcw } from "lucide-react";
 import Rings from "./Rings.astro";
 
+/** The Start page shows this section too, where a link back to itself would go nowhere. */
+const onStart = Astro.url.pathname.replace(/\/$/, "") === "/start";
+
 const prompt = "Set up a Graft site for me.";
 ---
 
@@ -37,6 +40,7 @@ const prompt = "Set up a Graft site for me.";
           <span class="visually-hidden" aria-live="polite"></span>
         </button>
       </div>
+      {!onStart && <a class="link" href="/start">Read the no-code guide</a>}
     </div>
     <div class="tray split-visual" data-peel>
       <Rings cx={76} cy={70} seed={41} />

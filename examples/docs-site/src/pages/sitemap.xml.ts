@@ -11,7 +11,7 @@ import { getGraft } from "../lib/graft";
 import { textResponse } from "../lib/llms";
 
 /** The marketing pages, in nav order. Docs are listed from the index. */
-const PAGES = ["/", "/start", "/agents", "/studio", "/why", "/security"];
+const PAGES = ["/", "/start", "/agents", "/studio", "/why", "/compare", "/security"];
 
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

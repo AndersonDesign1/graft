@@ -31,6 +31,11 @@ export const MARKETING_CARDS = {
     title: "A CMS built for how people ship now",
     description: "Why a CMS built for agents and the people who run them.",
   },
+  compare: {
+    section: "Compare",
+    title: "How Graft differs from most CMSs",
+    description: "Your content in your own repo, with tools built for agents and a person in charge of deletes.",
+  },
   security: {
     section: "Security",
     title: "Let the agent drive. Keep the keys.",
