@@ -4612,3 +4612,156 @@ html.motion .lab [data-peel][data-in] .term-cmd {
   color: var(--faint-foreground);
   font-size: var(--text-sm);
 }
+
+/* ------------------------------------------- start: prompt builder --- */
+
+/* The box takes what the visitor types, settles the agent's three
+   questions, and shows the sentence to paste. */
+.lab .composer-line {
+  align-items: baseline;
+  cursor: text;
+}
+
+.lab .composer-input {
+  flex: 1 1 12ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.lab .composer-input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.lab .composer-input:focus {
+  outline: none;
+}
+
+.lab .composer:has(.composer-input:focus-visible) {
+  box-shadow:
+    inset 0 0 0 2px var(--focus-ring),
+    var(--shadow-floating);
+}
+
+.lab .composer-answers {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+}
+
+.lab .composer-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lab .composer-group legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .composer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lab .composer-chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.lab .composer-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab .composer-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .composer-chip:hover span {
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--foreground);
+  }
+}
+
+.lab .composer-chip input:checked + span {
+  background: var(--foreground);
+  box-shadow: none;
+  color: var(--background);
+}
+
+.lab .composer-chip input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lab .composer-out {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+  border-top: 1px solid var(--border);
+}
+
+.lab .composer-label {
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .composer-prompt {
+  color: var(--foreground);
+  font-size: var(--text-base, 1rem);
+  line-height: 1.5;
+}
+
+.lab .composer-actions {
+  margin-bottom: var(--space-2);
+}
+
+.lab .composer-cmd {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lab .composer-cmd[hidden] {
+  display: none;
+}
+
+/* The command can be long; it wraps so all of it can be read before copying. */
+.lab .composer-cmd .btn {
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: var(--space-2);
+  text-align: left;
+}
+
+.lab .composer-cmd .btn-command-text {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -19,6 +19,45 @@ import Shot from "../components/marketing/Shot.astro";
 import Marketing from "../layouts/Marketing.astro";
 
 const prompt = "Set up a Graft site for me.";
+
+/**
+ * The three questions the agent would ask (/docs/start), as choices the
+ * visitor can settle here. Each value is the create-graft flag it becomes.
+ * Typing in the box picks them from the visitor's words; a click overrides.
+ */
+const questionsAsked = [
+  {
+    name: "template",
+    legend: "What is the site for?",
+    initial: "",
+    options: [
+      { value: "", label: "Not sure" },
+      { value: "blog", label: "Blog" },
+      { value: "docs", label: "Docs" },
+      { value: "shop", label: "Shop or menu" },
+      { value: "portfolio", label: "Portfolio" },
+      { value: "blank", label: "Something else" },
+    ],
+  },
+  {
+    name: "edit",
+    legend: "Who will change it?",
+    initial: "online",
+    options: [
+      { value: "online", label: "Me, in a browser" },
+      { value: "code", label: "Developers, in code" },
+    ],
+  },
+  {
+    name: "database",
+    legend: "Do you have a database?",
+    initial: "new",
+    options: [
+      { value: "new", label: "No, make me one" },
+      { value: "own", label: "Yes, my own Postgres" },
+    ],
+  },
+];
 const wants = ["a shop for my bakery", "a blog I can write on", "a portfolio for my photos", "the docs for my product"];
 const kinds = [
   { name: "Blog", line: "For writing regularly", Icon: Newspaper },
@@ -79,37 +118,78 @@ const outcomes = [
     <div class="wrap center-copy">
       <h1 class="h1 w-h1">Get a site you can edit, without writing code</h1>
       <p class="lead">
-        You do not need to know what a repo or a database is. Tell your agent what you want. It
-        sets Graft up and explains each step as it goes.
+        Type what you want, and this page turns it into a line for your agent. Your agent sets
+        Graft up and explains each step as it goes.
       </p>
-      <div class="composer" aria-label="An example of what to tell your agent">
-        <p class="composer-line">
+      <form class="composer" data-builder aria-label="Build what to tell your agent" onsubmit="return false">
+        <label class="composer-line" for="builder-want">
           <span>Make me</span>
-          <span class="composer-wants" style={`--count:${wants.length}`}>
-            {
-              wants.map((want, i) => (
-                <span style={`--i:${i}`} aria-hidden={i === 0 ? undefined : "true"}>
-                  {want}
-                </span>
-              ))
-            }
-          </span>
-        </p>
-        <div class="composer-foot">
-          <span>Then give your agent this</span>
-          <button class="btn btn-command" type="button" data-copy={prompt}>
-            <span class="btn-command-text">{prompt}</span>
-            <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="14" height="14" x="8" y="8" rx="2"></rect>
-              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
-            </svg>
-            <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5"></path>
-            </svg></span>
-            <span class="visually-hidden" aria-live="polite"></span>
-          </button>
+          <input
+            id="builder-want"
+            class="composer-input"
+            type="text"
+            name="want"
+            autocomplete="off"
+            spellcheck="true"
+            maxlength="120"
+            placeholder={wants[0]}
+            data-wants={JSON.stringify(wants)}
+          />
+        </label>
+        <div class="composer-answers">
+          {
+            questionsAsked.map((group) => (
+              <fieldset class="composer-group">
+                <legend>{group.legend}</legend>
+                <div class="composer-chips">
+                  {group.options.map((option) => (
+                    <label class="composer-chip">
+                      <input
+                        type="radio"
+                        name={group.name}
+                        value={option.value}
+                        checked={option.value === group.initial}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))
+          }
         </div>
-      </div>
+        <div class="composer-out">
+          <p class="composer-label">Give your agent this</p>
+          <p class="composer-prompt" data-prompt data-base={prompt}>{prompt}</p>
+          <div class="composer-actions">
+            <button class="btn btn-command" type="button" data-copy={prompt} data-copy-prompt>
+              <span class="btn-command-text">Copy</span>
+              <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+              <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg></span>
+              <span class="visually-hidden" aria-live="polite"></span>
+            </button>
+          </div>
+          <div class="composer-cmd" data-cmd hidden>
+            <p class="composer-label">Or run the setup yourself</p>
+            <button class="btn btn-ghost btn-command" type="button" data-copy="" data-copy-cmd>
+              <span class="btn-command-text" data-cmd-text></span>
+              <span class="icon-swap" aria-hidden="true"><svg class="icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+              <svg class="icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg></span>
+              <span class="visually-hidden" aria-live="polite"></span>
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
   </section>
 
@@ -248,3 +328,149 @@ const outcomes = [
 
   <FaqList heading="Questions before you start" group="start-faq" items={questions} />
 </Marketing>
+
+<script>
+  import { onPage } from "../scripts/page";
+
+  /*
+   * The prompt builder. Everything happens in the browser: the visitor's
+   * words pick the three answers the agent would ask about, and the page
+   * writes the sentence to paste and the setup command. Nothing is sent.
+   */
+  type Answers = { template: string; edit: string; database: string };
+
+  // Words that point to each answer. For the kind of site, the cue that comes
+  // first in their sentence wins: "a blog for my bakery" is a blog.
+  const CUES: Record<keyof Answers, [string, RegExp][]> = {
+    template: [
+      ["docs", /\b(docs?|documentation|guides?|manual|reference|help ?cent(er|re)|knowledge ?base|api)\b/],
+      ["shop", /\b(shop|store|sell|selling|products?|menu|catalog(ue)?|merch|orders?|restaurant|caf[eé]|bakery)\b/],
+      ["portfolio", /\b(portfolio|photos?|photography|gallery|showcase|my work|art(work)?|resume|cv)\b/],
+      ["blog", /\b(blog|posts?|articles?|newsletter|journal|writ(e|ing)|news)\b/],
+    ],
+    edit: [
+      ["code", /\b(developers?|devs?|in code|engineers?|git|markdown|mdx)\b/],
+      ["online", /\b(myself|in a browser|my team|editors?|non-?technical)\b/],
+    ],
+    database: [["own", /\b(postgres(ql)?|my (own )?database|existing database|neon|supabase|database url)\b/]],
+  };
+
+  const LABELS: Record<string, string> = {
+    blog: "blog",
+    docs: "docs",
+    shop: "shop",
+    portfolio: "portfolio",
+    blank: "blank",
+  };
+
+  // Words that never make a good folder name for the project.
+  const FILLER = new Set(
+    "a an the my me i for of to and with that can will site website web page make build want need please some our your it on in about where who which write writing edit myself".split(
+      " ",
+    ),
+  );
+
+  const folderFrom = (want: string) => {
+    const words = want
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9\s-]/g, " ")
+      .split(/\s+/)
+      .filter((word) => word && !FILLER.has(word) && !(word in LABELS) && word !== "store");
+    return words.slice(0, 2).join("-") || "my-site";
+  };
+
+  const tidy = (want: string) => want.trim().replace(/\s+/g, " ").replace(/[.!?,;:]+$/, "");
+
+  const promptFor = (want: string, a: Answers) => {
+    const parts = [want ? `Set up a Graft site for me: ${want}.` : "Set up a Graft site for me."];
+    if (a.template) parts.push(`Use the ${LABELS[a.template]} template.`);
+    parts.push(a.edit === "code" ? "Developers will change it in code." : "I will change it myself, in a browser.");
+    parts.push(
+      a.database === "own"
+        ? "I have my own Postgres database, and I will give you its address."
+        : "Make me a new free database.",
+    );
+    return parts.join(" ");
+  };
+
+  const commandFor = (want: string, a: Answers) =>
+    `npm create graft@latest ${folderFrom(want)} -- --template ${a.template} --edit ${a.edit} --database ${
+      a.database === "own" ? "<your-postgres-url>" : "new"
+    } --yes`;
+
+  onPage((signal) => {
+    for (const form of document.querySelectorAll<HTMLFormElement>("[data-builder]")) {
+      const input = form.querySelector<HTMLInputElement>(".composer-input")!;
+      const promptEl = form.querySelector<HTMLElement>("[data-prompt]")!;
+      const copyPrompt = form.querySelector<HTMLButtonElement>("[data-copy-prompt]")!;
+      const cmdWrap = form.querySelector<HTMLElement>("[data-cmd]")!;
+      const cmdText = form.querySelector<HTMLElement>("[data-cmd-text]")!;
+      const copyCmd = form.querySelector<HTMLButtonElement>("[data-copy-cmd]")!;
+      // A group the visitor clicked stays as they set it, whatever they type next.
+      const chosen = new Set<string>();
+
+      const read = (): Answers => ({
+        template: (form.elements.namedItem("template") as RadioNodeList).value,
+        edit: (form.elements.namedItem("edit") as RadioNodeList).value,
+        database: (form.elements.namedItem("database") as RadioNodeList).value,
+      });
+
+      const pick = (name: keyof Answers, value: string) => {
+        if (chosen.has(name)) return;
+        (form.elements.namedItem(name) as RadioNodeList).value = value;
+      };
+
+      const render = () => {
+        const want = tidy(input.value);
+        const answers = read();
+        // Until they type or choose, the short line stands and the agent asks.
+        const text = want || chosen.size ? promptFor(want, answers) : promptEl.dataset.base!;
+        promptEl.textContent = text;
+        copyPrompt.dataset.copy = text;
+        cmdWrap.hidden = !answers.template;
+        if (answers.template) {
+          const command = commandFor(want, answers);
+          cmdText.textContent = command;
+          copyCmd.dataset.copy = command;
+        }
+      };
+
+      input.addEventListener("input", () => {
+        const words = input.value.toLowerCase();
+        for (const name of Object.keys(CUES) as (keyof Answers)[]) {
+          let best: string | undefined;
+          let at = Infinity;
+          for (const [value, cue] of CUES[name]) {
+            const found = words.search(cue);
+            if (found !== -1 && found < at) [best, at] = [value, found];
+          }
+          // Nothing recognised leaves the kind of site to the agent's question.
+          if (best) pick(name, best);
+          else if (name === "template") pick(name, "");
+        }
+        render();
+      });
+
+      form.addEventListener("change", (event) => {
+        const target = event.target as HTMLInputElement;
+        if (target.type === "radio") chosen.add(target.name);
+        render();
+      });
+
+      // The examples turn over in the empty box, unless motion is unwelcome.
+      const wants: string[] = JSON.parse(input.dataset.wants ?? "[]");
+      if (wants.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        let i = 0;
+        const turn = window.setInterval(() => {
+          if (input.value || document.activeElement === input) return;
+          i = (i + 1) % wants.length;
+          input.placeholder = wants[i];
+        }, 2600);
+        signal.addEventListener("abort", () => window.clearInterval(turn));
+      }
+
+      render();
+    }
+  });
+</script>
