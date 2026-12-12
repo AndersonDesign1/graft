@@ -126,8 +126,8 @@
       } else if (/^'.*'$/.test(text)) value = text.slice(1, -1).replaceAll("''", "'");
       else if (/^'/.test(text)) return null;
       else if (/^-?\d+(\.\d+)?$/.test(text)) value = Number(text);
-      else if (/^(true|false)$/.test(text)) value = text === "true";
-      else if (/^(null|~)$/.test(text)) value = null;
+      else if (/^(true|false)$/i.test(text)) value = text.toLowerCase() === "true";
+      else if (/^(null|~)$/i.test(text)) value = null;
       data[line.slice(0, at).trim()] = value;
     }
     return { data, body: match[2].replace(/^\n/, "") };
