@@ -7,13 +7,14 @@
  * The turns play once when the window comes into view, and Replay runs them
  * again. With reduced motion, or without script, all four are simply there.
  */
+import { RotateCcw } from "lucide-react";
 ---
 
 <div class="window transcript" data-transcript>
   <div class="window-bar">
     <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="window-title">graft mcp</span>
-    <button class="window-action" type="button" data-replay>Replay</button>
+    <button class="window-action window-action-icon" type="button" data-replay aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
   </div>
   <ol class="turns">
     <li class="turn" data-who="agent">

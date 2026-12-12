@@ -4,6 +4,7 @@
  * visitor is that person. Approve or deny, and the exchange continues the
  * way the real one does.
  */
+import { RotateCcw } from "lucide-react";
 import Rings from "./Rings.astro";
 ---
 
@@ -28,7 +29,7 @@ import Rings from "./Rings.astro";
         <div class="window-bar">
           <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="window-title">Approvals</span>
-          <button class="window-action" type="button" data-gate-reset hidden>Reset</button>
+          <button class="window-action window-action-icon" type="button" data-gate-reset hidden aria-label="Reset" title="Reset"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <div class="gate-body">
           <div class="turn" data-who="agent" data-shown="true">

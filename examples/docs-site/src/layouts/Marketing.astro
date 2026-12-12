@@ -35,6 +35,30 @@ const { title, description, variant } = Astro.props;
 const canonical = new URL(Astro.url.pathname, "https://graft.page").href;
 const ogImage = new URL(`/og/site/${cardFor(Astro.url.pathname)}.png`, "https://graft.page").href;
 
+// On the home page, tell search engines what Graft is: the site, and the free,
+// open-source software it describes. Escaped so "<" can never close the tag.
+const jsonLd =
+  Astro.url.pathname === "/"
+    ? JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", name: "Graft", url: "https://graft.page/" },
+          {
+            "@type": "SoftwareApplication",
+            name: "Graft",
+            description,
+            url: "https://graft.page/",
+            image: ogImage,
+            applicationCategory: "DeveloperApplication",
+            operatingSystem: "Any",
+            license: "https://opensource.org/licenses/MIT",
+            codeRepository: "https://github.com/AndersonDesign1/graft",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          },
+        ],
+      }).replace(/</g, "\\u003c")
+    : undefined;
+
 // The nav's links, shared by the bar on wide screens and the menu on narrow
 // ones. Docs is its own site, so it is never the current page here.
 const links = [
@@ -68,6 +92,8 @@ const links = [
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
+    <meta property="og:image:alt" content={title} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" as="font" type="font/woff2" href={plexSans500} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={plexSans400} crossorigin />

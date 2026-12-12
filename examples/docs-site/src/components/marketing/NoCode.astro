@@ -4,6 +4,7 @@
  * give an agent for exactly this job (/docs/start): the three questions, the
  * command, and the words it reports back with.
  */
+import { RotateCcw } from "lucide-react";
 import Rings from "./Rings.astro";
 
 const prompt = "Set up a Graft site for me.";
@@ -43,7 +44,7 @@ const prompt = "Set up a Graft site for me.";
         <div class="window-bar">
           <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="window-title">Your agent</span>
-          <button class="window-action" type="button" data-replay>Replay</button>
+          <button class="window-action window-action-icon" type="button" data-replay aria-label="Replay" title="Replay"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <ol class="turns">
           <li class="turn say" data-who="graft">

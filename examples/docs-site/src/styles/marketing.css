@@ -727,6 +727,30 @@ html.motion .lab-nav-panel[data-enter] :is(li, .lab-nav-panel-github) {
   display: none;
 }
 
+/* Replay and Reset: one icon in a 28px square, named by its aria-label and
+   title. The hit area grows to 44px on every side. */
+.lab .window-action-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
+.lab .window-action-icon::after {
+  inset: -0.5rem;
+}
+
+.lab .window-action-icon svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .window-action-icon:hover svg {
+    transform: rotate(-45deg);
+  }
+}
+
 /* The live Studio, drawn at desktop size and scaled to the frame. */
 .lab .studio-view {
   position: relative;
