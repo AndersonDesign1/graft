@@ -114,7 +114,9 @@ const src = home?.data.image ? await assetUrl(home.data.image.key) : undefined;
 
 If you set `S3_PUBLIC_URL`, `url()` returns a plain public URL, which browsers
 and CDNs can cache. Without it, `url()` returns a signed link that works for a
-short time. Use a public URL for anything on public pages.
+short time. A signed link asks for `Cache-Control: private` for as long as it
+lives, so no shared cache keeps the file after the link expires. Use a public
+URL for anything on public pages.
 
 Compiling also records which asset keys each document uses, so search and agents
 can see which pages use a file.

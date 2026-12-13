@@ -16,6 +16,11 @@ new `cacheControlFor` picks `public, max-age=31536000, immutable` for a new key
 and `public, max-age=300` for a replacement (`--overwrite`). The CLI's JSON
 result includes `cacheControl`.
 
+Signed read links (`url()` without `S3_PUBLIC_URL`, and `presignGet`) now sign
+`response-cache-control=private, max-age=<expiry>`, so a shared cache cannot
+keep serving a private file after its link expires, whatever the stored header
+says.
+
 Studio's upload route still takes images and PDFs only.
 
 The `@usegraft/assets` README named the access key variables
