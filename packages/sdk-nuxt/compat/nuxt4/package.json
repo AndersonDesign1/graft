@@ -11,7 +11,7 @@
     "@usegraft/core": "workspace:*",
     "@usegraft/db": "workspace:*",
     "@usegraft/sdk-nuxt": "workspace:*",
-    "nuxt": "4.6.3",
+    "nuxt": "4.6.4",
     "vue": "3.5.44"
   },
   "devDependencies": {
