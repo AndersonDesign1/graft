@@ -60,6 +60,41 @@ const minutes = Math.max(1, Math.round(doc.body.split(/\s+/).filter(Boolean).len
  * not available in the hosting build's checkout.)
  */
 const updated = doc.updatedAt.toISOString();
+
+/**
+ * What a search engine can read about this page beyond its tags: that it is a
+ * technical article in Graft's docs, when it changed, and where it sits.
+ */
+const origin = (Astro.site ?? new URL("https://graft.page")).origin;
+const pageUrl = `${origin}/docs/${doc.slug}`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      headline: doc.data.title,
+      description: doc.data.description,
+      url: pageUrl,
+      image: `${origin}/og/${doc.slug}.png`,
+      dateModified: updated,
+      articleSection: doc.data.section,
+      inLanguage: "en",
+      isPartOf: { "@type": "WebSite", name: "Graft", url: `${origin}/` },
+      publisher: { "@type": "Organization", name: "Graft", url: `${origin}/` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        // /docs only redirects, so the trail names the docs' first page.
+        { "@type": "ListItem", position: 1, name: "Graft", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: "Docs", item: `${origin}/docs/what-is-graft` },
+        ...(doc.slug === "what-is-graft"
+          ? []
+          : [{ "@type": "ListItem", position: 3, name: doc.data.title, item: pageUrl }]),
+      ],
+    },
+  ],
+};
 ---
 
 <DocsRoot
@@ -67,6 +102,8 @@ const updated = doc.updatedAt.toISOString();
   description={doc.data.description}
   markdownHref={`/docs/${doc.slug}.md`}
   ogImage={`/og/${doc.slug}.png`}
+  modified={updated}
+  jsonLd={jsonLd}
 >
   <DocsShell
     tree={tree}

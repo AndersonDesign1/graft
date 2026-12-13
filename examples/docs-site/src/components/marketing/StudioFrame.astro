@@ -1,0 +1,224 @@
+---
+/**
+ * A window holding the real Studio.
+ *
+ * It first shows a screenshot of Studio (so the frame is never empty and
+ * costs one image: only the poster for the current theme is fetched). When the frame nears the viewport, and the static demo
+ * exists (`scripts/studio-demo.mjs`), the screenshot is replaced by the live
+ * app in an iframe, drawn at 1280x800 and scaled to the frame.
+ *
+ * Until someone clicks it, the window shows Studio softly blurred under a
+ * short message, and the iframe ignores the pointer: a frame that scrolls
+ * inside itself would otherwise trap the page's own scroll on the way past.
+ * A click (or Enter on the focused message) clears the blur and hands the
+ * pointer to Studio. Once opened it stays open: leaving and coming back does
+ * not ask for a second click, and Escape only hands keyboard focus back to
+ * the page.
+ */
+import { MousePointerClick } from "lucide-react";
+interface Props {
+  /** Studio's hash route to open, such as "/c/pages/home". */
+  route?: string;
+  /** The first thing on the page: its poster loads at once, not lazily. */
+  eager?: boolean;
+}
+const { route = "/c/pages/home", eager = false } = Astro.props;
+const alt = "Graft Studio with the home page open: a list of pages, the page's fields, and its changes.";
+// Both posters start lazy: the one the theme hides is never drawn, so it is
+// never fetched. A hero frame then hurries the one that shows, right after
+// the two posters are parsed, before the theme's own stylesheet lands.
+const hurry = `(() => {
+  const view = document.currentScript?.parentElement;
+  const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const poster = view?.querySelector(".studio-poster-" + theme);
+  if (!poster) return;
+  poster.loading = "eager";
+  poster.fetchPriority = "high";
+})();`;
+---
+
+<div class="window studio-frame" data-studio data-route={route} data-demo="/studio-demo/index.html">
+  <div class="window-bar">
+    <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window-title">graft studio</span>
+    <span class="window-note" data-studio-note>This site's own content</span>
+  </div>
+  <div class="studio-view">
+    <img
+      class="studio-poster studio-poster-dark"
+      src="/marketing/studio-dark.jpg"
+      width="2560"
+      height="1600"
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+    <img
+      class="studio-poster studio-poster-light"
+      src="/marketing/studio-light.jpg"
+      width="2560"
+      height="1600"
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+    {eager && <script is:inline set:html={hurry} />}
+    <iframe class="studio-live" title="Graft Studio, live demo" tabindex="-1" hidden></iframe>
+    <button class="studio-gate" type="button" data-studio-gate>
+      <span class="studio-gate-card">
+        <MousePointerClick size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span class="studio-gate-title">Try the live Studio</span>
+        <span class="studio-gate-note" data-studio-gate-note>Click to look around. Edits stay in this tab.</span>
+      </span>
+    </button>
+  </div>
+  {/* Without scripts there is no live Studio to reveal: show the screenshot plainly. */}
+  <noscript>
+    <style is:inline>
+      .lab .studio-gate { display: none; }
+      .lab .studio-frame .studio-poster { filter: none; }
+    </style>
+  </noscript>
+</div>
+
+<script>
+  import { onPage } from "../../scripts/page";
+
+  onPage((signal) => {
+  // Asked once per page, with a GET: some static hosts do not answer HEAD.
+  const checked = new Map<string, Promise<boolean>>();
+  const demoExists = (url: string) => {
+    let answer = checked.get(url);
+    if (!answer) {
+      answer = fetch(url)
+        .then((res) => res.ok && (res.headers.get("content-type") ?? "").includes("html"))
+        .catch(() => false);
+      checked.set(url, answer);
+    }
+    return answer;
+  };
+
+  for (const frame of document.querySelectorAll<HTMLElement>("[data-studio]")) {
+    const view = frame.querySelector<HTMLElement>(".studio-view")!;
+    const iframe = frame.querySelector<HTMLIFrameElement>(".studio-live")!;
+    const gate = frame.querySelector<HTMLButtonElement>("[data-studio-gate]")!;
+    const gateNote = frame.querySelector<HTMLElement>("[data-studio-gate-note]")!;
+    const gateResting = gateNote.textContent;
+
+    const note = frame.querySelector<HTMLElement>("[data-studio-note]")!;
+    const resting = note.textContent;
+
+    // The app is laid out at desktop width and scaled, so it reads as a
+    // window at any frame width. A narrow frame gets Studio's tablet layout
+    // instead of a desktop shrunk past reading.
+    new ResizeObserver(([entry]) => {
+      const width = entry!.contentRect.width;
+      const logical = width >= 720 ? 1280 : 800;
+      view.style.setProperty("--studio-width", `${logical}px`);
+      view.style.setProperty("--studio-height", `${logical * 0.625}px`);
+      view.style.setProperty("--studio-scale", String(width / logical));
+    }).observe(view);
+
+    // Clicked before the app had loaded: open it the moment it has.
+    let wanted = false;
+
+    const activate = () => {
+      frame.dataset.active = "true";
+      note.textContent = "Live. Edits stay in this tab.";
+      iframe.tabIndex = 0;
+      gate.tabIndex = -1;
+      iframe.focus();
+    };
+
+    let loading: Promise<void> | undefined;
+    const load = () =>
+      (loading ??= (async () => {
+        // The address comes from the markup, so the page works wherever it is served.
+        const demo = new URL(frame.dataset.demo ?? "", location.href).href;
+        if (!(await demoExists(demo))) {
+          // No demo on this host: the screenshot is all there is, so show it plainly.
+          frame.dataset.static = "true";
+          gate.hidden = true;
+          return;
+        }
+        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        iframe.src = `${demo}?theme=${theme}#${frame.dataset.route}`;
+        iframe.addEventListener(
+          "load",
+          () => {
+            iframe.hidden = false;
+            frame.dataset.live = "true";
+            if (wanted) activate();
+          },
+          { once: true },
+        );
+      })());
+    // The live app is several megabytes, so it waits until the page itself
+    // has loaded and the browser is idle; the poster stands in until then.
+    const whenIdle = () =>
+      new Promise<void>((resolve) => {
+        const idle = () =>
+          "requestIdleCallback" in window
+            ? requestIdleCallback(() => resolve(), { timeout: 2000 })
+            : setTimeout(resolve, 200);
+        if (document.readyState === "complete") idle();
+        else addEventListener("load", idle, { once: true });
+      });
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        void whenIdle().then(load);
+      },
+      { rootMargin: "400px" },
+    );
+    near.observe(frame);
+
+    gate.addEventListener("click", () => {
+      if (frame.dataset.live === "true") {
+        activate();
+        return;
+      }
+      wanted = true;
+      gateNote.textContent = "Opening Studio…";
+      void load();
+    });
+    // Once opened, the Studio stays open: leaving and coming back should not
+    // ask for a second click. Escape only hands keyboard focus back to the page.
+    frame.tabIndex = -1;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !frame.dataset.active) return;
+      // Out of the app, and Tab goes on to what follows the frame: the app
+      // is skipped until focus has left the frame, then it can be tabbed to again.
+      iframe.tabIndex = -1;
+      frame.focus();
+    };
+    frame.addEventListener("focusout", (event) => {
+      // Focus has to land on something outside the frame: with no target,
+      // the window itself lost focus and the frame keeps it.
+      const next = event.relatedTarget;
+      if (frame.dataset.active && next instanceof Node && !frame.contains(next)) iframe.tabIndex = 0;
+    });
+    // Focus is inside the Studio while it is live, so Escape is heard there.
+    iframe.addEventListener("load", () => {
+      // A theme switched while the app was loading went to the old document;
+      // tell the new one the theme the page has now.
+      const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      iframe.contentWindow?.postMessage({ graftStudioTheme: theme }, location.origin);
+      try {
+        iframe.contentWindow?.addEventListener("keydown", onEscape);
+      } catch {
+        /* another origin: Tab and the pointer still leave it */
+      }
+    });
+    document.addEventListener(
+      "graft:theme",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+        iframe.contentWindow?.postMessage({ graftStudioTheme: event.detail }, location.origin);
+      },
+      { signal },
+    );
+  }
+  });
+</script>

@@ -1,0 +1,159 @@
+---
+/**
+ * Typed reads: the schema on one side, the read in each framework on the
+ * other. Pointing at a field, or focusing it, lights it up on both.
+ */
+import { AstroIcon, NextjsIcon, SvelteIcon } from "../icons/FrameworkIcons";
+
+interface Props {
+  /** Also list every framework Graft has an SDK for, under the code. */
+  frameworks?: boolean;
+  heading?: string;
+}
+const { frameworks = false, heading = "One schema types every read" } = Astro.props;
+/** Ties each tab to its panel; the section id keeps it unique on the page. */
+const uid = "types";
+const sdks = [
+  { name: "Next.js", href: "/docs/next" },
+  { name: "Astro", href: "/docs/astro" },
+  { name: "SvelteKit", href: "/docs/sveltekit" },
+  { name: "TanStack Start", href: "/docs/tanstack-start" },
+  { name: "React Router", href: "/docs/react-router" },
+  { name: "Nuxt", href: "/docs/nuxt" },
+  { name: "Nitro", href: "/docs/nitro" },
+  { name: "React", href: "/docs/react" },
+  { name: "Vue", href: "/docs/vue" },
+];
+---
+
+  <section class="screen" id="types">
+    <div class="wrap b-types">
+      <div class="b-types-head">
+        <h2 class="h2">{heading}</h2>
+        <p class="lead">
+          Define your content model once, in code. Graft uses it to validate every edit, build the
+          editing form, and type your front end. Rename a field and your build tells you what to
+          fix.
+</p>
+      </div>
+      <div class="b-reads" data-tabs>
+        <div class="window">
+          <div class="window-bar">
+            <span class="window-title"><code>graft.config.ts</code></span>
+          </div>
+          <pre class="code"><code><span class="tk-kw">import</span> <span class="tk-p">&#123;</span> defineCollection, field <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"@usegraft/core"</span>;
+
+<span class="tk-kw">export const</span> pages = <span class="tk-t">defineCollection</span>(<span class="tk-p">&#123;</span>
+  name: <span class="tk-s">"pages"</span>,
+  fields: <span class="tk-p">&#123;</span>
+    <mark tabindex="0" data-pair="title">title</mark>: field.<span class="tk-t">string</span>(),
+    <mark tabindex="0" data-pair="tagline">tagline</mark>: field.<span class="tk-t">string</span>(<span class="tk-p">&#123;</span> optional: <span class="tk-kw">true</span> <span class="tk-p">&#125;</span>),
+  <span class="tk-p">&#125;</span>,
+<span class="tk-p">&#125;</span>);</code></pre>
+        </div>
+        <div class="window">
+          <div class="window-bar window-tabs" role="tablist" aria-label="Framework">
+            <button role="tab" type="button" aria-selected="true" data-tab="next" id={`${uid}-tab-next`} aria-controls={`${uid}-panel-next`}>
+              <NextjsIcon size={16} /> Next.js
+            </button>
+            <button role="tab" type="button" aria-selected="false" data-tab="astro" id={`${uid}-tab-astro`} aria-controls={`${uid}-panel-astro`} tabindex="-1">
+              <AstroIcon size={16} /> Astro
+            </button>
+            <button role="tab" type="button" aria-selected="false" data-tab="svelte" id={`${uid}-tab-svelte`} aria-controls={`${uid}-panel-svelte`} tabindex="-1">
+              <SvelteIcon size={16} /> SvelteKit
+            </button>
+          </div>
+          <pre class="code" role="tabpanel" data-panel="next" id={`${uid}-panel-next`} aria-labelledby={`${uid}-tab-next`}><code><span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, slug);
+<span class="tk-kw">if</span> (!page) <span class="tk-t">notFound</span>();
+
+<span class="tk-kw">return</span> (
+  &lt;<span class="tk-k">article</span>&gt;
+    &lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
+    <span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="tagline">tagline</mark> &amp;&amp; &lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page.data.<mark tabindex="0" data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;<span class="tk-p">&#125;</span>
+    &lt;<span class="tk-t">MdxBody</span> source=<span class="tk-p">&#123;</span>page.body<span class="tk-p">&#125;</span> /&gt;
+  &lt;/<span class="tk-k">article</span>&gt;
+);</code></pre>
+          <pre class="code" role="tabpanel" data-panel="astro" id={`${uid}-panel-astro`} aria-labelledby={`${uid}-tab-astro`} hidden><code><span class="tk-c">---</span>
+<span class="tk-kw">import</span> <span class="tk-p">&#123;</span> graft <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"../lib/graft"</span>;
+
+<span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
+<span class="tk-c">---</span>
+
+&lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark tabindex="0" data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
+&lt;<span class="tk-k">p</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark tabindex="0" data-pair="tagline">tagline</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">p</span>&gt;</code></pre>
+          <pre class="code" role="tabpanel" data-panel="svelte" id={`${uid}-panel-svelte`} aria-labelledby={`${uid}-tab-svelte`} hidden><code><span class="tk-kw">import</span> <span class="tk-p">&#123;</span> graft <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"$lib/server/graft"</span>;
+
+<span class="tk-kw">export const</span> load = <span class="tk-kw">async</span> () =&gt; <span class="tk-p">&#123;</span>
+  <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
+  <span class="tk-kw">return</span> <span class="tk-p">&#123;</span>
+    title: page?.data.<mark tabindex="0" data-pair="title">title</mark>,
+    tagline: page?.data.<mark tabindex="0" data-pair="tagline">tagline</mark>,
+  <span class="tk-p">&#125;</span>;
+<span class="tk-p">&#125;</span>;</code></pre>
+        </div>
+      </div>
+      {
+        frameworks && (
+          <ul class="sdk-row" aria-label="Frameworks with an SDK">
+            {sdks.map((sdk) => (
+              <li>
+                <a href={sdk.href}>{sdk.name}</a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </section>
+
+<script>
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => {
+  // Framework tabs, and the field that lights up on both sides.
+  for (const group of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
+    const tabs = [...group.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+    const select = (tab: HTMLButtonElement) => {
+      for (const other of tabs) {
+        const on = other === tab;
+        other.setAttribute("aria-selected", String(on));
+        other.tabIndex = on ? 0 : -1;
+        const panel = group.querySelector<HTMLElement>(`[data-panel="${other.dataset.tab}"]`);
+        if (panel) panel.hidden = !on;
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const to =
+          event.key === "ArrowRight"
+            ? (i + 1) % tabs.length
+            : event.key === "ArrowLeft"
+              ? (i - 1 + tabs.length) % tabs.length
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : -1;
+        if (to < 0) return;
+        event.preventDefault();
+        const next = tabs[to]!;
+        select(next);
+        next.focus();
+      });
+    });
+    for (const mark of group.querySelectorAll<HTMLElement>("[data-pair]")) {
+      const set = (on: boolean) => {
+        for (const peer of group.querySelectorAll(`[data-pair="${mark.dataset.pair}"]`)) {
+          peer.toggleAttribute("data-on", on);
+        }
+      };
+      mark.addEventListener("pointerenter", () => set(true));
+      mark.addEventListener("pointerleave", () => set(false));
+      // The keyboard gets the same pairing: each field takes focus.
+      mark.addEventListener("focus", () => set(true));
+      mark.addEventListener("blur", () => set(false));
+    }
+  }
+  });
+</script>

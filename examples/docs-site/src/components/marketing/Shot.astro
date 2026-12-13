@@ -1,0 +1,109 @@
+---
+/**
+ * A real screenshot of Studio in a window, in the visitor's scheme. The
+ * files are captured from a running `graft studio` on this site's content.
+ *
+ * With `clip`, the window holds a short looping recording instead, served
+ * from assets.graft.page: `${clip}-dark.webm` and `${clip}-light.webm`, each
+ * with a matching `.jpg` poster. It plays while it is on screen and pauses
+ * where it is otherwise. Until it first plays, and always when the visitor
+ * asks for less motion, it shows its poster.
+ */
+interface Props {
+  name: "list" | "changes" | "history" | "write";
+  alt: string;
+  title?: string;
+  /** Path on assets.graft.page without the theme suffix, e.g. "1-find-it/studio-find-it". */
+  clip?: string;
+}
+const { name, alt, title = "graft studio", clip } = Astro.props;
+const assets = "https://assets.graft.page";
+---
+
+<div class="window shot" data-shot-clip={clip ? "" : undefined}>
+  <div class="window-bar">
+    <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window-title">{title}</span>
+  </div>
+  {
+    clip ? (
+      <>
+        <video
+          class="studio-poster-dark"
+          width="1280"
+          height="800"
+          poster={`${assets}/${clip}-dark.jpg`}
+          preload="none"
+          muted
+          loop
+          playsinline
+          disablepictureinpicture
+          aria-label={alt}
+        >
+          <source src={`${assets}/${clip}-dark.webm`} type="video/webm" />
+        </video>
+        <video
+          class="studio-poster-light"
+          width="1280"
+          height="800"
+          poster={`${assets}/${clip}-light.jpg`}
+          preload="none"
+          muted
+          loop
+          playsinline
+          disablepictureinpicture
+          aria-label={alt}
+        >
+          <source src={`${assets}/${clip}-light.webm`} type="video/webm" />
+        </video>
+      </>
+    ) : (
+      <>
+        <img class="studio-poster-dark" src={`/marketing/studio-${name}-dark.jpg`} alt={alt} width="1920" height="1200" loading="lazy" decoding="async" />
+        <img class="studio-poster-light" src={`/marketing/studio-${name}-light.jpg`} alt={alt} width="1920" height="1200" loading="lazy" decoding="async" />
+      </>
+    )
+  }
+</div>
+
+<script>
+  import { onPage } from "../../scripts/page";
+
+  onPage((signal) => {
+    const shots = [...document.querySelectorAll<HTMLElement>("[data-shot-clip]")];
+    if (shots.length === 0) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const inView = new Set<HTMLElement>();
+
+    // Only the video for the current scheme is displayed, so only it plays.
+    const sync = (shot: HTMLElement) => {
+      for (const video of shot.querySelectorAll("video")) {
+        const shown = getComputedStyle(video).display !== "none";
+        if (shown && inView.has(shot) && !calm.matches) {
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      }
+    };
+    const syncAll = () => shots.forEach(sync);
+
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const shot = entry.target as HTMLElement;
+          if (entry.isIntersecting) inView.add(shot);
+          else inView.delete(shot);
+          sync(shot);
+        }
+      },
+      { threshold: 0.5 },
+    );
+    shots.forEach((shot) => watch.observe(shot));
+    signal.addEventListener("abort", () => watch.disconnect());
+
+    // The theme switch swaps which video is shown.
+    document.addEventListener("graft:theme", () => requestAnimationFrame(syncAll), { signal });
+    calm.addEventListener("change", syncAll, { signal });
+  });
+</script>

@@ -120,26 +120,32 @@ export function CommandPalette({
               {query.trim().length < 2 ? "Type to search." : "Nothing matches."}
             </Command.Empty>
 
-            {hits.length > 0 ? (
-              <Command.Group heading="Entries" className="palette-group">
-                {hits.map((hit) => (
-                  <Command.Item
-                    key={hit.path}
-                    value={`${hit.title} ${hit.slug} ${hit.collection} ${query}`}
-                    className="palette-item"
-                    onSelect={() =>
-                      go(() =>
-                        navigate({ view: "entry", collection: hit.collection, slug: hit.slug }),
-                      )
-                    }
-                  >
-                    <IconFile />
-                    <span className="palette-item-label">{hit.title}</span>
-                    <span className="palette-item-hint">{collectionLabel(hit.collection)}</span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            ) : null}
+            {/* Always mounted, titled only while it has hits. Each hit's value
+                carries the query, so a keystroke reschedules cmdk's group sort;
+                if this group unmounted in the same moment (hits are cleared on
+                every keystroke), that sort read a group cmdk had already
+                dropped and the whole Studio crashed. */}
+            <Command.Group
+              heading={hits.length > 0 ? "Entries" : undefined}
+              className="palette-group"
+            >
+              {hits.map((hit) => (
+                <Command.Item
+                  key={hit.path}
+                  value={`${hit.title} ${hit.slug} ${hit.collection} ${query}`}
+                  className="palette-item"
+                  onSelect={() =>
+                    go(() =>
+                      navigate({ view: "entry", collection: hit.collection, slug: hit.slug }),
+                    )
+                  }
+                >
+                  <IconFile />
+                  <span className="palette-item-label">{hit.title}</span>
+                  <span className="palette-item-hint">{collectionLabel(hit.collection)}</span>
+                </Command.Item>
+              ))}
+            </Command.Group>
 
             {insertable.length > 0 ? (
               <Command.Group heading="Insert into content" className="palette-group">

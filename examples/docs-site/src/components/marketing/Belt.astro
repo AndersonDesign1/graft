@@ -1,0 +1,36 @@
+---
+/**
+ * A belt of real marks (a name with no mark shows as text) that drifts and stops under the pointer; with reduced
+ * motion it rests as one wrapped row. Each item is named once per track: the
+ * copies after the first exist only for the loop, so screen readers hear the
+ * names once.
+ */
+import type { BeltItem } from "./belt-items";
+import Mark from "./Mark.astro";
+
+interface Props {
+  /** What the belt lists, for screen readers. */
+  label: string;
+  items: readonly BeltItem[];
+  dir?: "forth" | "back";
+  size?: number;
+  /** Tracks in the loop; a short list needs more to fill a wide screen. */
+  copies?: number;
+}
+const { label, items, dir = "forth", size = 22, copies = 3 } = Astro.props;
+---
+
+<div class="belt" data-belt data-dir={dir} role="group" aria-label={label}>
+  {
+    Array.from({ length: copies }, (_, copy) => (
+      <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
+        {items.map((item) => (
+          <li class="chip">
+            {item.Icon ? <item.Icon size={size} /> : item.mark ? <Mark name={item.mark} size={size} /> : null}
+            {item.name}
+          </li>
+        ))}
+      </ul>
+    ))
+  }
+</div>

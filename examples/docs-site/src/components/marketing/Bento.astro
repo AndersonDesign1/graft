@@ -1,0 +1,428 @@
+---
+/**
+ * Everything in the box: the parts of a CMS you would otherwise bolt on.
+ *
+ * Each cell is about one thing, so each holds one object, big, on glass, with
+ * room around it, and that object is the one lit thing in the cell. Graft has
+ * no brand accent (see @usegraft/tokens): emphasis is brightness, so "lit"
+ * means the brightest surface in dark and the darkest ink in light, with a
+ * soft halo. The editor is real screenshots; the rest are built here and move
+ * slowly, only to show what the feature does. Without motion each shows the
+ * end of its story.
+ */
+import {
+  Blocks,
+  Database,
+  Eye,
+  FileClock,
+  GitBranch,
+  Image,
+  MessageSquare,
+  PenLine,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  User,
+  Users,
+} from "lucide-react";
+import "../../styles/bento.css";
+import Shot from "./Shot.astro";
+
+const roles = [
+  { name: "Viewer", can: "Reads", Icon: Eye },
+  { name: "Contributor", can: "Drafts", Icon: PenLine },
+  { name: "Editor", can: "Publishes", Icon: Send },
+  { name: "Admin", can: "Approves", Icon: ShieldCheck },
+];
+
+// Search: the site's pages as a field, 14 to a row; three of them match,
+// found in this order as the lens passes.
+const matches = [9, 30, 47];
+const pages = Array.from({ length: 56 }, (_, i) => matches.indexOf(i));
+
+// The record, newest first: people and agents take turns.
+const changes = [
+  { who: "agent", what: "Updated the pricing page", when: "now" },
+  { who: "person", what: "Published Getting started", when: "4m" },
+  { who: "agent", what: "Fixed three broken links", when: "1h" },
+];
+---
+
+<section class="screen" id="everything">
+  <div class="wrap bento-wrap">
+    <div class="bento-head" data-reveal>
+      <h2 class="h2">Everything a CMS needs, in the box</h2>
+      <p class="lead">
+        Search, previews, roles, images and a full history come with Graft. There is nothing to
+        buy, connect or maintain on the side.
+      </p>
+    </div>
+    <div class="bento" data-reveal>
+      <article class="cell cell-side cell-a" data-from="right">
+        <div class="cell-text">
+          <PenLine size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>An editor</b> your team can use today</h3>
+          <p>Lists, a rich text editor, drafts and publish. It ships with Graft.</p>
+        </div>
+        <div class="cell-art">
+          <div class="cell-stack" aria-hidden="true">
+            <Shot name="list" alt="" />
+            <Shot name="changes" alt="" />
+            {/* The front window is a short clip of the real Studio: open an
+                entry, retitle it, and it becomes a draft. Like the other
+                cells it plays under the pointer, or once on a touch screen,
+                and otherwise rests on its first frame. */}
+            <div class="window shot shot-video" data-shot-video>
+              <div class="window-bar">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="window-title">graft studio</span>
+              </div>
+              <video
+                class="studio-poster-dark"
+                width="1280"
+                height="800"
+                poster="/marketing/studio-edit-dark.jpg"
+                preload="none"
+                muted
+                playsinline
+                disablepictureinpicture
+              >
+                <source src="/marketing/studio-edit-dark.webm" type="video/webm" />
+              </video>
+              <video
+                class="studio-poster-light"
+                width="1280"
+                height="800"
+                poster="/marketing/studio-edit-light.jpg"
+                preload="none"
+                muted
+                playsinline
+                disablepictureinpicture
+              >
+                <source src="/marketing/studio-edit-light.webm" type="video/webm" />
+              </video>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cell cell-b">
+        <div class="cell-text">
+          <GitBranch size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>Preview</b> before it goes live</h3>
+          <p>Change a page on a branch, share it, then merge. Your live site waits.</p>
+        </div>
+        <div class="cell-art" aria-hidden="true">
+          <div class="pv">
+            <svg class="pv-thread" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path class="pv-thread-line" d="M30 33 C30 12 38 12 48 14"></path>
+              <path class="pv-thread-glow" d="M30 33 C30 12 38 12 48 14" pathLength="1"></path>
+            </svg>
+            <div class="glass pv-page pv-live">
+              <span class="pv-chip">Live</span>
+              <i class="bar bar-old"></i>
+              <i class="bar bar-new"></i>
+              <i class="line"></i>
+              <i class="line short"></i>
+              <i class="line"></i>
+            </div>
+            <div class="glass lit pv-page pv-preview">
+              <span class="pv-chip">Preview</span>
+              <i class="bar"></i>
+              <i class="line"></i>
+              <i class="line short"></i>
+              <i class="line"></i>
+              <span class="pv-faces"><User size={12} /><User size={12} /></span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cell cell-c">
+        <div class="cell-text">
+          <Search size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>Search</b>, with no search service</h3>
+          <p>Ranked results and highlighted snippets across all your content.</p>
+        </div>
+        <div class="cell-art" aria-hidden="true">
+          <div class="sr">
+            <div class="glass sr-field">
+              <Search size={16} strokeWidth={1.75} />
+              <span class="sr-query">pricing plans</span>
+              <span class="sr-count">3 results</span>
+            </div>
+            <div class="sr-board">
+            <div class="sr-pages">
+              {pages.map((found) => (
+                <i class:list={["sr-page", found >= 0 && `sr-match sr-m${found}`]} />
+              ))}
+            </div>
+            <div class="sr-track">
+              <div class="sr-x">
+                <div class="sr-y">
+                  <div class="glass lit sr-lens"><Search size={22} strokeWidth={1.75} /></div>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cell cell-d">
+        <div class="cell-text">
+          <Users size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>Roles</b> for your team</h3>
+          <p>Sign-in and four roles, built in.</p>
+        </div>
+        <div class="cell-art">
+          <ol class="rl" aria-label="Roles and what each can do">
+            {
+              roles.map(({ name, can, Icon }, i) => (
+                <li class="glass rl-key" style={`--i:${i}`}>
+                  <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <span class="rl-name">{name}</span>
+                  <span class="rl-can">{can}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </article>
+
+      <article class="cell cell-e">
+        <div class="cell-text">
+          <FileClock size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>A record</b> of every change</h3>
+          <p>Who did what and when, for people and agents.</p>
+        </div>
+        <div class="cell-art" aria-hidden="true">
+          <div class="rc">
+            {
+              changes.map((change, i) => (
+                <div class:list={["glass rc-card", i === 0 && "lit"]} style={`--i:${i}`}>
+                  <span class="rc-actor" data-who={change.who}>
+                    {change.who === "agent" ? <Sparkles size={16} /> : <User size={16} />}
+                  </span>
+                  <span class="rc-what">{change.what}</span>
+                  <span class="rc-meta">
+                    {change.who === "agent" ? "An agent" : "Ada"}, {change.when}
+                  </span>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="cell cell-f">
+        <div class="cell-text">
+          <Image size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>Images and files</b> in your own bucket</h3>
+          <p>Upload once and link them from any page.</p>
+        </div>
+        <div class="cell-art" aria-hidden="true">
+          <div class="md">
+            <div class="md-tiles">
+              {
+                [0, 1, 2].map((n) => (
+                  <div class:list={["glass md-tile", n === 1 && "lit"]} style={`--n:${n}`}>
+                    <Image size={26} strokeWidth={1.5} />
+                  </div>
+                ))
+              }
+            </div>
+            <div class="glass md-bucket">
+              <span class="md-name">your-bucket</span>
+              <span class="md-uses">Used on 3 pages</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="cell cell-g">
+        <div class="cell-text">
+          <Blocks size={20} strokeWidth={1.75} />
+          <h3 class="cell-title"><b>Forms, orders and comments</b> when you need them</h3>
+          <p>Add Postgres and Graft stores what your visitors send.</p>
+        </div>
+        <div class="cell-art" aria-hidden="true">
+          <div class="fm">
+            <span class="fm-wire"></span>
+            <span class="fm-px"><span class="fm-packet"></span></span>
+            <div class="glass lit fm-medal fm-send">
+              <MessageSquare size={26} strokeWidth={1.5} />
+            </div>
+            <div class="glass fm-medal fm-db">
+              <Database size={26} strokeWidth={1.5} />
+            </div>
+            <div class="fm-count">
+              <span class="fm-num" data-value="128">
+                {"128".split("").map((digit) => (
+                  <span class="fm-d"><span class="fm-n">{digit}</span></span>
+                ))}
+              </span>
+              rows
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPage } from "../../scripts/page";
+
+  onPage((signal) => {
+  // Each cell rests on the end of its story and acts it out on demand: while
+  // the pointer is over it, or on a touch screen once as it scrolls in. When
+  // the pointer leaves, the loop runs to its end so nothing snaps back.
+  const motion = () => document.documentElement.classList.contains("motion");
+  const hover = matchMedia("(hover: hover) and (pointer: fine)");
+
+  for (const cell of document.querySelectorAll<HTMLElement>(".bento .cell")) {
+    const videos = [...cell.querySelectorAll("video")];
+    // Only the clip for the current scheme is shown; the other never loads.
+    const shown = () => videos.filter((video) => getComputedStyle(video).display !== "none");
+    let started = 0;
+    let stop: ReturnType<typeof setTimeout> | undefined;
+
+    // One loop of the cell: where its last animation ends, delay included,
+    // so a late one is not cut off mid-keyframe when the cell comes to rest.
+    const period = () => {
+      let longest = 0;
+      for (const animation of cell.getAnimations({ subtree: true })) {
+        const timing = animation.effect?.getTiming();
+        const end = (Number(timing?.delay) || 0) + (Number(timing?.duration) || 0);
+        longest = Math.max(longest, end);
+      }
+      return longest;
+    };
+
+    const play = (loop: boolean) => {
+      if (!motion()) return;
+      clearTimeout(stop);
+      stop = undefined;
+      if (!cell.hasAttribute("data-play")) {
+        cell.setAttribute("data-play", "");
+        started = performance.now();
+      }
+      for (const video of shown()) {
+        video.loop = loop;
+        void video.play().catch(() => {});
+      }
+    };
+
+    // A theme switch while a clip plays hides it and shows the other scheme's
+    // clip: hand the playback over, at the same point, with the same looping.
+    if (videos.length > 1) {
+      document.addEventListener(
+        "graft:theme",
+        () =>
+          requestAnimationFrame(() => {
+            const playing = videos.find((video) => !video.paused);
+            if (!playing) return;
+            const visible = shown();
+            if (visible.includes(playing)) return;
+            playing.pause();
+            for (const video of visible) {
+              video.loop = playing.loop;
+              video.currentTime = playing.currentTime;
+              void video.play().catch(() => {});
+            }
+          }),
+        { signal },
+      );
+    }
+
+    // Let the loop in progress finish, then rest.
+    const finish = () => {
+      if (!cell.hasAttribute("data-play") || stop) return;
+      for (const video of videos) video.loop = false;
+      const loop = period();
+      const left = loop ? loop - ((performance.now() - started) % loop) : 0;
+      stop = setTimeout(() => {
+        cell.removeAttribute("data-play");
+        stop = undefined;
+      }, left);
+    };
+
+    if (hover.matches) {
+      cell.addEventListener("pointerenter", () => play(true));
+      cell.addEventListener("pointerleave", finish);
+    } else {
+      const once = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          once.disconnect();
+          play(false);
+          // Wait a frame so the animations exist before measuring them.
+          requestAnimationFrame(finish);
+        },
+        { threshold: 0.6 },
+      );
+      once.observe(cell);
+    }
+  }
+
+  // The rows count only goes up, one more each time the database takes a
+  // row. Only the digits that change roll, each in its own slot, ones first,
+  // so 129 to 130 turns two digits and leaves the 1 still.
+  for (const count of document.querySelectorAll<HTMLElement>(".fm-count")) {
+    const num = count.querySelector<HTMLElement>(".fm-num");
+    const cell = count.closest<HTMLElement>(".cell");
+    const db = cell?.querySelector<HTMLElement>(".fm-db");
+    if (!num || !cell || !db) continue;
+    let value = Number(num.dataset.value) || 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const roll = () => {
+      if (!motion() || !cell.hasAttribute("data-play")) return;
+      const from = String(value);
+      const to = String(value + 1);
+      value += 1;
+      num.dataset.value = to;
+      // A new place (999 to 1000) gets an empty slot on the left first.
+      while (num.children.length < to.length) {
+        const slot = document.createElement("span");
+        slot.className = "fm-d";
+        slot.innerHTML = '<span class="fm-n"></span>';
+        num.prepend(slot);
+      }
+      const old = from.padStart(to.length, " ");
+      const slots = [...num.children] as HTMLElement[];
+      let order = 0;
+      for (let i = to.length - 1; i >= 0; i--) {
+        if (old[i] === to[i]) continue;
+        const slot = slots[i]!;
+        const leaving = slot.lastElementChild as HTMLElement;
+        const arriving = document.createElement("span");
+        arriving.className = "fm-n";
+        arriving.textContent = to[i]!;
+        slot.append(arriving);
+        const timing = { duration: 420, delay: order * 60, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" as const };
+        leaving.animate(
+          [{ transform: "none", opacity: 1 }, { transform: "translateY(-100%)", opacity: 0 }],
+          { ...timing, fill: "forwards" },
+        ).addEventListener("finish", () => leaving.remove());
+        arriving.animate(
+          [{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          timing,
+        );
+        order += 1;
+      }
+    };
+    // The database lights up a little before the middle of its loop; the
+    // count turns as it does.
+    const onLoop = (event: AnimationEvent) => {
+      if (event.target !== db || event.animationName !== "fm-take") return;
+      clearTimeout(timer);
+      const loop = parseFloat(getComputedStyle(db).animationDuration) * 1000 || 8000;
+      timer = setTimeout(roll, loop * 0.5);
+    };
+    db.addEventListener("animationstart", onLoop);
+    db.addEventListener("animationiteration", onLoop);
+  }
+  });
+</script>
