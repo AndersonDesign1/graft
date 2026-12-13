@@ -31,7 +31,7 @@
     "@usegraft/registry": "workspace:*",
     "@usegraft/sdk-astro": "workspace:*",
     "@usegraft/tokens": "workspace:*",
-    "astro": "~7.3.5",
+    "astro": "~7.5.0",
     "fumadocs-core": "^16.15.4",
     "fumadocs-ui": "^16.15.4",
     "github-slugger": "^2.0.0",
