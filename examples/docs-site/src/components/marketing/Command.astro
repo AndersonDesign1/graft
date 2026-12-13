@@ -1,0 +1,55 @@
+---
+/**
+ * A button that copies text: the install command by default, or any command
+ * or prompt. Every copy button on the marketing pages is this component, so
+ * the copy and check icons live in one place. The result ("Copied") is said
+ * by the page's one status region (Marketing.astro), not inside the button,
+ * so it never becomes part of the button's name.
+ */
+import type { HTMLAttributes } from "astro/types";
+import { INIT_CMD } from "../../lib/install";
+
+interface Props extends Omit<HTMLAttributes<"button">, "type"> {
+  /** What a press copies. */
+  command?: string;
+  /** What the button shows, when it is not the command itself. */
+  label?: string;
+  /** Outlined, for when another button on the screen is the main one. */
+  quiet?: boolean;
+}
+const { command = INIT_CMD, label, quiet = false, class: extra, ...attrs } = Astro.props;
+---
+
+<button
+  class:list={["btn", "btn-command", quiet && "btn-command-quiet", extra]}
+  type="button"
+  data-copy={command}
+  {...attrs}
+>
+  <span class="btn-command-text">{label ?? command}</span>
+  <span class="icon-swap" aria-hidden="true"><svg
+    class="icon icon-copy"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+  </svg>
+  <svg
+    class="icon icon-check"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M20 6 9 17l-5-5"></path>
+  </svg></span>
+</button>

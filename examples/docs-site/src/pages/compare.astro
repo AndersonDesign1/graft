@@ -1,0 +1,167 @@
+---
+/**
+ * Graft next to CMSs in general. It names no product or company on purpose:
+ * a claim about someone else's product goes stale or is wrong, and "most
+ * CMSs" describes the common pattern well enough to show the difference.
+ *
+ * Every Graft claim here has a docs page behind it, and anything that needs
+ * the Postgres engine says so.
+ */
+import Marketing from "../layouts/Marketing.astro";
+
+const rows = [
+  {
+    topic: "Where content lives",
+    most: "Usually in a database the CMS runs, often hosted by the vendor.",
+    graft: "MDX files in your repo, or your own Postgres.",
+    href: "/docs/tiers",
+  },
+  {
+    topic: "How agents get in",
+    most: "Through a general API, or an add-on built later.",
+    graft: "Eighteen MCP tools in the open-source core. One command connects an agent.",
+    href: "/docs/mcp-tools",
+  },
+  {
+    topic: "When an agent gets it wrong",
+    most: "Often an error message with no next step.",
+    graft: "Every error names the fix, so the agent can correct its own work.",
+    href: "/docs/errors",
+  },
+  {
+    topic: "The content model",
+    most: "Often built in a dashboard, with types generated for your code.",
+    graft: "One TypeScript schema checks every edit and types your front end.",
+    href: "/docs/schema",
+  },
+  {
+    topic: "Deleting content",
+    most: "Usually allowed for any key that can write.",
+    graft: "An agent's delete waits for a person to approve it. Needs Postgres.",
+    href: "/docs/audit-and-approvals",
+  },
+  {
+    topic: "Previewing changes",
+    most: "Usually draft and published states, or separate environments.",
+    graft: "Content branches you merge when ready. Needs Postgres. Without it, a Git branch is the preview.",
+    href: "/docs/branching-previews",
+  },
+  {
+    topic: "Search",
+    most: "Often a separate search service to connect.",
+    graft: "Full-text search with ranked results, built in.",
+    href: "/docs/search",
+  },
+  {
+    topic: "Adding features",
+    most: "Plugins or apps from a marketplace.",
+    graft: "One command adds comments, a catalog or SEO fields to your repo as code you own. Comments and orders need Postgres.",
+    href: "/docs/owned-primitives",
+  },
+  {
+    topic: "Hosting and cost",
+    most: "Often hosted for you and priced by seats or usage.",
+    graft: "Free under the MIT license. Host it anywhere, with no database if you like.",
+    href: "/docs/deploy",
+  },
+];
+
+const agentPoints = [
+  {
+    title: "It reads the model first",
+    body: "An agent asks Graft for your collections and fields before it writes, so it knows what each page needs.",
+  },
+  {
+    title: "Mistakes come back with a fix",
+    body: "A bad write is refused with the reason and the next step. The agent changes its write and tries again.",
+  },
+  {
+    title: "It works under your rules",
+    body: "Agents get the same permissions as your team. With Postgres, every action is logged and deletes wait for a person.",
+  },
+  {
+    title: "The docs are written for it too",
+    body: "Every docs page has a Markdown copy, and llms.txt lists them all. An agent can read how Graft works without a browser.",
+  },
+];
+---
+
+<Marketing
+  title="Graft compared with most CMSs"
+  description="How Graft differs from the usual CMS, with your content in your own repo and tools built for agents."
+  variant="page"
+>
+  <section class="screen hero" data-enter>
+    <div class="wrap page-top">
+      <div class="w-hero-copy">
+        <h1 class="h1 w-h1">How Graft differs from most CMSs</h1>
+        <p class="lead">
+          Most CMSs were built for people working in a dashboard. Graft was built for agents and for
+          the people who run them.
+        </p>
+      </div>
+      <div data-reveal>
+        <table class="vs">
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">Topic</span></th>
+              <th scope="col">Most CMSs</th>
+              <th scope="col">Graft</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              rows.map((row) => (
+                <tr>
+                  <th scope="row">{row.topic}</th>
+                  <td data-label="Most CMSs">{row.most}</td>
+                  <td data-label="Graft">
+                    {row.graft} <a class="vs-doc" href={row.href}>
+                      How it works<span class="visually-hidden">: {row.topic}</span>
+                    </a>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <p class="vs-note">"Most CMSs" means the common pattern across the systems most teams use today.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen screen-short" id="agents-write-better">
+    <div class="wrap">
+      <div class="stack-head" data-reveal>
+        <h2 class="h2">How Graft helps agents write better</h2>
+        <p class="lead">An agent does its best work when it knows the rules before it writes.</p>
+      </div>
+      <ol class="bounds-grid vs-points" data-reveal>
+        {
+          agentPoints.map((item) => (
+            <li>
+              <h3 class="h3">{item.title}</h3>
+              <p>{item.body}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen screen-short" id="check-it">
+    <div class="wrap">
+      <div class="stack-head" data-reveal>
+        <h2 class="h2">Check it against yours</h2>
+        <p class="lead">
+          Some CMSs do parts of this, so compare it with the one you use. Every row in the table links
+          to the page that shows how it works.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="/docs/getting-started">Get started</a>
+          <a class="btn btn-ghost" href="/docs/what-is-graft">Read what Graft is</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Marketing>

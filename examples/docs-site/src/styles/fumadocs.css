@@ -30,6 +30,10 @@
 
 body {
   font-family: var(--font-sans);
+  /* No grey or blue box over a tapped link or control on phones. Links dim
+     while pressed with a mouse (below); a tap opens the link with no flash,
+     and keyboard focus keeps its ring. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Sidebar on the page's own paper with no rule beside it: the column of
@@ -94,9 +98,11 @@ aside a {
     color var(--duration-fast) var(--ease-out) !important;
 }
 
-aside a:hover:not([data-active="true"]) {
-  background: color-mix(in oklch, var(--ink) 5%, transparent) !important;
-  color: var(--ink) !important;
+@media (hover: hover) {
+  aside a:hover:not([data-active="true"]) {
+    background: color-mix(in oklch, var(--ink) 5%, transparent) !important;
+    color: var(--ink) !important;
+  }
 }
 
 nav a[data-active="true"],
@@ -275,6 +281,13 @@ kbd {
   color: var(--ink);
 }
 
+/* iOS keeps :active after a tap, so the press state is for fine pointers. */
+@media (hover: hover) and (pointer: fine) {
+  a:active {
+    opacity: 0.6;
+  }
+}
+
 #nd-page .prose a:not(.doc-card):not(.step-anchor) {
   color: var(--ink);
   text-decoration-line: underline;
@@ -284,8 +297,10 @@ kbd {
   transition: text-decoration-color var(--duration-fast) var(--ease-out);
 }
 
-#nd-page .prose a:not(.doc-card):not(.step-anchor):hover {
-  text-decoration-color: var(--ink);
+@media (hover: hover) {
+  #nd-page .prose a:not(.doc-card):not(.step-anchor):hover {
+    text-decoration-color: var(--ink);
+  }
 }
 
 /* Inline code at 0.85em of the 17px body, so identifiers stay as legible as
@@ -412,14 +427,18 @@ kbd {
   grid-area: 1 / 1;
 }
 
-:where(.prose pre.shiki:hover) .copy-code {
-  color: var(--ink-muted);
-  border-color: var(--hairline-strong);
+@media (hover: hover) {
+  :where(.prose pre.shiki:hover) .copy-code {
+    color: var(--ink-muted);
+    border-color: var(--hairline-strong);
+  }
 }
 
-.copy-code:hover {
-  color: var(--ink);
-  border-color: var(--hairline-strong);
+@media (hover: hover) {
+  .copy-code:hover {
+    color: var(--ink);
+    border-color: var(--hairline-strong);
+  }
 }
 
 .copy-code:focus-visible {
@@ -639,12 +658,16 @@ kbd {
   transition: background 160ms ease;
 }
 
-.doc-card:hover {
-  background: color-mix(in oklch, var(--mark) 8%, var(--paper-sunken));
+@media (hover: hover) {
+  .doc-card:hover {
+    background: color-mix(in oklch, var(--mark) 8%, var(--paper-sunken));
+  }
 }
 
-.doc-card:hover .doc-card-title {
-  color: var(--mark);
+@media (hover: hover) {
+  .doc-card:hover .doc-card-title {
+    color: var(--mark);
+  }
 }
 
 .doc-card-header {
@@ -668,9 +691,11 @@ kbd {
     border-color 160ms ease;
 }
 
-.doc-card:hover .doc-card-icon-wrap {
-  transform: translateY(-1px);
-  border-color: var(--mark);
+@media (hover: hover) {
+  .doc-card:hover .doc-card-icon-wrap {
+    transform: translateY(-1px);
+    border-color: var(--mark);
+  }
 }
 
 .doc-card-icon {
@@ -771,8 +796,10 @@ kbd {
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-.tab-label:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .tab-label:hover {
+    color: var(--ink);
+  }
 }
 
 /* A package-manager set is one code block: a prompt icon leads its bar. */
@@ -783,8 +810,10 @@ kbd {
   color: var(--ink-faint);
 }
 
-.tab-label:hover .tab-icon {
-  opacity: 1;
+@media (hover: hover) {
+  .tab-label:hover .tab-icon {
+    opacity: 1;
+  }
 }
 
 .tab-panel {
@@ -1045,10 +1074,16 @@ kbd {
   inset: -12px;
 }
 
-.step-title:hover .step-anchor,
 .step-title:focus-within .step-anchor,
 .step-anchor:focus-visible {
   opacity: 1;
+}
+
+/* Only a real pointer hovers: on touch, a tap would leave the mark lit. */
+@media (hover: hover) {
+  .step-title:hover .step-anchor {
+    opacity: 1;
+  }
 }
 
 .step-body {
@@ -1437,9 +1472,11 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-.doc-actions :is(a, button):hover svg,
-.doc-meta a:hover svg {
-  opacity: 1;
+@media (hover: hover) {
+  .doc-actions :is(a, button):hover svg,
+  .doc-meta a:hover svg {
+    opacity: 1;
+  }
 }
 
 /* ---- Page details: last updated, edit, report ------------------------------
@@ -1528,9 +1565,14 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   transition: color var(--duration-fast) var(--ease-out);
 }
 
-#nd-toc a:hover,
 #nd-toc a[data-active="true"] {
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  #nd-toc a:hover {
+    color: var(--ink);
+  }
 }
 
 .toc-rail {
@@ -1662,4 +1704,79 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 .doc-brand-stage {
   font-size: var(--type-meta);
   color: var(--ink-faint);
+}
+
+/* ---- Disclosures: a <details> in a page ---------------------------------
+   A quiet bordered block whose summary carries a chevron that turns. Where
+   the browser can animate a box to its content's height, the body opens
+   and closes by its height and fades; elsewhere it simply opens. */
+.prose details {
+  margin-block: var(--space-6);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-outer);
+  padding-inline: var(--space-4);
+  interpolate-size: allow-keywords;
+}
+
+.prose details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.prose details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prose details > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.125rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.prose details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.prose details > summary:focus-visible {
+  outline: 2px solid var(--focus-ring, currentColor);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.prose details::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size 360ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    content-visibility 360ms allow-discrete;
+}
+
+.prose details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.prose details[open] {
+  padding-block-end: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose details::details-content,
+  .prose details > summary::before {
+    transition: none;
+  }
 }

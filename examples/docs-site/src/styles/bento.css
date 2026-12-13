@@ -1,0 +1,1199 @@
+/*
+ * The bento. Each cell holds one object, big, on glass, with room around it,
+ * and that object is the one lit thing in the cell.
+ *
+ * Graft has no brand accent (tokens.css says why), so "lit" is brightness:
+ * the brightest surface in dark and the darkest ink in light, with a halo,
+ * the way the primary button is. Glass is a step lighter than the cell, with
+ * a top highlight and a soft drop shadow, so the objects stand off the page.
+ *
+ * Motion is slow and moves only the lit object, to act out the card:
+ *   Preview  the thread carries the change across, then the live page takes
+ *            the new headline.
+ *   Search   the query types, the lens passes over the site's pages and
+ *            lights the three that match.
+ *   Roles    each role's key presses and lights in turn.
+ *   Record   a new change slides to the front; the older ones step back.
+ *   Images   the files drop into your bucket.
+ *   Forms    a message rides from the visitor into Postgres and the count
+ *            goes up.
+ * At rest each cell shows the end of its story. A cell acts it out while
+ * the pointer is over it, and on a touch screen once as it scrolls in; the
+ * script in Bento.astro sets [data-play] and lets the last loop finish.
+ */
+
+.lab .bento {
+  --bx-cell: light-dark(
+    color-mix(in oklch, var(--foreground) 2.5%, var(--background)),
+    color-mix(in oklch, var(--foreground) 4%, var(--background))
+  );
+  --bx-glass: light-dark(
+    var(--background),
+    color-mix(in oklch, var(--foreground) 8%, var(--background))
+  );
+  --bx-edge: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
+  --bx-top: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.16));
+  --bx-inner: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.05));
+  --bx-drop: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
+  --bx-halo: light-dark(rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.26));
+  /* An opaque card, for stacks where one card hides the next. */
+  --bx-card: color-mix(in oklch, var(--background) 93%, var(--foreground));
+  --bx-lit: var(--foreground);
+  --bx-on-lit: var(--background);
+
+  gap: clamp(1rem, 1.6vw, 1.25rem);
+}
+
+/* Bigger cells with room to breathe: two to a row, the editor across. */
+.lab .bento .cell {
+  grid-template-rows: auto 1fr;
+  min-height: 26rem;
+  gap: var(--space-8);
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  border-radius: 1.75rem;
+  background: var(--bx-cell);
+  box-shadow:
+    inset 0 0 0 1px var(--bx-edge),
+    inset 0 0 36px var(--bx-inner);
+}
+
+.lab .bento .cell-a {
+  grid-column: 1 / -1;
+  min-height: 28rem;
+  padding-bottom: 0;
+}
+
+.lab .bento .cell-b,
+.lab .bento .cell-e {
+  grid-column: span 7;
+}
+
+.lab .bento .cell-c,
+.lab .bento .cell-d {
+  grid-column: span 5;
+}
+
+.lab .bento .cell-f,
+.lab .bento .cell-g {
+  grid-column: span 6;
+}
+
+.lab .bento .cell-text {
+  max-width: 26rem;
+}
+
+.lab .bento .cell p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The stage fills the rest of the cell and centres its one object. */
+.lab .bento .cell:not(.cell-a) .cell-art {
+  display: grid;
+  align-items: center;
+  justify-items: stretch;
+  height: auto;
+  min-height: 15rem;
+}
+
+.lab .bento .cell-a .cell-art {
+  min-height: 22rem;
+}
+
+/* Glass, and the one lit thing. Kept at low specificity so each object's
+   own rules (its position above all) win over the shared surface. */
+.lab :where(.bento .glass) {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--bx-glass);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    inset 0 0 0 1px var(--bx-edge),
+    0 24px 40px -18px var(--bx-drop);
+}
+
+.lab :where(.bento) .lit {
+  background: var(--bx-lit);
+  color: var(--bx-on-lit);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo),
+    0 24px 40px -18px var(--bx-drop);
+}
+
+/* Preview ------------------------------------------------------------- */
+
+.lab .pv {
+  justify-self: center;
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  height: 15rem;
+}
+
+.lab .pv-page {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  width: 52%;
+  height: 10rem;
+  padding: 1rem 1.125rem;
+}
+
+.lab .pv-live {
+  top: 0;
+  right: 0;
+}
+
+.lab .pv-preview {
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+}
+
+.lab .pv-chip {
+  justify-self: start;
+  margin-bottom: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  opacity: 0.6;
+}
+
+.lab .pv-page i {
+  display: block;
+  height: 0.3125rem;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.lab .pv-page .bar {
+  width: 70%;
+  height: 0.5rem;
+  opacity: 0.9;
+}
+
+.lab .pv-page .short {
+  width: 55%;
+}
+
+.lab .pv-live .bar-old,
+.lab .pv-live .bar-new {
+  grid-row: 2;
+  grid-column: 1;
+  transform-origin: left center;
+}
+
+.lab .pv-live .bar-old {
+  width: 45%;
+  opacity: 0;
+}
+
+.lab .pv-faces {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  display: flex;
+}
+
+.lab .pv-faces svg {
+  box-sizing: content-box;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--bx-on-lit);
+  color: var(--bx-lit);
+}
+
+.lab .pv-faces svg + svg {
+  margin-left: -0.375rem;
+}
+
+.lab .pv-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lab .pv-thread path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .pv-thread-line {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  opacity: 0.4;
+}
+
+.lab .pv-thread-glow {
+  stroke-width: 3;
+  stroke-dasharray: 0.18 1.2;
+  stroke-dashoffset: 1.2;
+  filter: drop-shadow(0 0 6px currentColor);
+  opacity: 0;
+}
+
+/* The live page lights for a moment when it takes the change. */
+.lab .pv-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo);
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.motion .lab .cell[data-play] .pv-preview {
+  animation: pv-float 9s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .pv-thread-glow {
+  animation: pv-glow 9s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .pv-live .bar-old {
+  animation: pv-old 9s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .pv-live .bar-new {
+  animation: pv-new 9s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .pv-live::after {
+  animation: pv-take 9s var(--ease-out) infinite;
+}
+
+@keyframes pv-float {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pv-glow {
+  0%,
+  28% {
+    stroke-dashoffset: 1.2;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  52% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  56%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes pv-old {
+  0%,
+  52% {
+    opacity: 0.35;
+  }
+  56%,
+  94% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pv-new {
+  0%,
+  54% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  55% {
+    opacity: 0.9;
+    transform: scaleX(0);
+  }
+  64%,
+  94% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pv-take {
+  0%,
+  54% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  78%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Search -------------------------------------------------------------- */
+
+.lab .sr {
+  justify-self: center;
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.lab .sr-field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 99px;
+  font-size: 0.875rem;
+}
+
+.lab .sr-field svg {
+  opacity: 0.6;
+}
+
+.lab .sr-count {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+.lab .sr-board {
+  position: relative;
+  padding: 0.25rem;
+}
+
+.lab .sr-pages {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.lab .sr-page {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.14;
+}
+
+/* At rest the search is done: its three pages are lit. */
+.lab .sr-match {
+  opacity: 1;
+  box-shadow: 0 0 14px 1px var(--bx-halo);
+}
+
+/* The lens rides two full-size layers, one across and one down, so it can
+   be placed in percent of the board while moving only by transform. */
+.lab .sr-track {
+  position: absolute;
+  inset: 0.25rem;
+  pointer-events: none;
+}
+
+.lab .sr-x,
+.lab .sr-y {
+  position: absolute;
+  inset: 0;
+}
+
+.lab .sr-x {
+  transform: translateX(39.3%);
+}
+
+.lab .sr-y {
+  transform: translateY(87.5%);
+}
+
+.lab .sr-lens {
+  position: absolute;
+  top: -1.75rem;
+  left: -1.75rem;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+}
+
+html.motion .lab .cell[data-play] .sr-query {
+  animation: sr-type 10s steps(13, end) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-count {
+  animation: sr-count 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-x {
+  animation: sr-x 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-y {
+  animation: sr-y 10s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-lens {
+  animation: sr-lens 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-m0 {
+  animation: sr-hit-0 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-m1 {
+  animation: sr-hit-1 10s var(--ease-out) infinite;
+}
+
+html.motion .lab .cell[data-play] .sr-m2 {
+  animation: sr-hit-2 10s var(--ease-out) infinite;
+}
+
+@keyframes sr-type {
+  0%,
+  2% {
+    clip-path: inset(0 100% 0 0);
+  }
+  18%,
+  94% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes sr-count {
+  0%,
+  58% {
+    opacity: 0;
+  }
+  64%,
+  94% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Across: in from the left, then to each match. */
+@keyframes sr-x {
+  0%,
+  18% {
+    transform: translateX(-10%);
+  }
+  28%,
+  32% {
+    transform: translateX(67.9%);
+  }
+  42%,
+  46% {
+    transform: translateX(17.9%);
+  }
+  56%,
+  100% {
+    transform: translateX(39.3%);
+  }
+}
+
+@keyframes sr-y {
+  0%,
+  18% {
+    transform: translateY(40%);
+  }
+  28%,
+  32% {
+    transform: translateY(12.5%);
+  }
+  42%,
+  46% {
+    transform: translateY(62.5%);
+  }
+  56%,
+  100% {
+    transform: translateY(87.5%);
+  }
+}
+
+@keyframes sr-lens {
+  0%,
+  16% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  22%,
+  92% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@keyframes sr-hit-0 {
+  0%,
+  27% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  30%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+}
+
+@keyframes sr-hit-1 {
+  0%,
+  41% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  44%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+}
+
+@keyframes sr-hit-2 {
+  0%,
+  55% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+  58%,
+  94% {
+    opacity: 1;
+    box-shadow: 0 0 14px 1px var(--bx-halo);
+  }
+  100% {
+    opacity: 0.14;
+    box-shadow: none;
+  }
+}
+
+/* Roles --------------------------------------------------------------- */
+
+.lab .rl {
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 22rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .rl-key {
+  display: grid;
+  align-content: space-between;
+  gap: 0.25rem;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+}
+
+.lab .rl-key svg {
+  margin-bottom: auto;
+}
+
+.lab .rl-name {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab .rl-can {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+/* At rest the top role is lit. */
+.lab .rl-key:last-child {
+  background: var(--bx-lit);
+  color: var(--bx-on-lit);
+  box-shadow:
+    inset 0 1px 0 var(--bx-top),
+    0 0 0 1px var(--bx-lit),
+    0 0 56px 2px var(--bx-halo),
+    0 24px 40px -18px var(--bx-drop);
+}
+
+html.motion .lab .cell[data-play] .rl-key {
+  animation: rl-press 10s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 2.5s);
+}
+
+/* Lit and pressed for its quarter of the loop, plain the rest. */
+@keyframes rl-press {
+  0%,
+  2% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      inset 0 0 0 1px var(--bx-edge),
+      0 24px 40px -18px var(--bx-drop);
+  }
+  6%,
+  22% {
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: translateY(3px) scale(0.98);
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      0 0 0 1px var(--bx-lit),
+      0 0 56px 2px var(--bx-halo),
+      0 12px 24px -14px var(--bx-drop);
+  }
+  27%,
+  100% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 var(--bx-top),
+      inset 0 0 0 1px var(--bx-edge),
+      0 24px 40px -18px var(--bx-drop);
+  }
+}
+
+/* Record -------------------------------------------------------------- */
+
+.lab .rc {
+  justify-self: center;
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  height: 11rem;
+}
+
+/* The newest change at the front; the older ones step back above it. */
+.lab .rc-card {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: calc(3 - var(--i));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.875rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  transform: translateY(calc(var(--i) * -1.375rem)) scale(calc(1 - var(--i) * 0.05));
+  transform-origin: top center;
+}
+
+/* The cards behind are solid and show only their top edge, so their words
+   never show through the card in front. */
+.lab .rc-card:not(.lit) {
+  background: var(--bx-card);
+}
+
+.lab .rc-card:last-child {
+  background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
+}
+
+.lab .rc-card:not(:first-child) > * {
+  opacity: 0;
+}
+
+.lab .rc-actor {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklch, currentColor 12%, transparent);
+}
+
+/* An agent's mark is square-ish, a person's round. */
+.lab .rc-actor[data-who="agent"] {
+  border-radius: 0.75rem;
+}
+
+.lab .rc-what {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab .rc-meta {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+html.motion .lab .cell[data-play] .rc-card {
+  animation: rc-cycle 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * -3s);
+}
+
+/* A card's words show only while it is in front. */
+html.motion .lab .cell[data-play] .rc-card > * {
+  animation: rc-face 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * -3s);
+}
+
+@keyframes rc-face {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  35%,
+  95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Front, then one step back, then two, then out; a new one slides in. */
+@keyframes rc-cycle {
+  0%,
+  30% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+  }
+  36%,
+  63% {
+    z-index: 2;
+    background: var(--bx-card);
+    color: var(--foreground);
+    transform: translateY(-1.375rem) scale(0.95);
+    opacity: 1;
+    filter: blur(0);
+  }
+  69%,
+  90% {
+    z-index: 1;
+    background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
+    color: var(--foreground);
+    transform: translateY(-2.75rem) scale(0.9);
+    opacity: 1;
+    filter: blur(0);
+  }
+  94% {
+    z-index: 0;
+    background: color-mix(in oklch, var(--bx-card) 55%, var(--background));
+    color: var(--foreground);
+    transform: translateY(-3.5rem) scale(0.86);
+    opacity: 0;
+    filter: blur(0);
+  }
+  95% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: translateY(1.5rem) scale(1.02);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  100% {
+    z-index: 3;
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* Images -------------------------------------------------------------- */
+
+.lab .md {
+  justify-self: center;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.lab .md-tiles {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 7.5rem;
+  margin-bottom: -2.25rem;
+}
+
+.lab .md-tile {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 3rem);
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1.125rem;
+  transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
+}
+
+.lab .md-tile.lit {
+  z-index: 1;
+  transform: translateY(-0.75rem);
+}
+
+.lab .md-bucket {
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 1.375rem 1.5rem;
+  border-radius: 1.25rem;
+}
+
+.lab .md-name {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.lab .md-uses {
+  font-size: 0.8125rem;
+  opacity: 0.6;
+}
+
+html.motion .lab .cell[data-play] .md-tile {
+  animation: md-drop 9s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 140ms);
+}
+
+html.motion .lab .cell[data-play] .md-tile.lit {
+  animation-name: md-drop-lit;
+}
+
+html.motion .lab .cell[data-play] .md-uses {
+  animation: md-uses 9s var(--ease-out) infinite;
+}
+
+@keyframes md-drop {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateX(calc((var(--n) - 1) * 85%)) translateY(-3rem)
+      rotate(calc((var(--n) - 1) * 9deg));
+    filter: blur(4px);
+  }
+  18%,
+  92% {
+    opacity: 1;
+    transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
+    filter: blur(0);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: translateX(calc((var(--n) - 1) * 85%)) rotate(calc((var(--n) - 1) * 9deg));
+    filter: blur(4px);
+  }
+}
+
+@keyframes md-drop-lit {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(-4rem);
+    filter: blur(4px);
+  }
+  18%,
+  92% {
+    opacity: 1;
+    transform: translateY(-0.75rem);
+    filter: blur(0);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+    filter: blur(4px);
+  }
+}
+
+@keyframes md-uses {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  34%,
+  92% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Forms --------------------------------------------------------------- */
+
+.lab .fm {
+  justify-self: center;
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  height: 13rem;
+}
+
+.lab .fm-medal {
+  position: absolute;
+  bottom: 2.5rem;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+}
+
+.lab .fm-send {
+  left: 4%;
+}
+
+.lab .fm-db {
+  right: 4%;
+}
+
+/* The wire and the packet run straight across, from the edge of one medal
+   to the edge of the other, level with their centres. */
+.lab .fm-wire,
+.lab .fm-px {
+  position: absolute;
+  left: calc(4% + 5.5rem + 0.75rem);
+  right: calc(4% + 5.5rem + 0.75rem);
+  bottom: 5.25rem;
+  height: 0;
+}
+
+/* A row of round dots, drawn as a background so they never stretch. */
+.lab .fm-wire {
+  height: 4px;
+  margin-bottom: -2px;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 50% / 7px 4px repeat-x;
+  opacity: 0.35;
+}
+
+/* The stretch of wire the packet has covered, lit behind it. */
+.lab .fm-wire::after {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  border-radius: 1px;
+  background: linear-gradient(to right, transparent, var(--bx-lit));
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+
+/* translateX(100%) of a box as wide as the gap carries the packet across. */
+.lab .fm-px {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.lab .fm-packet {
+  position: absolute;
+  bottom: -0.375rem;
+  left: -0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--bx-lit);
+  box-shadow: 0 0 16px 3px var(--bx-halo);
+  opacity: 0;
+}
+
+.lab .fm-count {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 5.5rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.lab .fm-num {
+  display: inline-flex;
+  margin-right: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each digit has its own slot, so a digit rolls on its own and the slot
+   clips it as it leaves. */
+.lab .fm-d {
+  display: inline-grid;
+  overflow: hidden;
+}
+
+.lab .fm-n {
+  grid-area: 1 / 1;
+}
+
+html.motion .lab .cell[data-play] .fm-send {
+  animation: fm-press 8s var(--ease-out) infinite;
+}
+
+/* The packet rides the wire: the outer layer carries it across, the inner
+   one only fades it in and out, so the two never fight over transform. */
+html.motion .lab .cell[data-play] .fm-px {
+  animation: fm-across 8s infinite;
+}
+
+html.motion .lab .cell[data-play] .fm-packet {
+  animation: fm-packet 8s linear infinite;
+}
+
+html.motion .lab .cell[data-play] .fm-wire::after {
+  animation: fm-trail 8s infinite;
+}
+
+html.motion .lab .cell[data-play] .fm-db {
+  animation: fm-take 8s var(--ease-out) infinite;
+}
+
+@keyframes fm-press {
+  0%,
+  10% {
+    transform: none;
+  }
+  13% {
+    transform: scale(0.94);
+  }
+  18%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes fm-across {
+  0%,
+  16% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  46%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fm-packet {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  18%,
+  45% {
+    opacity: 1;
+  }
+  49%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fm-trail {
+  0%,
+  16% {
+    transform: scaleX(0);
+    opacity: 0.5;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  46% {
+    transform: scaleX(1);
+    opacity: 0.5;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  62%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes fm-take {
+  0%,
+  45% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+  }
+  49%,
+  62% {
+    background: var(--bx-lit);
+    color: var(--bx-on-lit);
+  }
+  72%,
+  100% {
+    background: var(--bx-glass);
+    color: var(--foreground);
+  }
+}
+
+/* Narrow screens: one cell to a row, the keys two by two. */
+@media (max-width: 63.99rem) {
+  .lab .bento .cell-a,
+  .lab .bento .cell-b,
+  .lab .bento .cell-c,
+  .lab .bento .cell-d,
+  .lab .bento .cell-e,
+  .lab .bento .cell-f,
+  .lab .bento .cell-g {
+    grid-column: 1 / -1;
+  }
+
+  .lab .bento .cell {
+    min-height: 0;
+  }
+}

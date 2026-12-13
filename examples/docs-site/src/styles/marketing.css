@@ -1,0 +1,4818 @@
+/**
+ * graft.page's marketing pages: the landing page, Agents, Studio, Start,
+ * Why and Security.
+ *
+ * Every color, radius, shadow and easing is a token from @usegraft/tokens,
+ * and the faces are the ones the docs use: IBM Plex Sans for everything a
+ * person reads, IBM Plex Mono for code and nothing else.
+ *
+ * What is new here is what a landing page needs and a docs page does not:
+ * a display scale (below), a page laid out in screens, and the tray, the
+ * ground a product window sits on. These are proposals for a "Landing"
+ * section in DESIGN.md.
+ */
+
+.lab {
+  /* Display roles. Size, leading and tracking travel together. */
+  --lab-h1: clamp(2.5rem, 1.1rem + 4.9vw, 5rem); /* 40 to 80 */
+  --lab-h1-leading: 1;
+  --lab-h1-tracking: -0.045em;
+  --lab-h2: clamp(2rem, 1.3rem + 2.4vw, 3.25rem); /* 32 to 52 */
+  --lab-h2-leading: 1.05;
+  --lab-h2-tracking: -0.035em;
+  --lab-lead: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem); /* 17 to 20 */
+  --lab-label: var(--type-meta);
+
+  /* The page's two edges, the same from the nav to the footer. */
+  --gut: clamp(1.25rem, 5.5vw, 5rem);
+  --wrap: min(100% - 2 * var(--gut), 80rem);
+  --col-gap: clamp(1rem, 1.7vw, 1.5rem);
+  --nav-h: 4rem;
+
+  /* Faint text on the light page sits a step darker than the shared token,
+     so small labels clear 4.5:1 on paper and on the sunken wells. */
+  --faint-foreground: light-dark(color-mix(in oklch, var(--ink-1) 35%, var(--ink-2)), var(--n-7));
+
+  /* The tray: outer radius is the window's radius plus the tray's padding. */
+  --tray-pad: clamp(0.75rem, 2.2vw, 2rem);
+  --tray-radius: calc(var(--radius-outer) + 0.5rem);
+  /* How much of the ink the growth rings take. Dark needs more to read. */
+  --rings-ink: 15%;
+
+  overflow-x: clip;
+}
+
+html[data-theme="dark"] .lab {
+  --rings-ink: 26%;
+}
+
+.lab .wrap {
+  width: var(--wrap);
+  margin-inline: auto;
+}
+
+/* ------------------------------------------------------------- type --- */
+
+.lab .h1,
+.lab .h2 {
+  font-weight: var(--weight-medium);
+  text-wrap: balance;
+}
+
+.lab .h1 {
+  font-size: var(--lab-h1);
+  line-height: var(--lab-h1-leading);
+  letter-spacing: var(--lab-h1-tracking);
+}
+
+.lab .h2 {
+  font-size: var(--lab-h2);
+  line-height: var(--lab-h2-leading);
+  letter-spacing: var(--lab-h2-tracking);
+}
+
+.lab .lead {
+  max-width: 34rem;
+  color: var(--muted-foreground);
+  font-size: var(--lab-lead);
+  line-height: 1.5;
+}
+
+.lab code,
+.lab pre {
+  font-family: var(--font-mono);
+}
+
+.lab .lead code,
+.lab .facts code,
+.lab .gate-meta code {
+  padding: 0.05em 0.35em;
+  border-radius: var(--radius-inner);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.875em;
+}
+
+.lab .link {
+  align-self: start;
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+  text-decoration-color: var(--border-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .link:hover {
+    text-decoration-color: var(--foreground);
+  }
+}
+
+/* ---------------------------------------------------------- buttons --- */
+
+.lab .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab .btn:active {
+    transform: scale(var(--press-scale));
+  }
+}
+
+/* A text link dims while pressed with a mouse. iOS keeps :active after a
+   tap, so touch screens get no press state here. */
+@media (hover: hover) and (pointer: fine) {
+  .lab a:not(.btn):active {
+    opacity: 0.6;
+  }
+}
+
+.lab .btn-primary,
+.lab .btn-command {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .btn-primary:hover,
+  .lab .btn-command:hover {
+    background: var(--primary-hover);
+  }
+}
+
+.lab .btn-ghost {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .btn-ghost:hover {
+    border-color: var(--foreground);
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+}
+
+.lab .btn-small {
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.lab .btn-command {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.lab .btn-command-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lab .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The copy and check icons share one spot, so copying swaps one for the
+   other in place instead of popping. */
+.lab .icon-swap {
+  display: grid;
+  flex: none;
+}
+
+.lab .icon-swap > .icon {
+  grid-area: 1 / 1;
+}
+
+.lab .btn-command .icon-check,
+.lab .btn-command[data-copied] .icon-copy {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.25);
+}
+
+.lab .btn-command[data-copied] .icon-check {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+html.motion .lab .icon-swap > .icon {
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.lab .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* -------------------------------------------------------------- nav --- */
+
+.lab-skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 30;
+  padding: var(--space-2) var(--space-3);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-200%);
+}
+
+.lab-skip:focus {
+  transform: none;
+}
+
+.lab-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--nav-h);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.lab-nav[data-scrolled] {
+  border-bottom-color: var(--border);
+  background: color-mix(in oklch, var(--background) 82%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.lab-nav-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 100%;
+}
+
+.lab-wordmark {
+  color: var(--foreground);
+  font-size: var(--type-wordmark);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wordmark);
+  text-decoration: none;
+}
+
+.lab-nav-links {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0 auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-nav-links a[aria-current="page"] {
+  color: var(--foreground);
+}
+
+/* The GitHub mark: a 40px target around an 18px mark. */
+.lab-nav-github {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: calc(-1 * var(--space-4));
+  border-radius: var(--radius-inner);
+  color: var(--muted-foreground);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-nav-github:hover {
+    color: var(--foreground);
+  }
+}
+
+/* Text links in the bar get a 44px-tall target without changing the look. */
+.lab-nav-links a {
+  position: relative;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-nav-links a:hover {
+    color: var(--foreground);
+  }
+}
+
+/* The menu on narrow screens: a two-line mark that turns into a cross.
+   Hidden on wide ones, where the links sit in the bar. A 44px target. */
+.lab-nav-menu {
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-nav-menu:hover {
+    background: var(--muted);
+  }
+}
+
+.lab-nav-menu:active {
+  transform: scale(var(--press-scale));
+}
+
+.lab-nav-menu:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lab-nav-menu-icon {
+  position: relative;
+  width: 1.125rem;
+  height: 0.75rem;
+}
+
+.lab-nav-menu-icon::before,
+.lab-nav-menu-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 280ms var(--ease-out);
+}
+
+.lab-nav-menu-icon::before {
+  top: 0.125rem;
+}
+
+.lab-nav-menu-icon::after {
+  bottom: 0.125rem;
+}
+
+.lab-nav-menu[aria-expanded="true"] .lab-nav-menu-icon::before {
+  transform: translateY(0.1875rem) rotate(45deg);
+}
+
+.lab-nav-menu[aria-expanded="true"] .lab-nav-menu-icon::after {
+  transform: translateY(-0.1875rem) rotate(-45deg);
+}
+
+/* Open, the bar is solid and the page behind holds still. The bar drops
+   its blur too, so nothing behind it shows through the sheet's edge. */
+.lab-nav[data-menu] {
+  border-bottom-color: var(--border);
+  background: var(--background);
+  backdrop-filter: none;
+}
+
+html[data-menu-open] {
+  overflow: hidden;
+}
+
+.lab-nav-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(100dvh - var(--nav-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+}
+
+.lab-nav-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 100%;
+  padding-block: var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.lab-nav-panel ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-nav-panel li a {
+  display: block;
+  padding-block: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.lab-nav-panel a[aria-current="page"] {
+  color: var(--foreground);
+}
+
+.lab-nav-panel a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.lab-nav-panel-github {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  margin-top: auto;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-nav-panel a:hover {
+    color: var(--foreground);
+  }
+}
+
+/* The sheet's rows arrive one after another as it opens from closed. */
+html.motion .lab-nav-panel[data-enter] :is(li, .lab-nav-panel-github) {
+  animation: menu-row-in 360ms var(--ease-out) calc(40ms + var(--i) * 35ms) backwards;
+}
+
+@keyframes menu-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* The agent prompt, opened from the hero. */
+.lab .agent-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-outer);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-floating);
+}
+
+.lab .agent-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.lab .agent-dialog-body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.lab .agent-dialog-body p {
+  color: var(--muted-foreground);
+}
+
+.lab .agent-dialog-body .btn-command {
+  max-width: 100%;
+}
+
+.lab .agent-dialog-actions {
+  justify-self: end;
+}
+
+/* It eases in, and eases out a little faster. Both are transitions, so
+   closing it halfway through opening turns it around from where it is. */
+@media (prefers-reduced-motion: no-preference) {
+  .lab .agent-dialog,
+  .lab .agent-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out),
+      overlay var(--duration-fast) allow-discrete,
+      display var(--duration-fast) allow-discrete;
+  }
+
+  .lab .agent-dialog {
+    transform: scale(0.96);
+  }
+
+  .lab .agent-dialog[open],
+  .lab .agent-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--duration-base);
+  }
+
+  .lab .agent-dialog[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .lab .agent-dialog[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    .lab .agent-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------------------------------------------------------- screens --- */
+
+/* One section, one screen. A section is at least the height of the window
+   and its content starts on the same line under the nav on every screen. */
+.lab .screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding-block: calc(var(--nav-h) + clamp(1.75rem, 5.5vh, 3.5rem)) clamp(2.5rem, 7vh, 4.5rem);
+}
+
+.lab .screen > .wrap {
+  flex: 1;
+}
+
+.lab .split {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  align-content: center;
+  align-items: center;
+}
+
+.lab .split-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  grid-column: 1 / span 5;
+  min-width: 0;
+}
+
+.lab .split-visual {
+  grid-column: 7 / -1;
+  min-width: 0;
+}
+
+.lab .split-wide .split-text {
+  grid-column: 1 / span 4;
+}
+
+.lab .split-wide .split-visual {
+  grid-column: 5 / -1;
+}
+
+.lab .facts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .facts li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.lab .facts li > :first-child {
+  color: var(--faint-foreground);
+}
+
+/* ----------------------------------------------- tray and window ------ */
+
+/* A product window never sits on the bare page. It sits on a tray: a sunken
+   ground with growth rings drawn in the ink color. */
+.lab .tray {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--tray-pad);
+  border-radius: var(--tray-radius);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .tray-plain {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.lab .rings {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: color-mix(in srgb, var(--foreground) var(--rings-ink), transparent);
+}
+
+.lab .window {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-outer);
+  background: var(--background);
+  box-shadow: var(--shadow-floating);
+}
+
+.lab .window-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  padding-inline: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--lab-label);
+}
+
+.lab .window-dots {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.lab .window-dots i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.lab .window-title {
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+
+.lab .window-title code {
+  font-size: var(--lab-label);
+  font-weight: var(--weight-regular);
+}
+
+.lab .window-note {
+  overflow: hidden;
+  color: var(--faint-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab .window-action {
+  position: relative;
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+/* The button is 28px tall in a 40px bar; its hit area is 44px. */
+.lab .window-action::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .window-action:hover {
+    border-color: var(--foreground);
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+}
+
+.lab .window-action:active {
+  transform: scale(var(--press-scale));
+}
+
+.lab .window-action[hidden] {
+  display: none;
+}
+
+/* Replay and Reset: one icon in a 28px square, named by its aria-label and
+   title. The hit area grows to 44px on every side. */
+.lab .window-action-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
+.lab .window-action-icon::after {
+  inset: -0.5rem;
+}
+
+.lab .window-action-icon svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .window-action-icon:hover svg {
+    transform: rotate(-45deg);
+  }
+}
+
+/* The live Studio, drawn at desktop size and scaled to the frame. */
+.lab .studio-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1280 / 800;
+  background: var(--background);
+}
+
+.lab .studio-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+html[data-theme="light"] .lab .studio-poster-dark,
+html[data-theme="dark"] .lab .studio-poster-light {
+  display: none;
+}
+
+.lab .studio-frame[data-live] .studio-poster {
+  visibility: hidden;
+}
+
+.lab .studio-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--studio-width, 1280px);
+  height: var(--studio-height, 800px);
+  border: 0;
+  transform: scale(var(--studio-scale, 1));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.lab .studio-frame[data-active] .studio-live {
+  pointer-events: auto;
+}
+
+.lab .studio-frame[data-active]:has(.studio-live:focus) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Until it is clicked, Studio sits lightly blurred under a short message,
+   enough to read as a product shot. Once open it stays open. The blur is the gate's backdrop, so it is the same strength over the
+   screenshot and over the scaled app, and it fades out with the gate. */
+.lab .studio-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  border: 0;
+  background: color-mix(in oklch, var(--background) 14%, transparent);
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lab .studio-gate[hidden] {
+  display: none;
+}
+
+.lab .studio-gate:focus-visible {
+  outline-offset: -4px;
+}
+
+.lab .studio-frame[data-active] .studio-gate {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab .studio-gate-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  max-width: 22rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 1rem;
+  background: color-mix(in oklch, var(--background) 86%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    var(--shadow-floating);
+  text-align: center;
+}
+
+.lab .studio-gate-title {
+  font-weight: var(--weight-medium);
+}
+
+.lab .studio-gate-note {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+html.motion .lab .studio-gate {
+  transition:
+    opacity 260ms var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+html.motion .lab .studio-frame[data-active] .studio-gate {
+  transition:
+    opacity 220ms var(--ease-out),
+    visibility 0s linear 220ms;
+}
+
+html.motion .lab .studio-gate-card {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+html.motion .lab .studio-frame[data-active] .studio-gate-card {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.motion .lab .studio-gate:hover .studio-gate-card {
+    transform: translateY(-2px);
+  }
+
+  .lab .studio-gate:hover .studio-gate-card {
+    background: color-mix(in oklch, var(--background) 94%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--border-strong),
+      var(--shadow-floating);
+  }
+}
+
+html.motion .lab .studio-gate:active .studio-gate-card {
+  transform: scale(var(--press-scale));
+}
+
+/* ------------------------------------------------ code and turns ------ */
+
+.lab .tk-k {
+  color: var(--code-prompt);
+}
+.lab .tk-s {
+  color: var(--code-string);
+}
+.lab .tk-kw {
+  color: var(--code-keyword);
+}
+.lab .tk-t {
+  color: var(--code-type);
+}
+.lab .tk-c {
+  color: var(--code-comment);
+}
+.lab .tk-p {
+  color: var(--faint-foreground);
+}
+.lab .cli-bin {
+  color: var(--code-prompt);
+  font-weight: var(--weight-medium);
+}
+.lab .cli-cmd {
+  color: var(--code-key);
+}
+
+/* The line that matters in a block: the fix, or what a retry added. Bright
+   on a wash, never a hue. */
+.lab .tk-fix,
+.lab .tk-add {
+  background: var(--primary-tint);
+  color: var(--foreground);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.lab .tk-fix .tk-k {
+  color: inherit;
+  font-weight: var(--weight-medium);
+}
+
+.lab .turns {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  list-style: none;
+}
+
+.lab .turn {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 34rem);
+  min-width: 0;
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+
+.lab .turn[data-who="graft"] {
+  margin-left: auto;
+}
+
+.lab .turn-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--lab-label);
+}
+
+.lab .turn-who {
+  color: var(--faint-foreground);
+}
+
+.lab .turn-head code {
+  color: var(--foreground);
+  font-size: 0.75rem;
+}
+
+.lab .turn[data-kind="error"] .turn-head code,
+.lab .b-error .turn-head code {
+  color: var(--danger);
+}
+
+.lab .turn pre,
+.lab .b-error pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.lab .transcript[data-playing] .turn:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+
+/* ------------------------------------------------- approval gate ------ */
+
+.lab .gate-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.lab .gate-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.lab .gate-title {
+  font-weight: var(--weight-medium);
+}
+
+.lab .gate-meta {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .gate-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.lab .gate-result {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Empty, it takes no room but stays in the page, so a screen reader still
+   announces the decision when it is written in. */
+.lab .gate-result:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lab .gate[data-state="pending"] .gate-after,
+.lab .gate[data-state="approved"] .gate-after[data-for="denied"],
+.lab .gate[data-state="denied"] .gate-after[data-for="approved"],
+.lab .gate:not([data-state="pending"]) .gate-actions {
+  display: none;
+}
+
+/* ---------------------------------------------------------- closing --- */
+
+.lab .closing {
+  padding-block: clamp(4rem, 12vh, 7rem) clamp(5rem, 12vh, 7rem);
+  background: var(--muted);
+}
+
+.lab .closing-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-12) var(--col-gap);
+}
+
+.lab .closing-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  grid-column: 1 / span 6;
+}
+
+.lab .closing-lead code {
+  padding: 0.05em 0.35em;
+  border-radius: var(--radius-inner);
+  background: var(--background);
+  font-size: 0.875em;
+}
+
+.lab .closing-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--col-gap);
+  grid-column: 8 / -1;
+  align-self: start;
+}
+
+.lab .closing-links ul {
+  display: grid;
+  /* A shorter column keeps the same spacing instead of stretching to the tallest. */
+  align-content: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .closing-links a {
+  position: relative;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .closing-links a:hover {
+    color: var(--foreground);
+  }
+}
+
+.lab .closing-legal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  grid-column: 1 / -1;
+  padding-top: var(--space-6);
+  color: var(--faint-foreground);
+  font-size: var(--lab-label);
+}
+
+/* --------------------------------------------------- theme switch ----- */
+
+.lab .closing-legal {
+  flex-wrap: wrap;
+}
+
+.lab .closing-legal > span:nth-child(2) {
+  margin-inline-start: auto;
+}
+
+.lab .theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.lab .theme-switch button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+/* Each icon is small; its tap target is 44px tall. */
+.lab .theme-switch button::after {
+  position: absolute;
+  inset: calc((1.75rem - 2.75rem) / 2) 0;
+  content: "";
+}
+
+.lab .theme-switch button:active {
+  transform: scale(var(--press-scale));
+}
+
+.lab .theme-switch button[aria-checked="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-floating);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .theme-switch button:not([aria-checked="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
+    color: var(--foreground);
+  }
+}
+
+.lab .theme-switch button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------- hero entrance ------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab
+    [data-enter]
+    :is(
+      .h1:not(.w-h1),
+      .c-line,
+      .hero-beta,
+      .lead,
+      .actions,
+      .w-hero-copy > .btn-command,
+      .facts,
+      .tray,
+      .b-pane
+    ) {
+    animation: lab-rise 450ms var(--ease-out) backwards;
+  }
+
+  /* The headline leads, the words and buttons follow it, and the picture
+     comes last, all started within about a fifth of a second. */
+  .lab [data-enter] :is(.lead, .c-line:nth-child(2)) {
+    animation-delay: 60ms;
+  }
+
+  .lab [data-enter] :is(.actions, .c-line:nth-child(3)) {
+    animation-delay: 120ms;
+  }
+
+  .lab [data-enter] .w-hero-copy > .btn-command {
+    animation-delay: 150ms;
+  }
+
+  .lab [data-enter] :is(.tray, .facts) {
+    animation-delay: 180ms;
+  }
+}
+
+@keyframes lab-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* ================================================================== A === */
+
+.lab .a-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto minmax(17rem, 1fr);
+  gap: clamp(1.5rem, 4.5vh, 2.75rem) var(--col-gap);
+}
+
+.lab .a-hero .h1 {
+  grid-column: 1 / span 7;
+}
+
+.lab .a-hero-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  grid-column: 8 / -1;
+  align-self: end;
+}
+
+/* The hero's tray runs to the fold and cuts the window: the screen ends on
+   the tray's own edge, never on a sliced card. */
+.lab .a-hero-tray {
+  --tray-pad: clamp(0.75rem, 3vw, 2.75rem);
+  grid-column: 1 / -1;
+  padding-bottom: 0;
+}
+
+.lab .a-hero-tray .window {
+  position: absolute;
+  inset: var(--tray-pad) var(--tray-pad) auto;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* ================================================================== B === */
+
+.lab .b-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding-block: 0;
+}
+
+.lab .b-file,
+.lab .b-page {
+  display: flex;
+  padding-block: calc(var(--nav-h) + clamp(1.75rem, 5.5vh, 3.5rem)) clamp(2.5rem, 7vh, 4.5rem);
+}
+
+.lab .b-file {
+  justify-content: flex-end;
+  background: var(--muted);
+}
+
+.lab .b-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-5);
+  width: min(100%, 40rem);
+  min-width: 0;
+}
+
+.lab .b-file .b-pane {
+  padding-inline: var(--gut) clamp(1.5rem, 4vw, 4rem);
+}
+
+.lab .b-page .b-pane {
+  padding-inline: clamp(1.5rem, 4vw, 4rem) var(--gut);
+}
+
+.lab .b-file {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.lab .b-editor .window-bar code {
+  font-size: 0.75rem;
+}
+
+.lab .b-editor-second {
+  border-top: 1px solid var(--border);
+}
+
+.lab .b-code {
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-3);
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0 var(--space-4);
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: clamp(0.8125rem, 0.76rem + 0.25vw, 0.9375rem);
+  line-height: 1.9;
+}
+
+.lab .b-ln {
+  color: var(--faint-foreground);
+  font-size: 0.75rem;
+  text-align: right;
+  user-select: none;
+}
+
+.lab .b-field {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.lab .b-field-block {
+  flex-direction: column;
+  gap: 0;
+}
+
+.lab .b-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: var(--primary-tint);
+  color: var(--code-string);
+  font: inherit;
+  resize: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.lab textarea.b-input {
+  padding-left: var(--space-4);
+  field-sizing: content;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .b-input:hover {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+}
+
+.lab .b-input:focus-visible {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  outline-offset: 0;
+}
+
+/* Any touch screen, tablets included, zooms the page when a field under 16px
+   takes focus, so the demo's fields are 16px wherever a finger types. */
+@media (pointer: coarse) {
+  .lab .b-input {
+    font-size: max(1rem, 1em);
+  }
+}
+
+.lab .b-schema {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
+.lab .b-schema [data-seam-key] {
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.lab .b-schema [data-seam-key][data-on] {
+  background: var(--primary-tint);
+  color: var(--foreground);
+}
+
+/* The seam itself: one line between the file and the page, and the compile
+   that runs on it. A light travels down it each time the file changes. */
+.lab .b-seam {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  overflow: hidden;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.lab .b-seam-line {
+  position: absolute;
+  inset: -30% 0 auto;
+  height: 30%;
+  background: var(--primary);
+  opacity: 0;
+}
+
+.lab .b-hero[data-state="busy"] .b-seam-line {
+  opacity: 1;
+}
+
+html.motion .lab .b-hero[data-state="busy"] .b-seam-line {
+  animation: seam-run 640ms linear infinite;
+}
+
+@keyframes seam-run {
+  to {
+    transform: translateY(440%);
+  }
+}
+
+.lab .b-status {
+  position: absolute;
+  top: calc(var(--nav-h) + clamp(1rem, 4vh, 2.5rem));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--lab-label);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lab .b-status-cmd {
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: var(--weight-medium);
+}
+
+.lab .b-status-text {
+  color: var(--muted-foreground);
+}
+
+.lab .b-hero[data-state="error"] .b-status-text {
+  color: var(--danger);
+}
+
+.lab .b-page .h1 {
+  font-size: clamp(2.25rem, 1.2rem + 3vw, 3.75rem);
+  overflow-wrap: break-word;
+}
+
+.lab .b-error {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lab .b-error[hidden] {
+  display: none;
+}
+
+.lab .b-types {
+  display: grid;
+  align-content: center;
+  gap: clamp(2rem, 6vh, 3.5rem);
+}
+
+.lab .b-types-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5) var(--col-gap);
+  align-items: end;
+}
+
+.lab .b-types-head .h2 {
+  grid-column: 1 / span 6;
+}
+
+.lab .b-types-head .lead {
+  grid-column: 8 / -1;
+}
+
+.lab .b-reads {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--col-gap);
+  align-items: stretch;
+}
+
+.lab .b-reads .window {
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .code {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
+.lab .code[hidden] {
+  display: none;
+}
+
+.lab .window-tabs {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.lab .window-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .window-tabs button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
+    color: var(--foreground);
+  }
+}
+
+.lab .window-tabs button[aria-selected="true"] {
+  background: var(--primary-tint);
+  color: var(--foreground);
+}
+
+.lab mark[data-pair] {
+  border-radius: 2px;
+  background: transparent;
+  color: var(--foreground);
+  box-shadow: 0 1px 0 var(--border-strong);
+  cursor: default;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.lab mark[data-pair][data-on] {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+/* ================================================================== C === */
+
+.lab .c-hero-grid {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2rem, 6vh, 3.5rem);
+}
+
+/* The headline is the picture. Each line carries one piece of the product,
+   set as a pill at the height of the letters. */
+.lab .c-h1 {
+  font-size: clamp(2.6rem, 8vw, 7.5rem);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.lab .c-line {
+  display: block;
+  padding-block: 0.02em;
+}
+
+.lab .c-pill {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  height: 0.74em;
+  margin-left: 0.08em;
+  border-radius: 999px;
+  background: var(--muted);
+  letter-spacing: 0;
+  vertical-align: -0.06em;
+}
+
+.lab .c-pill-agents {
+  gap: 0;
+  padding-inline: 0.1em;
+}
+
+.lab .c-pill-studio {
+  aspect-ratio: 2.3 / 1;
+}
+
+/* The pill shows the other scheme's Studio, so it stands off the page, and
+   only the corner of it that reads at this size. */
+.lab .c-pill-studio img {
+  width: 230%;
+  max-width: none;
+  height: auto;
+  align-self: flex-start;
+  margin: -17% 0 0 -52%;
+}
+
+html[data-theme="light"] .lab .c-pill-studio .studio-poster-dark,
+html[data-theme="dark"] .lab .c-pill-studio .studio-poster-light {
+  display: block;
+}
+
+html[data-theme="light"] .lab .c-pill-studio .studio-poster-light,
+html[data-theme="dark"] .lab .c-pill-studio .studio-poster-dark {
+  display: none;
+}
+
+.lab .c-pill-cli {
+  padding-inline: 0.2em;
+}
+
+.lab .c-pill-cli code {
+  font-size: 0.27em;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab [data-enter] .c-pill {
+    animation: pill-open 500ms var(--ease-out) 180ms backwards;
+  }
+}
+
+@keyframes pill-open {
+  from {
+    clip-path: inset(0 100% 0 0 round 999px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 999px);
+  }
+}
+
+.lab .c-hero-foot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-8) var(--col-gap);
+  align-items: end;
+  margin-top: auto;
+}
+
+.lab .c-hero-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  grid-column: 1 / span 6;
+}
+
+.lab .c-hero-facts {
+  grid-column: 8 / -1;
+}
+
+.lab .c-model {
+  display: grid;
+  align-content: center;
+  gap: clamp(2rem, 6vh, 4rem);
+}
+
+.lab .c-model-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5) var(--col-gap);
+  align-items: end;
+}
+
+.lab .c-model-head .h2 {
+  grid-column: 1 / span 6;
+}
+
+.lab .c-model-head .lead {
+  grid-column: 8 / -1;
+}
+
+/* One input, one processor, three lanes. The nodes are placed on the same
+   1200 x 420 field the wires are drawn in. */
+.lab .c-diagram {
+  position: relative;
+  aspect-ratio: 1200 / 420;
+}
+
+.lab .c-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+.lab .wire {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .pulse {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.14 1;
+  stroke-dashoffset: 0.14;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab .pulse {
+    animation: pulse-run 3s var(--ease-in-out) 3;
+  }
+
+  .lab .pulse-2 {
+    animation-delay: 1.1s;
+  }
+
+  /* Pointing at the diagram runs it again. */
+  @media (hover: hover) and (pointer: fine) {
+    .lab .c-diagram:hover .pulse {
+      animation-name: pulse-run-again;
+    }
+  }
+}
+
+@keyframes pulse-run {
+  0% {
+    stroke-dashoffset: 0.14;
+    opacity: 1;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-run-again {
+  0% {
+    stroke-dashoffset: 0.14;
+    opacity: 1;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 1;
+  }
+}
+
+.lab .node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-outer);
+  background: var(--card);
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-50%);
+}
+
+.lab .node-source {
+  top: 50%;
+  left: 0;
+  width: 20.8333%;
+}
+
+.lab .node-compile {
+  top: 50%;
+  left: 39.1667%;
+  width: 21.6667%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.lab .node-out {
+  left: 75%;
+  width: 25%;
+}
+
+.lab .node-out-1 {
+  top: 16.6667%;
+}
+
+.lab .node-out-2 {
+  top: 50%;
+}
+
+.lab .node-out-3 {
+  top: 83.3333%;
+}
+
+.lab .node-title {
+  font-weight: var(--weight-medium);
+}
+
+.lab .node-compile .cli-bin,
+.lab .node-compile .cli-cmd {
+  color: inherit;
+}
+
+.lab .node-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.lab .node-compile .node-note {
+  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
+}
+
+.lab .node-note code,
+.lab .node-files code {
+  font-size: 0.75rem;
+}
+
+.lab .node-files {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  list-style: none;
+}
+
+.lab .marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lab .marks img {
+  border-radius: 50%;
+}
+
+/* ============================================================ index === */
+
+.lab .lab-index .wrap {
+  display: grid;
+  align-content: center;
+  gap: var(--space-6);
+}
+
+.lab-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--col-gap);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-card {
+  display: grid;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-6);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-card:hover {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    transform: translateY(-2px);
+  }
+}
+
+.lab-card-id {
+  font-size: var(--lab-h2);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: var(--lab-h2-tracking);
+}
+
+.lab-card-name {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+}
+
+.lab-card-line {
+  color: var(--muted-foreground);
+}
+
+.lab-card-scheme {
+  align-self: end;
+  color: var(--faint-foreground);
+  font-size: var(--lab-label);
+}
+
+/* ============================================================== mix === */
+
+/* The seam as a section: the page side is a heading and a browser window. */
+.lab .b-browser-page {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.lab .b-browser-title {
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+
+.lab .b-browser-tagline {
+  color: var(--muted-foreground);
+}
+
+.lab .b-browser [hidden] {
+  display: none;
+}
+
+.lab .sdk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .sdk-row a {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration-color: var(--border-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .sdk-row a:hover {
+    color: var(--foreground);
+  }
+}
+
+/* Storage engines: two grounds, the one line that moves you between them,
+   and the error that says when. */
+.lab .tiers {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.75rem, 5vh, 3rem);
+}
+
+.lab .tiers-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5) var(--col-gap);
+  align-items: end;
+}
+
+.lab .tiers-head .h2 {
+  grid-column: 1 / span 7;
+}
+
+.lab .tiers-head .lead {
+  grid-column: 8 / -1;
+}
+
+.lab .tiers-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-5) var(--col-gap);
+  align-items: stretch;
+}
+
+.lab .tier {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .tier-name {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.01em;
+}
+
+.lab .tier-line {
+  margin-bottom: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .tier-line code {
+  color: var(--foreground);
+  font-size: 0.8125rem;
+}
+
+.lab .tier-switch {
+  align-self: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.lab .primitives-list li {
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+
+.lab .terminal .code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Questions: one open at a time, the answer under its question. */
+.lab .faq {
+  align-items: start;
+  align-content: center;
+}
+
+.lab .faq-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Each question is a soft card; no rules between them. */
+.lab .faq-list details {
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  padding-inline: var(--space-5);
+}
+
+.lab .faq-list summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  list-style: none;
+  cursor: pointer;
+}
+
+.lab .faq-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.lab .faq-list summary::after {
+  content: "+";
+  flex: none;
+  color: var(--faint-foreground);
+  font-weight: var(--weight-regular);
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .faq-list summary:hover::after {
+    color: var(--foreground);
+  }
+}
+
+.lab .faq-list summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+/* The plus turns into a cross: the same mark, telling you it closes. */
+.lab .faq-list details[open]:not([data-closing]) summary::after {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab .faq-list summary::after {
+    transition: none;
+  }
+}
+
+.lab .faq-a {
+  overflow: hidden;
+}
+
+.lab .faq-list details p {
+  max-width: 38rem;
+  padding-bottom: var(--space-5);
+  color: var(--muted-foreground);
+}
+
+/* ============================================================== map === */
+
+.lab .lab-map .wrap {
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+
+.lab-map-title {
+  margin-top: var(--space-8);
+  font-size: var(--type-section);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-section);
+}
+
+.lab-table {
+  overflow-x: auto;
+  border-radius: var(--radius-outer);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab-table table {
+  width: 100%;
+  min-width: 46rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.lab-table th,
+.lab-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lab-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.lab-table thead th {
+  background: var(--muted);
+  color: var(--faint-foreground);
+  font-size: var(--lab-label);
+  font-weight: var(--weight-medium);
+}
+
+.lab-table tbody th {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.lab-table td {
+  color: var(--muted-foreground);
+}
+
+.lab-table code {
+  color: var(--faint-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: var(--weight-regular);
+}
+
+.lab-table-n {
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--faint-foreground);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-regular);
+}
+
+/* ========================================================== landing === */
+
+.lab .h3 {
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lab .mark {
+  flex: none;
+}
+
+/* Who a part of the page is for, with the marks of who that is. */
+.lab .who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lab .who-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--foreground);
+}
+
+.lab .points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .points li {
+  position: relative;
+  padding-left: var(--space-8);
+  line-height: 1.45;
+}
+
+.lab .points li::before {
+  content: "";
+  position: absolute;
+  top: 0.3em;
+  left: 0.4rem;
+  width: 0.4rem;
+  height: 0.7rem;
+  border: solid var(--foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.lab .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* The hero: the claim centered, then one wide window that runs to the fold. */
+.lab .w-hero-grid {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: clamp(1.5rem, 4.5vh, 2.75rem);
+}
+
+.lab .w-hero-top {
+  display: grid;
+}
+
+.lab .w-hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+  /* The words keep to the left of the page; the window under them is what
+     runs the full width. */
+  max-width: 68rem;
+}
+
+.lab .w-hero-top > *,
+.lab .w-hero-copy > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Above the headline: says Graft is in beta and links to what that means. */
+.lab .hero-beta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.lab .hero-beta-tag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .hero-beta:hover {
+    color: var(--foreground);
+  }
+}
+
+.lab .hero-beta:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.lab .w-h1 {
+  font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4rem); /* 36 to 64 */
+  line-height: 1.02;
+}
+
+.lab .w-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.lab .w-line > span {
+  display: inline-block;
+}
+
+.lab .w-hero .lead {
+  max-width: 36rem;
+}
+
+/* The whole window shows: the live Studio is the proof, so none of it is
+   cut by the tray or the fold. */
+.lab .w-hero-tray {
+  --tray-pad: clamp(0.75rem, 3vw, 2.75rem);
+}
+
+/* The stack: a shorter band between two full screens. */
+.lab .screen-short {
+  min-height: 0;
+  padding-block: clamp(3.5rem, 10vh, 6rem);
+}
+
+.lab .stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lab .stack-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+.lab .stack-head .lead {
+  max-width: 40rem;
+}
+
+.lab .belt {
+  display: flex;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.lab .belt-track {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  list-style: none;
+}
+
+/* Agents and people. */
+.lab .audience {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.5rem, 4.5vh, 2.75rem);
+}
+
+.lab .audience-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+
+/* The switch between the two readers. */
+.lab .switch {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: 999px;
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .switch button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
+    color: var(--foreground);
+  }
+}
+
+.lab .switch button:active {
+  transform: scale(var(--press-scale));
+}
+
+.lab .switch button[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Beside the switch the exchange is set tighter, so both fit one screen. */
+.lab .audience .turns {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.lab .audience .turn pre {
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.lab .audience .tray {
+  --tray-pad: clamp(0.75rem, 1.6vw, 1.5rem);
+}
+
+.lab .audience-row[hidden] {
+  display: none;
+}
+
+.lab .loop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  list-style: none;
+}
+
+.lab .loop li + li::before {
+  content: "\2192";
+  margin-right: var(--space-3);
+  color: var(--faint-foreground);
+}
+
+/* Branching: four steps, one terminal. */
+.lab .step-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.lab .step-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .step-tabs button:not([aria-selected="true"]):hover {
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
+    color: var(--foreground);
+  }
+}
+
+.lab .step-tabs button:active {
+  transform: scale(var(--press-scale));
+}
+
+.lab .step-tabs button[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.lab .step-n {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.lab .step-copy {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 8.5rem;
+  align-content: start;
+}
+
+.lab .step-copy[hidden] {
+  display: none;
+}
+
+.lab .step-copy p {
+  color: var(--muted-foreground);
+}
+
+.lab .step-term {
+  min-height: 11rem;
+  white-space: pre-wrap;
+}
+
+.lab .term-ok {
+  color: var(--code-ok);
+}
+
+.lab .term-dim {
+  color: var(--code-comment);
+}
+
+.lab .term-cmd {
+  color: var(--foreground);
+}
+
+.lab .tiers-deploy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .tiers-deploy .chip {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* The close, as the old page had it: one card for the agent, one for you. */
+.lab .closing-drop {
+  grid-column: 1 / -1;
+}
+
+.lab .closing-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--col-gap);
+  grid-column: 1 / -1;
+}
+
+.lab .closing-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: var(--radius-outer);
+  background: var(--background);
+}
+
+.lab .closing-card > p:not(.who) {
+  color: var(--muted-foreground);
+}
+
+.lab .closing-card .btn {
+  margin-top: var(--space-2);
+  max-width: 100%;
+}
+
+.lab .closing-grid:has(.closing-cards) .closing-links {
+  grid-column: 1 / -1;
+}
+
+/* The agents pill in the big headline: each mark on its own round ground. */
+.lab .c-pill-mark {
+  display: grid;
+  place-items: center;
+  width: 0.54em;
+  height: 0.54em;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 0.03em var(--muted);
+  color: var(--foreground);
+}
+
+.lab .c-pill-mark + .c-pill-mark {
+  margin-left: -0.1em;
+}
+
+.lab .c-pill-mark .mark {
+  width: 0.3em;
+  height: 0.3em;
+}
+
+.lab .tiers-belt {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .tiers-belt .belt {
+  width: 100%;
+}
+
+/* A step's progress: a line along the foot of the tab that is playing. */
+.lab .step-tabs button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The tour's timer is the selected button filling up, as if it were
+   loading, behind its own label. */
+.lab .step-progress {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Three questions, three answers. */
+.lab .asks {
+  display: grid;
+}
+
+.lab .asks-title {
+  padding-bottom: var(--space-4);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lab .ask {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-5);
+}
+
+.lab .ask-q {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.lab .ask-a {
+  color: var(--muted-foreground);
+}
+
+/* The words to hand an agent. */
+.lab .prompt {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lab .prompt-label {
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lab .prompt-copy {
+  max-width: 100%;
+  font-family: var(--font-sans);
+}
+
+/* A conversation: what a person and an agent say is set as speech, not code. */
+.lab .say-text {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.lab .chat .turn[data-who="graft"] .say-text {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.lab .chat .turn {
+  width: min(100%, 26rem);
+}
+
+.lab .chat .turn[data-who="graft"] .turn-head {
+  justify-content: flex-end;
+}
+
+/* Everything in the box. */
+.lab .bento-wrap {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.lab .bento-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5) var(--col-gap);
+  align-items: end;
+}
+
+.lab .bento-head .h2 {
+  grid-column: 1 / span 6;
+}
+
+.lab .bento-head .lead {
+  grid-column: 8 / -1;
+}
+
+.lab .bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--col-gap);
+}
+
+/* A cell has two parts that never touch: words, and under or beside them a
+   stage for the picture. The picture starts at the top of its stage and
+   runs off the cell's lower or right edge, so the cell cuts it and the
+   words stay clear. */
+.lab .cell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-6) var(--space-6) 0;
+  border-radius: calc(var(--radius-outer) + 0.375rem);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  --dots-x: 100%;
+  --dots-y: 100%;
+}
+
+/* A wide cell puts the stage beside the words. */
+.lab .cell-side {
+  grid-template-rows: auto;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-8);
+}
+
+.lab .cell-side .cell-text {
+  padding-bottom: var(--space-6);
+}
+
+.lab .cell[data-from="bottom"] {
+  --dots-x: 50%;
+}
+
+/* A field of dots, brightest in the corner the picture comes from. */
+.lab .cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 26%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 0.875rem 0.875rem;
+  -webkit-mask-image: radial-gradient(
+    ellipse 75% 80% at var(--dots-x) var(--dots-y),
+    #000 0%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    ellipse 75% 80% at var(--dots-x) var(--dots-y),
+    #000 0%,
+    transparent 72%
+  );
+}
+
+.lab .cell-a {
+  grid-column: span 7;
+}
+
+.lab .cell-b {
+  grid-column: span 5;
+}
+
+.lab .cell-c,
+.lab .cell-d,
+.lab .cell-e {
+  grid-column: span 4;
+}
+
+.lab .cell-f,
+.lab .cell-g {
+  grid-column: span 6;
+}
+
+.lab .cell-text {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lab .cell-text > svg {
+  margin-bottom: var(--space-2);
+}
+
+/* Two tones: the thing in ink, the rest of the line quieter. */
+.lab .cell-title {
+  color: var(--muted-foreground);
+  font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.4375rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lab .cell-title b {
+  color: var(--foreground);
+  font-weight: inherit;
+}
+
+.lab .cell p {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* The stage. Its height is fixed, so every row of cells lines up, and what
+   stands on it may run off the bottom and the right of the cell. */
+.lab .cell-art {
+  position: relative;
+  min-width: 0;
+  height: 9.5rem;
+  color: var(--foreground);
+}
+
+.lab .cell-side .cell-art {
+  height: auto;
+  min-height: 12.5rem;
+}
+
+.lab .cell-a .cell-art {
+  min-height: 17rem;
+}
+
+.lab .cell-b .cell-art {
+  height: 11rem;
+}
+
+/* Three real screens, stacked, running off the corner. The back two are
+   set up and to the left inside the stage, never over the words. */
+.lab .cell-stack {
+  position: absolute;
+  top: 3.25rem;
+  left: 16%;
+  width: 104%;
+}
+
+.lab .cell-stack .shot {
+  box-shadow:
+    var(--shadow-floating),
+    0 0 0 1px var(--border-strong);
+}
+
+.lab .cell-stack .shot:nth-child(1),
+.lab .cell-stack .shot:nth-child(2) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+}
+
+.lab .cell-stack .shot:nth-child(1) {
+  transform: translate(-12%, -2.5rem) rotate(-3deg);
+  transform-origin: top left;
+  opacity: 0.5;
+}
+
+.lab .cell-stack .shot:nth-child(2) {
+  transform: translate(-6%, -1.25rem) rotate(-1.5deg);
+  transform-origin: top left;
+  opacity: 0.8;
+}
+
+/* A drawing on its own card. The card starts at the top of the stage and
+   is taller and wider than it, so the cell cuts its far edges. */
+.lab .cell-card {
+  position: absolute;
+  inset: 0 0 auto 0;
+  min-height: 130%;
+  padding: var(--space-5);
+  border-radius: var(--radius-outer);
+  background: var(--background);
+  box-shadow:
+    var(--shadow-floating),
+    0 0 0 1px var(--border-strong);
+}
+
+.lab .cell-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lab .cell-card-right {
+  right: -5rem;
+}
+
+/* The log's newest row lands above the others; leave it room in the card. */
+.lab .cell-e .cell-card {
+  padding-top: var(--space-8);
+}
+
+/* The roles stand on the floor of the cell, each a step higher. */
+.lab .cell-stairs {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.lab .cell-stairs li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  height: calc(3.75rem + var(--step) * 1.75rem);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: color-mix(in srgb, var(--foreground) calc(7% + var(--step) * 6%), var(--background));
+}
+
+.lab .cell-stairs .stair-name,
+.lab .cell-stairs .stair-can {
+  overflow: hidden;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab .fan-card {
+  position: absolute;
+  top: 0;
+  left: 27%;
+  width: 46%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.25));
+  transform: rotate(calc((var(--n) - 1) * 12deg)) translateX(calc((var(--n) - 1) * 52%));
+  transform-origin: 50% 170%;
+}
+
+/* The drawings share one small vocabulary. */
+.lab .art-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .art-fill {
+  fill: currentColor;
+  opacity: 0.07;
+}
+
+.lab .art-dim {
+  fill: currentColor;
+  opacity: 0.2;
+}
+
+.lab .art-hit,
+.lab .art-node,
+.lab .art-dot,
+.lab .art-caret {
+  fill: currentColor;
+}
+
+.lab .art-type {
+  fill: currentColor;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.lab .art-dot {
+  offset-path: path("M48 62 C78 62 78 24 108 24 H132 C162 24 162 62 192 62");
+  offset-distance: 100%;
+}
+
+.lab .art-caret {
+  opacity: 0;
+}
+
+.lab .art-roles {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.lab .art-roles li {
+  display: grid;
+  grid-template-columns: 5.5rem auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.lab .role-name {
+  font-weight: var(--weight-medium);
+}
+
+.lab .role-meter {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.lab .role-meter i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.lab .role-meter i[data-on] {
+  background: var(--foreground);
+}
+
+.lab .role-can {
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+.lab .art-card {
+  fill: var(--background);
+  stroke: currentColor;
+  stroke-opacity: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.lab .art-label {
+  fill: currentColor;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  opacity: 0.6;
+}
+
+.lab .art-ring {
+  fill: var(--muted);
+  stroke: currentColor;
+  stroke-opacity: 0.5;
+}
+
+/* Other pages. */
+.lab .page-hero-grid {
+  display: grid;
+  gap: clamp(2rem, 6vh, 3.5rem);
+}
+
+.lab .page-hero {
+  padding-top: calc(var(--nav-h) + clamp(2.5rem, 8vh, 5rem));
+}
+
+.lab .page-hero .lead {
+  max-width: 40rem;
+}
+
+.lab .agent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .tools {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+}
+
+.lab .tool-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--col-gap);
+  width: 100%;
+}
+
+.lab .tool-group {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .tool-group-name {
+  font-weight: var(--weight-medium);
+}
+
+.lab .tool-group ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.lab .jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-8) var(--col-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .jobs li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+}
+
+.lab .jobs p:not(.step-n) {
+  color: var(--muted-foreground);
+}
+
+.lab .jobs .step-n {
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+  opacity: 1;
+}
+
+.lab-table-link {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+/* An anchor lands under the fixed nav, not behind it. */
+html:has(.lab) {
+  scroll-padding-top: 4rem;
+}
+
+/* A scheme change is not animated. */
+html[data-switching] .lab *,
+html[data-switching] .lab *::before,
+html[data-switching] .lab *::after {
+  transition: none !important;
+}
+
+.lab .btn-command-quiet {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .btn-command-quiet:hover {
+    border-color: var(--foreground);
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+}
+
+/* ============================================================ pages === */
+
+.lab .split-hero {
+  align-content: center;
+}
+
+.lab .center-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+
+.lab .center-copy .h1 {
+  max-width: 18ch;
+}
+
+.lab .center-copy .lead {
+  max-width: 40rem;
+}
+
+.lab .center-copy .actions {
+  justify-content: center;
+}
+
+/* A numbered list whose numbers are part of the type. */
+.lab .numbered {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  counter-reset: n;
+  list-style: none;
+}
+
+.lab .numbered li {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-12);
+  counter-increment: n;
+}
+
+.lab .numbered li::before {
+  content: counter(n);
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--faint-foreground);
+  font-size: var(--text-h3);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.lab .numbered p {
+  color: var(--muted-foreground);
+}
+
+/* Agents: the tool wall. */
+.lab .wall {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: clamp(1.5rem, 4.5vh, 2.75rem);
+}
+
+.lab .wall-head {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.lab .wall-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--col-gap);
+  width: 100%;
+}
+
+.lab .wall-col {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.lab .wall-name {
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lab .wall-col ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .tool {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.lab .tool code {
+  font-size: 0.8125rem;
+}
+
+.lab .tool span {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .win-foot {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.lab .win-foot li {
+  display: grid;
+}
+
+/* Studio: the hero window whole, the day in four screens, the staircase. */
+.lab .studio-hero-grid {
+  display: grid;
+  gap: clamp(1.75rem, 5vh, 3rem);
+}
+
+.lab .studio-hero {
+  min-height: 0;
+}
+
+.lab .studio-hero-tray {
+  --tray-pad: clamp(0.75rem, 2.4vw, 2.25rem);
+}
+
+.lab .day {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.lab .day-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--col-gap);
+}
+
+.lab .day-item {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.lab .day-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lab .day-text p {
+  color: var(--muted-foreground);
+}
+
+.lab .day-tray {
+  --tray-pad: clamp(0.5rem, 1.4vw, 1.25rem);
+  padding-bottom: 0;
+}
+
+.lab .day-tray .shot {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lab .shot :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A screen in the day grid shows its upper part; the tray cuts the rest. */
+.lab .day-tray .shot :is(img, video) {
+  aspect-ratio: 16 / 6;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.lab .stair {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .stair li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: calc(9rem + var(--step) * 4.5rem);
+  padding: var(--space-4);
+  border-radius: var(--radius-outer) var(--radius-outer) 0 0;
+  background: color-mix(in srgb, var(--foreground) calc(5% + var(--step) * 4%), transparent);
+}
+
+.lab .stair-name {
+  font-weight: var(--weight-medium);
+}
+
+.lab .stair-can {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.lab .run {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.lab .run .closing-card {
+  background: var(--muted);
+}
+
+/* A run under a centered head keeps the same head-to-content gap as every
+   other stacked section. */
+.lab .run:has(> .stack-head) {
+  gap: var(--space-4);
+}
+
+/* Start: the sentence you would say, in a box you could type it into. */
+.lab .start-hero .wrap {
+  align-content: center;
+}
+
+.lab .composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 46rem);
+  margin-top: var(--space-6);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow:
+    inset 0 0 0 1px var(--border-strong),
+    var(--shadow-floating);
+  text-align: left;
+}
+
+.lab .composer-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.lab .composer-wants {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+}
+
+.lab .composer-wants > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.lab .composer-wants > span:not(:first-child) {
+  visibility: hidden;
+}
+
+.lab .composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .composer-foot > * {
+  min-width: 0;
+}
+
+.lab .composer-foot .btn {
+  max-width: 100%;
+  font-family: var(--font-sans);
+}
+
+.lab .kinds {
+  display: grid;
+  align-content: center;
+  gap: var(--space-4);
+}
+
+.lab .kind-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--col-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .kind {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+}
+
+.lab .kind-name {
+  margin-top: var(--space-4);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.01em;
+}
+
+.lab .kind-line {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+/* A ledger: a name, what you give, what you get. */
+.lab .ledger {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--col-gap);
+  padding-block: var(--space-5);
+}
+
+.lab .ledger-name {
+  grid-column: 1 / -1;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.lab .ledger p {
+  display: grid;
+  gap: 2px;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.lab .ledger p span {
+  color: var(--faint-foreground);
+  font-size: var(--lab-label);
+}
+
+/* Four limits, two by two. */
+.lab .bounds {
+  display: grid;
+  align-content: center;
+  gap: var(--space-6);
+}
+
+.lab .bounds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--col-gap);
+  margin: 0;
+  padding: 0;
+  counter-reset: bound;
+  list-style: none;
+}
+
+.lab .bounds-grid li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  counter-increment: bound;
+}
+
+.lab .bounds-grid li::before {
+  content: counter(bound);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.lab .bounds-grid p {
+  color: var(--muted-foreground);
+}
+
+/* A key and the three things it can be allowed to open. */
+.lab .keycard {
+  display: grid;
+  gap: var(--space-6);
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1.25rem, 3vw, 2.25rem) 0;
+  overflow: hidden;
+  border-radius: var(--tray-radius);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lab .keycard-key {
+  justify-self: start;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 999px;
+  background: var(--background);
+  box-shadow:
+    var(--shadow-floating),
+    0 0 0 1px var(--border-strong);
+  font-size: var(--text-md);
+}
+
+.lab .keycard-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .keycard-levels li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-height: calc(7rem + var(--step) * 3.5rem);
+  padding: var(--space-4);
+  border-radius: var(--radius-outer) var(--radius-outer) 0 0;
+  background: color-mix(in srgb, var(--foreground) calc(7% + var(--step) * 6%), var(--background));
+}
+
+/* The media library: files fanned on a tray. */
+.lab .media-tray {
+  min-height: 25rem;
+}
+
+.lab .media-fan {
+  position: absolute;
+  inset: 6.5rem 14% auto 14%;
+  height: 16rem;
+  color: var(--foreground);
+}
+
+.lab .media-fan .fan-card {
+  left: 30%;
+  width: 40%;
+}
+
+/* The path: six steps, three to a row. Each is laid out the way a step is
+   in the docs: a round number beside its title, the line under the title,
+   and the title at the step size. */
+.lab .path-wrap {
+  display: grid;
+  align-content: center;
+  gap: var(--space-4);
+}
+
+.lab .path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8) var(--col-gap);
+  margin: 0;
+  padding: 0;
+  counter-reset: stop;
+  list-style: none;
+}
+
+.lab .path li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2) var(--space-4);
+  counter-increment: stop;
+}
+
+.lab .path li::before {
+  content: counter(stop);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--muted-foreground);
+  font-size: var(--lab-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.lab :is(.path, .outcomes) h3 {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lab :is(.path, .outcomes) p {
+  margin: 0;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+/* What you end up with: three things, not a sequence, so no numbers. */
+.lab .outcomes {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .outcomes li {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Jargon, struck out, and what is said in its place. */
+.lab .words {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .words li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-5);
+}
+
+.lab .words s {
+  color: var(--faint-foreground);
+  font-size: 0.9375rem;
+  text-decoration-color: var(--border-strong);
+}
+
+.lab .words span {
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Why and Security: the claim, then four foundations under it. */
+.lab .page-top {
+  display: grid;
+  align-content: center;
+  gap: clamp(2rem, 6vh, 3.5rem);
+}
+
+.lab .pillars {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lab .two-up {
+  display: grid;
+  align-content: center;
+  gap: var(--space-8);
+}
+
+.lab .operator {
+  background: var(--muted);
+}
+
+.lab .operator .points {
+  margin-top: var(--space-2);
+}
+
+/* What a login cannot do: the same list, marked with a bar, not a tick. */
+.lab .points-no {
+  padding-top: var(--space-4);
+  color: var(--muted-foreground);
+}
+
+.lab .points-no li::before {
+  top: 0.65em;
+  left: 0.3rem;
+  width: 0.7rem;
+  height: 0;
+  border-width: 0 0 2px 0;
+  border-color: var(--danger);
+  transform: none;
+}
+
+/* Links to the docs, as a grid of plain cards. */
+.lab .receipts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--col-gap);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .receipt {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-5);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.lab .receipt-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.lab .receipt-note {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .receipt:hover {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    transform: translateY(-2px);
+  }
+}
+
+/* A sequence: who, what they sent, and what it means. */
+.lab .sequence {
+  display: grid;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  list-style: none;
+}
+
+.lab .sequence li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 2px var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.lab .sequence-who {
+  grid-row: span 2;
+  color: var(--faint-foreground);
+  font-size: var(--lab-label);
+  font-weight: var(--weight-medium);
+}
+
+.lab .sequence code {
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+}
+
+.lab .sequence-note {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .audit-facts {
+  padding: var(--space-2) var(--space-5);
+}
+
+.lab .audit-facts li {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+.lab .audit-facts code {
+  background: none;
+  padding: 0;
+}
+
+/* ----------------------------------------------------------- motion --- */
+
+/* Everything below runs only with script on and motion welcome (the layout
+   adds .motion to <html>), so the page is complete without it. */
+
+html.motion .lab [data-enter] .w-line > span {
+  animation: line-up 520ms var(--ease-out) calc(var(--i) * 60ms) both;
+}
+
+@keyframes line-up {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+/* The peel: a tray opens upward from its lower edge, and the window in it
+   rides up a little further. */
+html.motion .lab [data-peel] {
+  clip-path: inset(100% 0 0 0 round var(--tray-radius));
+  transform: translateY(2.5rem);
+  transition:
+    clip-path 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+
+html.motion .lab [data-peel] > .window {
+  transform: translateY(3.5rem);
+  transition: transform 650ms var(--ease-out);
+}
+
+html.motion .lab [data-peel][data-in] {
+  clip-path: inset(0 0 0 0 round var(--tray-radius));
+  transform: none;
+}
+
+html.motion .lab [data-peel][data-in] > .window {
+  transform: none;
+}
+
+html.motion .lab .w-hero-tray {
+  animation: none;
+  transition-delay: 180ms;
+}
+
+html.motion .lab .w-hero-tray > .window {
+  transition-delay: 180ms;
+}
+
+html.motion .lab [data-reveal] > * {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+}
+
+html.motion .lab [data-reveal] > :nth-child(2) {
+  transition-delay: 50ms;
+}
+
+html.motion .lab [data-reveal] > :nth-child(3) {
+  transition-delay: 100ms;
+}
+
+html.motion .lab [data-reveal] > :nth-child(n + 4) {
+  transition-delay: 150ms;
+}
+
+html.motion .lab [data-reveal][data-in] > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* Switching readers: the side that arrives rises into place. */
+html.motion .lab .audience-row:not([hidden]) > * {
+  animation: switch-in 240ms var(--ease-out) backwards;
+}
+
+html.motion .lab .audience-row:not([hidden]) > .split-visual {
+  animation-delay: 50ms;
+}
+
+@keyframes switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* Things that change while you watch get the same short rise, so nothing
+   pops: the step text as the tour moves on, the outcome of an approval, and
+   the error that appears when the title is cleared. */
+html.motion .lab .step-copy:not([hidden]),
+html.motion .lab .b-error:not([hidden]),
+html.motion .lab .gate:not([data-state="pending"]) :is(.gate-result, .gate-after) {
+  animation: switch-in 240ms var(--ease-out) backwards;
+}
+
+html.motion .lab .gate:not([data-state="pending"]) .gate-after {
+  animation-delay: 140ms;
+}
+
+html.motion
+  .lab
+  .gate:not([data-state="pending"])
+  .gate-after[data-who="graft"][data-for="approved"] {
+  animation-delay: 280ms;
+}
+
+/* Framework code swaps with a quick fade only: it is text to read, so it
+   does not move. */
+html.motion .lab [data-tabs] [data-panel]:not([hidden]) {
+  animation: panel-in var(--duration-fast) var(--ease-out) backwards;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html.motion .lab .belt-track {
+  animation: belt 52s linear infinite;
+}
+
+/* The hosts belt has six vendors to a track, half what it had: half the
+   time keeps it at the same speed. */
+html.motion .lab .tiers-belt .belt-track {
+  animation-duration: 26s;
+}
+
+html.motion .lab .belt[data-dir="back"] .belt-track {
+  animation-direction: reverse;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.motion .lab .belt:hover .belt-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Loops rest while they are off screen; the layout marks what is on it. */
+html.motion .lab :is(.belt, .composer, .b-hero):not([data-onscreen]) * {
+  animation-play-state: paused;
+}
+
+@keyframes belt {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* The branching tour: the button fills, and when it is full the tour moves
+   to the next step.
+   Hovering or focusing the section holds it. */
+html.motion .lab [data-steps][data-auto] button[aria-selected="true"] .step-progress {
+  animation: step-fill 7s linear forwards;
+}
+
+html.motion .lab [data-steps]:focus-within .step-progress {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.motion .lab [data-steps]:hover .step-progress {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes step-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A branch leaves the main line, a change travels it, and it rejoins. */
+html.motion .lab .art-branch .art-draw {
+  stroke-dasharray: 1;
+  animation: art-draw 6s var(--ease-in-out) infinite;
+}
+
+html.motion .lab .art-branch .art-dot {
+  animation: art-travel 6s var(--ease-in-out) infinite;
+}
+
+@keyframes art-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  35%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes art-travel {
+  0%,
+  35% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  40% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  80%,
+  92% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* Images: tiles arrive one after another, as an upload would. */
+html.motion .lab .art-media .art-tile {
+  animation: art-tile 6s var(--ease-out) infinite;
+  animation-delay: calc(var(--n) * 300ms);
+}
+
+@keyframes art-tile {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  22%,
+  100% {
+    opacity: 0.07;
+  }
+}
+
+html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cell-card) {
+  transform: translateX(4rem);
+}
+
+/* The pictures arrive from the edge they are cut by, once, with the grid. */
+html.motion .lab .bento :is(.cell-stack, .cell-card, .cell-stairs) {
+  transition: transform 600ms var(--ease-out) 80ms;
+}
+
+html.motion .lab .bento:not([data-in]) [data-from="right"] :is(.cell-stack, .cell-card) {
+  transform: translateX(4rem);
+}
+
+html.motion .lab .bento:not([data-in]) [data-from="bottom"] :is(.cell-card, .cell-stairs) {
+  transform: translateY(4rem);
+}
+
+/* Under a real pointer, a cell's picture leans in a little. */
+@media (hover: hover) and (pointer: fine) {
+  html.motion .lab .bento[data-in] .cell :is(.cell-stack, .cell-card) {
+    transition: transform 400ms var(--ease-out);
+  }
+
+  html.motion .lab .cell:hover .cell-stack {
+    transform: translate(-2%, -3%);
+  }
+
+  html.motion .lab .cell:hover .cell-card {
+    transform: translateY(-0.5rem);
+  }
+}
+
+/* The kinds of site turn over in the composer, one slot of the cycle each. */
+html.motion .lab .composer-wants > span {
+  visibility: visible;
+  opacity: 0;
+  animation: want-turn calc(var(--count) * 2.6s) var(--ease-out) calc(var(--i) * 2.6s) infinite;
+}
+
+@keyframes want-turn {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  4%,
+  21% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+/* Without motion the belts rest as wrapped rows, each mark shown once. */
+html:not(.motion) .lab .belt {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html:not(.motion) .lab .belt-track {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+html:not(.motion) .lab .belt-track[aria-hidden] {
+  display: none;
+}
+
+/* Terminals play once their tray is in view, not on load, so the visitor
+   sees the command typed and the output arrive line by line. */
+html.motion .lab [data-peel][data-in] .term-line {
+  animation: line-in 300ms var(--ease-out) calc(var(--d) * 0.6ms) both;
+}
+
+html.motion .lab [data-peel][data-in] .term-cmd {
+  animation: term-type calc(var(--c) * 28ms) steps(var(--c), end) calc(var(--d) * 0.6ms) both;
+}
+
+@keyframes term-type {
+  from {
+    clip-path: inset(0 calc(100% - 2ch) 0 0);
+  }
+  to {
+    clip-path: inset(0 calc(100% - (var(--c) + 2) * 1ch) 0 0);
+  }
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+.lab .term-line {
+  display: inline-block;
+  width: 100%;
+}
+
+/* ====================================================== narrower ====== */
+
+@media (max-width: 63.99rem) {
+  .lab-nav-links {
+    display: none;
+  }
+
+  .lab-nav-row {
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .lab-nav-row .lab-wordmark {
+    margin-right: auto;
+  }
+
+  .lab-nav-menu {
+    display: inline-grid;
+  }
+
+  .lab-nav-github {
+    margin-right: 0;
+  }
+
+  .lab .split-text,
+  .lab .split-wide .split-text,
+  .lab .split-visual,
+  .lab .split-wide .split-visual,
+  .lab .a-hero .h1,
+  .lab .a-hero-side,
+  .lab .b-types-head .h2,
+  .lab .b-types-head .lead,
+  .lab .c-model-head .h2,
+  .lab .c-model-head .lead,
+  .lab .c-hero-lead,
+  .lab .c-hero-facts,
+  .lab .closing-lead,
+  .lab .closing-links {
+    grid-column: 1 / -1;
+  }
+
+  .lab .split {
+    row-gap: var(--space-8);
+    align-content: start;
+  }
+
+  /* The hero stacks: the claim, the lead and buttons, then the tray in what
+     is left of the screen. */
+  .lab .a-hero-grid {
+    grid-template-rows: auto auto minmax(15rem, 1fr);
+  }
+
+  .lab .a-hero-side {
+    align-self: start;
+  }
+
+  .lab .b-reads,
+  .lab-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .tiers-head .h2,
+  .lab .tiers-head .lead {
+    grid-column: 1 / -1;
+  }
+
+  .lab .tiers-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .closing-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .bento-head .h2,
+  .lab .bento-head .lead {
+    grid-column: 1 / -1;
+  }
+
+  .lab .tool-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab .cell-a,
+  .lab .cell-b,
+  .lab .cell-c,
+  .lab .cell-d,
+  .lab .cell-e,
+  .lab .cell-f,
+  .lab .cell-g {
+    grid-column: 1 / -1;
+  }
+
+  .lab .cell-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .cell-side .cell-text {
+    padding-bottom: 0;
+  }
+
+  .lab .wall-grid,
+  .lab .kind-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab .day-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab .receipts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lab .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8) var(--col-gap);
+  }
+
+  .lab .tier-switch {
+    justify-self: start;
+    white-space: normal;
+  }
+
+  /* The seam turns: the page first, then the file under it. */
+  .lab .b-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .b-page {
+    order: -1;
+    padding-bottom: var(--space-12);
+  }
+
+  .lab .b-file {
+    justify-content: flex-start;
+    padding-top: var(--space-12);
+  }
+
+  .lab .b-file .b-pane,
+  .lab .b-page .b-pane {
+    width: 100%;
+    padding-inline: var(--gut);
+  }
+
+  .lab .b-seam {
+    display: none;
+  }
+
+  .lab .b-status {
+    position: static;
+    grid-row: 2;
+    justify-self: start;
+    margin: calc(-1 * var(--space-4)) var(--gut);
+    transform: none;
+    z-index: 1;
+  }
+
+  /* The diagram stacks: source, compile, then the three outputs. */
+  .lab .c-diagram {
+    display: grid;
+    gap: var(--space-3);
+    aspect-ratio: auto;
+  }
+
+  .lab .c-wires {
+    display: none;
+  }
+
+  .lab .node {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .lab .tool-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .wall-grid,
+  .lab .kind-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .path {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .bounds-grid,
+  .lab .pillars,
+  .lab .receipts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .stair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .stair li {
+    min-height: 0;
+    border-radius: var(--radius);
+  }
+
+  /* On a phone the turning words may wrap; a long one must not push the
+     page wider. */
+  .lab .composer-wants > span {
+    white-space: normal;
+  }
+
+  /* A field under 16px makes iOS zoom the page when it is focused. */
+  .lab .b-input {
+    font-size: 1rem;
+  }
+
+  /* On a phone the headline is type alone: a pill at this size is a smudge,
+     and it pushes each line onto two. */
+  .lab .c-pill {
+    display: none;
+  }
+
+  .lab .actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .lab .gate-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab .facts li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .lab .closing-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-8);
+  }
+
+  .lab .window-note {
+    display: none;
+  }
+}
+
+.lab-nav-links a::after {
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+  content: "";
+}
+
+/* Footer links sit 12px apart; each target grows into half of that gap. */
+.lab .closing-links a::after {
+  position: absolute;
+  inset: -0.375rem 0;
+  content: "";
+}
+
+/* ------------------------------------------------------ compare page --- */
+
+/* Graft next to most CMSs: a topic, the usual pattern, and Graft. The rows
+   are separated by a hairline because the table needs it to be read. */
+.lab .vs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.lab .vs th,
+.lab .vs td {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  vertical-align: top;
+}
+
+.lab .vs thead th {
+  color: var(--faint-foreground);
+  font-weight: var(--weight-medium);
+}
+
+.lab .vs tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.lab .vs tbody th {
+  width: 22%;
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+
+.lab .vs td {
+  width: 39%;
+  color: var(--muted-foreground);
+}
+
+.lab .vs td:last-child {
+  color: var(--foreground);
+}
+
+.lab .vs-doc {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--border-strong);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .vs-doc:hover {
+    color: var(--foreground);
+  }
+}
+
+.lab .stack-head .actions {
+  justify-content: center;
+}
+
+/* On a phone each row becomes a small block: the topic, then each side with
+   its label, so nothing scrolls sideways. */
+@media (max-width: 39.99rem) {
+  .lab .vs thead {
+    display: none;
+  }
+
+  .lab .vs tbody tr,
+  .lab .vs tbody th,
+  .lab .vs td {
+    display: block;
+    width: auto;
+  }
+
+  .lab .vs tbody tr {
+    padding: var(--space-4) 0;
+  }
+
+  .lab .vs th,
+  .lab .vs td {
+    padding: 0 0 var(--space-2);
+  }
+
+  .lab .vs td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--faint-foreground);
+    font-weight: var(--weight-medium);
+  }
+}
+
+.lab .vs-note {
+  margin-top: var(--space-4);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+/* ------------------------------------------- start: prompt builder --- */
+
+/* The box takes what the visitor types, settles the agent's three
+   questions, and shows the sentence to paste. */
+.lab .composer-line {
+  align-items: baseline;
+  cursor: text;
+}
+
+.lab .composer-input {
+  flex: 1 1 12ch;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+  line-height: inherit;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.lab .composer-input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.lab .composer-input:focus {
+  outline: none;
+}
+
+.lab .composer:has(.composer-input:focus-visible) {
+  box-shadow:
+    inset 0 0 0 2px var(--focus-ring),
+    var(--shadow-floating);
+}
+
+.lab .composer-answers {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+}
+
+.lab .composer-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lab .composer-group legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .composer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lab .composer-chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.lab .composer-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab .composer-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab .composer-chip:hover span {
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--foreground);
+  }
+}
+
+.lab .composer-chip input:checked + span {
+  background: var(--foreground);
+  box-shadow: none;
+  color: var(--background);
+}
+
+.lab .composer-chip input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lab .composer-out {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+  border-top: 1px solid var(--border);
+}
+
+.lab .composer-label {
+  color: var(--faint-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .composer-prompt {
+  color: var(--foreground);
+  font-size: var(--text-base, 1rem);
+  line-height: 1.5;
+}
+
+.lab .composer-actions {
+  margin-bottom: var(--space-2);
+}
+
+.lab .composer-cmd {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lab .composer-cmd[hidden] {
+  display: none;
+}
+
+/* The command can be long; it wraps so all of it can be read before copying. */
+.lab .composer-cmd .btn {
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: var(--space-2);
+  text-align: left;
+}
+
+.lab .composer-cmd .btn-command-text {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* What the choice under the pointer or focus means, in plain words. Two
+   lines are kept so the box does not jump as the words change. */
+.lab .composer-hint {
+  min-height: calc(2 * 1.45em);
+  margin-top: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.lab .composer-chip input[type="checkbox"]:checked + span::before {
+  content: "";
+  width: 0.5em;
+  height: 0.3em;
+  margin-right: 0.45em;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateY(-0.12em) rotate(-45deg);
+}
