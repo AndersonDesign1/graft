@@ -21,8 +21,8 @@
     "@usegraft/db": "workspace:*",
     "@usegraft/registry": "workspace:*",
     "@usegraft/sdk-next": "workspace:*",
-    "better-auth": "^1.7.2",
-    "next": "^16.4.2",
+    "better-auth": "^1.7.30",
+    "next": "^16.4.6",
     "pg": "^8.23.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
