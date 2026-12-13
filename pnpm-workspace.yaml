@@ -67,9 +67,11 @@ overrides:
   # @vercel/analytics' SvelteKit entry. Kit 2 has advisories patched only in 3.
   "better-auth>@sveltejs/kit": 3.5.2
   "@vercel/analytics>@sveltejs/kit": 3.5.2
-  # nuxt 4.6.4 resolves Vite 8.4, and @nuxt/cli 4.0.1's dev server crashes on
-  # it (options.hostname.toLowerCase is not a function); 4.1 handles it.
-  "@nuxt/cli@4.0.1": 4.1.1
+  # Re-resolving for the rows above picked Vite 8.4.2 for ^8 ranges. Main runs
+  # 8.3.5, and 8.4 splits the docs site's Vite (Astro on 8.3, its Tailwind
+  # plugin on 8.4: TS2322 in astro.config.mjs) and crashes @nuxt/cli 4.0.1's
+  # dev server. Hold it until a Vite bump is its own change.
+  vite@8.4.2: 8.3.5
   # Held at main's version: every node-forge release is licensed
   # "(BSD-3-Clause OR GPL-2.0)", and dependency review's GPL-2.0 deny refuses
   # any change to it. Its 1.4.3 fix waits on that policy call (see #158).
