@@ -65,11 +65,13 @@ overrides:
   glob@10: 14.0.9
   next@16.4.2: 16.4.6
   nuxt@4.6.3: 4.6.4
-  "@sveltejs/kit@2.70.3": 2.70.4
   # Optional peers nothing here runs: better-auth's SvelteKit integration and
   # @vercel/analytics' SvelteKit entry. Kit 2 has advisories patched only in 3.
   "better-auth>@sveltejs/kit": 3.5.2
   "@vercel/analytics>@sveltejs/kit": 3.5.2
+  # nuxt 4.6.4 resolves Vite 8.4, and @nuxt/cli 4.0.1's dev server crashes on
+  # it (options.hostname.toLowerCase is not a function); 4.1 handles it.
+  "@nuxt/cli@4.0.1": 4.1.1
 
 # better-auth lists vitest as an optional peer (^2 || ^3 || ^4) for its test
 # helpers. The root's vitest 5 is outside that range, so pnpm installed a
