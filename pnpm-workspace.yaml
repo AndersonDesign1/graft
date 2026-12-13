@@ -27,8 +27,7 @@ packages:
 #
 # The December 2026 audit rows: hono, @hono/node-server and cross-spawn under
 # the MCP SDK (the only ones a published package pulls in), qs under the MCP
-# SDK and Stryker, ws and terser under Astro and Nuxt's Vite, node-forge under
-# Nuxt, cookie 0.6 under SvelteKit 2 and the major jumps tar 8, glob 14,
+# SDK and Stryker, ws and terser under Astro and Nuxt's Vite, cookie 0.6 under SvelteKit 2 and the major jumps tar 8, glob 14,
 # minimatch 11 and css-what 8 under Nuxt, @astrojs/vercel and Stryker build
 # tooling (each advisory is patched only in the next major).
 overrides:
@@ -55,7 +54,6 @@ overrides:
   qs@6: 6.17.2
   ws@8: 8.23.2
   terser@5: 5.51.4
-  node-forge@1: 1.4.4
   cookie@0.6.0: 0.7.2
   tar@7: 8.1.7
   glob@13: 14.0.9
@@ -72,6 +70,10 @@ overrides:
   # nuxt 4.6.4 resolves Vite 8.4, and @nuxt/cli 4.0.1's dev server crashes on
   # it (options.hostname.toLowerCase is not a function); 4.1 handles it.
   "@nuxt/cli@4.0.1": 4.1.1
+  # Held at main's version: every node-forge release is licensed
+  # "(BSD-3-Clause OR GPL-2.0)", and dependency review's GPL-2.0 deny refuses
+  # any change to it. Its 1.4.3 fix waits on that policy call (see #158).
+  node-forge: 1.4.2
 
 # better-auth lists vitest as an optional peer (^2 || ^3 || ^4) for its test
 # helpers. The root's vitest 5 is outside that range, so pnpm installed a
