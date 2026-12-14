@@ -6,9 +6,8 @@
 
 ## The complaint, stated precisely
 
-The operator's words: _"our editor is too ugly… it could be better"_, with Mintlify's
-web editor as the reference — _"how it displays stuff in a kind of word document
-format, but then option for raw MDX"_.
+The operator's words: _"our editor is too ugly… it could be better"_. The goal is
+an editor that reads like a word document, with an option for raw MDX.
 
 Looking at the running Studio against `examples/docs-site`, three things are wrong,
 and only one of them is taste:
@@ -57,8 +56,7 @@ buy is that no rendering path can corrupt a file.
 
 ## The innovation: components as cards, backed by the schema
 
-Mintlify renders its own fixed set of components as blocks. Graft can go further,
-because a Graft project already _declares_ its components: `graft add` copies
+A Graft project already _declares_ its components: `graft add` copies
 primitives into the repo and generates `components/mdx-components.ts`, and the
 registry knows each item's shape.
 

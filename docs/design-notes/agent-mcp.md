@@ -1,7 +1,6 @@
 # Agent MCP surface (Phase 6 design)
 
-Hand-off from competitive research (Sanity / Convex / Railway / Better Auth) to
-the **project MCP** work in Phase 6. Locks what Graft's agent surface is, what it
+Hand-off to the **project MCP** work in Phase 6. Locks what Graft's agent surface is, what it
 is not, and how tools stay safe.
 
 > Pairs with `PRD.md` (agent-first operator model), `phases.md` Phase 6, and
@@ -13,12 +12,11 @@ is not, and how tools stay safe.
 Agents should operate a Graft project the way they operate a well-instrumented
 backend:
 
-| Pattern (inspiration)  | What Graft copies                                                                                                                                                    | What Graft does **not** copy                                      |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Convex** live tools  | Discover + invoke typed server logic (`list_functions` / `describe_function` / `run_function`) over the same access, audit, rate-limit, and human-gate rules as HTTP | Convex as a host; Graft stays on owned Postgres                   |
-| **Railway** install UX | One command / one config entry: `graft mcp` + `.mcp.json` stdio; optional remote HTTP                                                                                | Platform account OAuth as a required core path                    |
-| **Sanity MCP**         | Rich content tools when they match our model (schema, documents, search)                                                                                             | Studio-centric mutations, cloud project admin as the primary loop |
-| **Better Auth**        | Example **issuer** only — Graft **verifies** JWTs / dev tokens                                                                                                       | Minting identity inside Graft; Agent Auth capability bus as core  |
+| Pattern (inspiration)  | What Graft copies                                                                                                                                                    | What Graft does **not** copy                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Convex** live tools  | Discover + invoke typed server logic (`list_functions` / `describe_function` / `run_function`) over the same access, audit, rate-limit, and human-gate rules as HTTP | Convex as a host; Graft stays on owned Postgres                  |
+| **Railway** install UX | One command / one config entry: `graft mcp` + `.mcp.json` stdio; optional remote HTTP                                                                                | Platform account OAuth as a required core path                   |
+| **Better Auth**        | Example **issuer** only — Graft **verifies** JWTs / dev tokens                                                                                                       | Minting identity inside Graft; Agent Auth capability bus as core |
 
 **Moat:** git-authoritative content + owned primitives + compile-time teaching
 (`describe_schema`, `explain_error`, GraftError `fix`) — not "another MCP

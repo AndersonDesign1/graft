@@ -1,13 +1,11 @@
 # Studio v2: an editor for people, hostable, with writes that land in git
 
-> Opened 2026-10-09. Pairs with `editor.md` (the L2 canvas) and
-> `p7-5-docs-and-gallery.md` (the opt-in Studio, P7.5.3).
+> Opened 2026-10-09. Pairs with `editor.md` (the L2 canvas).
 > Status: **units 1 to 6 shipped**, 7 and 8 next. See "Progress" at the end.
 
 ## The brief
 
-Make the Studio something a non-technical content team can use, the way a
-Sanity Studio is deployed for an editorial team: create, find, edit and publish
+Make the Studio something a non-technical content team can use: create, find, edit and publish
 without knowing MDX, git, frontmatter, collections or the CLI. Make it hostable
 with working edits. Make a product catalog of thousands of entries pleasant to
 manage. Keep the thesis: git is the source of truth, and every Studio operation
@@ -17,7 +15,7 @@ also exists on MCP and the CLI.
 
 Walked as a non-technical editor against `examples/docs-site` (44 documents,
 Postgres tier) on 2026-10-09, and read against the code. Graded on one rubric,
-1 to 5, against Sanity Studio and Payload as the reference 5.
+1 to 5, where 5 is what an editorial team expects from a mature editor.
 
 | Area                      | Grade | What a content editor meets today                                                                                                                                                                                               |
 | ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
