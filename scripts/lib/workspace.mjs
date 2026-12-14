@@ -146,7 +146,8 @@ export const NPM_NAME = /^(?:@[a-z0-9-][a-z0-9._-]*\/)?[a-z0-9-][a-z0-9._-]*$/;
 export const REGISTRY = "https://registry.npmjs.org";
 
 /**
- * A package's dist-tags, read over HTTP, as one of three distinct answers.
+ * A package's dist-tags and published versions, read over HTTP, as one of
+ * three distinct answers.
  *
  * Reading is a plain GET, so it does not go near npm or a subprocess at all —
  * which is both faster and one fewer place for repo metadata to reach a shell.
@@ -194,7 +195,14 @@ export async function fetchDistTags(name) {
   if (tags === null || typeof tags !== "object" || Array.isArray(tags)) {
     return { kind: "failed", reason: "registry answered without a dist-tags object" };
   }
-  return { kind: "tags", tags };
+  // The versions the registry holds, so a caller can tell a tag pointing at a
+  // version that exists from one it would point into nothing.
+  const published = body.versions;
+  const versions =
+    published !== null && typeof published === "object" && !Array.isArray(published)
+      ? Object.keys(published)
+      : [];
+  return { kind: "tags", tags, versions };
 }
 
 /**

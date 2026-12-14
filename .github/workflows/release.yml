@@ -229,7 +229,12 @@ jobs:
       #
       # Also runs on a plain dispatch: if a publish succeeded but this step did
       # not, re-running the workflow publishes nothing (changesets skips what
-      # the registry has) and finishes the tag move.
+      # the registry has) and finishes the tag move. Only while no changesets
+      # are waiting, though. With some waiting, the changesets step versions
+      # the working tree to the next release and only updates the release PR,
+      # so this step would aim every tag at a version nobody has published.
+      # npm refused all 50 such moves on 2026-12-14 and the run went red with
+      # nothing in its log that named the cause.
       #
       # The check runs after the sync on purpose. sync-dist-tags reports what it
       # tried; check-dist-tags reads the registry back and is the one that says
@@ -240,7 +245,7 @@ jobs:
       # and the run went red on a finished release. A tag that is really wrong
       # still fails, only later.
       - name: Point `latest` at what we just published
-        if: ${{ steps.changesets.outputs.published == 'true' || (github.event_name == 'workflow_dispatch' && !inputs.canary) }}
+        if: ${{ steps.changesets.outputs.published == 'true' || (github.event_name == 'workflow_dispatch' && !inputs.canary && steps.changesets.outputs.hasChangesets == 'false') }}
         run: |
           pnpm sync:dist-tags
           pnpm check:dist-tags --settle 600

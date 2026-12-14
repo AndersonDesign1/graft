@@ -28,6 +28,7 @@ import {
   releaseChannel,
   releaseVersion,
 } from "./lib/workspace.mjs";
+import { planTagMoves } from "./lib/dist-tag-plan.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
 
@@ -52,39 +53,36 @@ console.log(
     `(${channelName} channel).${dryRun ? "  DRY RUN — nothing will change." : ""}\n`,
 );
 
-const planned = [];
-const skipped = [];
-const unreadable = [];
-
 // Read over HTTP and in parallel — the registry is only being asked what a tag
 // points at, which needs no npm and no subprocess. Writing still does.
 const current = await Promise.all(packages.map((pkg) => fetchDistTags(pkg.name)));
-
-for (const [i, pkg] of packages.entries()) {
-  const result = current[i];
-  // "Absent" is grouped with "failed" on purpose: this script moves a tag onto
-  // a published version, and a package with nothing on the registry has no tag
-  // to move. Either way it is untouched and worth saying so.
-  if (result.kind !== "tags") {
-    unreadable.push(`${pkg.name}${result.reason ? ` (${result.reason})` : " (not published)"}`);
-    continue;
-  }
-  for (const tag of tags) {
-    if (result.tags[tag] === version) skipped.push(`${pkg.name} ${tag}`);
-    else planned.push({ name: pkg.name, tag, from: result.tags[tag] ?? "(unset)" });
-  }
-}
+const { planned, skipped, unreadable, unpublished } = planTagMoves(
+  packages,
+  current,
+  version,
+  tags,
+);
 
 if (unreadable.length > 0) {
   console.log(`Could not read, so not touched: ${unreadable.join(", ")}\n`);
+}
+if (unpublished.length > 0) {
+  console.log(
+    `${version} is not on npm for ${unpublished.length} package(s), so their tags were not touched: ` +
+      `${unpublished.join(", ")}\n` +
+      "If changesets are waiting on main, a release run only updates the release PR and publishes\n" +
+      "nothing. Merge that PR to publish, and the release moves the tags itself.\n",
+  );
 }
 if (skipped.length > 0) {
   console.log(`Already correct, skipped: ${skipped.length}\n`);
 }
 
 if (planned.length === 0) {
-  console.log("Nothing to move. Every tag already points at this version.");
-  process.exit(unreadable.length > 0 ? 1 : 0);
+  if (unpublished.length === 0) {
+    console.log("Nothing to move. Every tag already points at this version.");
+  }
+  process.exit(unreadable.length > 0 || unpublished.length > 0 ? 1 : 0);
 }
 
 for (const p of planned) console.log(`  ${p.name}  ${p.tag}: ${p.from} -> ${version}`);
@@ -128,6 +126,11 @@ if (failed.length > 0) {
 // whose state is unknown. Exiting 0 here would report a complete run over an
 // incomplete one, which is the failure this pair of scripts keeps being written
 // to avoid.
+if (unpublished.length > 0) {
+  console.error(`\n${unpublished.length} package(s) do not have ${version} on npm yet.`);
+  process.exit(1);
+}
+
 if (unreadable.length > 0) {
   console.error(`\n${unreadable.length} package(s) went unread, so their tags were not moved.`);
   console.error("This run is incomplete. Re-run once the registry answers.");
