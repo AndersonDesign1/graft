@@ -147,6 +147,22 @@ describe("protectedResourceFromEnv", () => {
     );
   });
 
+  it("accepts GRAFT_TRUSTED_AUDIENCE as an audience next to the endpoint, so existing tokens keep working", () => {
+    const resource = protectedResourceFromEnv(
+      {
+        GRAFT_MCP_PUBLIC_URL: "https://cms.example.com/api/mcp",
+        GRAFT_TRUSTED_ISSUERS: "https://auth.example.com",
+        GRAFT_TRUSTED_AUDIENCE: "https://api.example.com, api-two",
+      },
+      defineProtectedResource,
+    );
+    expect(resource?.acceptedAudiences).toEqual([
+      "https://cms.example.com/api/mcp",
+      "https://api.example.com",
+      "api-two",
+    ]);
+  });
+
   it("refuses sign-in with no issuer to sign in at", () => {
     expect(() =>
       protectedResourceFromEnv(

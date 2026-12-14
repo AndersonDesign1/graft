@@ -362,10 +362,18 @@ export function protectedResourceFromEnv(
   const raw = env.GRAFT_MCP_PUBLIC_URL?.trim();
   if (!raw) return undefined;
   const resource = define(
-    { resource: raw, authorizationServers: listFromEnv(env.GRAFT_TRUSTED_ISSUERS) },
+    {
+      resource: raw,
+      authorizationServers: listFromEnv(env.GRAFT_TRUSTED_ISSUERS),
+      audiences: listFromEnv(env.GRAFT_TRUSTED_AUDIENCE),
+    },
     {
       code: "INPUT_VALIDATION_FAILED",
-      names: { resource: "GRAFT_MCP_PUBLIC_URL", authorizationServers: "GRAFT_TRUSTED_ISSUERS" },
+      names: {
+        resource: "GRAFT_MCP_PUBLIC_URL",
+        authorizationServers: "GRAFT_TRUSTED_ISSUERS",
+        audiences: "GRAFT_TRUSTED_AUDIENCE",
+      },
     },
   );
   // graft serve mounts MCP at /api/mcp. A URL that ends anywhere else names a

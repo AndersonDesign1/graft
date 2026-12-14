@@ -16,6 +16,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from "jose";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDocsMcpHandler, createGraftMcpHandler, type GraftMcpHandler } from "./http";
+import type { ProtectedResourceOptions } from "./protected-resource";
 
 const collections = {
   pages: defineCollection({
@@ -478,7 +479,7 @@ describe("OAuth protected resource (MCP authorization)", () => {
 
   const handlerWith = (
     issuers: TrustedIssuer[],
-    extra: { protectedResource?: typeof protectedResource; allowAnonymous?: boolean } = {
+    extra: { protectedResource?: ProtectedResourceOptions; allowAnonymous?: boolean } = {
       protectedResource,
     },
   ) =>
@@ -569,6 +570,28 @@ describe("OAuth protected resource (MCP authorization)", () => {
     await client.connect(transport);
     expect((await client.listTools()).tools.map((tool) => tool.name)).toContain("write_content");
     await client.close();
+  });
+
+  it("refuses a token whose audience is this endpoint with a query string added", async () => {
+    const response = await ping(
+      handlerWith([looseIssuer()]),
+      `Bearer ${await mint(`${RESOURCE}?tenant=other`)}`,
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+  });
+
+  it("serves a token that names only one of the other accepted audiences", async () => {
+    const API = "https://api.example.com";
+    const [issuer] = trustedIssuersFrom(
+      { issuers: ISSUER, audience: API, resource: RESOURCE },
+      { code: "CONFIG_INVALID", variables: { audience: "A", actorKind: "K" } },
+    );
+    const handler = handlerWith([{ ...issuer, jwks }], {
+      protectedResource: { ...protectedResource, audiences: [API] },
+    });
+    expect((await ping(handler, `Bearer ${await mint(API)}`)).status).toBe(200);
+    expect((await ping(handler, `Bearer ${await mint(`${API}/other`)}`)).status).toBe(401);
   });
 
   it("still serves a token made in Studio, which is not a JWT", async () => {

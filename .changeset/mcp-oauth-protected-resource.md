@@ -21,4 +21,4 @@ With it set, `graft serve`:
 
 A bad URL, or the URL without any issuer, stops `graft serve` with `INPUT_VALIDATION_FAILED`. Unset, nothing changes.
 
-Embedded handlers get the same through `createGraftMcpHandler({ protectedResource })`, `defineProtectedResource` and `createProtectedResourceMetadataHandler` from `@usegraft/mcp`. The handler refuses a token from those authorization servers whose `aud` does not name the endpoint, even when the actor resolver checks no audience. `trustedIssuersFrom` in `@usegraft/auth` takes a `resource` that it always accepts as an audience.
+Embedded handlers get the same through `createGraftMcpHandler({ protectedResource })`, `defineProtectedResource` and `createProtectedResourceMetadataHandler` from `@usegraft/mcp`. The handler refuses a token from those authorization servers whose `aud` names neither the endpoint nor one of `protectedResource.audiences`, even when the actor resolver checks no audience. Audiences are compared exactly. `trustedIssuersFrom` in `@usegraft/auth` takes a `resource` that it always accepts as an audience.

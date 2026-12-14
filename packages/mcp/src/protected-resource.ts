@@ -34,6 +34,12 @@ export interface ProtectedResourceOptions {
   authorizationServers: readonly string[];
   /** Scopes a client should ask for. Defaults to `["content:write"]`. */
   scopesSupported?: readonly string[];
+  /**
+   * Other `aud` values a token from those authorization servers may carry
+   * instead of `resource`, such as the API audience tokens were minted for
+   * before sign-in was turned on. Each is compared exactly.
+   */
+  audiences?: readonly string[];
   /** A name for the endpoint that a client may show when asking for consent. */
   resourceName?: string;
 }
@@ -53,6 +59,8 @@ export interface ProtectedResource {
   readonly resource: string;
   readonly authorizationServers: readonly string[];
   readonly scopesSupported: readonly string[];
+  /** The `aud` values a token may name: `resource`, then `audiences`. */
+  readonly acceptedAudiences: readonly string[];
   /** Where the metadata document is, for `resource_metadata` in a 401. */
   readonly metadataUrl: string;
   /**
@@ -77,6 +85,7 @@ const OPTION_KEYS = [
   "resource",
   "authorizationServers",
   "scopesSupported",
+  "audiences",
   "resourceName",
 ] as const;
 const DEFAULT_SCOPES = ["content:write"] as const;
@@ -139,6 +148,9 @@ const optionsSchema = z.object({
       }),
     )
     .optional(),
+  audiences: z
+    .array(z.string().trim().min(1, { message: "each must be a non-empty audience" }))
+    .optional(),
   resourceName: z.string().trim().min(1).max(200).optional(),
 });
 
@@ -168,7 +180,13 @@ export function defineProtectedResource(
       details: { option: key, value: value ?? null },
     });
   }
-  const { resource: raw, authorizationServers, scopesSupported, resourceName } = parsed.data;
+  const {
+    resource: raw,
+    authorizationServers,
+    scopesSupported,
+    audiences,
+    resourceName,
+  } = parsed.data;
   // SAFETY: the schema accepted it, so it parses.
   const url = new URL(raw);
   const resource = canonical(url);
@@ -187,6 +205,7 @@ export function defineProtectedResource(
     resource,
     authorizationServers,
     scopesSupported: scopes,
+    acceptedAudiences: [...new Set([resource, ...(audiences ?? [])])],
     metadataUrl: `${url.origin}${specific}`,
     metadataPaths,
     metadata,
@@ -256,17 +275,11 @@ export function bearerChallenge(
   return `Bearer ${params.join(", ")}`;
 }
 
-function canonicalAudience(value: string): string {
-  try {
-    return canonical(new URL(value));
-  } catch {
-    return value;
-  }
-}
-
 /**
  * Whether the request's bearer is a JWT from one of this resource's
- * authorization servers whose `aud` does not name this resource. Call it only
+ * authorization servers whose `aud` names neither this resource nor one of its
+ * other accepted audiences. Values are compared exactly, as signed: a query
+ * string or a path segment can name a different resource. Call it only
  * after the actor resolver verified the token: it reads claims, it does not
  * check the signature.
  *
@@ -278,7 +291,7 @@ export function isTokenForAnotherResource(
   options: ProtectedResourceOptions | ProtectedResource,
   request: Request,
 ): boolean {
-  const { resource, authorizationServers } = resolve(options);
+  const { acceptedAudiences, authorizationServers } = resolve(options);
   const match = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "");
   if (!match) return false;
   let claims: { iss?: string; aud?: string | string[] };
@@ -289,5 +302,5 @@ export function isTokenForAnotherResource(
   }
   if (claims.iss === undefined || !authorizationServers.includes(claims.iss)) return false;
   const audiences = typeof claims.aud === "string" ? [claims.aud] : (claims.aud ?? []);
-  return !audiences.some((aud) => canonicalAudience(aud) === resource);
+  return !audiences.some((aud) => acceptedAudiences.includes(aud));
 }
