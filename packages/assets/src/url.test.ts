@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStorage } from "./storage";
 
 const baseConfig = {
@@ -36,6 +36,21 @@ describe("storage.url", () => {
     expect(url.searchParams.get("X-Amz-Signature")).toBeTruthy();
   });
 
+  it("signs a private cache override into a read link, so it never outlives its expiry", async () => {
+    const storage = createStorage(baseConfig);
+    const viaUrl = new URL(await storage.url("reel.mp4", { expiresIn: 60 }));
+    const viaGet = new URL(await storage.presignGet("reel.mp4"));
+    expect(viaUrl.searchParams.get("response-cache-control")).toBe("private, max-age=60");
+    expect(viaGet.searchParams.get("response-cache-control")).toBe("private, max-age=900");
+    expect(viaUrl.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+  });
+
+  it("leaves a presigned upload link without a cache override", async () => {
+    const storage = createStorage(baseConfig);
+    const put = new URL(await storage.presignPut("reel.mp4"));
+    expect(put.searchParams.has("response-cache-control")).toBe(false);
+  });
+
   it("presignGet and presignPut sign for different methods", async () => {
     const storage = createStorage(baseConfig);
     const get = new URL(await storage.presignGet("a/b.png"));
@@ -43,5 +58,34 @@ describe("storage.url", () => {
     expect(get.searchParams.get("X-Amz-Signature")).not.toBe(
       put.searchParams.get("X-Amz-Signature"),
     );
+  });
+});
+
+describe("storage.put", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function headersOfPut(options?: Parameters<ReturnType<typeof createStorage>["put"]>[3]) {
+    const seen: Headers[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        seen.push(request.headers);
+        return new Response(null, { status: 200 });
+      }),
+    );
+    await createStorage(baseConfig).put("reel.mp4", "bytes", "video/mp4", options);
+    expect(seen).toHaveLength(1);
+    return seen[0];
+  }
+
+  it("sends the cache header it is given with the upload", async () => {
+    const headers = await headersOfPut({ cacheControl: "public, max-age=31536000, immutable" });
+    expect(headers?.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(headers?.get("content-type")).toBe("video/mp4");
+  });
+
+  it("sends no cache header when none is given", async () => {
+    const headers = await headersOfPut();
+    expect(headers?.has("cache-control")).toBe(false);
   });
 });

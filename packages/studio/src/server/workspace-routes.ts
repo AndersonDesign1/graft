@@ -329,7 +329,9 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       // The type comes from the key, never the caller: a file served as
       // text/html from the bucket would run script on the bucket's origin.
       const contentType = contentTypeFor(key);
-      if (contentType === "application/octet-stream") {
+      // The library and its thumbnails show images and PDFs. Videos are typed
+      // for the CLI and MCP uploads, and stay out of Studio's 10 MB route.
+      if (!(contentType.startsWith("image/") || contentType === "application/pdf")) {
         throw new GraftError({
           code: "INPUT_VALIDATION_FAILED",
           message: `Studio uploads images and PDFs, and "${key}" is neither.`,
