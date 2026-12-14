@@ -19,6 +19,12 @@ export interface PutOptions {
    * AssetKeyTakenError. A store that ignores the header writes as usual.
    */
   ifAbsent?: boolean;
+  /**
+   * Sent as `Cache-Control` and stored with the object, so the bucket (or the
+   * CDN in front of a public bucket) serves it with that header. See
+   * `cacheControlFor`.
+   */
+  cacheControl?: string;
 }
 
 /** The key already held an object, and the put asked for `ifAbsent`. */
@@ -72,7 +78,14 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
 
   const presign = async (key: string, method: "GET" | "PUT", options: PresignOptions) => {
     const url = new URL(urlFor(key));
-    url.searchParams.set("X-Amz-Expires", String(options.expiresIn ?? 900));
+    const expiresIn = options.expiresIn ?? 900;
+    url.searchParams.set("X-Amz-Expires", String(expiresIn));
+    // An upload stores `public, max-age=31536000` (see cacheControlFor), which
+    // suits a public bucket. A signed read is private access: keep it out of
+    // shared caches and no longer in a browser than the link itself lives.
+    if (method === "GET") {
+      url.searchParams.set("response-cache-control", `private, max-age=${expiresIn}`);
+    }
     const signed = await aws.sign(url.toString(), { method, aws: { signQuery: true } });
     return signed.url;
   };
@@ -81,6 +94,7 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     async put(key, body, contentType, options = {}) {
       const headers: Record<string, string> = {};
       if (contentType) headers["content-type"] = contentType;
+      if (options.cacheControl) headers["cache-control"] = options.cacheControl;
       if (options.ifAbsent) headers["if-none-match"] = "*";
       const res = await aws.fetch(urlFor(key), { method: "PUT", body, headers });
       if (res.status === 412 && options.ifAbsent) throw new AssetKeyTakenError(key);

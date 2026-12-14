@@ -6,6 +6,7 @@
 import { readFileSync, statSync } from "node:fs";
 import {
   AssetKeyTakenError,
+  cacheControlFor,
   contentTypeFor,
   createStorage,
   defaultKeyFor,
@@ -31,6 +32,7 @@ export interface AssetPutOptions {
 export interface AssetPutResult {
   key: string;
   contentType: string;
+  cacheControl: string;
   bytes: number;
 }
 
@@ -69,14 +71,15 @@ export async function assetPutCommand(options: AssetPutOptions): Promise<AssetPu
   if (!overwrite && (await storage.exists(key))) throw keyTaken();
 
   const contentType = contentTypeFor(options.file);
+  const cacheControl = cacheControlFor({ overwrite });
   try {
-    await storage.put(key, body, contentType, { ifAbsent: !overwrite });
+    await storage.put(key, body, contentType, { ifAbsent: !overwrite, cacheControl });
   } catch (error) {
     if (error instanceof AssetKeyTakenError) throw keyTaken();
     throw error;
   }
 
-  return { key, contentType, bytes: body.byteLength };
+  return { key, contentType, cacheControl, bytes: body.byteLength };
 }
 
 // Storage config comes from S3_* env vars; translate its plain Error into the

@@ -59,7 +59,12 @@ graft asset put ./hero.svg pages/home/hero.svg
 
 The second argument is the key. Keys are lowercase paths, and `..` is not
 allowed. The command prints the frontmatter to paste into your page. The file's
-content type is worked out from its name.
+content type is worked out from its name, for images, PDFs and videos (`.mp4`,
+`.m4v`, `.webm`, `.mov`).
+
+Each upload also stores a `Cache-Control` header with the file: a year and
+`immutable` for a new key, five minutes for a replacement. A CDN in front of a
+public bucket, such as an R2 custom domain, keeps the file that long.
 
 Agents upload with the `put_asset` MCP tool. An agent on your machine passes a
 file `path`. A remote agent sends the file as `base64` with a `key`.
@@ -109,7 +114,9 @@ const src = home?.data.image ? await assetUrl(home.data.image.key) : undefined;
 
 If you set `S3_PUBLIC_URL`, `url()` returns a plain public URL, which browsers
 and CDNs can cache. Without it, `url()` returns a signed link that works for a
-short time. Use a public URL for anything on public pages.
+short time. A signed link asks for `Cache-Control: private` for as long as it
+lives, so no shared cache keeps the file after the link expires. Use a public
+URL for anything on public pages.
 
 Compiling also records which asset keys each document uses, so search and agents
 can see which pages use a file.
