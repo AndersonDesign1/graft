@@ -139,10 +139,9 @@ type AssetStore = import("@usegraft/assets/local").AssetStore;
  */
 export async function assetStoreOf(options: RouteContext["options"]): Promise<AssetStore> {
   const { createStorage, storageConfigFromEnv } = await import("@usegraft/assets");
-  const { assetStoreFor } = await import("@usegraft/assets/local");
-  if (options.store === undefined || options.store.kind === "filesystem") {
-    return assetStoreFor(projectRootOf(options));
-  }
+  const { assetStoreFor, namesBucket } = await import("@usegraft/assets/local");
+  const files = options.store === undefined || options.store.kind === "filesystem";
+  if (files && !namesBucket()) return assetStoreFor(projectRootOf(options));
   const config = storageConfigFromEnv();
   return { kind: "s3", storage: createStorage(config), bucket: config.bucket };
 }
