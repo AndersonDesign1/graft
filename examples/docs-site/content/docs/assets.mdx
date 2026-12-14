@@ -1,40 +1,24 @@
 ---
 title: Assets
-description: "Store images and other files in S3-compatible storage, reference them from content, and turn them into URLs in your app."
+description: "Save images and other files in your site's public folder or an S3-compatible bucket, reference them from content, and show them in your app."
 section: Content
 order: 3
 ---
 
-<p className="kicker">Keep images and files in object storage, and point to them from your content.</p>
+<p className="kicker">Save images with your site, and point to them from your content.</p>
 
-Images and other files do not belong in Git or in your content files. Graft
-stores them in any S3-compatible bucket, such as Cloudflare R2, AWS S3, Tigris,
-or MinIO. Your content stores only a pointer to the file: its **key** (its path
-in the bucket) and optional alt text. Your app turns the key into a URL when it
-renders the page.
+Your content stores a pointer to each file: its **key**, a path such as
+`pages/home/hero.png`, and optional alt text. The file itself goes in one of
+two places:
 
-This page sets up storage, uploads a file, references it from a page, and shows
-it in your app.
+- **Your site's `public/` folder**, with no setup. This is the default. The
+  file is committed with your content, and your site serves it at `/<key>`.
+- **An S3-compatible bucket**, such as Cloudflare R2, AWS S3, Tigris or MinIO.
+  Use one when you have many large files, or when people upload from a hosted
+  Studio.
 
-## Set up storage
-
-Add your bucket's details to `.env`:
-
-<CodeBlock title=".env">
-
-```sh
-S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com
-S3_BUCKET=my-site-assets
-S3_ACCESS_KEY=…
-S3_SECRET_KEY=…
-S3_PUBLIC_URL=https://assets.example.com   # optional, see below
-```
-
-</CodeBlock>
-
-`S3_REGION` defaults to `auto`, which suits R2. On AWS S3, set it to your
-bucket's region, such as `us-east-1`: AWS rejects requests signed for `auto`.
-[Configuration](/docs/configuration#assets-s3-compatible) lists every variable.
+This page uploads a file, references it from a page, shows it in your app, and
+then moves to a bucket.
 
 ## Add an asset field
 
@@ -53,26 +37,31 @@ fields: {
 
 From your terminal:
 
+<CodeBlock title="Terminal">
+
 ```sh
 graft asset put ./hero.svg pages/home/hero.svg
+# Saved public/pages/home/hero.svg (image/svg+xml, 1204 bytes), served at /pages/home/hero.svg
 ```
+
+</CodeBlock>
 
 The second argument is the key. Keys are lowercase paths, and `..` is not
 allowed. The command prints the frontmatter to paste into your page. The file's
 content type is worked out from its name, for images, PDFs and videos (`.mp4`,
 `.m4v`, `.webm`, `.mov`).
 
-Each upload also stores a `Cache-Control` header with the file: a year and
-`immutable` for a new key, five minutes for a replacement. A CDN in front of a
-public bucket, such as an R2 custom domain, keeps the file that long.
+The folder is `public/`, or `static/` in a SvelteKit project. Set
+`GRAFT_ASSETS_DIR` to use another one. Commit the file with the content that
+uses it.
 
 Agents upload with the `put_asset` MCP tool. An agent on your machine passes a
-file `path`. A remote agent sends the file as `base64` with a `key`.
+file `path`. A remote agent sends the file as `base64` with a `key`. In Studio,
+**Media** uploads to the same folder.
 
 Both refuse a key that already holds a file, with the error `ASSET_EXISTS`.
-The bucket keeps no history, so a replaced file is gone. Pick a new key for a
-new version of a file. To replace the file on purpose, pass `--overwrite` to
-`graft asset put`, or `overwrite: true` to `put_asset`.
+Pick a new key for a new version of a file. To replace the file on purpose,
+pass `--overwrite` to `graft asset put`, or `overwrite: true` to `put_asset`.
 
 ## Reference it from content
 
@@ -91,7 +80,47 @@ image:
 
 ## Show it in your app
 
-Turn the key into a URL with `@usegraft/assets`:
+A file in `public/` is served at the site root, so its URL is the key after a
+slash:
+
+<CodeBlock title="app/page.tsx">
+
+```tsx
+const home = await graft.getContent("pages", "home");
+const image = home?.data.image;
+
+return image ? <img src={`/${image.key}`} alt={image.alt ?? ""} /> : null;
+```
+
+</CodeBlock>
+
+## Move to a bucket
+
+Add your bucket's details to `.env`:
+
+<CodeBlock title=".env">
+
+```sh
+S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com
+S3_BUCKET=my-site-assets
+S3_ACCESS_KEY=…
+S3_SECRET_KEY=…
+S3_PUBLIC_URL=https://assets.example.com   # optional, see below
+```
+
+</CodeBlock>
+
+Once all four required variables are set, `graft asset put`, `put_asset` and
+Studio upload to the bucket. Setting only some of them is an error, so a typo
+never sends a file to the wrong place. `S3_REGION` defaults to `auto`, which
+suits R2. On AWS S3, set it to your bucket's region, such as `us-east-1`: AWS
+rejects requests signed for `auto`. [Configuration](/docs/configuration#assets)
+lists every variable.
+
+Copy the files already in `public/` to the bucket under the same keys, so the
+content that points to them keeps working.
+
+Then turn a key into a URL with `@usegraft/assets`:
 
 <CodeBlock title="lib/assets.ts">
 
@@ -107,10 +136,19 @@ export async function assetUrl(key: string): Promise<string> {
 
 </CodeBlock>
 
+<CodeBlock title="app/page.tsx">
+
 ```tsx
 const home = await graft.getContent("pages", "home");
 const src = home?.data.image ? await assetUrl(home.data.image.key) : undefined;
 ```
+
+</CodeBlock>
+
+Each upload to a bucket stores a `Cache-Control` header with the file: a year
+and `immutable` for a new key, five minutes for a replacement. A CDN in front
+of a public bucket, such as an R2 custom domain, keeps the file that long. The
+bucket keeps no history, so a replaced file is gone.
 
 If you set `S3_PUBLIC_URL`, `url()` returns a plain public URL, which browsers
 and CDNs can cache. Without it, `url()` returns a signed link that works for a
@@ -124,5 +162,5 @@ can see which pages use a file.
 ## Next steps
 
 - [Schema](/docs/schema) covers the other field types.
-- [Configuration](/docs/configuration) lists every storage variable.
+- [Configuration](/docs/configuration#assets) lists every storage variable.
 - [MCP tools](/docs/mcp-tools#put_asset) covers `put_asset` in full.

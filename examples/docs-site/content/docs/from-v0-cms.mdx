@@ -101,7 +101,7 @@ v0's default fields: title, description, date, status, tags and image.
   as `{braces}` or `a < b`, the importer escapes it. It removes HTML comments,
   which MDX cannot hold. Code blocks are left as they are.
 - **Images.** Image fields keep their paths, such as `/v0-cms/blog/cover.png`,
-  and the files stay in `public/`. To move them into a bucket later, see
-  [Assets](/docs/assets).
+  and the files stay in `public/`. New images can go there too, with
+  `graft asset put` or Studio ([Assets](/docs/assets)).
 - **Drafts.** `status` stays an ordinary field, so filter on it in your
   queries the way you did before.

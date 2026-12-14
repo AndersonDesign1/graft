@@ -346,7 +346,7 @@ Needs `DATABASE_URL`. Prints its answer as JSON with `--json`.
 
 ### `graft asset put`
 
-Upload a binary to the asset store (S3_* env) and print the frontmatter reference. The key defaults to assets/\<file name>. A key that already holds a file is refused with ASSET_EXISTS, because the store keeps no version history.
+Save a binary to the site's public/ folder (static/ in SvelteKit), or to the bucket the S3_* env describes when it is set, and print the frontmatter reference. The key defaults to assets/\<file name>. A key that already holds a file is refused with ASSET_EXISTS, because the store keeps no version history.
 
 ```text
 graft asset put <file> [key] [--overwrite] [--json]

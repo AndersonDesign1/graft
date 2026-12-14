@@ -11,6 +11,8 @@
  *   token is shown once.
  * - Site: the site's name and URL, and deploy hooks called after a publish.
  */
+import { readdirSync, statSync, type Dirent } from "node:fs";
+import { join } from "node:path";
 import { AssetKeyTakenError, contentTypeFor, defaultKeyFor } from "@usegraft/assets";
 import { deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
@@ -36,8 +38,9 @@ import {
   type DeployHookRow,
 } from "@usegraft/db";
 import type { Route, RouteContext } from "../api";
+import { projectRootOf } from "./project-root";
 import { readJson, UPLOAD_BODY_BYTES } from "../body";
-import { requireDatabase } from "./needs-database";
+import { needsDatabase, requireDatabase } from "./needs-database";
 import type {
   AgentAccess,
   AgentsDto,
@@ -126,25 +129,42 @@ function keyOf(raw: unknown): string {
 
 /* ---- media ------------------------------------------------------------- */
 
-async function storage(): Promise<
-  { ok: true; store: import("@usegraft/assets").Storage } | { ok: false; reason: string }
-> {
+type AssetStore = import("@usegraft/assets/local").AssetStore;
+
+/**
+ * Where uploads go. A Studio that saves to the project's files saves images
+ * beside them, in the folder the site serves, unless S3_* names a bucket. One
+ * that saves elsewhere (GitHub, the database) has no folder that reaches the
+ * site, and needs the bucket.
+ */
+export async function assetStoreOf(options: RouteContext["options"]): Promise<AssetStore> {
+  const { createStorage, storageConfigFromEnv } = await import("@usegraft/assets");
+  const { assetStoreFor } = await import("@usegraft/assets/local");
+  if (options.store === undefined || options.store.kind === "filesystem") {
+    return assetStoreFor(projectRootOf(options));
+  }
+  const config = storageConfigFromEnv();
+  return { kind: "s3", storage: createStorage(config), bucket: config.bucket };
+}
+
+async function storage(
+  ctx: RouteContext,
+): Promise<{ ok: true; store: AssetStore } | { ok: false; reason: string }> {
   try {
-    const { createStorage } = await import("@usegraft/assets");
-    return { ok: true, store: createStorage() };
+    return { ok: true, store: await assetStoreOf(ctx.options) };
   } catch (error) {
     return {
       ok: false,
       reason:
-        error instanceof GraftError
+        error instanceof Error
           ? error.message
           : "The asset store isn't configured. Set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET.",
     };
   }
 }
 
-async function requireStorage() {
-  const found = await storage();
+async function requireStorage(ctx: RouteContext): Promise<AssetStore> {
+  const found = await storage(ctx);
   if (!found.ok) {
     throw new GraftError({
       code: "ENV_VAR_MISSING",
@@ -156,13 +176,118 @@ async function requireStorage() {
   return found.store;
 }
 
-async function urlOf(
-  store: import("@usegraft/assets").Storage | null,
+/** The library's records: Postgres when Studio has it, none without. */
+function libraryDb(ctx: RouteContext): Database | undefined {
+  return ctx.options.workspaceDb ?? ctx.options.db;
+}
+
+/** What the library shows for a file, from its upload record or the file itself. */
+interface LibraryFile {
+  key: string;
+  contentType: string | null;
+  bytes: number | null;
+  alt: string | null;
+  uploadedBy: string | null;
+  createdAt: Date | null;
+}
+
+function fromRow(row: AssetRow): LibraryFile {
+  return {
+    key: row.key,
+    contentType: row.contentType,
+    bytes: row.bytes,
+    alt: row.alt,
+    uploadedBy: row.uploadedByName ?? row.uploadedById,
+    createdAt: row.createdAt,
+  };
+}
+
+/** Image and PDF files in the folder, newest first: the library with no database. */
+function filesIn(dir: string, limit: number): LibraryFile[] {
+  const found: LibraryFile[] = [];
+  const walk = (folder: string, prefix: string) => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (found.length >= limit) return;
+      // Only names a key can spell, which also skips dotfiles and links.
+      const key = `${prefix}${entry.name}`;
+      if (entry.isDirectory()) {
+        if (AssetRef.shape.key.safeParse(key).success) walk(join(folder, entry.name), `${key}/`);
+        continue;
+      }
+      if (!entry.isFile() || !AssetRef.shape.key.safeParse(key).success) continue;
+      const contentType = contentTypeFor(key);
+      if (!(contentType.startsWith("image/") || contentType === "application/pdf")) continue;
+      const stat = statSync(join(folder, entry.name));
+      found.push({
+        key,
+        contentType,
+        bytes: stat.size,
+        alt: null,
+        uploadedBy: null,
+        createdAt: stat.mtime,
+      });
+    }
+  };
+  walk(dir, "");
+  return found.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+}
+
+/** One file of the folder, for the detail view with no database. */
+function fileIn(dir: string, key: string): LibraryFile | undefined {
+  const stat = statSync(join(dir, ...key.split("/")), { throwIfNoEntry: false });
+  if (!stat?.isFile()) return undefined;
+  return {
+    key,
+    contentType: contentTypeFor(key),
+    bytes: stat.size,
+    alt: null,
+    uploadedBy: null,
+    createdAt: stat.mtime,
+  };
+}
+
+/**
+ * The library: upload records when Studio has a database. Without one, a
+ * local folder lists its own files; a bucket cannot be listed that way, so it
+ * needs the database.
+ */
+async function libraryFiles(ctx: RouteContext, store: AssetStore | null): Promise<LibraryFile[]> {
+  const library = libraryDb(ctx);
+  if (library) return (await listAssets(library, { limit: 1000 })).map(fromRow);
+  if (store?.kind === "local") return filesIn(store.dir, 1000);
+  throw needsDatabase("The media library");
+}
+
+async function libraryFile(
+  ctx: RouteContext,
+  store: AssetStore | null,
   key: string,
-): Promise<string | null> {
+): Promise<LibraryFile | undefined> {
+  const library = libraryDb(ctx);
+  if (library) {
+    const row = await readAsset(library, key);
+    return row ? fromRow(row) : undefined;
+  }
+  if (store?.kind === "local") return fileIn(store.dir, key);
+  throw needsDatabase("The media library");
+}
+
+/**
+ * A URL Studio itself can load. A file in the site's folder is served at the
+ * site's root, which is not Studio's origin, so Studio serves it from its own
+ * route instead.
+ */
+export async function urlOf(store: AssetStore | null, key: string): Promise<string | null> {
   if (!store) return null;
+  if (store.kind === "local") return `${V1}/assets/file?key=${encodeURIComponent(key)}`;
   try {
-    return await store.url(key);
+    return await store.storage.url(key);
   } catch {
     return null;
   }
@@ -170,17 +295,17 @@ async function urlOf(
 
 function assetDto(
   key: string,
-  row: AssetRow | undefined,
+  file: LibraryFile | undefined,
   uses: number,
   url: string | null,
 ): AssetDto {
   return {
     key,
-    contentType: row?.contentType ?? null,
-    bytes: row?.bytes ?? null,
-    alt: row?.alt ?? null,
-    uploadedBy: row?.uploadedByName ?? row?.uploadedById ?? null,
-    createdAt: row?.createdAt.toISOString() ?? null,
+    contentType: file?.contentType ?? null,
+    bytes: file?.bytes ?? null,
+    alt: file?.alt ?? null,
+    uploadedBy: file?.uploadedBy ?? null,
+    createdAt: file?.createdAt?.toISOString() ?? null,
     url,
     uses,
   };
@@ -236,12 +361,9 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
     scope: "studio:read",
     handle: async (ctx) => {
       const q = ctx.url.searchParams.get("q")?.trim() ?? "";
-      const [found, rows, uses] = await Promise.all([
-        storage(),
-        listAssets(db(ctx, "The media library"), { limit: 1000 }),
-        service(ctx).assetUses(actorOf(ctx)),
-      ]);
+      const [found, uses] = await Promise.all([storage(ctx), service(ctx).assetUses(actorOf(ctx))]);
       const store = found.ok ? found.store : null;
+      const rows = await libraryFiles(ctx, store);
       const byKey = new Map(rows.map((row) => [row.key, row]));
       // Uploaded files first, newest first; then files entries use that
       // weren't uploaded through Studio (committed, or put by an agent).
@@ -268,16 +390,47 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
     },
   },
   {
+    // The bytes of a file in the site's folder, for Studio's own previews.
+    method: "GET",
+    path: `${V1}/assets/file`,
+    scope: "studio:read",
+    handle: async (ctx) => {
+      const key = keyOf(ctx.url.searchParams.get("key"));
+      const store = await requireStorage(ctx);
+      const missing = () =>
+        new GraftError({
+          code: "DOCUMENT_NOT_FOUND",
+          message: `There is no file "${key}" in the site's folder.`,
+          fix: "Pick a file from GET /api/studio/v1/assets.",
+          details: { key },
+        });
+      if (store.kind !== "local") throw missing();
+      let bytes: Uint8Array;
+      try {
+        bytes = await store.storage.get(key);
+      } catch {
+        throw missing();
+      }
+      return new Response(new Uint8Array(bytes), {
+        headers: {
+          // Typed from the key, as an upload is, and never sniffed: an SVG or
+          // a renamed HTML file must not run script on Studio's origin.
+          "content-type": contentTypeFor(key),
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+          "cache-control": "private, no-cache",
+        },
+      });
+    },
+  },
+  {
     method: "GET",
     path: `${V1}/assets/detail`,
     scope: "studio:read",
     handle: async (ctx) => {
       const key = keyOf(ctx.url.searchParams.get("key"));
-      const [found, row, uses] = await Promise.all([
-        storage(),
-        readAsset(db(ctx, "The media library"), key),
-        service(ctx).assetUses(actorOf(ctx)),
-      ]);
+      const [found, uses] = await Promise.all([storage(ctx), service(ctx).assetUses(actorOf(ctx))]);
+      const row = await libraryFile(ctx, found.ok ? found.store : null, key);
       const usedIn: AssetUseDto[] = uses.get(key) ?? [];
       if (!row && usedIn.length === 0) {
         throw new GraftError({
@@ -288,12 +441,7 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
         });
       }
       const detail: AssetDetailDto = {
-        ...assetDto(
-          key,
-          row ?? undefined,
-          usedIn.length,
-          await urlOf(found.ok ? found.store : null, key),
-        ),
+        ...assetDto(key, row, usedIn.length, await urlOf(found.ok ? found.store : null, key)),
         usedIn,
       };
       return Response.json(detail);
@@ -353,10 +501,11 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       }
       // The library row is the upload's record, so with no database nothing
       // reaches the bucket: a file there with no row could not be found again.
-      const library = db(ctx, "The media library");
-      const store = await requireStorage();
+      // A file in the site's folder is found by listing the folder instead.
+      const store = await requireStorage(ctx);
+      const library = store.kind === "local" ? libraryDb(ctx) : db(ctx, "The media library");
       try {
-        await store.put(key, bytes, contentType, { ifAbsent: !overwrite });
+        await store.storage.put(key, bytes, contentType, { ifAbsent: !overwrite });
       } catch (error) {
         if (error instanceof AssetKeyTakenError) {
           throw new GraftError({
@@ -370,13 +519,19 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       }
       const actor = actorOf(ctx);
       const alt = text(payload.alt, "alt", 500);
-      const row = await recordAsset(library, {
-        key,
-        contentType,
-        bytes: bytes.byteLength,
-        ...(alt !== null ? { alt } : {}),
-        uploadedBy: { id: actor.id, name: actor.name ?? null },
-      });
+      const row: LibraryFile | undefined = library
+        ? fromRow(
+            await recordAsset(library, {
+              key,
+              contentType,
+              bytes: bytes.byteLength,
+              ...(alt !== null ? { alt } : {}),
+              uploadedBy: { id: actor.id, name: actor.name ?? null },
+            }),
+          )
+        : store.kind === "local"
+          ? fileIn(store.dir, key)
+          : undefined;
       const uses = (await service(ctx).assetUses(actor)).get(key)?.length ?? 0;
       return Response.json(assetDto(key, row, uses, await urlOf(store, key)), { status: 201 });
     },
@@ -416,10 +571,10 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
         });
       }
       // Checked before the bucket is touched, so a refusal deletes nothing.
-      const library = db(ctx, "The media library");
-      const store = await requireStorage();
-      await store.delete(key);
-      await forgetAsset(library, key);
+      const store = await requireStorage(ctx);
+      const library = store.kind === "local" ? libraryDb(ctx) : db(ctx, "The media library");
+      await store.storage.delete(key);
+      if (library) await forgetAsset(library, key);
       return Response.json({ key, deleted: true });
     },
   },

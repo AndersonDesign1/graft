@@ -149,8 +149,10 @@ export interface GraftMcpOptions {
    */
   registryRoot?: string;
   /**
-   * Asset store for put_asset. Defaults to S3_* env config (same rules as
-   * `graft asset put`), resolved lazily so content-only servers never need it.
+   * Asset store for put_asset, resolved lazily so content-only servers never
+   * need it. Defaults to the bucket the S3_* env vars describe. With
+   * `projectDir` and no S3_* set, the folder the site serves (`public/`), as
+   * `graft asset put` does.
    * Tests inject a fake.
    */
   storage?: Storage | (() => Storage | Promise<Storage>);

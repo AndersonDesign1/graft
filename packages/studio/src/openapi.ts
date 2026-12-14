@@ -182,7 +182,7 @@ export const STUDIO_OPENAPI = {
         operationId: "listAssets",
         summary: "The media library: files uploaded through Studio and files entries use",
         description:
-          "Query: q (matches the key and alt text). storage is false, with a reason, when the asset store isn't configured where Studio runs.",
+          "Query: q (matches the key and alt text). When Studio saves to local files and no S3_* variable is set, files live in the site's public/ folder (static/ in SvelteKit), and the library lists that folder's images and PDFs with no database. storage is false, with a reason, when the asset store isn't configured where Studio runs.",
         parameters: [{ name: "q", in: "query", required: false, schema: { type: "string" } }],
         responses: { "200": { description: "OK" } },
       },
@@ -203,6 +203,16 @@ export const STUDIO_OPENAPI = {
           "Needs studio:publish. A file an entry still uses answers CONTENT_CONFLICT (409) with the entries that use it.",
         parameters: [{ name: "key", in: "query", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "Deleted" }, "409": { description: "Still used" } },
+      },
+    },
+    "/api/studio/v1/assets/file": {
+      get: {
+        operationId: "assetFile",
+        summary: "The bytes of a file in the site's folder, for Studio's own previews",
+        description:
+          "Only when files live in the site's folder: a bucket serves its own URLs. Typed by the key's extension, with nosniff and a sandboxing Content-Security-Policy.",
+        parameters: [{ name: "key", in: "query", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "OK" }, "404": { description: "No such file" } },
       },
     },
     "/api/studio/v1/assets/detail": {

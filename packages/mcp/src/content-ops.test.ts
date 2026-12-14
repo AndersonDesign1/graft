@@ -10,7 +10,7 @@
  * Offline like cold-agent.test.ts: projection stubbed, in-memory approval
  * store, fake storage — no Neon, no R2.
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Storage } from "@usegraft/assets";
@@ -514,5 +514,64 @@ describe("put_asset", () => {
         if (value !== undefined) process.env[name] = value;
       }
     }
+  });
+});
+
+describe("put_asset with no bucket", () => {
+  async function connectTo(options: { projectDir?: string }) {
+    const server = createGraftMcp({
+      contentDir: dir,
+      collections,
+      db: stubDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "graft-cli" }),
+      connectionActor: { kind: "agent", id: "graft-cli", scopes: ["content:write"] },
+      ...options,
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const other = new Client({ name: "test-agent", version: "0.0.0" });
+    await other.connect(clientTransport);
+    return async (args: Record<string, unknown>) => {
+      const result = (await other.callTool({ name: "put_asset", arguments: args })) as {
+        isError?: boolean;
+        content: { type: string; text: string }[];
+      };
+      return {
+        isError: result.isError === true,
+        payload: JSON.parse(result.content[0]?.text ?? "null") as Record<string, unknown>,
+      };
+    };
+  }
+
+  beforeEach(() => {
+    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+      vi.stubEnv(name, "");
+    }
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("saves into the project's public/ folder on a server with the checkout", async () => {
+    const put = await connectTo({ projectDir: dir });
+    const { isError, payload } = await put({
+      key: "pages/home/hero.png",
+      base64: Buffer.from("png").toString("base64"),
+    });
+    expect(isError).toBe(false);
+    expect(payload.url).toBe("/pages/home/hero.png");
+    expect(readFileSync(join(dir, "public", "pages", "home", "hero.png"), "utf8")).toBe("png");
+  });
+
+  it("still needs the bucket on a remote mount, which has no folder that lasts", async () => {
+    const put = await connectTo({});
+    const { isError, payload } = await put({
+      key: "pages/home/hero.png",
+      base64: Buffer.from("png").toString("base64"),
+    });
+    expect(isError).toBe(true);
+    expect(payload.error).toBe("ENV_VAR_MISSING");
+    expect(existsSync(join(dir, "public"))).toBe(false);
   });
 });

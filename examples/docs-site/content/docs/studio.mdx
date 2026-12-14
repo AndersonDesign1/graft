@@ -242,10 +242,15 @@ An image field has **Choose…**, which opens the same library: pick a file or
 upload one. The field takes the file's alt text when it has none of its own,
 and you can still word it differently for that entry.
 
-Media needs an asset store: set `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`
-and `S3_BUCKET` (any S3-compatible store) where Studio runs, and
-`S3_PUBLIC_URL` for public links. Without them the library says so, and image
-fields still take a key you type.
+On your own machine, Media needs no setup. Uploads are saved in the site's
+`public/` folder (`static/` in SvelteKit), and the library lists the images and
+PDFs there, so commit them with the content that uses them. Without a database,
+alt text is written in each entry rather than kept in the library.
+
+A hosted Studio that saves to GitHub or the database needs a bucket: set
+`S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` and `S3_BUCKET` (any
+S3-compatible store) where Studio runs, and `S3_PUBLIC_URL` for public links.
+Without them the library says so, and image fields still take a key you type.
 
 ## Give people access
 

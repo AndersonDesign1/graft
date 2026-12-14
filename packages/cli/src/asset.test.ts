@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -45,27 +45,82 @@ describe("assetPutCommand failures", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
 
-  it("throws ENV_VAR_MISSING with the S3 fix when storage env is absent", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "graft-asset-"));
-    const saved: Record<string, string | undefined> = {};
-    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+describe("assetPutCommand with no bucket", () => {
+  const S3 = ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"];
+  let dir: string;
+  let saved: Record<string, string | undefined>;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "graft-asset-"));
+    saved = {};
+    for (const name of [...S3, "GRAFT_ASSETS_DIR"]) {
       saved[name] = process.env[name];
       delete process.env[name];
     }
+    writeFileSync(join(dir, "hero.png"), "png bytes");
+  });
+
+  afterEach(() => {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("saves into the project's public/ folder and returns the site path", async () => {
+    writeFileSync(join(dir, "graft.config.ts"), "export const collections = {};\n");
+    const result = await assetPutCommand({ cwd: dir, file: join(dir, "hero.png") });
+    expect(result).toEqual({
+      key: "assets/hero.png",
+      contentType: "image/png",
+      cacheControl: IMMUTABLE_CACHE_CONTROL,
+      bytes: 9,
+      url: "/assets/hero.png",
+      path: join("public", "assets", "hero.png"),
+    });
+    expect(readFileSync(join(dir, "public", "assets", "hero.png"), "utf8")).toBe("png bytes");
+  });
+
+  it("saves into static/ in a SvelteKit project", async () => {
+    writeFileSync(join(dir, "graft.config.ts"), "export const collections = {};\n");
+    writeFileSync(join(dir, "svelte.config.js"), "export default {};\n");
+    const result = await assetPutCommand({ cwd: dir, file: join(dir, "hero.png") });
+    expect(result.path).toBe(join("static", "assets", "hero.png"));
+    expect(existsSync(join(dir, "static", "assets", "hero.png"))).toBe(true);
+  });
+
+  it("refuses a second file under a key the folder already holds", async () => {
+    writeFileSync(join(dir, "graft.config.ts"), "export const collections = {};\n");
+    await assetPutCommand({ cwd: dir, file: join(dir, "hero.png") });
+    writeFileSync(join(dir, "hero.png"), "other bytes");
+    await expect(assetPutCommand({ cwd: dir, file: join(dir, "hero.png") })).rejects.toMatchObject({
+      code: "ASSET_EXISTS",
+    });
+    expect(readFileSync(join(dir, "public", "assets", "hero.png"), "utf8")).toBe("png bytes");
+  });
+
+  it("needs a project to find the folder", async () => {
+    await expect(assetPutCommand({ cwd: dir, file: join(dir, "hero.png") })).rejects.toMatchObject({
+      code: "CONFIG_NOT_FOUND",
+    });
+  });
+
+  it("throws ENV_VAR_MISSING for a half-set bucket instead of writing to the folder", async () => {
+    writeFileSync(join(dir, "graft.config.ts"), "export const collections = {};\n");
+    process.env.S3_ENDPOINT = "https://example.invalid";
     try {
-      writeFileSync(join(dir, "some.png"), "x");
-      await assetPutCommand({ cwd: dir, file: join(dir, "some.png") });
+      await assetPutCommand({ cwd: dir, file: join(dir, "hero.png") });
       expect.unreachable("should have thrown");
     } catch (error) {
       expect((error as GraftError).code).toBe("ENV_VAR_MISSING");
-      expect((error as GraftError).fix).toContain("S3_ENDPOINT");
-    } finally {
-      for (const [name, value] of Object.entries(saved)) {
-        if (value !== undefined) process.env[name] = value;
-      }
-      rmSync(dir, { recursive: true, force: true });
+      expect((error as GraftError).message).toBe(
+        "Missing required env S3_ACCESS_KEY. Set it in .env (see .env.example).",
+      );
     }
+    expect(existsSync(join(dir, "public"))).toBe(false);
   });
 });
 
@@ -97,7 +152,7 @@ function memoryStorage(
     delete: unused,
     presignPut: unused,
     presignGet: unused,
-    url: unused,
+    url: async (key) => `https://cdn.test/${key}`,
   };
 }
 
@@ -123,6 +178,7 @@ describe("assetPutCommand key guard", () => {
       contentType: "image/png",
       cacheControl: IMMUTABLE_CACHE_CONTROL,
       bytes: 9,
+      url: "https://cdn.test/assets/hero.png",
     });
     expect(storage.objects.has("assets/hero.png")).toBe(true);
   });

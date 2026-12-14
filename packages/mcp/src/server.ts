@@ -13,6 +13,7 @@
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { createStorage, storageConfigFromEnv, type Storage } from "@usegraft/assets";
+import { assetStoreFor } from "@usegraft/assets/local";
 import {
   compile,
   checkChange,
@@ -443,12 +444,19 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         return typeof options.storage === "function" ? options.storage() : options.storage;
       }
       try {
+        // A server with the project's checkout saves into the folder the site
+        // serves when no bucket is set. A remote mount has no folder that
+        // outlives its deploy, so it needs the bucket.
+        if (options.projectDir !== undefined) return assetStoreFor(options.projectDir).storage;
         return createStorage(storageConfigFromEnv());
       } catch (error) {
         throw new GraftError({
           code: "ENV_VAR_MISSING",
           message: error instanceof Error ? error.message : String(error),
-          fix: "Set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, and S3_BUCKET in the MCP server's environment (.env), then retry.",
+          fix:
+            options.projectDir !== undefined
+              ? "Set all four of S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET in the project's .env, or unset them all to save files in the site's public/ folder, then retry."
+              : "Set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, and S3_BUCKET in the MCP server's environment (.env), then retry.",
           details: { variables: ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"] },
         });
       }
