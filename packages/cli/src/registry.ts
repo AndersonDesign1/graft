@@ -592,9 +592,10 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ["asset", "put"],
     group: "content",
-    summary: "Upload a file to the asset store and print the frontmatter that points to it",
+    summary: "Save a file to the asset store and print the frontmatter that points to it",
     description: [
-      "Upload a binary to the asset store (S3_* env) and print the frontmatter reference.",
+      "Save a binary to the site's public/ folder (static/ in SvelteKit), or to the bucket the",
+      "S3_* env describes when it is set, and print the frontmatter reference.",
       "The key defaults to assets/<file name>. A key that already holds a file is",
       "refused with ASSET_EXISTS, because the store keeps no version history.",
     ],

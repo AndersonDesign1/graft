@@ -77,10 +77,17 @@ on GitHub instead of the content directory. See
 | `GRAFT_STUDIO_PUBLISH` | `commit` (default) or `pull-request`. Use `pull-request` when the production branch is protected |
 | `GRAFT_DEPLOYED_SHA` | The commit this deployment was built from. Vercel, Render and Railway set their own, which Studio reads |
 
-## Assets (S3-compatible)
+## Assets
+
+With no `S3_*` variable set, `graft asset put`, `put_asset` on `graft mcp`, and
+a local Studio save files in the site's `public/` folder (`static/` in
+SvelteKit). Set all four of `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY` and
+`S3_SECRET_KEY` to use a bucket instead. Setting only some of them is an error,
+so a typo never sends a file to the wrong place.
 
 | Variable | Purpose |
 | --- | --- |
+| `GRAFT_ASSETS_DIR` | Optional. The folder for files with no bucket, relative to the project |
 | `S3_BUCKET` | Bucket name |
 | `S3_ENDPOINT` | API endpoint (R2, MinIO, Tigris, …) |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Credentials |

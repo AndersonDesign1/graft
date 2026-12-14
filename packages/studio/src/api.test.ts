@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createStudioApiHandler } from "./api";
 import { STUDIO_OPENAPI } from "./openapi";
 
@@ -84,7 +87,24 @@ describe("createStudioApiHandler", () => {
   });
 
   it("lets an asset upload past the 1 MiB JSON limit, so a 10 MB file can arrive as base64", async () => {
-    const handler = createStudioApiHandler(baseOpts);
+    // Its own project: with no bucket set, the upload lands in its public/.
+    const root = mkdtempSync(join(tmpdir(), "graft-studio-upload-"));
+    for (const name of [
+      "S3_ENDPOINT",
+      "S3_ACCESS_KEY",
+      "S3_SECRET_KEY",
+      "S3_BUCKET",
+      "S3_REGION",
+      "S3_PUBLIC_URL",
+      "GRAFT_ASSETS_DIR",
+    ]) {
+      vi.stubEnv(name, "");
+    }
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    });
+    const handler = createStudioApiHandler({ collections: {}, contentDir: join(root, "content") });
     const res = await handler(
       new Request("http://localhost/api/studio/v1/assets", {
         method: "POST",
@@ -92,8 +112,7 @@ describe("createStudioApiHandler", () => {
         body: JSON.stringify({ name: "hat.jpg", base64: "A".repeat(2 * 1024 * 1024) }),
       }),
     );
-    // Past the body limit: it fails later, on this Studio having no media library.
-    expect(res.status).not.toBe(413);
+    expect(res.status).toBe(201);
   });
 
   it("raises the JSON limit to maxBodyBytes, and refuses one that is not a byte count", async () => {

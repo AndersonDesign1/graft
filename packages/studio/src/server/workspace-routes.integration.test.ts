@@ -6,7 +6,7 @@
  * Run with: RUN_INTEGRATION=1 and DATABASE_URL set.
  */
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, field } from "@usegraft/core";
 import { actorForAgentToken, createDb, runMigrations, type DbHandle } from "@usegraft/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentsDto,
   AssetDetailDto,
@@ -87,6 +87,7 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
   const name = `graft_it_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
   let scopes = ADMIN;
   let handler: ReturnType<typeof createStudioApiHandler>;
+  let projectRoot: string;
 
   beforeAll(async () => {
     const url = process.env.DATABASE_URL as string;
@@ -105,7 +106,8 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     await runMigrations(scratch.toString());
     handle = createDb(scratch.toString());
 
-    const contentDir = join(mkdtempSync(join(tmpdir(), "graft-media-")), "content");
+    projectRoot = mkdtempSync(join(tmpdir(), "graft-media-"));
+    const contentDir = join(projectRoot, "content");
     mkdirSync(join(contentDir, "products"), { recursive: true });
     writeFileSync(
       join(contentDir, "products", "hat.mdx"),
@@ -122,6 +124,16 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
   beforeEach(() => {
     scopes = ADMIN;
     storageConfigured = true;
+    // These tests are about the bucket, which a Studio saving to local files
+    // uses when the S3_* variables name one; the mock above stands in for it.
+    vi.stubEnv("S3_ENDPOINT", "https://bucket.test");
+    vi.stubEnv("S3_ACCESS_KEY", "test");
+    vi.stubEnv("S3_SECRET_KEY", "test");
+    vi.stubEnv("S3_BUCKET", "test");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
@@ -214,6 +226,34 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     const gone = await call("DELETE", "/assets?key=assets/logo-mark.png");
     expect(gone.json).toEqual({ key: "assets/logo-mark.png", deleted: true });
     expect(bucket.has("assets/logo-mark.png")).toBe(false);
+  });
+
+  it("records an upload and keeps the file in public/ when no bucket is named", async (ctx) => {
+    if (!handle) return ctx.skip();
+    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+      vi.stubEnv(name, "");
+    }
+    const uploaded = await call("POST", "/assets", {
+      name: "folder.png",
+      base64: b64("png"),
+      alt: "In the folder",
+    });
+    expect(uploaded.status).toBe(201);
+    expect(uploaded.json).toMatchObject({
+      key: "assets/folder.png",
+      bytes: 3,
+      alt: "In the folder",
+      uploadedBy: "Ana",
+      url: "/api/studio/v1/assets/file?key=assets%2Ffolder.png",
+    });
+    expect(readFileSync(join(projectRoot, "public", "assets", "folder.png"), "utf8")).toBe("png");
+    expect(bucket.has("assets/folder.png")).toBe(false);
+
+    const removed = await call("DELETE", "/assets?key=assets/folder.png");
+    expect(removed.json).toEqual({ key: "assets/folder.png", deleted: true });
+    expect(existsSync(join(projectRoot, "public", "assets", "folder.png"))).toBe(false);
+    const listed = await call<AssetListDto>("GET", "/assets?q=folder");
+    expect(listed.json.items).toEqual([]);
   });
 
   it("explains what to set when there is no asset store", async (ctx) => {

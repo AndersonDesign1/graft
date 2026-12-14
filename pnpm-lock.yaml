@@ -477,6 +477,9 @@ importers:
 
   packages/assets:
     dependencies:
+      '@usegraft/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       aws4fetch:
         specifier: ^1.0.20
         version: 1.0.20

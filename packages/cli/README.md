@@ -53,7 +53,7 @@ export const index = "postgres";
 | `graft content set`       | Set one field on many documents                                                     |
 | `graft content delete`    | Delete a document, once a person approves it                                        |
 | `graft compilations`      | List recent compiles and what each one changed                                      |
-| `graft asset put`         | Upload a file to the asset store and print the frontmatter that points to it        |
+| `graft asset put`         | Save a file to the asset store and print the frontmatter that points to it          |
 | `graft drafts`            | List unpublished drafts, for content kept in the database                           |
 | `graft drafts publish`    | Publish drafts, or ask for a review                                                 |
 | `graft drafts discard`    | Throw away drafts, back to the published version                                    |

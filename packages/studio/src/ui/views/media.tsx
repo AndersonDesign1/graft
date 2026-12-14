@@ -92,6 +92,9 @@ function Thumb({ asset }: { asset: AssetDto }) {
  * a picker: a click chooses a file instead of opening its details.
  */
 export function MediaLibrary(props: { onPick?: (asset: AssetDto) => void }) {
+  // Saving to this computer's files, the library is the site's folder of
+  // images, which needs no database to list.
+  if (useStudio().workspace.data?.storage === "local") return <Library {...props} />;
   return (
     <RequiresDatabase
       title="The media library needs a database"
@@ -161,9 +164,10 @@ function Library({ onPick }: { onPick?: (asset: AssetDto) => void }) {
         <p className="notice" data-tone="warn">
           <IconWarning size={14} />
           <span>
-            Files can't be uploaded or shown yet: the asset store isn't set up where Studio runs.
-            Set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET (any S3-compatible store),
-            and S3_PUBLIC_URL for public links.
+            Files can't be uploaded or shown yet:{" "}
+            {list.data.storageReason ?? "the asset store isn't set up where Studio runs."} Set all
+            four of S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET (any S3-compatible
+            store), and S3_PUBLIC_URL for public links.
           </span>
         </p>
       ) : null}
@@ -225,6 +229,8 @@ function AssetDetail({
   onChanged: () => void;
 }) {
   const { workspace, navigate } = useStudio();
+  // With no database there is no library record to keep alt text in.
+  const database = useDatabase();
   const confirm = useConfirm();
   const detail = useResource<AssetDetailDto>(`/assets/detail${qs({ key: assetKey })}`);
   const [alt, setAlt] = useState<string | null>(null);
@@ -315,7 +321,7 @@ function AssetDetail({
               ) : null}
             </dl>
 
-            {asset.bytes !== null ? (
+            {asset.bytes !== null && database !== false ? (
               <label className="media-alt">
                 <span className="fr-label">Alt text</span>
                 <span className="fr-help">
@@ -343,7 +349,9 @@ function AssetDetail({
               </label>
             ) : (
               <p className="muted">
-                This file wasn't uploaded through Studio, so its alt text lives in each entry.
+                {asset.bytes !== null
+                  ? "Its alt text lives in each entry that uses it."
+                  : "This file wasn't uploaded through Studio, so its alt text lives in each entry."}
               </p>
             )}
 
@@ -407,13 +415,14 @@ export function MediaView() {
   // Without a database the library can't keep uploads, and the panel below
   // says so; the line above it shouldn't promise otherwise.
   const database = useDatabase();
+  const local = useStudio().workspace.data?.storage === "local";
   return (
     <div className="view media-view">
       <header className="view-head">
         <div>
           <h1 className="view-title">Media</h1>
           <p className="view-sub">
-            {database === false
+            {database === false && !local
               ? "Images and files the site uses."
               : "Images and files the site uses. Upload here, then pick them in any image field."}
           </p>

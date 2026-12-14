@@ -124,6 +124,9 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
   const base = {
     collections: config.collections,
     contentDir: config.contentDir,
+    // Where public/ is. Not always the content folder's parent: content can
+    // live in src/content.
+    projectRoot: config.projectDir,
     mdxTrust: config.mdxTrust,
     decider: operatorIdentity,
     onContentChange,
@@ -148,7 +151,7 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
           authenticate,
         }),
       staticIndexPath
-        ? "  No database: saves write your files and update .graft/index.db. The media library, approvals, branches and accounts need one."
+        ? "  No database: saves write your files and update .graft/index.db, and Media keeps images in public/. Approvals, branches and accounts need one."
         : "  No DATABASE_URL: saves go to your files, and the index waits for `graft compile`.",
     );
     return;

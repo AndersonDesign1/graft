@@ -139,14 +139,7 @@ describe("Studio with no index at all", () => {
   it("answers every view that needs Postgres with NEEDS_DATABASE and how to add one", async () => {
     const handler = createStudioApiHandler({ collections, contentDir });
     const answers: Record<string, [number, string, string]> = {};
-    for (const path of [
-      "/approvals",
-      "/compilations",
-      "/branches",
-      "/agents",
-      "/assets",
-      "/site",
-    ]) {
+    for (const path of ["/approvals", "/compilations", "/branches", "/agents", "/site"]) {
       const { status, json } = await call<{ error: string; message: string; fix: string }>(
         handler,
         "GET",
@@ -176,17 +169,102 @@ describe("Studio with no index at all", () => {
         "NEEDS_DATABASE",
         "Agent tokens are kept in Postgres, and this Studio runs without a database.",
       ],
-      "/assets": [
-        503,
-        "NEEDS_DATABASE",
-        "The media library is kept in Postgres, and this Studio runs without a database.",
-      ],
       "/site": [
         503,
         "NEEDS_DATABASE",
         "Site settings are kept in Postgres, and this Studio runs without a database.",
       ],
     });
+  });
+
+  it("keeps images in the site's public/ folder when no bucket is set", async () => {
+    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+      vi.stubEnv(name, "");
+    }
+    try {
+      const handler = createStudioApiHandler({ collections, contentDir });
+      const upload = await call<{ key: string; url: string; bytes: number }>(
+        handler,
+        "POST",
+        "/assets",
+        { name: "Hat.png", base64: Buffer.from("png").toString("base64") },
+      );
+      expect(upload.status).toBe(201);
+      expect(upload.json).toMatchObject({
+        key: "assets/hat.png",
+        bytes: 3,
+        url: "/api/studio/v1/assets/file?key=assets%2Fhat.png",
+      });
+      expect(readFileSync(join(root, "public", "assets", "hat.png"), "utf8")).toBe("png");
+
+      // A file put there by hand is in the library too; a text file is not.
+      writeFileSync(join(root, "public", "logo.svg"), "<svg/>");
+      writeFileSync(join(root, "public", "robots.txt"), "");
+      const list = await call<{ storage: boolean; items: { key: string }[] }>(
+        handler,
+        "GET",
+        "/assets",
+      );
+      expect(list.status).toBe(200);
+      expect(list.json.storage).toBe(true);
+      expect(list.json.items.map((item) => item.key).sort()).toEqual([
+        "assets/hat.png",
+        "logo.svg",
+      ]);
+
+      // Studio serves the bytes itself, typed from the key and never sniffed.
+      const file = await handler(
+        new Request(`${ORIGIN}/api/studio/v1/assets/file?key=logo.svg`, {
+          headers: { origin: ORIGIN },
+        }),
+      );
+      expect(file.status).toBe(200);
+      expect(await file.text()).toBe("<svg/>");
+      expect(file.headers.get("content-type")).toBe("image/svg+xml");
+      expect(file.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(file.headers.get("content-security-policy")).toContain("sandbox");
+
+      const again = await call<{ error: string }>(handler, "POST", "/assets", {
+        name: "hat.png",
+        base64: Buffer.from("other").toString("base64"),
+      });
+      expect([again.status, again.json.error]).toEqual([409, "ASSET_EXISTS"]);
+
+      const removal = await call<{ deleted: boolean }>(
+        handler,
+        "DELETE",
+        "/assets?key=assets/hat.png",
+      );
+      expect(removal.json.deleted).toBe(true);
+      expect(existsSync(join(root, "public", "assets", "hat.png"))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("saves into the project's public/, not beside a nested content folder", async () => {
+    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+      vi.stubEnv(name, "");
+    }
+    try {
+      // Content in src/content, as an app with a src/ folder lays it out.
+      const nested = join(root, "src", "content");
+      mkdirSync(join(nested, "pages"), { recursive: true });
+      const handler = createStudioApiHandler({
+        collections,
+        contentDir: nested,
+        projectRoot: root,
+      });
+      const upload = await call(handler, "POST", "/assets", {
+        name: "hat.png",
+        base64: Buffer.from("png").toString("base64"),
+      });
+      expect(upload.status).toBe(201);
+      expect(existsSync(join(root, "public", "assets", "hat.png"))).toBe(true);
+      expect(existsSync(join(root, "src", "public"))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("refuses a media upload or delete before anything reaches the bucket", async () => {

@@ -330,7 +330,11 @@ const handlers = {
       overwrite: ctx.flags.bool("overwrite"),
     });
     if (ctx.json) return { data: result };
-    console.log(`Uploaded ${result.key} (${result.contentType}, ${result.bytes} bytes)`);
+    console.log(
+      result.path
+        ? `Saved ${result.path} (${result.contentType}, ${result.bytes} bytes), served at ${result.url}`
+        : `Uploaded ${result.key} (${result.contentType}, ${result.bytes} bytes)`,
+    );
     console.log(
       [
         "",

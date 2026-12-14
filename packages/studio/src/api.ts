@@ -43,7 +43,8 @@ import { compileIndex } from "./server/compile-index";
 import { needsDatabase, requireDatabase } from "./server/needs-database";
 import { EDITOR_ROUTES } from "./server/editor-routes";
 import { PEOPLE_ROUTES } from "./server/people-routes";
-import { WORKSPACE_ROUTES } from "./server/workspace-routes";
+import { projectRootOf } from "./server/project-root";
+import { assetStoreOf, urlOf, WORKSPACE_ROUTES } from "./server/workspace-routes";
 import type {
   ApprovalList,
   BranchList,
@@ -595,14 +596,17 @@ function readEditorComponents(projectRoot: string): EditorComponentList {
  * throw and a signing failure resolve to `url: null` — the form degrades to
  * showing the key, which is what it had before this endpoint existed.
  */
-async function resolveAssetUrl(key: string): Promise<{
+async function resolveAssetUrl(
+  options: StudioApiOptions,
+  key: string,
+): Promise<{
   key: string;
   url: string | null;
   reason?: string;
 }> {
   try {
-    const { createStorage } = await import("@usegraft/assets");
-    return { key, url: await createStorage().url(key) };
+    // The same store an upload from this Studio writes to.
+    return { key, url: await urlOf(await assetStoreOf(options), key) };
   } catch (error) {
     return { key, url: null, reason: "storage_unavailable" };
   }
@@ -769,8 +773,7 @@ const ROUTES: readonly Route[] = [
     method: "GET",
     path: `${V1}/editor-components`,
     scope: "studio:read",
-    handle: ({ options }) =>
-      json(readEditorComponents(options.projectRoot ?? dirname(options.contentDir))),
+    handle: ({ options }) => json(readEditorComponents(projectRootOf(options))),
   },
   {
     // Resolve an asset key to something an <img> can load, so the frontmatter
@@ -783,10 +786,10 @@ const ROUTES: readonly Route[] = [
     method: "GET",
     path: `${V1}/asset-url`,
     scope: "studio:read",
-    handle: async ({ url }) => {
+    handle: async ({ url, options }) => {
       const key = url.searchParams.get("key")?.trim() ?? "";
       if (!key) return json({ key, url: null, reason: "no key" });
-      return json(await resolveAssetUrl(key));
+      return json(await resolveAssetUrl(options, key));
     },
   },
   {

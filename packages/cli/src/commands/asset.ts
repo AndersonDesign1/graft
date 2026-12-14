@@ -4,17 +4,17 @@
  * upload, paste the printed snippet into a document, compile.
  */
 import { readFileSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import {
   AssetKeyTakenError,
   cacheControlFor,
   contentTypeFor,
-  createStorage,
   defaultKeyFor,
-  storageConfigFromEnv,
   type Storage,
 } from "@usegraft/assets";
+import { assetStoreFor, namesBucket } from "@usegraft/assets/local";
 import { GraftError } from "@usegraft/contracts";
-import { loadProjectEnv } from "../config";
+import { findConfig, loadProjectEnv } from "../config";
 
 // Shared with the MCP put_asset tool — one inference/sanitization rule per store.
 export { contentTypeFor, defaultKeyFor };
@@ -25,7 +25,10 @@ export interface AssetPutOptions {
   key?: string;
   /** Replace a binary already stored under the key. Without it, a taken key is ASSET_EXISTS. */
   overwrite?: boolean;
-  /** The store to write to. Defaults to the one the S3_* env vars describe. */
+  /**
+   * The store to write to. Defaults to the bucket the S3_* env vars describe,
+   * or with none set, the folder the site serves (`public/`).
+   */
   storage?: Storage;
 }
 
@@ -34,6 +37,10 @@ export interface AssetPutResult {
   contentType: string;
   cacheControl: string;
   bytes: number;
+  /** Where a page loads it from. */
+  url: string;
+  /** The file written, relative to the project, when the store is a local folder. */
+  path?: string;
 }
 
 export async function assetPutCommand(options: AssetPutOptions): Promise<AssetPutResult> {
@@ -52,7 +59,10 @@ export async function assetPutCommand(options: AssetPutOptions): Promise<AssetPu
     });
   }
 
-  const storage = options.storage ?? storageFromEnv();
+  const store = options.storage
+    ? { storage: options.storage, dir: undefined }
+    : storeFromEnv(options.cwd);
+  const { storage } = store;
   const key = options.key ?? defaultKeyFor(options.file);
 
   // The same guard the MCP put_asset tool applies. The store keeps no version
@@ -79,19 +89,35 @@ export async function assetPutCommand(options: AssetPutOptions): Promise<AssetPu
     throw error;
   }
 
-  return { key, contentType, cacheControl, bytes: body.byteLength };
+  const url = await storage.url(key);
+  const result: AssetPutResult = { key, contentType, cacheControl, bytes: body.byteLength, url };
+  if (store.dir !== undefined) {
+    result.path = relative(store.root, join(store.dir, ...key.split("/")));
+  }
+  return result;
 }
 
-// Storage config comes from S3_* env vars; translate its plain Error into the
-// agent-actionable shape.
-function storageFromEnv(): Storage {
+/**
+ * The bucket the S3_* variables describe, or with none set, the folder the
+ * project's site serves. A folder needs the project, found by its
+ * graft.config; a bucket does not.
+ */
+function storeFromEnv(
+  cwd: string,
+): { storage: Storage; dir: undefined } | { storage: Storage; dir: string; root: string } {
+  if (!namesBucket()) {
+    const root = dirname(findConfig(cwd));
+    const store = assetStoreFor(root);
+    if (store.kind === "local") return { storage: store.storage, dir: store.dir, root };
+  }
   try {
-    return createStorage(storageConfigFromEnv());
+    return { storage: assetStoreFor(cwd).storage, dir: undefined };
   } catch (error) {
+    // A half-set bucket: translate its plain Error into the agent-actionable shape.
     throw new GraftError({
       code: "ENV_VAR_MISSING",
       message: error instanceof Error ? error.message : String(error),
-      fix: "Set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, and S3_BUCKET in the project's .env (any parent directory works).",
+      fix: "Set all four of S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET in the project's .env (any parent directory works), or unset them all to save files in the site's public/ folder.",
       details: { variables: ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"] },
     });
   }

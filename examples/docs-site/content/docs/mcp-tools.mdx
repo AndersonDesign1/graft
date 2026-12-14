@@ -123,6 +123,11 @@ tells the caller to send bytes instead.
 Existing keys refuse unless `overwrite: true`, because the store keeps no
 version history.
 
+On `graft mcp`, with no `S3_*` variable set, the file is saved in the site's
+`public/` folder and `url` is its path on the site, such as `/assets/hero.png`.
+A remote server has no folder that outlives a deploy, so it needs a bucket
+([Assets](/docs/assets)).
+
 ## Functions
 
 | Tool | Input | Notes |
