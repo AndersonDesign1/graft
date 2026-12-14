@@ -1,5 +1,98 @@
 # @usegraft/mdx-safety
 
+## 1.0.0-beta.10
+
+### Minor Changes
+
+- 392bed7: Astro, React Router and TanStack Start can render a document's MDX body. Before,
+  these adapters returned the body as source and left rendering to you. They now
+  use the renderer SvelteKit has: the body is parsed into plain data on the
+  server and never evaluated, so `{expressions}`, `import`, `export` and
+  scripting are refused under every trust level, and script URLs are dropped
+  unless trust is `"full"`.
+
+  ```astro
+  ---
+  import { MdxContent } from "@usegraft/sdk-astro/mdx";
+  ---
+  <MdxContent source={page.body} components={{ Callout }} />
+  ```
+
+  ```tsx
+  // React Router: prepare in the loader, render on the page.
+  import { MdxContent } from "@usegraft/sdk-react-router/mdx";
+  import { prepareMdx } from "@usegraft/sdk-react-router/server";
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    const doc = await graft.getContent("docs", params.slug);
+    if (!doc) throw new Response("Not found", { status: 404 });
+    return { body: prepareMdx(doc.body) };
+  }
+
+  export default function Doc({ loaderData }: Route.ComponentProps) {
+    return <MdxContent tree={loaderData.body} components={{ Callout }} />;
+  }
+  ```
+
+  TanStack Start has the same two entries, `@usegraft/sdk-tanstack-start/server`
+  and `/mdx`. React's `MdxContent` lives in `@usegraft/sdk-react/mdx`, and
+  `prepareMdx` in `@usegraft/mdx-safety/prepare`, which `@usegraft/sdk-sveltekit/server`
+  now re-exports. Its API is unchanged. A refused body's message no longer says
+  "in Svelte", and a prepared table no longer keeps the whitespace between its
+  rows, which browsers drop and React reported as a hydration mismatch. Every
+  renderer now also drops an element or attribute whose name is not a plain
+  HTML name, such as `script ` or `x onerror`, from a tree built by hand.
+
+- 08bb519: Add `@usegraft/sdk-vue`, the Vue client. `createGraft({ endpoint, collections })`
+  reads over the content API with the same three typed reads as every other
+  adapter, and `createGraftComposables(graft)` gives `useContent`,
+  `useContentList` and `useContentSearch`, which report `data`, `error` and
+  `loading` as refs.
+
+  ```ts
+  const { useContent, useContentSearch } = createGraftComposables(graft);
+
+  const post = useContent("posts", () => String(route.params.slug));
+  const hits = useContentSearch("docs", query);
+  ```
+
+  Arguments can be plain values, refs or getters, so a read follows the route or a
+  search box. The previous answer clears the moment the arguments change, and an
+  answer that arrives after they changed, or after the component is gone, is
+  dropped. Like sdk-react's hooks, they are a binding, not a cache: in Nuxt,
+  `useAsyncData` around `graft.getContent` is what puts content in the
+  server-rendered HTML.
+
+  MDX renders the way the Next.js Pages Router does. `prepareMdx`, from its own
+  `@usegraft/sdk-vue/server` entry so the compiler never reaches a browser
+  bundle, checks the trust rule and compiles on the server. `MdxContent` renders
+  the result with your Vue components on the server and again when the page
+  hydrates. A component gets the content between its tags as its default slot.
+  Under restricted trust a `javascript:` link loses its URL, which matters more
+  here than in React 19: Vue renders such a link as it is.
+
+  The safe-URL and refuse-imports plugins move from `@usegraft/sdk-next` into
+  `@usegraft/mdx-safety`, exported as `rehypeSafeUrls`, `remarkRefuseModules`
+  and `isSafeUrl`, so both adapters share one copy.
+
+  **BREAKING:** restricted trust now also refuses `innerHTML`, `outerHTML` and
+  `dangerouslySetInnerHTML` attributes, in any case, on every framework. Vue renders
+  `<div innerHTML="<img src=x onerror=…>">` as raw HTML, so this was a working
+  script with no `{}` and no `on…` attribute for the existing checks to see.
+  React ignores the string form, which is why it went unnoticed while React was
+  the only renderer. The rule lives in `@usegraft/mdx-safety`, so `graft compile`,
+  MCP writes and Studio refuse such a body too. A body that used one of these
+  attributes under restricted trust now fails with `INPUT_VALIDATION_FAILED`; it
+  renders nothing useful in React anyway.
+
+  `list_packages` accepts `framework: "vue"`, and lists sdk-vue for static
+  projects as well, since the content API serves either index.
+
+### Patch Changes
+
+- Updated dependencies [2ef105b]
+  - @usegraft/contracts@1.0.0-beta.10
+
 ## 1.0.0-beta.9
 
 ### Minor Changes
