@@ -78,7 +78,7 @@ export default makeSource({ contentDirPath: "content", documentTypes: [Post] });
 <Step title="Install the Next.js SDK and CLI">
 
 ```sh
-npm i @usegraft/sdk-next @usegraft/db
+npm i @usegraft/core @usegraft/sdk-next @usegraft/db
 npm i -D @usegraft/cli
 ```
 
@@ -258,19 +258,21 @@ category: guides
 </CodeBlock>
 
 For a whole folder, this command quotes the `date` line in every file. It first
-adds a midnight UTC time to date-only values:
+adds a midnight UTC time to date-only values, quoted or not:
 
 ```sh
 sed -i -E \
   -e 's/^date: ([0-9]{4}-[0-9]{2}-[0-9]{2})$/date: \1T00:00:00Z/' \
+  -e "s/^date: [\"']([0-9]{4}-[0-9]{2}-[0-9]{2})[\"']$/date: \1T00:00:00Z/" \
   -e 's/^date: ([0-9T:.Z+-]+)$/date: "\1"/' \
   content/posts/*.mdx
 ```
 
 On macOS, use `sed -i ''` in place of `sed -i`. Review the result with
-`git diff`. If your dates carry another time zone, add the offset yourself,
-such as `2024-01-15T09:00:00-05:00`. Contentlayer's `date.timezone` option has
-no Graft equivalent, because a Graft date is written out in full.
+`git diff`. A Graft date must be in UTC, ending in `Z`: a numeric offset such
+as `-05:00` does not compile. Convert other time zones to UTC first, so
+`2024-01-15T09:00:00-05:00` becomes `"2024-01-15T14:00:00Z"`. Contentlayer's
+`date.timezone` option has no Graft equivalent.
 
 ### Fix images
 
