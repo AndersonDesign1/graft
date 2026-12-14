@@ -1,0 +1,493 @@
+---
+title: Moving from Contentlayer
+description: "Move a Next.js site from Contentlayer to Graft: translate your document types into collections, move the files, and replace the generated imports with typed reads."
+section: Get started
+order: 5
+---
+
+<p className="kicker">Replace `contentlayer.config.ts` and `allPosts` with a Graft schema and typed reads, and keep your content files.</p>
+
+You have a Next.js site where Contentlayer (or its fork, `contentlayer2`)
+turns MDX files into typed data, and your pages import `allPosts` from
+`contentlayer/generated`. This guide moves that site to Graft. Your content
+stays as MDX files in Git. What changes is where the schema lives, how pages
+read the content, and how a body is rendered.
+
+In this guide you will:
+
+- Add Graft to the project with `graft init`
+- Translate each `defineDocumentType` into a Graft collection
+- Move the files and fix their frontmatter
+- Replace the generated imports with reads from the Graft client
+- Compile, and fix what the compiler reports
+
+The examples use one document type, `Post`, with a title, a date, tags, a
+category and an author. Your own types follow the same steps.
+
+<AgentPrompt>
+  Move this Next.js app from Contentlayer to Graft following
+  https://graft.page/docs/from-contentlayer.md. Keep every document type as a
+  collection, move the files into one folder per collection under content/, and replace the
+  contentlayer/generated imports with reads from the Graft client.
+</AgentPrompt>
+
+## Before you start
+
+You need **Node.js 22.16 or newer** and a Next.js 15 or 16 project. Graft does
+not support Next.js 14. The [Next.js guide](/docs/next#check-your-nextjs-version)
+lists the patched versions.
+
+Commit your work first, so you can review every change with `git diff`.
+
+Here is the Contentlayer setup this guide starts from:
+
+<CodeBlock title="contentlayer.config.ts">
+
+```ts
+import { defineDocumentType, makeSource } from "contentlayer2/source-files";
+
+export const Post = defineDocumentType(() => ({
+  name: "Post",
+  filePathPattern: "posts/**/*.mdx",
+  contentType: "mdx",
+  fields: {
+    title: { type: "string", required: true },
+    date: { type: "date", required: true },
+    draft: { type: "boolean" },
+    tags: { type: "list", of: { type: "string" } },
+    category: { type: "enum", options: ["guides", "news"], required: true },
+    author: { type: "nested", of: Author },
+  },
+  computedFields: {
+    url: {
+      type: "string",
+      resolve: (post) => `/blog/${post._raw.flattenedPath}`,
+    },
+  },
+}));
+
+export default makeSource({ contentDirPath: "content", documentTypes: [Post] });
+```
+
+</CodeBlock>
+
+## Add Graft to the project
+
+<Steps>
+
+<Step title="Install the Next.js SDK and CLI">
+
+```sh
+npm i @usegraft/sdk-next @usegraft/db
+npm i -D @usegraft/cli
+```
+
+</Step>
+
+<Step title="Initialize Graft">
+
+```sh
+npx @usegraft/cli@latest init
+```
+
+This writes `graft.config.ts`, a `graft/` folder, `llms.txt`, and a sample
+page at `content/pages/home.mdx`. It uses the static engine, so you need no
+database. If `graft.config.ts` already exists, `init` stops with
+`ALREADY_INITIALIZED` and changes nothing.
+
+`init` leaves a file that already exists untouched, so it does not edit your
+`.gitignore`. Add the compiled index to it yourself:
+
+<CodeBlock title=".gitignore">
+
+```text
+.graft/
+```
+
+</CodeBlock>
+
+</Step>
+
+</Steps>
+
+You can delete the sample `pages` collection and `content/pages/home.mdx` once
+your own collections compile.
+
+## Translate document types into collections
+
+A `defineDocumentType` becomes a `defineCollection`. The document type's
+`name` becomes the collection's `name`, lowercase and plural by convention
+(`Post` becomes `posts`). The fields move into `fields`, written with the
+`field` builders instead of `{ type: "..." }` objects. The
+[Schema](/docs/schema) page covers every builder and option.
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+import { defineCollection, field, mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft";
+
+export const index = "static";
+
+export const posts = defineCollection({
+  name: "posts",
+  description: "Blog posts.",
+  fields: {
+    title: field.string({ maxLength: 120 }),
+    date: field.datetime(),
+    draft: field.boolean({ optional: true }),
+    tags: field.array({ of: field.string(), optional: true }),
+    category: field.select({ options: ["guides", "news"] }),
+    author: field.object({
+      fields: {
+        name: field.string(),
+        url: field.string({ optional: true }),
+      },
+      optional: true,
+    }),
+  },
+});
+
+export const { collections, functions } = mergePrimitives([
+  { collections: { posts } },
+  primitives,
+]);
+```
+
+</CodeBlock>
+
+Keep the `index` line and the `mergePrimitives` export that `graft init`
+wrote. Your app reads collections through them.
+
+### Field types
+
+| Contentlayer field | Graft field | What differs |
+| --- | --- | --- |
+| `string` | `field.string()` | Add `maxLength` or `pattern` to limit it. |
+| `number` | `field.number()` | Add `min`, `max` or `int: true`. |
+| `boolean` | `field.boolean()` | Same values. |
+| `date` | `field.datetime()` | Graft takes a full ISO timestamp, such as `"2024-01-15T00:00:00Z"`, written as a quoted string. See [Fix dates](#fix-dates). |
+| `list` of scalars | `field.array({ of: field.string() })` | Use `maxItems` to cap the length. |
+| `list` of `nested` | `field.array({ of: field.object({ fields }) })` | The entries have one shape. A list with several nested types has no direct equivalent. |
+| `enum` | `field.select({ options })` | Options are strings, or `{ value, label }`. |
+| `nested` | `field.object({ fields })` | The nested type's fields move into `fields`. |
+| `reference` | `field.reference({ to: "authors" })` | Holds the target document's slug, not its file path. |
+| `image` | `field.asset()` or `field.string()` | An asset is `{ key, alt? }` in object storage. A plain path to a file in `public/` fits `field.string()`. Graft does not read the image's width, height or blur data. |
+| `json` | `field.json()` | Prefer an object or array, which Graft checks and types. |
+| `markdown` or `mdx` (a field, not the body) | `field.text()` | A long string. Render it where you use it. |
+| The body (`contentType: "mdx"` or `"markdown"`) | The file body, `doc.body` | Not a field. See [Render the body](#render-the-body). |
+
+Three behaviors differ for every field:
+
+- **Required by default.** A Contentlayer field is optional unless you set
+  `required: true`. A Graft field is required unless you set `optional: true`.
+  Mark optional fields as you translate them, or compile stops at the first
+  file that leaves one out.
+- **No `default`.** Graft has no default value option. Write the value into
+  each file, or mark the field `optional` and fall back in your code:
+  `post.data.draft ?? false`.
+- **Extra frontmatter is dropped.** Graft reads only the fields in your schema.
+  A key in the file that the schema does not list is not an error, and it does
+  not appear in `data`.
+
+Computed fields have no schema entry. Graft stores what is in the file, so each
+`computedFields` entry becomes a function in your app. The `url` field above
+becomes a helper that takes the slug:
+
+<CodeBlock title="lib/posts.ts">
+
+```ts
+export function postUrl(slug: string) {
+  return `/blog/${slug}`;
+}
+```
+
+</CodeBlock>
+
+Contentlayer's `isSingleton` option, and document types that read JSON or YAML
+files (`contentType: "data"`), have no Graft equivalent. Graft reads `.md` and
+`.mdx` files. Convert a data file to a document, with the values in
+frontmatter, or keep reading it with your own code.
+
+## Move the files
+
+Contentlayer finds documents with `filePathPattern`, relative to
+`contentDirPath`. Graft uses one folder per collection:
+`content/<collection>/<slug>.mdx`. The **slug** is the file name without its
+extension. It must be kebab-case: lowercase letters and digits, joined by
+single hyphens. The slug replaces `_raw.flattenedPath` in your URLs.
+
+Move each document type's files into its folder. This moves `posts/*.mdx`
+from the Contentlayer content directory, keeping Git history:
+
+```sh
+mkdir -p content/posts
+git mv content/old-posts/*.mdx content/posts/
+```
+
+Replace `content/old-posts` with the directory your `filePathPattern` matched.
+If the files sit in subfolders such as `posts/2024/`, move them up into
+`content/posts/` so each file name stays unique. The slug comes from the file
+name alone, so two files with the same name in different subfolders would
+collide.
+
+A file name that is not kebab-case (`My_Post.mdx`, `Hello World.mdx`) stops the
+compile with `INVALID_SLUG`. Rename it, or keep the file name and set
+`slug: my-post` in its frontmatter.
+
+### Fix dates
+
+Contentlayer accepts any date string it can parse, such as `2024-01-15`, and
+turns it into an ISO timestamp for you. `field.datetime()` accepts only a full
+ISO timestamp. It also needs the value quoted. YAML reads an unquoted
+date as a date object, and the compile then fails with
+`expected string, received Date`.
+
+Rewrite each date as a quoted timestamp:
+
+<CodeBlock title="content/posts/hello-world.mdx">
+
+```mdx
+---
+title: Hello world
+date: "2024-01-15T00:00:00Z"
+category: guides
+---
+```
+
+</CodeBlock>
+
+For a whole folder, this command quotes the `date` line in every file. It first
+adds a midnight UTC time to date-only values:
+
+```sh
+sed -i -E \
+  -e 's/^date: ([0-9]{4}-[0-9]{2}-[0-9]{2})$/date: \1T00:00:00Z/' \
+  -e 's/^date: ([0-9T:.Z+-]+)$/date: "\1"/' \
+  content/posts/*.mdx
+```
+
+On macOS, use `sed -i ''` in place of `sed -i`. Review the result with
+`git diff`. If your dates carry another time zone, add the offset yourself,
+such as `2024-01-15T09:00:00-05:00`. Contentlayer's `date.timezone` option has
+no Graft equivalent, because a Graft date is written out in full.
+
+### Fix images
+
+A Contentlayer `image` field holds a path next to the document. If your images
+live in `public/`, write the path as a string and use
+`field.string()`. If you want them in object storage, use `field.asset()` and
+follow [Assets](/docs/assets), which uploads each file and writes
+`{ key, alt }` into the frontmatter.
+
+## Read content in your pages
+
+Create the client once, in a file only the server imports:
+
+<CodeBlock title="lib/graft.ts">
+
+```ts
+import { openStaticIndex } from "@usegraft/db";
+import { createGraft } from "@usegraft/sdk-next";
+import { collections } from "@/graft.config";
+
+export const graft = createGraft({
+  index: await openStaticIndex(".graft/index.db"),
+  collections,
+});
+```
+
+</CodeBlock>
+
+Then replace each `contentlayer/generated` import with a read:
+
+| Contentlayer | Graft |
+| --- | --- |
+| `import { allPosts } from "contentlayer/generated"` | `import { graft } from "@/lib/graft"` |
+| `allPosts` | `await graft.listContent("posts")` |
+| `allPosts.find((p) => p._raw.flattenedPath === slug)` | `await graft.getContent("posts", slug)` |
+| `post.title` | `post.data.title` |
+| `post.date` | `post.data.date` |
+| `post._raw.flattenedPath` | `post.slug` |
+| `post.body.code` | `post.body`, rendered with `<MdxBody />` |
+| `post.url` (a computed field) | `postUrl(post.slug)` |
+
+Each read returns a document with `slug`, `data` (your fields, typed from the
+schema), `body` (the Markdown or MDX source) and `updatedAt`. `getContent`
+returns `null` for a slug that does not exist. See
+[Reading content](/docs/reading-content) for the options.
+
+`listContent` does not sort or filter. `allPosts` was a plain array you sorted
+with `compareDesc`, so do the same in code. Here is a list page that hides
+drafts and shows the newest post first:
+
+<CodeBlock title="app/blog/page.tsx">
+
+```tsx
+import Link from "next/link";
+import { graft } from "@/lib/graft";
+import { postUrl } from "@/lib/posts";
+
+export default async function BlogIndex() {
+  const posts = (await graft.listContent("posts"))
+    .filter((post) => !post.data.draft)
+    .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.slug}>
+          <Link href={postUrl(post.slug)}>{post.data.title}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+</CodeBlock>
+
+<Callout label="Remove the Contentlayer imports everywhere" type="note">
+  Search your project for `contentlayer`. Besides pages, it often appears in
+  `tsconfig.json` as a `contentlayer/generated` path alias and an include of
+  `.contentlayer/generated`, in `next.config` as `withContentlayer`, and in
+  `.gitignore` as `.contentlayer`. [Update the config](#update-the-config)
+  covers them.
+</Callout>
+
+## Render the body
+
+Contentlayer gave you `post.body.code` for MDX, compiled in advance, which you
+rendered with the `useMDXComponent` hook from `next-contentlayer2/hooks`. Graft
+keeps the source and renders it on the server with `<MdxBody />`, so no MDX
+compiler reaches the browser. Your component map moves over unchanged. It is
+the same object you passed to `useMDXComponent`.
+
+<CodeBlock title="app/blog/[slug]/page.tsx">
+
+```tsx
+import { notFound } from "next/navigation";
+import { MdxBody } from "@usegraft/sdk-next";
+import { graft } from "@/lib/graft";
+import { mdxComponents } from "@/components/mdx-components";
+
+export async function generateStaticParams() {
+  const posts = await graft.listContent("posts");
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await graft.getContent("posts", slug);
+  if (!post) notFound();
+
+  return (
+    <article>
+      <h1>{post.data.title}</h1>
+      <MdxBody source={post.body} components={mdxComponents} />
+    </article>
+  );
+}
+```
+
+</CodeBlock>
+
+For a `markdown` body that you rendered from `post.body.html`, use the same
+component. `<MdxBody />` renders plain Markdown too.
+
+Two things to check in your content:
+
+- **Restricted MDX by default.** `<MdxBody />` and `graft compile` refuse
+  `{…}` expressions, `import` and `export` in a body, and attributes whose
+  value is an expression such as `<Chart data={data} />`. Contentlayer's MDX
+  allowed them. Components with plain string attributes work. If a file needs
+  the rest, rewrite it, or read [MDX safety](/docs/mdx-safety) before you set
+  `mdxTrust = "full"` for content only your team commits.
+- **Remark and rehype plugins.** `makeSource({ mdx: { remarkPlugins,
+  rehypePlugins } })` has no counterpart. `<MdxBody />` takes `source`,
+  `components` and `trust`. GitHub-flavored Markdown works. For anything a
+  plugin added, such as heading anchors or syntax highlighting, handle it in a
+  component you pass in `components`.
+
+The Pages Router renders differently. Follow
+[Use the Pages Router](/docs/next#use-the-pages-router).
+
+## Update the config
+
+Wrap your Next.js config with `withGraft` in place of `withContentlayer`:
+
+<CodeBlock title="next.config.ts">
+
+```ts
+import { withGraft } from "@usegraft/sdk-next/config";
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // your existing Next.js options
+};
+
+export default withGraft(nextConfig);
+```
+
+</CodeBlock>
+
+Then remove the Contentlayer pieces:
+
+```sh
+npm uninstall contentlayer2 next-contentlayer2
+rm contentlayer.config.ts
+```
+
+If you used the original packages, uninstall `contentlayer` and
+`next-contentlayer` instead. Also remove the `contentlayer/generated` path
+alias and the `.contentlayer/generated` include from `tsconfig.json`, and the
+`.contentlayer` line from `.gitignore`.
+
+Your scripts change too. Contentlayer built as part of `next build`. Graft
+compiles first, and runs next to your dev server in development:
+
+<CodeBlock title="package.json">
+
+```json
+{
+  "scripts": {
+    "dev": "graft dev -- next dev",
+    "build": "graft compile && next build"
+  }
+}
+```
+
+</CodeBlock>
+
+## Compile and fix what it reports
+
+```sh
+npx graft compile
+```
+
+The compiler checks every file against your schema and writes the index to
+`.graft/index.db`. It stops at the first file that fails, so expect to run it
+several times. Each error names the file and the field. The ones you will meet
+most:
+
+| Error or message | What it means | What to do |
+| --- | --- | --- |
+| `SCHEMA_VALIDATION_FAILED`, `expected string, received Date` | A date is unquoted, so YAML read it as a date object. | Quote it and write a full timestamp. See [Fix dates](#fix-dates). |
+| `SCHEMA_VALIDATION_FAILED`, `expected string, received undefined` (or `Invalid option` for a `field.select`) | A required field is missing from the file. | Add it to the file, or mark the field `optional: true` in the schema. |
+| `SCHEMA_VALIDATION_FAILED`, `expected object, received string` | The field is a `field.asset()` and the file holds a path. | Write `{ key, alt }`, or change the field to `field.string()`. |
+| `INVALID_SLUG` | The file name is not kebab-case. | Rename the file, or set `slug` in its frontmatter. |
+| `CONTENT_REFERENCE_NOT_FOUND` | A `field.reference` names a slug that no document has. | Use the target's slug, such as `ada-lovelace`, not its old file path. |
+| `INPUT_VALIDATION_FAILED`, `Executable MDX in 1 document(s)` | The body uses `{…}`, `import` or `export`, which restricted mode refuses. | Rewrite it, or see [MDX safety](/docs/mdx-safety). |
+
+The [errors reference](/docs/errors) lists every code. When compile prints
+`Compiled N doc(s)` and no error, start the site with `npm run dev` and open a
+post. You should see its title and rendered body.
+
+## Next steps
+
+- [Schema](/docs/schema) covers every field type, option and limit.
+- [Reading content](/docs/reading-content) covers `getContent`, `listContent`
+  and search.
+- [Next.js](/docs/next) covers cache refresh, the Pages Router and serving
+  MCP from your app.
+- [Assets](/docs/assets) covers images and files in object storage.
