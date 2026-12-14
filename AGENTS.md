@@ -49,6 +49,8 @@ Skills live in `.agents/skills/` (`.claude/skills` links to it).
 - Silence a lint rule, skip a test, or weaken a `check:*` script to get green.
 - Put a private prompt, a chat transcript or a credential in a commit, a
   changeset or a PR.
+- Compare Graft with another CMS in the docs, the site or the README. A guide
+  for moving from one is fine; a page on why Graft is better is not.
 - Put research or competitive analysis in a commit, an issue or a PR. This
   repository is public. Give it to the user privately (a private doc, or the
   chat), and file only the concrete work that comes out of it.
@@ -84,3 +86,4 @@ file is a candidate to move up into a check.
 | A redesign keeps every section the old page had unless the user agrees to cut it                                              | `graft-landing` only                                                                       |
 | Visual changes are rendered before they are claimed                                                                           | This file and `graft-design` only                                                          |
 | Research and competitive notes stay out of the public repo, issues and PRs (issue #160 posted one)                            | This file only                                                                             |
+| Docs and site never compare Graft with another CMS; migration guides are fine                                                 | This file only                                                                             |

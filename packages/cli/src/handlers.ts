@@ -61,6 +61,54 @@ const handlers = {
     });
   },
 
+  async "import v0-cms"(ctx) {
+    const { importV0Command } = await import("./commands/import-v0");
+    const result = await importV0Command({
+      targetDir: ctx.args[0] ?? ctx.cwd,
+      dryRun: ctx.flags.bool("dry-run"),
+    });
+    const exitCode = result.problems.length > 0 ? 1 : 0;
+    if (ctx.json) return { data: result, exitCode };
+
+    const verb = result.dryRun ? "Would import" : "Imported";
+    const documents = result.collections.reduce((sum, c) => sum + c.documents, 0);
+    console.log(
+      `${verb} ${documents} document(s) in ${result.collections.length} collection(s) from v0 CMS into ${result.projectDir}:`,
+    );
+    for (const c of result.collections) {
+      const schema = c.fromConfig ? "schema from v0-cms.config" : "v0's default fields";
+      console.log(`  ${c.from} -> content/${c.name}/ (${c.documents} document(s), ${schema})`);
+    }
+    for (const r of result.renamed) {
+      console.log(
+        `  renamed ${r.collection}/${r.from} -> ${r.collection}/${r.to} (slugs are kebab-case)`,
+      );
+    }
+    if (result.converted.length > 0) {
+      console.log(
+        `  escaped Markdown that MDX reads as code in ${result.converted.length} body(ies)`,
+      );
+    }
+    for (const warning of result.warnings) console.log(`  note: ${warning}`);
+    if (result.problems.length > 0) {
+      console.log("\nFix these before `graft compile` will pass:");
+      for (const p of result.problems) console.log(`  ${p.file}: ${p.message}`);
+    }
+    console.log(
+      [
+        "",
+        result.dryRun
+          ? "Nothing was written (--dry-run)."
+          : `Wrote ${result.files.length} file(s).`,
+        "Next steps:",
+        "  1. Install the runtime: add @usegraft/core and zod (plus @usegraft/cli as a dev dep)",
+        "  2. Run `graft compile`, then read content with your framework's Graft SDK",
+        "  3. Once your pages read from Graft, delete .v0-cms/ and v0-cms.config.ts",
+      ].join("\n"),
+    );
+    return { data: result, exitCode };
+  },
+
   async init(ctx) {
     const { initCommand } = await import("./commands/init");
     const { flags } = ctx;

@@ -3,7 +3,7 @@
 # Source: packages/cli/src/registry.ts and topics.ts, read through `graft commands --json`
 # Regenerate: pnpm docs:cli
 title: CLI reference
-description: "Every graft command, its arguments and flags, grouped by task. 56 commands."
+description: "Every graft command, its arguments and flags, grouped by task. 57 commands."
 section: Reference
 order: 0
 ---
@@ -59,6 +59,30 @@ graft init [dir] [--static] [--postgres] [--json]
 | `--json` | Print one JSON object on stdout; messages go to stderr. |
 
 Needs no database. Prints its answer as JSON with `--json`.
+
+### `graft import v0-cms`
+
+Read .v0-cms/ and v0-cms.config.ts in dir (default: here) and write graft.config.ts, content/\<collection>/\<slug>.mdx and llms.txt, with the static index. Each entry is checked against the collection it lands in, and anything that would fail `graft compile` is listed. .v0-cms/ and uploaded images stay.
+
+```text
+graft import v0-cms [dir] [--dry-run] [--json]
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--dry-run` | Show what would change without changing it. |
+| `--json` | Print one JSON object on stdout; messages go to stderr. |
+
+Needs no database. Prints its answer as JSON with `--json`.
+
+| Exit code | What it means |
+| --- | --- |
+| `0` | Imported, and every document will compile. |
+| `1` | Imported, but some documents need a fix first; the output lists them. |
+
+```sh
+graft import v0-cms --dry-run
+```
 
 ### `graft doctor`
 
@@ -1062,4 +1086,4 @@ Graft reads `.env` from the current folder or any folder above it.
 - **Always need `DATABASE_URL`:** `graft compilations`, `graft drafts`, `graft drafts publish`, `graft drafts discard`, `graft serve`, `graft content import`, `graft pull`, `graft push`, `graft mirror`, `graft db migrate`, `graft migrate`, `graft harden`, `graft approvals`, `graft approve`, `graft deny`, `graft branch`, `graft branch create`, `graft branch drop`, `graft merge`.
 - **Need it on the Postgres engine only:** `graft compile`, `graft dev`, `graft content`, `graft content list`, `graft content get`, `graft content search`, `graft content write`, `graft content set`, `graft content delete`, `graft schema`, `graft fn`, `graft fn describe`, `graft fn run`, `graft mcp tools`, `graft mcp call`, `graft mcp`.
 - **Use it when it is set:** `graft doctor`, `graft studio`.
-- **Never need it:** `graft create`, `graft init`, `graft add`, `graft check`, `graft asset put`, `graft explain`, `graft studio invite`, `graft studio setup-code`, `graft db claim`, `graft ci changes`, `graft ci skip-build`, `graft ci init`, `graft login`, `graft logout`, `graft auth status`, `graft auth token`, `graft api`, `graft help`, `graft commands`.
+- **Never need it:** `graft create`, `graft init`, `graft import v0-cms`, `graft add`, `graft check`, `graft asset put`, `graft explain`, `graft studio invite`, `graft studio setup-code`, `graft db claim`, `graft ci changes`, `graft ci skip-build`, `graft ci init`, `graft login`, `graft logout`, `graft auth status`, `graft auth token`, `graft api`, `graft help`, `graft commands`.

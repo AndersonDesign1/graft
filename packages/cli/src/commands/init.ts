@@ -61,12 +61,12 @@ Edit this file, then run \`graft compile\` (or keep \`graft dev\` running) to
 project it into the content index.
 `;
 
-const GITIGNORE_TEMPLATE = `# The compiled content index — derived from the files in git.
+export const GITIGNORE_TEMPLATE = `# The compiled content index — derived from the files in git.
 # Rebuild it any time with \`graft compile\`; build it in CI before your app builds.
 .graft/
 `;
 
-const llmsTemplate = (driver: InitDriver): string => `# Graft project — agent guide
+export const llmsTemplate = (driver: InitDriver): string => `# Graft project — agent guide
 
 Everything is code. Content lives in MDX files; git is authoritative; the
 content index is derived. If they disagree, git wins — recompile.

@@ -1,0 +1,107 @@
+---
+title: Moving from v0 CMS
+description: Turn a v0 CMS project into a Graft project with one command, then switch your pages over.
+section: Get started
+order: 4
+---
+
+<p className="kicker">One command turns your v0 CMS collections and entries into a Graft schema and MDX files. Your v0 files stay where they are until you delete them.</p>
+
+`graft import v0-cms` reads `v0-cms.config.ts` and the entries in
+`.v0-cms/`, then writes:
+
+- `graft.config.ts`, with one collection for each v0 collection
+- one MDX file for each entry, in `content/<collection>/<slug>.mdx`
+- `llms.txt`, if the project has none, and `.graft/` in `.gitignore`
+
+It changes nothing in `.v0-cms/`, `v0-cms.config.ts` or `public/v0-cms/`.
+
+<Steps>
+
+<Step title="Preview the import">
+
+Run it from the project's root. Install the project's dependencies first, so
+the importer can load `v0-cms.config.ts`.
+
+<CodeBlock title="Terminal">
+
+```sh
+npm install
+npx @usegraft/cli@latest import v0-cms --dry-run
+```
+
+</CodeBlock>
+
+The dry run lists each collection, each renamed entry, and each document that
+would not compile, and writes nothing.
+
+</Step>
+
+<Step title="Run the import">
+
+<CodeBlock title="Terminal">
+
+```sh
+npx @usegraft/cli@latest import v0-cms
+npm install @usegraft/core zod
+npm install -D @usegraft/cli
+npx graft compile
+```
+
+</CodeBlock>
+
+The import exits with code 1 when a document will not compile yet. It still
+writes every file, and lists each problem with the file to fix.
+
+</Step>
+
+<Step title="Read content from Graft">
+
+Replace `createCms` calls with your framework's Graft SDK. See
+[Getting started](/docs/getting-started) for the client module, and
+[Reading content](/docs/reading-content) for queries.
+
+</Step>
+
+<Step title="Remove v0 CMS">
+
+Once every page reads from Graft, delete `.v0-cms/` and `v0-cms.config.ts`,
+and remove the `v0-cms` package.
+
+</Step>
+
+</Steps>
+
+## How fields map
+
+| v0 CMS | Graft |
+| --- | --- |
+| `z.string()`, `fields.text()` | `field.string()` |
+| `fields.textarea()`, `fields.markdown()` | `field.text()` |
+| `fields.date()` | `field.string()` that must match `YYYY-MM-DD` |
+| `fields.datetime()` | `field.string()` that must match `YYYY-MM-DDTHH:mm` |
+| `fields.url()`, `fields.email()`, `fields.color()` | `field.string()` with a description, and a pattern for colors |
+| `fields.image()` | `field.string()` that holds the image's URL |
+| `fields.reference("authors")` | `field.reference({ to: "authors" })` |
+| `z.number()`, `z.boolean()`, `z.enum()` | `field.number()`, `field.boolean()`, `field.select()` |
+| `z.array()`, `z.object()` | `field.array()`, `field.object()` |
+| Anything else | `field.json()`, with a note in the output |
+
+A field with a default in v0 is required in Graft, and the importer writes the
+default into every entry that left it out. A collection with no config gets
+v0's default fields: title, description, date, status, tags and image.
+
+## What changes in your content
+
+- **Slugs.** Graft slugs are lowercase words joined by hyphens. An entry named
+  `Hello World.md` becomes `hello-world.mdx`, and references to it are
+  updated. Two entries that would get the same slug stop the import before it
+  writes anything.
+- **Bodies.** Graft stores MDX. Where Markdown would read as code in MDX, such
+  as `{braces}` or `a < b`, the importer escapes it. It removes HTML comments,
+  which MDX cannot hold. Code blocks are left as they are.
+- **Images.** Image fields keep their paths, such as `/v0-cms/blog/cover.png`,
+  and the files stay in `public/`. To move them into a bucket later, see
+  [Assets](/docs/assets).
+- **Drafts.** `status` stays an ordinary field, so filter on it in your
+  queries the way you did before.
