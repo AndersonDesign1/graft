@@ -477,7 +477,9 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-integration-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-integration-
-      - run: pnpm build
+      # Not the docs site: Astro 7.5 refuses Node 22.16, and `verify` builds
+      # it on newer Node. Its tests below need only the packages it imports.
+      - run: pnpm exec turbo run build --filter='!docs-site'
 
       # Not `pnpm --filter @usegraft/db db:migrate`: that wrapper passes
       # --env-file=../../.env, and there is no .env in CI. Same entrypoint,
