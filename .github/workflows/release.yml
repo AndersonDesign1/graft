@@ -247,5 +247,5 @@ jobs:
       - name: Point `latest` at what we just published
         if: ${{ steps.changesets.outputs.published == 'true' || (github.event_name == 'workflow_dispatch' && !inputs.canary && steps.changesets.outputs.hasChangesets == 'false') }}
         run: |
-          pnpm sync:dist-tags
+          pnpm sync:dist-tags --settle 600
           pnpm check:dist-tags --settle 600
