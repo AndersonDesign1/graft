@@ -69,14 +69,19 @@
   "dependencies": {
     "@usegraft/contracts": "workspace:*",
     "gray-matter": "^4.0.3",
+    "mdast-util-mdx": "^3.0.0",
     "mdast-util-mdx-jsx": "^3.2.0",
     "property-information": "^7.1.0",
     "remark-gfm": "^4.0.1",
     "remark-mdx": "^3.1.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
+    "remark-stringify": "^11.0.0",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4"
   },
   "engines": {
     "node": ">=22.16"

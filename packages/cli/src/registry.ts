@@ -310,6 +310,26 @@ export const COMMANDS: readonly CommandSpec[] = [
     database: "never",
   },
   {
+    path: ["import", "v0-cms"],
+    group: "start",
+    summary: "Turn a v0 CMS project into a Graft project: schema, content and llms.txt",
+    description: [
+      "Read .v0-cms/ and v0-cms.config.ts in dir (default: here) and write",
+      "graft.config.ts, content/<collection>/<slug>.mdx and llms.txt, with the static",
+      "index. Each entry is checked against the collection it lands in, and anything",
+      "that would fail `graft compile` is listed. .v0-cms/ and uploaded images stay.",
+    ],
+    args: [{ name: "dir" }],
+    flags: [DRY_RUN],
+    json: true,
+    database: "never",
+    exitCodes: [
+      { code: 0, meaning: "Imported, and every document will compile" },
+      { code: 1, meaning: "Imported, but some documents need a fix first; the output lists them" },
+    ],
+    examples: ["graft import v0-cms --dry-run"],
+  },
+  {
     path: ["doctor"],
     group: "start",
     summary: "Check the setup and print the one thing to do next",

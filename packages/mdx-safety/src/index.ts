@@ -288,3 +288,5 @@ export {
 } from "./scan-cache";
 
 export { isSafeUrl, rehypeSafeUrls, remarkRefuseModules } from "./render";
+
+export { markdownToMdx, type MarkdownToMdxResult } from "./markdown";
