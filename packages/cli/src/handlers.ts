@@ -101,7 +101,7 @@ const handlers = {
           ? "Nothing was written (--dry-run)."
           : `Wrote ${result.files.length} file(s).`,
         "Next steps:",
-        "  1. Install the runtime: add @usegraft/core and zod (plus @usegraft/cli as a dev dep)",
+        "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
         "  2. Run `graft compile`, then read content with your framework's Graft SDK",
         "  3. Once your pages read from Graft, delete .v0-cms/ and v0-cms.config.ts",
       ].join("\n"),
@@ -123,12 +123,17 @@ const handlers = {
       `Initialized a Graft project in ${result.projectDir} (${result.driver} index, ${result.created.length} file(s)):`,
     );
     for (const file of result.created) console.log(`  created ${file}`);
+    if (result.updated.includes(".gitignore"))
+      console.log("  updated .gitignore (ignores .graft/)");
+    if (result.updated.includes("package.json")) {
+      console.log("  updated package.json (build runs `graft compile` first)");
+    }
     console.log(
       result.driver === "static"
         ? [
             "",
             "Next steps — no database, no environment variables:",
-            "  1. Install the runtime: add @usegraft/core and zod (plus @usegraft/cli as a dev dep)",
+            "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
             "  2. Run `graft compile` once, or keep `graft dev` running while you edit",
             "",
             "The index compiles to .graft/index.db (git-ignored — it is derived from your",
@@ -139,7 +144,7 @@ const handlers = {
         : [
             "",
             "Next steps:",
-            "  1. Install the runtime: add @usegraft/core and zod (plus @usegraft/cli as a dev dep)",
+            "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
             "  2. Put DATABASE_URL=postgres://… in .env",
             "  3. Run `graft compile` once, or keep `graft dev` running while you edit",
           ].join("\n"),

@@ -35,6 +35,45 @@ export interface ProjectedDoc {
   assets: DocAsset[];
 }
 
+/** The text a top-level frontmatter key was written as, before YAML read it. */
+function writtenAs(raw: string, path: readonly PropertyKey[]): string | undefined {
+  if (path.length !== 1 || typeof path[0] !== "string") return undefined;
+  const key = path[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${key}:[ \\t]*(\\S[^#\\r\\n]*?)[ \\t]*(?:#.*)?$`, "m").exec(raw)?.[1];
+}
+
+/**
+ * What to write instead, for the two date mistakes a schema message alone does
+ * not explain: YAML reads an unquoted date as a Date, which a string field
+ * refuses, and a datetime field wants a full ISO timestamp. The quoted value is
+ * the text as written, so quoting it changes nothing else.
+ */
+function dateHint(
+  raw: string,
+  frontmatter: unknown,
+  path: readonly PropertyKey[],
+  message: string,
+): string | undefined {
+  let value = frontmatter;
+  for (const key of path) {
+    if (!value || typeof value !== "object") return undefined;
+    // SAFETY: checked to be a non-null object on the line above.
+    value = (value as Record<PropertyKey, unknown>)[key];
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime()) && /expected string/.test(message)) {
+    const iso = value.toISOString().replace(".000Z", "Z");
+    const text = writtenAs(raw, path) ?? iso;
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
+    return `YAML read the unquoted value as a date: put it in quotes, as "${text}"${
+      dateOnly ? `, or "${iso}" if the field takes a date and time` : ""
+    }`;
+  }
+  if (typeof value === "string" && /ISO datetime/.test(message)) {
+    return `write a quoted UTC timestamp such as "2026-01-15T09:00:00Z"`;
+  }
+  return undefined;
+}
+
 export function parseDocument(
   raw: string,
   collection: AnyCollection,
@@ -45,7 +84,10 @@ export function parseDocument(
   const result = collection.schema.safeParse(frontmatter);
   if (!result.success) {
     const issues = result.error.issues
-      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .map((issue) => {
+        const hint = dateHint(raw, frontmatter, issue.path, issue.message);
+        return `${issue.path.join(".") || "(root)"}: ${issue.message}${hint ? ` (${hint})` : ""}`;
+      })
       .join("; ");
     throw new GraftError({
       code: "SCHEMA_VALIDATION_FAILED",

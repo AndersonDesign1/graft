@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,6 +63,75 @@ describe("initCommand", () => {
       const llms = readFileSync(join(dir, "llms.txt"), "utf8");
       expect(llms).toContain("DATABASE_URL");
       expect(llms).toContain("INDEX_OWNERSHIP");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("adds the index to an app's existing .gitignore and compiles before its build", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
+    try {
+      writeFileSync(join(dir, ".gitignore"), "node_modules\n/.next/", "utf8");
+      writeFileSync(
+        join(dir, "package.json"),
+        '{\n    "name": "app",\n    "scripts": {\n        "dev": "next dev",\n        "build": "next build"\n    }\n}\n',
+        "utf8",
+      );
+      const result = initCommand({ targetDir: dir });
+      expect(result.created).not.toContain(".gitignore");
+      expect(result.updated).toEqual([".gitignore", "package.json"]);
+      expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(
+        "node_modules\n/.next/\n\n# The compiled content index — derived from the files in git.\n# Rebuild it any time with `graft compile`; build it in CI before your app builds.\n.graft/\n",
+      );
+      // The app's own indent and trailing newline are kept.
+      expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(
+        '{\n    "name": "app",\n    "scripts": {\n        "dev": "next dev",\n        "build": "graft compile && next build"\n    }\n}\n',
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("groups a build script with its own fallback, so no part runs after a failed compile", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
+    try {
+      writeFileSync(
+        join(dir, "package.json"),
+        '{"scripts":{"build":"next build || next build --webpack"}}',
+        "utf8",
+      );
+      initCommand({ targetDir: dir });
+      expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.build).toBe(
+        "graft compile && (next build || next build --webpack)",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a .gitignore and build script that already have Graft alone", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
+    try {
+      writeFileSync(join(dir, ".gitignore"), "node_modules\n/.graft\n", "utf8");
+      const pkg = '{"scripts":{"build":"graft compile && astro build"}}';
+      writeFileSync(join(dir, "package.json"), pkg, "utf8");
+      expect(initCommand({ targetDir: dir }).updated).toEqual([]);
+      expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("node_modules\n/.graft\n");
+      expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(pkg);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("changes no app files for the Postgres tier, whose index is not a build artifact", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
+    try {
+      writeFileSync(join(dir, ".gitignore"), "node_modules\n", "utf8");
+      writeFileSync(join(dir, "package.json"), '{"scripts":{"build":"next build"}}', "utf8");
+      expect(initCommand({ targetDir: dir, driver: "postgres" }).updated).toEqual([]);
+      expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(
+        '{"scripts":{"build":"next build"}}',
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

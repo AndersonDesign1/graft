@@ -8,7 +8,7 @@
  * functions, DB branching). A static project that later needs those is taught
  * the upgrade by NEEDS_DATABASE at the moment it needs it.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { GraftError } from "@usegraft/contracts";
 import { barrelSource } from "@usegraft/registry";
@@ -117,6 +117,59 @@ export interface InitResult {
   driver: InitDriver;
   /** Relative paths written (existing files are left untouched and not listed). */
   created: string[];
+  /**
+   * Existing files init added a line to: `.gitignore` (the index) and
+   * `package.json` (`graft compile` before the build), static index only.
+   */
+  updated: string[];
+}
+
+/** Whether a .gitignore already ignores the index directory. */
+function ignoresIndex(gitignore: string): boolean {
+  return gitignore.split(/\r?\n/).some((line) => /^\/?\.graft(\/|\/\*\*?)?\s*$/.test(line.trim()));
+}
+
+/** Add the index to a .gitignore the project already has. True when it changed. */
+function ignoreIndexIn(path: string): boolean {
+  const current = readFileSync(path, "utf8");
+  if (ignoresIndex(current)) return false;
+  const separator = current === "" || current.endsWith("\n") ? "" : "\n";
+  writeFileSync(path, `${current}${separator}\n${GITIGNORE_TEMPLATE}`, "utf8");
+  return true;
+}
+
+/**
+ * Put `graft compile` in front of the project's build script, so a deploy
+ * ships an index built from the files it deploys, and a file that fails the
+ * schema fails the build instead of being left out of it. True when it changed.
+ */
+function compileBeforeBuild(path: string): boolean {
+  const raw = readFileSync(path, "utf8");
+  let pkg: unknown;
+  try {
+    pkg = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  if (!pkg || typeof pkg !== "object" || !("scripts" in pkg)) return false;
+  const { scripts } = pkg;
+  if (!scripts || typeof scripts !== "object" || !("build" in scripts)) return false;
+  const { build } = scripts;
+  if (typeof build !== "string" || build.trim() === "" || /\bgraft\s+compile\b/.test(build)) {
+    return false;
+  }
+  // A script with its own operators (`next build || next build --webpack`) is
+  // grouped, so no part of it runs after a failed compile. sh and cmd.exe both
+  // read the parentheses as a group.
+  const guarded = /[|&;]/.test(build) ? `(${build.trim()})` : build;
+  Object.assign(scripts, { build: `graft compile && ${guarded}` });
+  const indent = /^[ \t]+(?=")/m.exec(raw)?.[0] ?? "  ";
+  writeFileSync(
+    path,
+    `${JSON.stringify(pkg, null, indent)}${raw.endsWith("\n") ? "\n" : ""}`,
+    "utf8",
+  );
+  return true;
 }
 
 export function initCommand(options: { targetDir: string; driver?: InitDriver }): InitResult {
@@ -134,13 +187,28 @@ export function initCommand(options: { targetDir: string; driver?: InitDriver })
   }
 
   const created: string[] = [];
+  const existing = new Set<string>();
   for (const [relPath, body] of Object.entries(scaffoldFor(driver))) {
     const absPath = join(projectDir, relPath);
-    if (existsSync(absPath)) continue;
+    if (existsSync(absPath)) {
+      existing.add(relPath);
+      continue;
+    }
     mkdirSync(dirname(absPath), { recursive: true });
     writeFileSync(absPath, body, "utf8");
     created.push(relPath);
   }
 
-  return { projectDir, driver, created };
+  // Only the static index is a build artifact: it must be ignored by git and
+  // built before the app is. A Postgres index is compiled into the database.
+  const updated: string[] = [];
+  if (driver === "static") {
+    if (existing.has(".gitignore") && ignoreIndexIn(join(projectDir, ".gitignore"))) {
+      updated.push(".gitignore");
+    }
+    const pkgPath = join(projectDir, "package.json");
+    if (existsSync(pkgPath) && compileBeforeBuild(pkgPath)) updated.push("package.json");
+  }
+
+  return { projectDir, driver, created, updated };
 }
