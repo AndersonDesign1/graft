@@ -107,6 +107,12 @@ export const CollectionDescriptor = z.object({
    * disappears from a sidebar.
    */
   sections: z.array(z.string()).optional(),
+  /**
+   * How an agent should write documents in this collection: tone, required
+   * sections, what never to do. Optional; absent means no collection-specific
+   * guidance beyond the fields.
+   */
+  agentInstructions: z.string().optional(),
 });
 export type CollectionDescriptor = z.infer<typeof CollectionDescriptor>;
 

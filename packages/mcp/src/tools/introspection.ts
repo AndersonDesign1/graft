@@ -30,7 +30,7 @@ export const registerCollectionIntrospection: RegisterTools = (server, deps) => 
       outputSchema: listCollectionsOutput,
       annotations: READS,
       description:
-        "List every registered content collection (name, description, authority, field count). Start here to learn what kinds of content this project has.",
+        "List every registered content collection (name, description, agentInstructions when set, authority, field count). Start here to learn what kinds of content this project has.",
       inputSchema: {},
     },
     () =>
@@ -41,6 +41,9 @@ export const registerCollectionIntrospection: RegisterTools = (server, deps) => 
           return {
             name: descriptor.name,
             description: descriptor.description,
+            ...(descriptor.agentInstructions
+              ? { agentInstructions: descriptor.agentInstructions }
+              : {}),
             authority: descriptor.authority,
             fields: descriptor.fields.length,
           };
@@ -66,7 +69,7 @@ export const registerFunctionIntrospection: RegisterTools = (server, deps) => {
       outputSchema: describeSchemaOutput,
       annotations: READS,
       description:
-        "Full schema introspection: every collection with its typed fields (name, type, optional, description), plus every registered function (kind, args, public/destructive). Documents also accept an optional kebab-case `slug` (defaults to the filename). Prefer list_functions / describe_function when you only need the function surface.",
+        "Full schema introspection: every collection with its typed fields (name, type, optional, description) and its agentInstructions (how to write there) when set, plus every registered function (kind, args, public/destructive). Documents also accept an optional kebab-case `slug` (defaults to the filename). Prefer list_functions / describe_function when you only need the function surface.",
       inputSchema: {},
     },
     () =>

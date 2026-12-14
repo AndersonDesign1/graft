@@ -26,6 +26,7 @@ const collections = {
   }),
   posts: defineCollection({
     name: "posts",
+    agentInstructions: "Second person. End with Next steps.",
     fields: { title: field.string() },
   }),
   submissions: defineCollection({
@@ -129,7 +130,13 @@ describe("introspection", () => {
     expect(payload.branch).toBe("main");
     expect(payload.collections).toEqual([
       { name: "pages", description: "Marketing pages", authority: "file-authoritative", fields: 2 },
-      { name: "posts", description: undefined, authority: "file-authoritative", fields: 1 },
+      {
+        name: "posts",
+        description: undefined,
+        agentInstructions: "Second person. End with Next steps.",
+        authority: "file-authoritative",
+        fields: 1,
+      },
       { name: "submissions", description: undefined, authority: "db-authoritative", fields: 1 },
     ]);
   });
@@ -144,6 +151,11 @@ describe("introspection", () => {
     ]);
     // Content-only fixture has no functions export → empty array (still valid).
     expect(parsed.functions).toEqual([]);
+    expect(parsed.collections.map((collection) => collection.agentInstructions)).toEqual([
+      undefined,
+      "Second person. End with Next steps.",
+      undefined,
+    ]);
     const pages = parsed.collections[0];
     expect(pages?.fields).toContainEqual({
       name: "title",

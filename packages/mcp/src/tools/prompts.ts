@@ -92,6 +92,12 @@ export const registerContentPrompts: RegisterTools = (server, deps) => {
       .join("\n");
   };
 
+  /** The project's own writing rules for a collection, or nothing. */
+  const instructionLines = (name: string): string[] => {
+    const instructions = collections[name]?.describe().agentInstructions;
+    return instructions ? ["Writing instructions for this collection:", instructions, ""] : [];
+  };
+
   const collectionArg = completable(z.string().describe("Collection name"), (value) =>
     fileCollections().filter((name) => name.startsWith(value)),
   );
@@ -115,6 +121,7 @@ export const registerContentPrompts: RegisterTools = (server, deps) => {
           "Frontmatter must satisfy these fields exactly:",
           fieldLines(collection),
           "",
+          ...instructionLines(collection),
           "How to do it:",
           "1. Choose a kebab-case slug. It becomes the filename and the URL segment.",
           "2. Call write_content with the collection, the slug, the frontmatter as `data`, and the MDX body.",
@@ -153,6 +160,7 @@ export const registerContentPrompts: RegisterTools = (server, deps) => {
           "Frontmatter fields for this collection:",
           fieldLines(collection),
           "",
+          ...instructionLines(collection),
           "Then call write_content with the same collection and slug. Send the full frontmatter and body, not a patch — write_content replaces the document.",
           "",
           "Change only what the goal asks for. Frontmatter keys you are not changing must come back byte-identical: the writer preserves untouched lines, and a reformatted file is a diff the author has to review for nothing.",
