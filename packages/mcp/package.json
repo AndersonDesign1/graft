@@ -52,7 +52,11 @@
     "@usegraft/db": "workspace:*",
     "@usegraft/mdx-safety": "workspace:*",
     "@usegraft/registry": "workspace:*",
+    "jose": "^6.2.10",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@usegraft/auth": "workspace:*"
   },
   "engines": {
     "node": ">=22.16"

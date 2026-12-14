@@ -24,6 +24,16 @@ export {
   type GraftMcpHandler,
   type GraftMcpHandlerOptions,
 } from "./http";
+export {
+  bearerChallenge,
+  createProtectedResourceMetadataHandler,
+  defineProtectedResource,
+  isTokenForAnotherResource,
+  type ProtectedResource,
+  type ProtectedResourceMetadata,
+  type ProtectedResourceOptions,
+  type ProtectedResourceSource,
+} from "./protected-resource";
 export { ERROR_KNOWLEDGE, explainCode, type ErrorExplanation } from "./explain";
 export {
   connectClient,

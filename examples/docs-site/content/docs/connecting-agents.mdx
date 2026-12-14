@@ -119,6 +119,113 @@ runs. [Auth](/docs/auth) covers setting up the providers Graft trusts.
 An agent that holds a user's token can act as that user for a single call by
 passing it as the `authorization` argument to `run_function`.
 
+### Let MCP clients sign in
+
+An MCP client such as Claude, ChatGPT or Cursor can sign in to your endpoint
+through your identity provider, so nobody copies a token into its settings.
+Graft follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization)
+as the resource server: it tells clients where to sign in and checks the
+tokens they bring. Your OpenID Connect provider signs people in and issues the
+tokens. Graft does not.
+
+With `graft serve`, set the public URL of the MCP endpoint next to the
+provider you already trust:
+
+<CodeBlock title=".env">
+
+```sh
+GRAFT_TRUSTED_ISSUERS=https://your-tenant.auth0.com/
+GRAFT_MCP_PUBLIC_URL=https://cms.example.com/api/mcp
+```
+
+</CodeBlock>
+
+`GRAFT_MCP_PUBLIC_URL` is the URL clients connect to, ending in `/api/mcp`. It
+must be `https`, except on `localhost`. `graft serve` refuses to start with
+`INPUT_VALIDATION_FAILED` if the URL is wrong or no issuer is set.
+
+A client then signs in like this:
+
+1. It calls `POST /api/mcp` with no token. Graft answers `401` with a
+   `WWW-Authenticate` header that points to a metadata document.
+2. It reads the document, at
+   `/.well-known/oauth-protected-resource/api/mcp` (also served at
+   `/.well-known/oauth-protected-resource`). The document names your MCP URL,
+   your provider, and the scope to ask for.
+3. It signs the person in at your provider and asks for a token for your MCP
+   URL.
+4. It calls `POST /api/mcp` with that token. Graft checks the signature,
+   issuer and expiry, and that the token's audience (`aud`) includes your MCP
+   URL.
+
+The document is public and holds no secrets:
+
+<CodeBlock title="/.well-known/oauth-protected-resource/api/mcp">
+
+```json
+{
+  "resource": "https://cms.example.com/api/mcp",
+  "authorization_servers": ["https://your-tenant.auth0.com/"],
+  "bearer_methods_supported": ["header"],
+  "scopes_supported": ["content:write"]
+}
+```
+
+</CodeBlock>
+
+Your provider has to do three things for this to work:
+
+- **Let the client get a client ID.** Through dynamic client registration, or
+  a client you register for it by hand.
+- **Put your MCP URL in the token's `aud`.** Clients send it as the `resource`
+  parameter. If your provider names audiences itself, such as an API
+  identifier, set that identifier to your MCP URL.
+- **Issue `content:write` in the token's `scope`**, for agents that write
+  drafts. Reading needs no scope.
+
+Graft answers each kind of token like this:
+
+| The client sends | Graft answers |
+| --- | --- |
+| No token | `401` with `WWW-Authenticate: Bearer resource_metadata="<document URL>"` |
+| A token that does not verify, or has expired | `401` with `error="invalid_token"` in the same header |
+| A token from your provider minted for another API | `401` with `error="invalid_token"`. Its audience does not include your MCP URL |
+| A token from your provider for your MCP URL | The MCP response |
+| A token an admin made in Studio | The MCP response, as before |
+
+Once the public URL is set, every token from `GRAFT_TRUSTED_ISSUERS` must
+carry your MCP URL, or a value from `GRAFT_TRUSTED_AUDIENCE`, in `aud`. That
+applies to `POST /api/fn` too. Leave `GRAFT_MCP_PUBLIC_URL` unset and nothing
+changes: clients connect with a token in their settings.
+
+**If Graft runs inside your own app**, pass the same settings to the handler
+and serve the document from your app:
+
+<CodeBlock title="lib/graft-mcp.ts">
+
+```ts
+import {
+  createProtectedResourceMetadataHandler,
+  defineProtectedResource,
+} from "@usegraft/mcp";
+
+// Pass this to createGraftMcpHandler as `protectedResource`.
+export const protectedResource = defineProtectedResource({
+  resource: "https://cms.example.com/api/mcp",
+  authorizationServers: ["https://your-tenant.auth0.com/"],
+});
+
+// Answer GET at each path in protectedResource.metadataPaths with this.
+export const metadata = createProtectedResourceMetadataHandler(protectedResource);
+```
+
+</CodeBlock>
+
+The handler then refuses a token from those authorization servers whose `aud`
+does not include `resource`, even if your `actor` resolver checks no audience.
+Give the resolver's issuers the same `audience` anyway, so your other routes
+refuse those tokens too.
+
 ### Agents that run shell commands
 
 An agent that works in a terminal can use the graft CLI instead of an MCP
