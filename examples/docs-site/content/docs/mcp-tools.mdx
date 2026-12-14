@@ -19,8 +19,8 @@ and approvals apply exactly as they do for your app's users.
 
 | Tool | Input | Returns |
 | --- | --- | --- |
-| `list_collections` | none | Every registered collection on this branch |
-| `describe_schema` | none | Collections with full field descriptors, plus the project's functions |
+| `list_collections` | none | Every registered collection on this branch, with its `agentInstructions` when it has them |
+| `describe_schema` | none | Collections with full field descriptors and any `agentInstructions`, plus the project's functions |
 | `list_functions` | none | Every typed function |
 | `describe_function` | `name` | One function's input fields, kind, and flags |
 

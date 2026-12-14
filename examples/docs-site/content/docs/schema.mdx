@@ -47,6 +47,34 @@ The `description`s are for agents. An agent that calls `describe_schema` reads
 them to learn what each collection and field is for, so write them as you would
 explain the field to a new teammate.
 
+## Tell agents how to write a collection
+
+`description` says what a collection is. `agentInstructions` says how to write
+in it: the tone, the sections every document needs, and what never to do.
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+export const posts = defineCollection({
+  name: "posts",
+  agentInstructions:
+    "Write in the second person, plain and short. Open with the problem, not the product. Every post ends with a Next steps section. Never promise a release date.",
+  fields: {
+    title: field.string({ maxLength: 120 }),
+  },
+});
+```
+
+</CodeBlock>
+
+An agent reads it in `describe_schema`, `list_collections` and the schema
+resource, and the `author-document` and `revise-document` prompts put it in
+front of the agent before it writes. It is optional, and a collection without
+it returns exactly what it did before. It is limited to 4000 characters.
+Longer text fails `defineCollection` with `CONFIG_INVALID`; keep the rules that
+matter and link the rest from a docs page. These are instructions to an agent,
+not checks: the schema still decides what a valid document is.
+
 ## What a matching file looks like
 
 Each document is a file whose frontmatter matches the fields:

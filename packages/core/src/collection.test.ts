@@ -1,6 +1,6 @@
-import { CollectionDescriptor } from "@usegraft/contracts";
+import { CollectionDescriptor, GraftError } from "@usegraft/contracts";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { defineCollection, type DocumentData } from "./collection";
+import { MAX_AGENT_INSTRUCTIONS_LENGTH, defineCollection, type DocumentData } from "./collection";
 import { field, type JsonValue } from "./field";
 
 const page = defineCollection({
@@ -32,6 +32,42 @@ describe("defineCollection", () => {
     expect(() => CollectionDescriptor.parse(desc)).not.toThrow();
     expect(desc.fields.find((f) => f.name === "description")?.optional).toBe(true);
     expect(desc.fields.find((f) => f.name === "title")?.optional).toBe(false);
+  });
+
+  it("carries agentInstructions on the collection and its descriptor", () => {
+    const posts = defineCollection({
+      name: "posts",
+      agentInstructions: "Second person. End with Next steps.",
+      fields: { title: field.string() },
+    });
+    expect(posts.agentInstructions).toBe("Second person. End with Next steps.");
+    const desc = posts.describe();
+    expect(desc.agentInstructions).toBe("Second person. End with Next steps.");
+    expect(CollectionDescriptor.parse(desc).agentInstructions).toBe(desc.agentInstructions);
+  });
+
+  it("leaves the descriptor unchanged when there are no agentInstructions", () => {
+    expect("agentInstructions" in page.describe()).toBe(false);
+  });
+
+  it("accepts agentInstructions at the limit and rejects one character over", () => {
+    const make = (length: number) =>
+      defineCollection({
+        name: "posts",
+        agentInstructions: "x".repeat(length),
+        fields: { title: field.string() },
+      });
+    expect(() => make(MAX_AGENT_INSTRUCTIONS_LENGTH)).not.toThrow();
+    try {
+      make(MAX_AGENT_INSTRUCTIONS_LENGTH + 1);
+      expect.unreachable("defineCollection should have thrown");
+    } catch (error) {
+      expect(error).toBeInstanceOf(GraftError);
+      expect(error).toMatchObject({
+        code: "CONFIG_INVALID",
+        fix: expect.stringContaining("agentInstructions"),
+      });
+    }
   });
 
   it("infers the exact document type — the compile-time self-teaching contract", () => {

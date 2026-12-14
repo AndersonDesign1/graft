@@ -52,6 +52,7 @@ export const listCollectionsOutput = {
     z.object({
       name: z.string(),
       description: z.string().optional(),
+      agentInstructions: z.string().optional(),
       authority: z.string(),
       fields: z.number(),
     }),

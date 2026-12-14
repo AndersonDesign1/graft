@@ -19,6 +19,7 @@ import { createGraftMcp } from "./server";
 const collections = {
   pages: defineCollection({
     name: "pages",
+    agentInstructions: "Plain and short. Never promise dates.",
     fields: {
       title: field.string(),
       description: field.string({ optional: true }),
@@ -143,6 +144,8 @@ describe("reading", () => {
       "pages",
       "submissions",
     ]);
+    expect(schema.collections[0].agentInstructions).toBe("Plain and short. Never promise dates.");
+    expect("agentInstructions" in schema.collections[1]).toBe(false);
   });
 
   it("refuses an unknown slug and still carries the fix", async () => {

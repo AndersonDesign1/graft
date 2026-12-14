@@ -20,6 +20,7 @@ import { createGraftMcp } from "./server";
 const collections = {
   pages: defineCollection({
     name: "pages",
+    agentInstructions: "Plain and short. Never promise dates.",
     fields: {
       title: field.string({ description: "Headline" }),
       order: field.number({ optional: true }),
@@ -104,6 +105,20 @@ describe("author-document", () => {
     // The MDX gate and who owns the commit are both project rules, not MCP ones.
     expect(text).toMatch(/\{expressions\}/);
     expect(text).toMatch(/commit/i);
+  });
+});
+
+describe("agentInstructions", () => {
+  it("reach the agent in both writing prompts", async () => {
+    const authored = await render("author-document", { collection: "pages", topic: "x" });
+    const revised = await render("revise-document", {
+      collection: "pages",
+      slug: "home",
+      goal: "shorten it",
+    });
+
+    expect(authored).toContain("Plain and short. Never promise dates.");
+    expect(revised).toContain("Plain and short. Never promise dates.");
   });
 });
 

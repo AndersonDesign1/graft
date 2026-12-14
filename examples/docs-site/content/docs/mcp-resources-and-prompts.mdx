@@ -52,8 +52,8 @@ having the agent call the tool each time.
 
 | Prompt | You provide | The agent gets |
 | --- | --- | --- |
-| `author-document` | A collection and a topic | That collection's real fields, with required ones marked |
-| `revise-document` | A collection, a document, and a goal | The document's address and the collection's fields |
+| `author-document` | A collection and a topic | That collection's real fields, with required ones marked, and its `agentInstructions` |
+| `revise-document` | A collection, a document, and a goal | The document's address, the collection's fields and its `agentInstructions` |
 | `fix-error` | An error code | What that code means in this version of Graft, its usual causes, and how to recover |
 | `plan-migration` | A collection and the change you want | The current fields, and the steps to migrate safely |
 

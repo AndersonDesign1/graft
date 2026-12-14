@@ -8,7 +8,7 @@
  * The collection is generic over its fields, so the document type is inferred —
  * `DocumentData<typeof posts>` is the exact frontmatter shape, no codegen needed.
  */
-import type { CollectionDescriptor, ContentAuthority } from "@usegraft/contracts";
+import { GraftError, type CollectionDescriptor, type ContentAuthority } from "@usegraft/contracts";
 import { z } from "zod";
 import { toFieldDescriptor, type FieldDefinition } from "./field";
 
@@ -39,6 +39,13 @@ export interface CollectionConfig<
    * same way; unlisted sections sort last. See CollectionDescriptor.sections.
    */
   sections?: readonly string[];
+  /**
+   * How an agent should write documents in this collection: tone, required
+   * sections, what never to do. MCP hands it to the agent in `describe_schema`,
+   * `list_collections`, the schema resource and the author and revise prompts.
+   * Up to `MAX_AGENT_INSTRUCTIONS_LENGTH` characters.
+   */
+  agentInstructions?: string;
 }
 
 export interface Collection<
@@ -50,6 +57,8 @@ export interface Collection<
   fields: TFields;
   /** Declared reading order for `section` values; unlisted sections sort last. */
   sections?: readonly string[];
+  /** Writing instructions for agents authoring in this collection. */
+  agentInstructions?: string;
   /** Zod schema validating a full document's data for this collection. */
   schema: z.ZodObject<FieldsShape<TFields>>;
   /** Introspection descriptor — the single source of truth for describe_schema. */
@@ -68,10 +77,27 @@ export type AnyCollection = Collection<any>;
 /** The inferred document data type for a collection: `DocumentData<typeof posts>`. */
 export type DocumentData<TCollection extends AnyCollection> = z.infer<TCollection["schema"]>;
 
+/** Longest `agentInstructions` accepted, in characters. */
+export const MAX_AGENT_INSTRUCTIONS_LENGTH = 4000;
+
 export function defineCollection<TFields extends Record<string, FieldDefinition>>(
   config: CollectionConfig<TFields>,
 ): Collection<TFields> {
   const authority: ContentAuthority = config.authority ?? "file-authoritative";
+
+  const instructionsLength = config.agentInstructions?.length ?? 0;
+  if (instructionsLength > MAX_AGENT_INSTRUCTIONS_LENGTH) {
+    throw new GraftError({
+      code: "CONFIG_INVALID",
+      message: `Collection "${config.name}" has agentInstructions of ${instructionsLength} characters; the limit is ${MAX_AGENT_INSTRUCTIONS_LENGTH}.`,
+      fix: `Shorten \`agentInstructions\` on the "${config.name}" collection to ${MAX_AGENT_INSTRUCTIONS_LENGTH} characters or fewer. Keep tone, required sections and hard rules, and move anything longer into a docs page the agent can read.`,
+      details: {
+        collection: config.name,
+        length: instructionsLength,
+        max: MAX_AGENT_INSTRUCTIONS_LENGTH,
+      },
+    });
+  }
 
   const shape = Object.fromEntries(
     Object.entries(config.fields).map(([key, def]) => [key, def.zod]),
@@ -84,6 +110,7 @@ export function defineCollection<TFields extends Record<string, FieldDefinition>
     description: config.description,
     fields: config.fields,
     sections: config.sections,
+    agentInstructions: config.agentInstructions,
     schema,
     describe(): CollectionDescriptor {
       const fields = Object.entries(config.fields).map(([name, def]) =>
@@ -95,6 +122,7 @@ export function defineCollection<TFields extends Record<string, FieldDefinition>
         fields,
         description: config.description,
         ...(config.sections ? { sections: [...config.sections] } : {}),
+        ...(config.agentInstructions ? { agentInstructions: config.agentInstructions } : {}),
       };
     },
   };
