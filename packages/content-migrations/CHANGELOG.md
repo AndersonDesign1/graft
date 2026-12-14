@@ -1,5 +1,15 @@
 # @usegraft/content-migrations
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- Updated dependencies [2637e34]
+- Updated dependencies [b89d1fc]
+  - @usegraft/contracts@1.0.0-beta.11
+  - @usegraft/core@1.0.0-beta.11
+  - @usegraft/mdx-safety@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Patch Changes

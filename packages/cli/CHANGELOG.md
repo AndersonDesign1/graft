@@ -1,5 +1,85 @@
 # @usegraft/cli
 
+## 1.0.0-beta.11
+
+### Minor Changes
+
+- 1cff38d: `graft asset put` and `put_asset` upload videos with a video type and a cache header.
+
+  `contentTypeFor` from `@usegraft/assets` knew images and PDFs only, so an
+  `.mp4` or `.webm` went up as `application/octet-stream`, which Safari will not
+  play. It now types `.mp4`, `.m4v`, `.webm` and `.mov`.
+
+  Uploads also stored no `Cache-Control`, so a CDN in front of a public bucket
+  fell back to its own defaults. `Storage.put` takes `{ cacheControl }`, and the
+  new `cacheControlFor` picks `public, max-age=31536000, immutable` for a new key
+  and `public, max-age=300` for a replacement (`--overwrite`). The CLI's JSON
+  result includes `cacheControl`.
+
+  Signed read links (`url()` without `S3_PUBLIC_URL`, and `presignGet`) now sign
+  `response-cache-control=private, max-age=<expiry>`, so a shared cache cannot
+  keep serving a private file after its link expires, whatever the stored header
+  says.
+
+  Studio's upload route still takes images and PDFs only.
+
+  The `@usegraft/assets` README named the access key variables
+  `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`; the code reads `S3_ACCESS_KEY`
+  and `S3_SECRET_KEY`.
+
+- b89d1fc: New command: `graft import v0-cms` turns a v0 CMS project into a Graft project. It reads `v0-cms.config.ts` and `.v0-cms/`, writes `graft.config.ts` with a collection for each v0 collection, and writes each entry as MDX in `content/`. It renames entries whose names are not kebab-case slugs and updates references to them, fills in v0 defaults, and escapes Markdown that MDX would read as code. It lists any document that will not compile, and exits with code 1 if there is one. `--dry-run` writes nothing. The v0 files are left in place.
+- 7125bf3: Images work with no setup. With no `S3_*` variable set, `graft asset put`, `put_asset` on `graft mcp`, and Studio's Media save files in the site's `public/` folder (`static/` in SvelteKit, or `GRAFT_ASSETS_DIR`), and the site serves them at `/<key>`. Before, all three stopped with `ENV_VAR_MISSING` until a bucket was set up. Set all four `S3_*` variables to use a bucket as before; setting only some of them is still an error.
+
+  On your own machine, Studio's Media now lists and uploads the images and PDFs in that folder without a database. A hosted Studio that saves to GitHub or the database, and a remote MCP server, still need a bucket, because they have no folder that outlives a deploy.
+
+  `graft asset put` also returns the file's `url`, and its `path` when it was saved in the folder. The folder store is `createLocalStorage` and `assetStoreFor` in `@usegraft/assets/local`, kept out of the main entry so that one still runs wherever `fetch` does.
+
+- 4b5d5b8: MCP clients can sign in to a hosted MCP endpoint through your identity provider, instead of someone pasting a token into their settings.
+
+  Graft now acts as an OAuth resource server, as the MCP authorization spec describes. Your OpenID Connect provider stays the authorization server. Set the endpoint's public URL next to the issuers you already trust:
+
+  ```sh
+  GRAFT_TRUSTED_ISSUERS=https://your-tenant.auth0.com/
+  GRAFT_MCP_PUBLIC_URL=https://cms.example.com/api/mcp
+  ```
+
+  With it set, `graft serve`:
+
+  - serves OAuth protected resource metadata at `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-protected-resource`, naming the issuers as authorization servers and `content:write` as the scope to ask for;
+  - answers every `401` from `/api/mcp` with `WWW-Authenticate: Bearer resource_metadata="..."`, plus `error="invalid_token"` when the token sent was refused;
+  - accepts a token from those issuers only if its `aud` includes the MCP URL or a `GRAFT_TRUSTED_AUDIENCE` value. With no audience set, the MCP URL is the only one, so the audience is never left unchecked.
+
+  A bad URL, or the URL without any issuer, stops `graft serve` with `INPUT_VALIDATION_FAILED`. Unset, nothing changes.
+
+  Embedded handlers get the same through `createGraftMcpHandler({ protectedResource })`, `defineProtectedResource` and `createProtectedResourceMetadataHandler` from `@usegraft/mcp`. The handler refuses a token from those authorization servers whose `aud` names neither the endpoint nor one of `protectedResource.audiences`, even when the actor resolver checks no audience. Audiences are compared exactly. `trustedIssuersFrom` in `@usegraft/auth` takes a `resource` that it always accepts as an audience.
+
+### Patch Changes
+
+- 0ae9694: `graft init` in an app that already has a `.gitignore` and a `build` script now adds `.graft/` to the `.gitignore` and puts `graft compile &&` in front of the build. Before, it skipped an existing `.gitignore`, so the index was not ignored, and a plain `next build` shipped the last index it found, leaving out any file that failed the schema. Both changes apply only to the static index, and init lists them.
+
+  A date that fails a schema now says what to write. An unquoted YAML date, which YAML reads as a date rather than text, gets "put it in quotes" with the exact value; a string that is not a timestamp gets an example of one.
+
+  `graft doctor` and `graft studio` no longer say that Studio needs Postgres in a static project. Studio edits files without one; its media library, approvals, branches and accounts need a database.
+
+- Updated dependencies [2637e34]
+- Updated dependencies [1cff38d]
+- Updated dependencies [0ae9694]
+- Updated dependencies [7125bf3]
+- Updated dependencies [4b5d5b8]
+- Updated dependencies [b89d1fc]
+  - @usegraft/contracts@1.0.0-beta.11
+  - @usegraft/core@1.0.0-beta.11
+  - @usegraft/mcp@1.0.0-beta.11
+  - @usegraft/assets@1.0.0-beta.11
+  - @usegraft/compiler@1.0.0-beta.11
+  - @usegraft/studio@1.0.0-beta.11
+  - @usegraft/auth@1.0.0-beta.11
+  - @usegraft/mdx-safety@1.0.0-beta.11
+  - @usegraft/content-api@1.0.0-beta.11
+  - @usegraft/content-migrations@1.0.0-beta.11
+  - @usegraft/db@1.0.0-beta.11
+  - @usegraft/registry@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes
