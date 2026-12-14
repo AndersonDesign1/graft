@@ -20,6 +20,10 @@
  * issuer URLs verified via discovery, so a deployed server accepts
  * externally-minted tokens without new code. GRAFT_TRUSTED_AUDIENCE and
  * GRAFT_TRUSTED_ACTOR_KIND apply to every issuer (see trustedIssuersFromEnv).
+ * GRAFT_MCP_PUBLIC_URL turns on sign-in for MCP clients: the trusted issuers
+ * are published as the endpoint's authorization servers at
+ * /.well-known/oauth-protected-resource, and their tokens must name that URL
+ * in `aud` (see protectedResourceFromEnv).
  *
  * Anonymous MCP callers are served on loopback (zero-config local dev) and
  * refused anywhere else, with no env var to remember. Off loopback it takes a
@@ -40,6 +44,7 @@ import {
   payloadTooLarge,
 } from "@usegraft/contracts";
 import { setRequestPeer } from "@usegraft/core";
+import type { defineProtectedResource, ProtectedResource } from "@usegraft/mcp";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { databaseStoreFor, startMirrorSchedule } from "../content-source";
 
@@ -52,6 +57,8 @@ export interface ServeRoutes {
   health: FetchHandler;
   /** Opt-in Studio UI + OpenAPI read API (`--studio` / GRAFT_STUDIO=1). */
   studio?: FetchHandler;
+  /** The MCP endpoint's OAuth protected resource metadata, when GRAFT_MCP_PUBLIC_URL is set. */
+  protectedResourceMetadata?: { paths: readonly string[]; handler: FetchHandler };
 }
 
 /** Route table for the headless runtime; anything unmounted is a 404 that teaches the map. */
@@ -59,6 +66,9 @@ export function createServeRouter(routes: ServeRoutes): FetchHandler {
   return async (request) => {
     const { pathname } = new URL(request.url);
     if (pathname === "/healthz") return routes.health(request);
+    if (routes.protectedResourceMetadata?.paths.includes(pathname)) {
+      return routes.protectedResourceMetadata.handler(request);
+    }
     if (pathname === "/api/mcp") return routes.mcp(request);
     if (pathname === "/api/fn" || pathname.startsWith("/api/fn/")) return routes.fn(request);
     if (pathname === "/api/content/v1" || pathname.startsWith("/api/content/v1/")) {
@@ -317,18 +327,66 @@ function listFromEnv(raw: string | undefined): string[] {
  *                              records these callers as.
  * Issuers that need different settings each belong in an embedded resolver.
  */
-export function trustedIssuersFromEnv(env: NodeJS.ProcessEnv = process.env): TrustedIssuer[] {
+export function trustedIssuersFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  /** The MCP endpoint's resource identifier, when sign-in is on: always an accepted audience. */
+  resource?: string,
+): TrustedIssuer[] {
   return trustedIssuersFrom(
     {
       issuers: env.GRAFT_TRUSTED_ISSUERS,
       audience: env.GRAFT_TRUSTED_AUDIENCE,
       actorKind: env.GRAFT_TRUSTED_ACTOR_KIND,
+      resource,
     },
     {
       code: "INPUT_VALIDATION_FAILED",
       variables: { audience: "GRAFT_TRUSTED_AUDIENCE", actorKind: "GRAFT_TRUSTED_ACTOR_KIND" },
     },
   );
+}
+
+/**
+ * GRAFT_MCP_PUBLIC_URL: the MCP endpoint's public URL, as clients reach it
+ * (https://cms.example.com/api/mcp). Set, it makes /api/mcp an OAuth protected
+ * resource whose authorization servers are GRAFT_TRUSTED_ISSUERS. Unset, MCP
+ * works as before, with tokens sent by hand.
+ *
+ * `define` is @usegraft/mcp's defineProtectedResource, passed in because this
+ * module loads @usegraft/mcp only once a server starts.
+ */
+export function protectedResourceFromEnv(
+  env: NodeJS.ProcessEnv,
+  define: typeof defineProtectedResource,
+): ProtectedResource | undefined {
+  const raw = env.GRAFT_MCP_PUBLIC_URL?.trim();
+  if (!raw) return undefined;
+  const resource = define(
+    {
+      resource: raw,
+      authorizationServers: listFromEnv(env.GRAFT_TRUSTED_ISSUERS),
+      audiences: listFromEnv(env.GRAFT_TRUSTED_AUDIENCE),
+    },
+    {
+      code: "INPUT_VALIDATION_FAILED",
+      names: {
+        resource: "GRAFT_MCP_PUBLIC_URL",
+        authorizationServers: "GRAFT_TRUSTED_ISSUERS",
+        audiences: "GRAFT_TRUSTED_AUDIENCE",
+      },
+    },
+  );
+  // graft serve mounts MCP at /api/mcp. A URL that ends anywhere else names a
+  // resource no client connects to, and every sign-in would fail on it.
+  if (!new URL(resource.resource).pathname.endsWith("/api/mcp")) {
+    throw new GraftError({
+      code: "INPUT_VALIDATION_FAILED",
+      message: `GRAFT_MCP_PUBLIC_URL is "${raw}", which is not the URL of an MCP endpoint: graft serve answers MCP at /api/mcp.`,
+      fix: "Set GRAFT_MCP_PUBLIC_URL to the public URL clients connect to, ending in /api/mcp, such as https://cms.example.com/api/mcp.",
+      details: { variable: "GRAFT_MCP_PUBLIC_URL", value: raw },
+    });
+  }
+  return resource;
 }
 
 export interface ServeCommandOptions {
@@ -349,6 +407,8 @@ export interface RunningGraftServer {
   port: number;
   host: string;
   branch: string;
+  /** Where MCP clients find how to sign in, when GRAFT_MCP_PUBLIC_URL is set. */
+  protectedResourceMetadataUrl?: string;
   /**
    * Studio accounts are on and nobody has created the owner yet: what the
    * first visit needs. `code` is absent on a loopback bind, which needs none.
@@ -371,7 +431,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
 
   const [
     { createFunctionsHandler },
-    { createGraftMcpHandler },
+    { createGraftMcpHandler, createProtectedResourceMetadataHandler, defineProtectedResource },
     { createContentApiHandler },
     {
       actorForAgentToken,
@@ -391,7 +451,8 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
   ]);
 
   // Before any connection opens: a bad value here stops the boot.
-  const issuers = trustedIssuersFromEnv();
+  const protectedResource = protectedResourceFromEnv(process.env, defineProtectedResource);
+  const issuers = trustedIssuersFromEnv(process.env, protectedResource?.resource);
   const control = createDb(url);
   const branchName = options.branchId ?? "main";
   const branch = await resolveBranchHandle(control.db, branchName, { databaseUrl: url });
@@ -481,6 +542,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     scope: branch.scope,
     actor: resolveActor,
     allowAnonymous: allowAnonymousMcp,
+    protectedResource,
     // The same backstop the functions handler gets. Without it a function with
     // no per-function rateLimit was capped over POST /api/fn and uncapped over
     // run_function, so the transport decided the limit — and tools/functions.ts
@@ -665,6 +727,12 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
         content: contentHandler,
         health,
         studio: studioHandler,
+        protectedResourceMetadata: protectedResource
+          ? {
+              paths: protectedResource.metadataPaths,
+              handler: createProtectedResourceMetadataHandler(protectedResource),
+            }
+          : undefined,
       }),
       { allowedHosts: allowedHostsFor(host), maxBodyBytes },
     ),
@@ -680,6 +748,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     port,
     host,
     branch: branchName,
+    protectedResourceMetadataUrl: protectedResource?.metadataUrl,
     ...(studioSetup ? { studioSetup } : {}),
     close: async () => {
       stopMirror();
@@ -715,6 +784,9 @@ export async function serveCommand(options: ServeCommandOptions): Promise<void> 
       `  documents  GET  ${base}/api/content/v1/documents`,
       `  search     GET  ${base}/api/content/v1/search`,
       `  health     GET  ${base}/healthz`,
+      ...(running.protectedResourceMetadataUrl
+        ? [`  sign-in    GET  ${running.protectedResourceMetadataUrl}`]
+        : []),
       ...(studioOn
         ? [
             `  studio     GET  ${base}/studio`,

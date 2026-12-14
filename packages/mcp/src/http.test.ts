@@ -7,13 +7,16 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createActorResolver, trustedIssuersFrom, type TrustedIssuer } from "@usegraft/auth";
 import { GraftError } from "@usegraft/contracts";
 import { defineCollection, defineFunction, field } from "@usegraft/core";
 import type { Database } from "@usegraft/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from "jose";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDocsMcpHandler, createGraftMcpHandler, type GraftMcpHandler } from "./http";
+import type { ProtectedResourceOptions } from "./protected-resource";
 
 const collections = {
   pages: defineCollection({
@@ -443,5 +446,182 @@ describe("createDocsMcpHandler", () => {
     const response = await docs(new Request("http://graft.test/mcp"));
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
+  });
+});
+
+describe("OAuth protected resource (MCP authorization)", () => {
+  const ISSUER = "https://auth.example.com";
+  const RESOURCE = "https://cms.example.com/api/mcp";
+  const METADATA = "https://cms.example.com/.well-known/oauth-protected-resource/api/mcp";
+  const protectedResource = { resource: RESOURCE, authorizationServers: [ISSUER] };
+
+  let privateKey: Awaited<ReturnType<typeof generateKeyPair>>["privateKey"];
+  let jwks: JSONWebKeySet;
+  beforeAll(async () => {
+    const pair = await generateKeyPair("RS256");
+    privateKey = pair.privateKey;
+    jwks = { keys: [{ ...(await exportJWK(pair.publicKey)), alg: "RS256", kid: "k1" }] };
+  });
+
+  /** An access token from the authorization server, signed with its real key. */
+  async function mint(audience?: string | string[]): Promise<string> {
+    const jwt = new SignJWT({ scope: "content:write" })
+      .setProtectedHeader({ alg: "RS256", kid: "k1" })
+      .setIssuer(ISSUER)
+      .setSubject("person-1")
+      .setIssuedAt()
+      .setExpirationTime("5m");
+    return (audience === undefined ? jwt : jwt.setAudience(audience)).sign(privateKey);
+  }
+
+  /** A resolver whose issuer checks no audience, as an embedder might forget to. */
+  const looseIssuer = (): TrustedIssuer => ({ issuer: ISSUER, jwks });
+
+  const handlerWith = (
+    issuers: TrustedIssuer[],
+    extra: { protectedResource?: ProtectedResourceOptions; allowAnonymous?: boolean } = {
+      protectedResource,
+    },
+  ) =>
+    createGraftMcpHandler({
+      contentDir: dir,
+      collections,
+      db: untouchableDb,
+      actor: createActorResolver({
+        issuers,
+        tokens: async (token) =>
+          token === "graft_at_studio" ? { kind: "agent", id: "token:docs", scopes: [] } : null,
+      }),
+      ...extra,
+    });
+
+  const ping = (handler: GraftMcpHandler, authorization?: string) => {
+    const headers = new Headers({
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+    });
+    if (authorization) headers.set("authorization", authorization);
+    return handler(
+      new Request(RESOURCE, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", method: "ping", id: 1 }),
+      }),
+    );
+  };
+
+  it("answers a caller with no token with 401 and where to sign in", async () => {
+    const response = await ping(handlerWith([looseIssuer()]));
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toBe(
+      `Bearer resource_metadata="${METADATA}", scope="content:write"`,
+    );
+  });
+
+  it("answers a token that does not verify with 401 invalid_token", async () => {
+    const response = await ping(handlerWith([looseIssuer()]), "Bearer not-a-jwt");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toMatch(
+      new RegExp(`^Bearer error="invalid_token", .*resource_metadata="${METADATA}"`),
+    );
+  });
+
+  it("refuses a valid token minted for another API, even when the resolver checks no audience", async () => {
+    const response = await ping(
+      handlerWith([looseIssuer()]),
+      `Bearer ${await mint("https://billing.example.com")}`,
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+    expect(await response.json()).toMatchObject({
+      error: { message: expect.stringContaining(`does not include ${RESOURCE}`) },
+    });
+  });
+
+  it("refuses a valid token that names no audience at all", async () => {
+    const response = await ping(handlerWith([looseIssuer()]), `Bearer ${await mint()}`);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+  });
+
+  it("refuses a token for another API when the resolver checks the audience too", async () => {
+    // The issuer settings graft serve builds from GRAFT_TRUSTED_* and GRAFT_MCP_PUBLIC_URL.
+    const [issuer] = trustedIssuersFrom(
+      { issuers: ISSUER, resource: RESOURCE },
+      { code: "CONFIG_INVALID", variables: { audience: "A", actorKind: "K" } },
+    );
+    expect(issuer.audience).toEqual([RESOURCE]);
+    const response = await ping(
+      handlerWith([{ ...issuer, jwks }]),
+      `Bearer ${await mint("https://billing.example.com")}`,
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+  });
+
+  it("serves a token minted for this endpoint, end to end through the MCP client", async () => {
+    const token = await mint([RESOURCE, "https://other.example.com"]);
+    expect((await ping(handlerWith([looseIssuer()]), `Bearer ${token}`)).status).toBe(200);
+    const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
+      fetch: handlerFetch(handlerWith([looseIssuer()])),
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+    });
+    const client = new Client({ name: "oauth-agent", version: "0.0.0" });
+    await client.connect(transport);
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toContain("write_content");
+    await client.close();
+  });
+
+  it("refuses a token whose audience is this endpoint with a query string added", async () => {
+    const response = await ping(
+      handlerWith([looseIssuer()]),
+      `Bearer ${await mint(`${RESOURCE}?tenant=other`)}`,
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+  });
+
+  it("serves a token that names only one of the other accepted audiences", async () => {
+    const API = "https://api.example.com";
+    const [issuer] = trustedIssuersFrom(
+      { issuers: ISSUER, audience: API, resource: RESOURCE },
+      { code: "CONFIG_INVALID", variables: { audience: "A", actorKind: "K" } },
+    );
+    const handler = handlerWith([{ ...issuer, jwks }], {
+      protectedResource: { ...protectedResource, audiences: [API] },
+    });
+    expect((await ping(handler, `Bearer ${await mint(API)}`)).status).toBe(200);
+    expect((await ping(handler, `Bearer ${await mint(`${API}/other`)}`)).status).toBe(401);
+  });
+
+  it("still serves a token made in Studio, which is not a JWT", async () => {
+    expect((await ping(handlerWith([looseIssuer()]), "Bearer graft_at_studio")).status).toBe(200);
+  });
+
+  it("changes nothing when it is not configured: no challenge header, any audience the resolver allows", async () => {
+    const plain = handlerWith([looseIssuer()], {});
+    const anonymous = await ping(plain);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.headers.get("www-authenticate")).toBeNull();
+    const invalid = await ping(plain, "Bearer not-a-jwt");
+    expect(invalid.status).toBe(401);
+    expect(invalid.headers.get("www-authenticate")).toBeNull();
+    const elsewhere = await ping(plain, `Bearer ${await mint("https://billing.example.com")}`);
+    expect(elsewhere.status).toBe(200);
+  });
+
+  it("keeps serving anonymous callers on a mount that allows them, and still challenges a bad token", async () => {
+    const local = handlerWith([looseIssuer()], { protectedResource, allowAnonymous: true });
+    expect((await ping(local)).status).toBe(200);
+    const bad = await ping(local, `Bearer ${await mint("https://billing.example.com")}`);
+    expect(bad.status).toBe(401);
+  });
+
+  it("refuses to start with a resource URL clients could not use", () => {
+    expect(() =>
+      handlerWith([looseIssuer()], {
+        protectedResource: { resource: "http://cms.example.com/api/mcp", authorizationServers: [] },
+      }),
+    ).toThrow(/protectedResource\.resource/);
   });
 });

@@ -20,6 +20,11 @@ and recovers from an error using its `fix`.
   calls return `DESTRUCTIVE_OP_REQUIRES_APPROVAL` with an approval id
   (Postgres). A client that supports elicitation can approve in-band
   instead, and the call completes.
+- `mcp.sign-in`: with `GRAFT_MCP_PUBLIC_URL` set, `graft serve` serves OAuth
+  protected resource metadata at `/.well-known/oauth-protected-resource/api/mcp`
+  and `/.well-known/oauth-protected-resource`, every `401` from `/api/mcp`
+  carries `WWW-Authenticate: Bearer resource_metadata="..."`, and a JWT whose
+  `aud` lacks the MCP URL is refused with `error="invalid_token"`.
 
 ## How to get to it (user POV)
 
@@ -49,6 +54,28 @@ Preconditions: `REPO` and `O` from the skill's Launch step, a sandbox, `cd "$P"`
   `DESTRUCTIVE_OP_REQUIRES_APPROVAL` with an `approvalId` and a `fix` naming
   `graft approve <id>`. `ls content/pages` still shows `home.mdx`.
 
+## Driving sign-in over HTTP
+
+Preconditions: a Postgres sandbox, and an OpenID Connect issuer on loopback
+that serves `/.well-known/openid-configuration` and a JWKS and can mint test
+JWTs (a 40-line `node:http` server with `jose` is enough). Bind serve beyond
+loopback so anonymous callers are refused:
+
+```sh
+$O env GRAFT_MCP_PUBLIC_URL=http://localhost:3911/api/mcp \
+  GRAFT_TRUSTED_ISSUERS=http://127.0.0.1:9781 \
+  node "$REPO/packages/cli/dist/index.js" serve --host 0.0.0.0 --port 3911
+```
+
+- The banner has a `sign-in` line naming the metadata URL.
+- `curl --noproxy '*' http://localhost:3911/.well-known/oauth-protected-resource/api/mcp`
+  returns the document with `"resource":"http://localhost:3911/api/mcp"`.
+- `POST /api/mcp` with no token: `401` and the `WWW-Authenticate` header.
+  With a JWT for another audience: `401` and `error="invalid_token"`. With a
+  JWT whose `aud` is the MCP URL: the `initialize` result.
+- Unset `GRAFT_MCP_PUBLIC_URL` and the same calls give `401`s with no
+  `WWW-Authenticate` header and `404` at the well-known paths.
+
 ## Gotchas
 
 - `write_content` takes `data` (frontmatter) and `body`, not `frontmatter`.
@@ -63,3 +90,8 @@ Preconditions: `REPO` and `O` from the skill's Launch step, a sandbox, `cd "$P"`
   first.
 - Anonymous HTTP callers are refused unless the mount opts in. Stdio runs as
   the local operator.
+- `graft serve` on `127.0.0.1` serves anonymous MCP callers, so a no-token
+  request answers `200` there, not `401`. Use `--host 0.0.0.0` to see the
+  challenge.
+- Quote `--noproxy '*'`. Unquoted, the shell expands it to file names in the
+  current directory and curl requests them as hosts.

@@ -15,6 +15,13 @@ export interface TrustedIssuerSettings {
   readonly audience?: string;
   /** `"agent"` (the default) or `"human"`: what the audit log records token holders as. */
   readonly actorKind?: string;
+  /**
+   * This server's resource identifier (its MCP endpoint's public URL), when it
+   * publishes OAuth protected resource metadata. Always accepted as an
+   * audience, and the only one when `audience` is unset, so turning on sign-in
+   * for MCP clients can never leave the audience unchecked.
+   */
+  readonly resource?: string;
 }
 
 export interface TrustedIssuerSettingsSource {
@@ -57,9 +64,10 @@ export function trustedIssuersFrom(
       details: { variable: variables.actorKind, value: kind },
     });
   }
+  if (settings.resource && !audience.includes(settings.resource)) audience.push(settings.resource);
   return listSetting(settings.issuers).map((issuer) => {
     const trusted: TrustedIssuer = { issuer, actorKind: kind };
-    if (audience.length > 0) trusted.audience = audience;
+    if (audience.length > 0) trusted.audience = [...audience];
     return trusted;
   });
 }

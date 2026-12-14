@@ -81,7 +81,10 @@ Two settings apply to every issuer in the list:
   List more than one with commas. A token minted for another of your apps
   carries a different audience and is refused. If you leave it unset, the
   audience is not checked and any token the provider signs is accepted.
-  `graft serve` prints a warning at startup when that happens.
+  `graft serve` prints a warning at startup when that happens. Setting
+  `GRAFT_MCP_PUBLIC_URL`, so that MCP clients can sign in, adds the MCP URL to
+  the accepted audiences, and makes it the only one when this is unset. See
+  [Let MCP clients sign in](/docs/connecting-agents#let-mcp-clients-sign-in).
 - **`GRAFT_TRUSTED_ACTOR_KIND`** is what the audit log records callers as:
   `agent` (the default) or `human`. Any other value stops `graft serve` from
   starting, with `INPUT_VALIDATION_FAILED`.
@@ -176,6 +179,8 @@ How an agent is identified depends on how it connects:
   `Authorization` header of every request. The endpoint keeps no session, so a
   token sent only when the agent first connects does not cover later calls.
   MCP clients send the header on every request when it is set in their config.
+  With `GRAFT_MCP_PUBLIC_URL` set, a client can also sign the person in through
+  your identity provider and get the token itself.
   A single call can pass a different token to act as another user, if that
   token is valid.
 

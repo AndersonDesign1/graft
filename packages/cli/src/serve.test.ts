@@ -8,11 +8,13 @@
 import { createServer, request, type Server } from "node:http";
 import { type AddressInfo, connect } from "node:net";
 import { getRequestPeer } from "@usegraft/core";
+import { createProtectedResourceMetadataHandler, defineProtectedResource } from "@usegraft/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createNodeListener,
   createServeRouter,
   maxBodyBytesFrom,
+  protectedResourceFromEnv,
   trustedIssuersFromEnv,
   type FetchHandler,
 } from "./commands/serve";
@@ -76,6 +78,132 @@ describe("createServeRouter", () => {
       const res = await withStudio(new Request(`http://localhost${path}`));
       expect(((await res.json()) as { label: string }).label).toBe("studio");
     }
+  });
+});
+
+describe("protected resource metadata routes", () => {
+  const resource = defineProtectedResource({
+    resource: "https://cms.example.com/api/mcp",
+    authorizationServers: ["https://auth.example.com"],
+  });
+  const base = {
+    fn: echo("fn"),
+    mcp: echo("mcp"),
+    content: echo("content"),
+    health: echo("health"),
+  };
+
+  it("serves the document at both well-known paths when sign-in is on", async () => {
+    const router = createServeRouter({
+      ...base,
+      protectedResourceMetadata: {
+        paths: resource.metadataPaths,
+        handler: createProtectedResourceMetadataHandler(resource),
+      },
+    });
+    for (const path of [
+      "/.well-known/oauth-protected-resource/api/mcp",
+      "/.well-known/oauth-protected-resource",
+    ]) {
+      const res = await router(new Request(`http://localhost${path}`));
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { resource: string }).resource).toBe(
+        "https://cms.example.com/api/mcp",
+      );
+    }
+  });
+
+  it("has nothing at those paths when sign-in is off", async () => {
+    const router = createServeRouter(base);
+    const res = await router(new Request("http://localhost/.well-known/oauth-protected-resource"));
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("protectedResourceFromEnv", () => {
+  it("is off unless GRAFT_MCP_PUBLIC_URL is set", () => {
+    expect(
+      protectedResourceFromEnv(
+        { GRAFT_TRUSTED_ISSUERS: "https://auth.example.com" },
+        defineProtectedResource,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("publishes the trusted issuers as the endpoint's authorization servers", () => {
+    const resource = protectedResourceFromEnv(
+      {
+        GRAFT_MCP_PUBLIC_URL: "https://cms.example.com/api/mcp",
+        GRAFT_TRUSTED_ISSUERS: "https://auth.example.com, https://login.example.com",
+      },
+      defineProtectedResource,
+    );
+    expect(resource?.metadata.authorization_servers).toEqual([
+      "https://auth.example.com",
+      "https://login.example.com",
+    ]);
+    expect(resource?.metadataUrl).toBe(
+      "https://cms.example.com/.well-known/oauth-protected-resource/api/mcp",
+    );
+  });
+
+  it("accepts GRAFT_TRUSTED_AUDIENCE as an audience next to the endpoint, so existing tokens keep working", () => {
+    const resource = protectedResourceFromEnv(
+      {
+        GRAFT_MCP_PUBLIC_URL: "https://cms.example.com/api/mcp",
+        GRAFT_TRUSTED_ISSUERS: "https://auth.example.com",
+        GRAFT_TRUSTED_AUDIENCE: "https://api.example.com, api-two",
+      },
+      defineProtectedResource,
+    );
+    expect(resource?.acceptedAudiences).toEqual([
+      "https://cms.example.com/api/mcp",
+      "https://api.example.com",
+      "api-two",
+    ]);
+  });
+
+  it("refuses sign-in with no issuer to sign in at", () => {
+    expect(() =>
+      protectedResourceFromEnv(
+        { GRAFT_MCP_PUBLIC_URL: "https://cms.example.com/api/mcp" },
+        defineProtectedResource,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: "INPUT_VALIDATION_FAILED",
+        message: expect.stringMatching(/^GRAFT_TRUSTED_ISSUERS /),
+      }),
+    );
+  });
+
+  it("refuses a URL that is not where graft serve answers MCP", () => {
+    expect(() =>
+      protectedResourceFromEnv(
+        {
+          GRAFT_MCP_PUBLIC_URL: "https://cms.example.com",
+          GRAFT_TRUSTED_ISSUERS: "https://auth.example.com",
+        },
+        defineProtectedResource,
+      ),
+    ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));
+  });
+
+  it("refuses a URL that is not https", () => {
+    expect(() =>
+      protectedResourceFromEnv(
+        {
+          GRAFT_MCP_PUBLIC_URL: "http://cms.example.com/api/mcp",
+          GRAFT_TRUSTED_ISSUERS: "https://auth.example.com",
+        },
+        defineProtectedResource,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: "INPUT_VALIDATION_FAILED",
+        message: expect.stringMatching(/^GRAFT_MCP_PUBLIC_URL /),
+      }),
+    );
   });
 });
 
@@ -376,5 +504,32 @@ describe("trustedIssuersFromEnv", () => {
         GRAFT_TRUSTED_ACTOR_KIND: "humans",
       }),
     ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));
+  });
+
+  it("binds every issuer to the MCP endpoint when sign-in is on, with no audience set", () => {
+    expect(
+      trustedIssuersFromEnv(
+        { GRAFT_TRUSTED_ISSUERS: "https://a.example" },
+        "https://cms.example.com/api/mcp",
+      ),
+    ).toEqual([
+      {
+        issuer: "https://a.example",
+        actorKind: "agent",
+        audience: ["https://cms.example.com/api/mcp"],
+      },
+    ]);
+  });
+
+  it("accepts the MCP endpoint next to the audiences already set", () => {
+    expect(
+      trustedIssuersFromEnv(
+        {
+          GRAFT_TRUSTED_ISSUERS: "https://a.example",
+          GRAFT_TRUSTED_AUDIENCE: "https://api.example.com",
+        },
+        "https://cms.example.com/api/mcp",
+      )[0]?.audience,
+    ).toEqual(["https://api.example.com", "https://cms.example.com/api/mcp"]);
   });
 });

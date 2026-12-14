@@ -22,6 +22,13 @@ import {
 } from "@usegraft/contracts";
 import type { FunctionActor } from "@usegraft/core";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  bearerChallenge,
+  defineProtectedResource,
+  isTokenForAnotherResource,
+  type ProtectedResource,
+  type ProtectedResourceOptions,
+} from "./protected-resource";
 import { createDocsMcp, createGraftMcp, type DocsMcpOptions, type GraftMcpOptions } from "./server";
 
 export interface GraftMcpHandlerOptions extends GraftMcpOptions {
@@ -51,6 +58,16 @@ export interface GraftMcpHandlerOptions extends GraftMcpOptions {
    * as base64. A larger body gets a 413 without being read.
    */
   maxBodyBytes?: number;
+  /**
+   * Let MCP clients find where to sign in (the MCP authorization spec). Every
+   * 401 then names the metadata document in `WWW-Authenticate`, and a token
+   * from one of `authorizationServers` must name `resource` in its `aud`.
+   * Serve the document with `createProtectedResourceMetadataHandler` at each
+   * of `defineProtectedResource(...).metadataPaths`.
+   *
+   * Leave it out and nothing changes: callers still connect with a token.
+   */
+  protectedResource?: ProtectedResourceOptions | ProtectedResource;
 }
 
 /** Options for the public docs endpoint, which reads no uploads. */
@@ -94,8 +111,31 @@ async function readMessage(
 }
 
 export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcpHandler {
-  const { actor: resolveActor, allowAnonymous, maxBodyBytes, ...serverOptions } = options;
+  const {
+    actor: resolveActor,
+    allowAnonymous,
+    maxBodyBytes,
+    protectedResource: protectedResourceOptions,
+    ...serverOptions
+  } = options;
   const limit = bodyLimit(maxBodyBytes, DEFAULT_MAX_MCP_BODY_BYTES);
+  // Validated here, so a bad URL stops the server instead of every sign-in.
+  const protectedResource =
+    protectedResourceOptions === undefined
+      ? undefined
+      : "metadataUrl" in protectedResourceOptions
+        ? protectedResourceOptions
+        : defineProtectedResource(protectedResourceOptions);
+  /** 401, naming the metadata document when there is one. */
+  const unauthorized = (message: string, error?: "invalid_token"): Response =>
+    jsonRpcError(
+      401,
+      -32001,
+      message,
+      protectedResource
+        ? { "www-authenticate": bearerChallenge(protectedResource, error) }
+        : undefined,
+    );
 
   // Fail at construction, not per request: an endpoint that cannot authenticate
   // anyone should never come up at all, and a startup crash is the one signal a
@@ -151,13 +191,22 @@ export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcp
         // A bad credential is an error to fix, never a downgrade to anonymous.
         const message =
           err instanceof GraftError ? `${err.message} ${err.fix ?? ""}`.trim() : "Unauthorized";
-        return jsonRpcError(401, -32001, message);
+        return unauthorized(message, "invalid_token");
       }
       if (allowAnonymous !== true && actor.kind === "anonymous") {
-        return jsonRpcError(
-          401,
-          -32001,
-          "This MCP endpoint needs a token. Send `Authorization: Bearer <token>` with one an admin made in Studio, under Developer, Agents, or one from an issuer this deployment trusts.",
+        return unauthorized(
+          protectedResource
+            ? "This MCP endpoint needs a token. Sign in with the authorization server named in the metadata document this response's WWW-Authenticate header points to, or send `Authorization: Bearer <token>` with one an admin made in Studio, under Developer, Agents."
+            : "This MCP endpoint needs a token. Send `Authorization: Bearer <token>` with one an admin made in Studio, under Developer, Agents, or one from an issuer this deployment trusts.",
+        );
+      }
+      // RFC 8707: a token from this endpoint's own authorization server must
+      // have been minted for this endpoint. Checked here as well as by the
+      // resolver's audience, so a resolver built without one still fails closed.
+      if (protectedResource && isTokenForAnotherResource(protectedResource, request)) {
+        return unauthorized(
+          `The bearer token was not issued for this MCP endpoint: its audience does not include ${protectedResource.resource}. Ask the authorization server for a token with resource=${protectedResource.resource}, which MCP clients do when they sign in through the metadata document.`,
+          "invalid_token",
         );
       }
     }
