@@ -102,6 +102,18 @@ describe("assetPutCommand with no bucket", () => {
     expect(readFileSync(join(dir, "public", "assets", "hero.png"), "utf8")).toBe("png bytes");
   });
 
+  it("refuses a key the folder cannot hold, with a fix", async () => {
+    writeFileSync(join(dir, "graft.config.ts"), "export const collections = {};\n");
+    await expect(
+      assetPutCommand({ cwd: dir, file: join(dir, "hero.png"), key: "../outside.png" }),
+    ).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+      message: '"../outside.png" is not an asset key.',
+      fix: expect.stringContaining("lowercase path"),
+    });
+    expect(existsSync(join(dir, "outside.png"))).toBe(false);
+  });
+
   it("needs a project to find the folder", async () => {
     await expect(assetPutCommand({ cwd: dir, file: join(dir, "hero.png") })).rejects.toMatchObject({
       code: "CONFIG_NOT_FOUND",

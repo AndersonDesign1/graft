@@ -50,6 +50,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@usegraft/contracts": "workspace:*",
     "aws4fetch": "^1.0.20"
   },
   "engines": {

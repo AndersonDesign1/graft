@@ -124,6 +124,9 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
   const base = {
     collections: config.collections,
     contentDir: config.contentDir,
+    // Where public/ is. Not always the content folder's parent: content can
+    // live in src/content.
+    projectRoot: config.projectDir,
     mdxTrust: config.mdxTrust,
     decider: operatorIdentity,
     onContentChange,

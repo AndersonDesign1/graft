@@ -201,8 +201,12 @@ function fromRow(row: AssetRow): LibraryFile {
   };
 }
 
-/** Image and PDF files in the folder, newest first: the library with no database. */
-function filesIn(dir: string, limit: number): LibraryFile[] {
+/**
+ * Every image and PDF in the folder, newest first: the library with no
+ * database. All of them, so the route's search and order see the whole
+ * folder, which is no bigger than what the site itself serves.
+ */
+function filesIn(dir: string): LibraryFile[] {
   const found: LibraryFile[] = [];
   const walk = (folder: string, prefix: string) => {
     let entries: Dirent[];
@@ -212,7 +216,6 @@ function filesIn(dir: string, limit: number): LibraryFile[] {
       return;
     }
     for (const entry of entries) {
-      if (found.length >= limit) return;
       // Only names a key can spell, which also skips dotfiles and links.
       const key = `${prefix}${entry.name}`;
       if (entry.isDirectory()) {
@@ -259,7 +262,7 @@ function fileIn(dir: string, key: string): LibraryFile | undefined {
 async function libraryFiles(ctx: RouteContext, store: AssetStore | null): Promise<LibraryFile[]> {
   const library = libraryDb(ctx);
   if (library) return (await listAssets(library, { limit: 1000 })).map(fromRow);
-  if (store?.kind === "local") return filesIn(store.dir, 1000);
+  if (store?.kind === "local") return filesIn(store.dir);
   throw needsDatabase("The media library");
 }
 

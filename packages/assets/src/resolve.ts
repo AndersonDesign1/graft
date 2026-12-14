@@ -13,7 +13,16 @@ export type AssetStore =
   | { kind: "s3"; storage: Storage; bucket: string }
   | { kind: "local"; storage: Storage; dir: string };
 
-const S3_VARIABLES = ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"] as const;
+// The optional two count: someone who set only S3_PUBLIC_URL meant a bucket,
+// and gets the missing-variable error rather than a file in the folder.
+const S3_VARIABLES = [
+  "S3_ENDPOINT",
+  "S3_ACCESS_KEY",
+  "S3_SECRET_KEY",
+  "S3_BUCKET",
+  "S3_REGION",
+  "S3_PUBLIC_URL",
+] as const;
 
 /** Whether the environment names a bucket at all, even half of one. */
 export function namesBucket(env: Record<string, string | undefined> = process.env): boolean {

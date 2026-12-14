@@ -18,6 +18,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
+import { GraftError } from "@usegraft/contracts";
 import { AssetKeyTakenError, type Storage } from "./storage";
 
 export interface LocalStorageConfig {
@@ -47,9 +48,12 @@ export function createLocalStorage(config: LocalStorageConfig): Storage {
    */
   const pathOf = (key: string, create: boolean): string => {
     if (!KEY.test(key)) {
-      throw new Error(
-        `"${key}" is not an asset key: use a lowercase path like "images/cover.jpg".`,
-      );
+      throw new GraftError({
+        code: "INPUT_VALIDATION_FAILED",
+        message: `"${key}" is not an asset key.`,
+        fix: 'Use a lowercase path of letters, digits, ".", "_" and "-", with "/" between parts, such as "images/cover.jpg".',
+        details: { key },
+      });
     }
     const file = join(config.dir, ...key.split("/"));
     if (create) mkdirSync(config.dir, { recursive: true });
@@ -60,11 +64,21 @@ export function createLocalStorage(config: LocalStorageConfig): Storage {
     while (!existsSync(existing)) existing = dirname(existing);
     const inside = relative(realpathSync(config.dir), realpathSync(existing));
     if (inside.startsWith("..") || isAbsolute(inside)) {
-      throw new Error(`"${key}" leads outside ${config.dir} through a link.`);
+      throw new GraftError({
+        code: "INPUT_VALIDATION_FAILED",
+        message: `"${key}" leads outside ${config.dir} through a link.`,
+        fix: "Pick a key whose folders are real folders inside the asset folder, not links to somewhere else.",
+        details: { key, dir: config.dir },
+      });
     }
     if (create) mkdirSync(dirname(file), { recursive: true });
     if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
-      throw new Error(`"${key}" is a link, and the asset store does not follow links.`);
+      throw new GraftError({
+        code: "INPUT_VALIDATION_FAILED",
+        message: `"${key}" is a link, and the asset store does not follow links.`,
+        fix: "Pick another key, or replace the link with the file itself.",
+        details: { key },
+      });
     }
     return file;
   };
@@ -109,9 +123,11 @@ export function createLocalStorage(config: LocalStorageConfig): Storage {
       return existsSync(pathOf(key, false));
     },
     async presignPut() {
-      throw new Error(
-        "A local asset folder takes no upload links: write the file with `graft asset put`.",
-      );
+      throw new GraftError({
+        code: "NOT_IMPLEMENTED",
+        message: "A local asset folder takes no upload links.",
+        fix: "Write the file with `graft asset put` or the put_asset tool, or set the S3_* variables to use a bucket, which can sign upload links.",
+      });
     },
     async presignGet(key) {
       return `${prefix}${key}`;

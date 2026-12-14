@@ -242,6 +242,31 @@ describe("Studio with no index at all", () => {
     }
   });
 
+  it("saves into the project's public/, not beside a nested content folder", async () => {
+    for (const name of ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET"]) {
+      vi.stubEnv(name, "");
+    }
+    try {
+      // Content in src/content, as an app with a src/ folder lays it out.
+      const nested = join(root, "src", "content");
+      mkdirSync(join(nested, "pages"), { recursive: true });
+      const handler = createStudioApiHandler({
+        collections,
+        contentDir: nested,
+        projectRoot: root,
+      });
+      const upload = await call(handler, "POST", "/assets", {
+        name: "hat.png",
+        base64: Buffer.from("png").toString("base64"),
+      });
+      expect(upload.status).toBe(201);
+      expect(existsSync(join(root, "public", "assets", "hat.png"))).toBe(true);
+      expect(existsSync(join(root, "src", "public"))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("refuses a media upload or delete before anything reaches the bucket", async () => {
     // A stand-in for the bucket that counts what reaches it.
     let requests = 0;

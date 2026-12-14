@@ -685,6 +685,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
       agentTokens: true,
       collections: config.collections,
       contentDir: config.contentDir,
+      projectRoot: config.projectDir,
       mdxTrust: config.mdxTrust,
       defaultBranch: writeBranch,
       maxBodyBytes,

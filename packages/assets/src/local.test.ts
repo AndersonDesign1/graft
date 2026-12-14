@@ -60,7 +60,10 @@ describe("createLocalStorage", () => {
     "refuses the key %s",
     async (key) => {
       const store = createLocalStorage({ dir: join(root, "public") });
-      await expect(store.put(key, "x")).rejects.toThrow("is not an asset key");
+      await expect(store.put(key, "x")).rejects.toMatchObject({
+        code: "INPUT_VALIDATION_FAILED",
+        message: `"${key}" is not an asset key.`,
+      });
     },
   );
 
@@ -70,7 +73,9 @@ describe("createLocalStorage", () => {
     mkdirSync(join(root, "public"));
     symlinkSync(outside, join(root, "public", "linked"));
     const store = createLocalStorage({ dir: join(root, "public") });
-    await expect(store.put("linked/deep/x.png", "x")).rejects.toThrow("through a link");
+    await expect(store.put("linked/deep/x.png", "x")).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+    });
     await expect(store.put("linked/x.png", "x")).rejects.toThrow("through a link");
     expect(existsSync(join(outside, "deep"))).toBe(false);
     expect(existsSync(join(outside, "x.png"))).toBe(false);
@@ -127,6 +132,15 @@ describe("assetStoreFor", () => {
     });
     expect(store.kind).toBe("s3");
   });
+
+  it.each(["S3_PUBLIC_URL", "S3_REGION"])(
+    "treats %s alone as a half-set bucket, not as no bucket",
+    (name) => {
+      expect(() => assetStoreFor(root, { [name]: "x" })).toThrow(
+        "Missing required env S3_ENDPOINT",
+      );
+    },
+  );
 
   it("throws for a half-set bucket rather than writing to the folder", () => {
     expect(() => assetStoreFor(root, { S3_BUCKET: "b" })).toThrow(
