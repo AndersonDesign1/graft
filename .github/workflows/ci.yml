@@ -86,18 +86,11 @@ jobs:
       # that does not match the page they read it from, which during this beta
       # means approvalPolicy in config silently doing nothing.
       - run: pnpm check:install-tag
-      - run: pnpm typecheck
-      - run: pnpm build
-      # graft.page is a static deploy, and `astro build` exiting 0 says it
-      # compiled, not that it serves. Both ways this site has broken were clean
-      # builds: `/docs` became a page that could not redirect once the site went
-      # static, and the on-demand routes read a SQLite artifact that Vercel does
-      # not trace and would ship without. Neither is a compile error, so neither
-      # is caught above. This reads the artifact Vercel actually uploads.
-      #
-      # Lives in `verify` rather than its own job so it reuses that build — and
-      # so it is covered by a required status check that already exists.
-      - run: pnpm check:site
+      # Everything but the docs site, on the floor. The docs site is an app,
+      # not a package, and Astro 7.5 needs Node 22.23.4: it is checked and
+      # built at the end of this job on the newest Node 22.
+      - run: pnpm exec turbo run typecheck --filter='!docs-site'
+      - run: pnpm exec turbo run build --filter='!docs-site'
       # The error reference on the docs site is generated from ERROR_KNOWLEDGE
       # in @usegraft/mcp, which is already under test. Prose does not fail a
       # build, so a second hand-written copy would drift invisibly. Needs the
@@ -129,6 +122,24 @@ jobs:
       # database and no environment. Explicit so a regression is obvious in logs.
       - name: Zero-service quickstart gate
         run: pnpm test:quickstart
+
+      # The docs site, last, on the newest Node 22. Same major, so the
+      # dependencies installed under 22.16 load unchanged.
+      - name: Setup Node for the docs site
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm exec turbo run typecheck build --filter=docs-site
+      # graft.page is a static deploy, and `astro build` exiting 0 says it
+      # compiled, not that it serves. Both ways this site has broken were clean
+      # builds: `/docs` became a page that could not redirect once the site went
+      # static, and the on-demand routes read a SQLite artifact that Vercel does
+      # not trace and would ship without. Neither is a compile error, so neither
+      # is caught above. This reads the artifact Vercel actually uploads.
+      #
+      # Lives in `verify` rather than its own job so it reuses that build — and
+      # so it is covered by a required status check that already exists.
+      - run: pnpm check:site
 
       # Saved even when a step failed: turbo caches only tasks that passed,
       # and the next push can reuse those. Skipped on a re-run of the same

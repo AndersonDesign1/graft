@@ -91,6 +91,15 @@ jobs:
           # Denied rather than allow-listed: an allow list turns every new
           # permissive licence into a failed CI run on someone else's PR.
           deny-licenses: AGPL-3.0, AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0, GPL-3.0, SSPL-1.0
+          # node-forge is "(BSD-3-Clause OR GPL-2.0)" and we take it under
+          # BSD-3-Clause, but the deny list above does not weigh the OR.
+          allow-dependencies-licenses: pkg:npm/node-forge
+          # SvelteKit 2 has no fix for these two; they are patched only in 3.1.1.
+          # Both need the experimental remote functions flag, which the one
+          # app that installs kit 2 (packages/sdk-sveltekit/compat/kit2, a CI
+          # fixture that is never deployed) does not turn on. Drop them when
+          # SvelteKit 2 support goes.
+          allow-ghsas: GHSA-3r8g-jcqq-3p5j, GHSA-6cf5-gc4q-fm3x
 
   # The workflows here carry real security decisions: SHA-pinned actions, an
   # id-token scoped to the one job that publishes, and no npm token anywhere.

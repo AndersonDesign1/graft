@@ -59,8 +59,9 @@ The build command builds the workspace packages first (the CLI that runs
 `DEPLOY_TARGET` is passed inline because turbo's strict env mode would drop it
 if the site were built through turbo.
 
-**Build variables:** `NODE_VERSION` = `22.16` (the build needs Node >= 22.16
-for `node:sqlite`) and `PNPM_VERSION` = `12.4.2`.
+**Build variables:** `NODE_VERSION` = `22` (the newest Node 22: Astro 7.5
+needs 22.23.4 or later, above the packages' 22.16 floor) and `PNPM_VERSION` =
+`12.4.2`.
 
 **Runtime variables, secrets, bindings:** none.
 
