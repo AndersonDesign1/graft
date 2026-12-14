@@ -72,10 +72,9 @@ overrides:
   # plugin on 8.4: TS2322 in astro.config.mjs) and crashes @nuxt/cli 4.0.1's
   # dev server. Hold it until a Vite bump is its own change.
   vite@8.4.2: 8.3.5
-  # Held at main's version: every node-forge release is licensed
-  # "(BSD-3-Clause OR GPL-2.0)", and dependency review's GPL-2.0 deny refuses
-  # any change to it. Its 1.4.3 fix waits on that policy call (see #158).
-  node-forge: 1.4.2
+  # 1.4.4 patches the advisories 1.4.2 and 1.4.3 carried. It reaches us through
+  # listhen's dev-server certificates under Nuxt; the lockfile otherwise kept 1.4.2.
+  node-forge: 1.4.4
 
 # better-auth lists vitest as an optional peer (^2 || ^3 || ^4) for its test
 # helpers. The root's vitest 5 is outside that range, so pnpm installed a

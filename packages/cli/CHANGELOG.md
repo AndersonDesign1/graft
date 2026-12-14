@@ -1,5 +1,179 @@
 # @usegraft/cli
 
+## 1.0.0-beta.10
+
+### Minor Changes
+
+- 392bed7: `graft create --framework astro`, `react-router` and `tanstack-start` make the
+  same site the other frameworks get: a home page, a page for each collection
+  and each entry, and MDX bodies rendered with the adapter's `MdxContent`. They
+  work with every template, on the static index or Postgres, and their `dev`
+  script runs the site under `graft dev`. When the content is in files, a saved
+  file shows on the next page load. When it is in the database, what Studio
+  publishes shows.
+
+  - Astro 7 needs Node.js 22.23.4 or newer, and React Router 8 needs 22.22.
+  - The Astro site's `dev` script is `graft dev -- astro dev --ignore-lock`.
+    Without `--ignore-lock`, Astro 7 moves its dev server to the background
+    when an AI agent runs it, and `graft dev` stops with it.
+  - The TanStack Start site reads through server functions, and `npm start`
+    serves the build on Node with srvx.
+
+  `--framework` also takes short names, in any case: `nextjs`, `svelte`, `rr`,
+  `tanstack` and the rest. An unknown name is refused with every name and short
+  name listed, and the question `graft create` asks takes them too. The flag,
+  its help, the question and the CLI reference all read one list of frameworks.
+
+- 10f8f67: `graft create --framework nuxt` makes a Nuxt site with `@usegraft/sdk-nuxt`
+  set up: a home page, a page for each collection and each entry, server-rendered
+  through the module's composables, and MDX bodies compiled by a server route and
+  rendered with `<GraftMdx>`. It works with every template, on the static index
+  or Postgres.
+- 37be385: `graft create --framework sveltekit` makes a SvelteKit 3 site with
+  `@usegraft/sdk-sveltekit` set up: a home page, a page for each collection and
+  each entry, read in server `load` functions, and MDX bodies prepared on the
+  server and rendered with `<MdxContent>`. It works with every template, on the
+  static index or Postgres. The site imports through `#lib`, because SvelteKit 3
+  removed `$lib`, and a Postgres site declares `DATABASE_URL` in `src/env.ts`,
+  because SvelteKit 3 replaced `$env/static/private`. The SvelteKit guide and the
+  README now say both.
+- 152d293: `graft dev -- <command>` runs your site's dev server alongside it. The server
+  starts after the first compile that succeeds, so the index exists when it
+  does, and `graft dev` keeps recompiling whenever a content file or
+  `graft.config.ts` changes. Ctrl+C stops both, and when the server exits, so
+  does `graft dev`, with its exit code.
+
+  ```json
+  "scripts": { "dev": "graft dev -- next dev" }
+  ```
+
+  Sites from `graft create --framework next`, `nuxt` and `sveltekit` now use it
+  in their `dev` script. On a site whose content is in files, saving a content
+  file now shows on the next page load; before, it needed `npx graft compile`
+  after each edit. A site whose content is in the database shows what Studio
+  publishes, as before.
+
+### Patch Changes
+
+- 2ef105b: Every route that reads a request body now stops at a limit and answers `413`
+  with the new `PAYLOAD_TOO_LARGE` error. Before, the functions route, MCP,
+  Studio and `graft serve`'s Node adapter all buffered whatever arrived, so one
+  large unauthenticated POST was held in memory before any check on it ran.
+
+  | Route                                                 | Default limit                                                 |
+  | ----------------------------------------------------- | ------------------------------------------------------------- |
+  | Functions (`createFunctionsHandler`) and Studio's API | 1 MiB, and 14 MiB for a Studio asset upload (10 MB as base64) |
+  | MCP (`createGraftMcpHandler`)                         | 32 MiB, which fits a 24 MB file sent to `put_asset` as base64 |
+  | A public docs MCP (`createDocsMcpHandler`)            | 1 MiB                                                         |
+  | `graft serve`, before routing                         | 32 MiB                                                        |
+
+  A request that declares a larger `Content-Length` is refused without reading a
+  byte, and one that sends no length is cut off as soon as it passes the limit.
+  MCP reads the body only after the caller authenticates. A refused function call
+  still counts against the caller's rate limit. `run_function` arguments are
+  bounded by the MCP limit, not the functions route's, since they arrive inside
+  an MCP message.
+
+  Raise or lower a limit with `maxBodyBytes` on the handler:
+
+  ```ts
+  createFunctionsHandler({ functions, db, maxBodyBytes: 4 * 1024 * 1024 });
+  createGraftMcpHandler({
+    contentDir,
+    db,
+    collections,
+    actor,
+    maxBodyBytes: 64 * 1024 * 1024,
+  });
+  createStudioHandler({ /* … */ maxBodyBytes: 4 * 1024 * 1024 });
+  ```
+
+  `graft serve` takes `--max-body-bytes` (or `GRAFT_MAX_BODY_BYTES`), which sets
+  one limit for the functions route, MCP, Studio and the server itself.
+
+  The functions route and Studio answer with the `PAYLOAD_TOO_LARGE` error; MCP
+  answers with a JSON-RPC error, code `-32600`. `graft serve` no longer buffers a
+  body before routing: it streams it to the route, cut off at its own 32 MiB
+  ceiling, so a function call refused at 1 MiB stops the read there. A limit that
+  is not a whole number of bytes (`NaN`, `Infinity`, a negative number) is
+  refused with `CONFIG_INVALID` when the handler is built, rather than quietly
+  disabling the check.
+
+  `@usegraft/contracts` exports shared body-reading helpers, `readBodyText`,
+  `readBodyBytes` and `bodyLimit`, with `DEFAULT_MAX_BODY_BYTES` and
+  `DEFAULT_MAX_MCP_BODY_BYTES`. An adapter that reads a body itself can use them
+  to enforce the same limit.
+
+- 9157090: Add `@usegraft/sdk-nuxt`, the Nuxt module, for Nuxt 4.6 and newer and Nuxt 5.
+  One line in `nuxt.config.ts` wires what the Nuxt guide used to have you write
+  by hand:
+
+  ```ts
+  export default defineNuxtConfig({
+    modules: ["@usegraft/sdk-nuxt"],
+    graft: { contentApi: true },
+  });
+  ```
+
+  Pages get `useGraftContent`, `useGraftList` and `useGraftSearch`, typed from
+  your collections. They read on the server for the first paint, the result
+  rides the payload into hydration, and a client-side navigation reads the next
+  document over HTTP. Server routes get `useGraft()`, the typed read handle over
+  the engine `graft.config.ts` names: the static index, or Postgres at
+  `NUXT_GRAFT_DATABASE_URL` (falling back to `DATABASE_URL`). `<GraftMdx>` and
+  `prepareMdx` render MDX bodies with your Vue components. The `contentApi`,
+  `functions` and `mcp` options mount `/api/content/v1`, `/api/fn/:name` and
+  `/api/mcp`, and follow `approvalPolicy` and `mdxTrust` from `graft.config.ts`
+  with the same 60-a-minute backstop `graft serve` sets. JWT callers are checked
+  against `NUXT_GRAFT_TRUSTED_ISSUERS` and, when set,
+  `NUXT_GRAFT_TRUSTED_AUDIENCE`. In development, `NUXT_GRAFT_DEV_TOKEN` is
+  accepted with the scopes in `NUXT_GRAFT_DEV_SCOPES`, or `content:write` when
+  that is unset. A route that needs Postgres on the static engine answers `503`
+  with `CONFIG_INVALID` and a fix.
+
+  The server code imports from `nuxt/server`, which Nuxt added in 4.6.0, so one
+  build runs on Nitro 2 (Nuxt 4) and Nitro 3 (Nuxt 5). CI builds a real Nuxt
+  4.6.3 app and a real Nuxt 5 nightly app, type-checks each against its own
+  Nuxt, serves it and drives it in Chromium.
+
+  `graftHandler` in `@usegraft/sdk-nitro` now accepts the portable event
+  `nuxt/server`'s `defineEventHandler` passes, whose context holds unknown
+  values. Before, that was a type error, though it worked at runtime. A
+  `clientAddress` that is not a string is now ignored.
+
+  `list_packages` answers `framework: "nuxt"` with `@usegraft/sdk-nuxt`.
+
+  `createDbIndexReader` in `@usegraft/db` forgets a failed branch lookup, so a
+  reader that lives for the whole server process, as the Nuxt module's does,
+  recovers on the next read after a database blip instead of failing every read
+  until a restart.
+
+  `@usegraft/auth` exports `trustedIssuersFrom`, the one parser for the trusted
+  issuer, audience and actor kind settings. `graft serve` and the Nuxt module
+  both use it, so the two read those settings by the same rules.
+
+- Updated dependencies [392bed7]
+- Updated dependencies [392bed7]
+- Updated dependencies [2ef105b]
+- Updated dependencies [8416033]
+- Updated dependencies [9157090]
+- Updated dependencies [08bb519]
+- Updated dependencies [152d293]
+- Updated dependencies [dba8f18]
+- Updated dependencies [81bcc7f]
+  - @usegraft/mcp@1.0.0-beta.10
+  - @usegraft/mdx-safety@1.0.0-beta.10
+  - @usegraft/contracts@1.0.0-beta.10
+  - @usegraft/core@1.0.0-beta.10
+  - @usegraft/studio@1.0.0-beta.10
+  - @usegraft/db@1.0.0-beta.10
+  - @usegraft/auth@1.0.0-beta.10
+  - @usegraft/compiler@1.0.0-beta.10
+  - @usegraft/content-migrations@1.0.0-beta.10
+  - @usegraft/content-api@1.0.0-beta.10
+  - @usegraft/registry@1.0.0-beta.10
+  - @usegraft/assets@1.0.0-beta.10
+
 ## 1.0.0-beta.9
 
 ### Minor Changes

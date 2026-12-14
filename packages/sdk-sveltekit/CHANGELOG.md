@@ -1,5 +1,89 @@
 # @usegraft/sdk-sveltekit
 
+## 1.0.0-beta.10
+
+### Minor Changes
+
+- 81bcc7f: Render MDX in SvelteKit. `prepareMdx` from `@usegraft/sdk-sveltekit/server`
+  turns a body into a tree in a server `load`, and `MdxContent` from
+  `@usegraft/sdk-sveltekit/mdx` renders it with your Svelte components, on the
+  server and when the page hydrates:
+
+  ```svelte
+  <MdxContent tree={data.body} components={{ Callout }} />
+  ```
+
+  The body is never evaluated, so `{expressions}`, `import`, `export` and spread
+  attributes are refused under every trust level, along with `<script>`-like
+  elements, `on…` handlers and the `innerHTML`, `outerHTML` and
+  `dangerouslySetInnerHTML` attributes. Script URLs are dropped unless you pass
+  `{ trust: "full" }`. Svelte 5 is an optional peer, needed only for
+  `MdxContent`.
+
+  `list_packages` says the SvelteKit adapter renders MDX.
+
+### Patch Changes
+
+- 37be385: `graft create --framework sveltekit` makes a SvelteKit 3 site with
+  `@usegraft/sdk-sveltekit` set up: a home page, a page for each collection and
+  each entry, read in server `load` functions, and MDX bodies prepared on the
+  server and rendered with `<MdxContent>`. It works with every template, on the
+  static index or Postgres. The site imports through `#lib`, because SvelteKit 3
+  removed `$lib`, and a Postgres site declares `DATABASE_URL` in `src/env.ts`,
+  because SvelteKit 3 replaced `$env/static/private`. The SvelteKit guide and the
+  README now say both.
+- 392bed7: Astro, React Router and TanStack Start can render a document's MDX body. Before,
+  these adapters returned the body as source and left rendering to you. They now
+  use the renderer SvelteKit has: the body is parsed into plain data on the
+  server and never evaluated, so `{expressions}`, `import`, `export` and
+  scripting are refused under every trust level, and script URLs are dropped
+  unless trust is `"full"`.
+
+  ```astro
+  ---
+  import { MdxContent } from "@usegraft/sdk-astro/mdx";
+  ---
+  <MdxContent source={page.body} components={{ Callout }} />
+  ```
+
+  ```tsx
+  // React Router: prepare in the loader, render on the page.
+  import { MdxContent } from "@usegraft/sdk-react-router/mdx";
+  import { prepareMdx } from "@usegraft/sdk-react-router/server";
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    const doc = await graft.getContent("docs", params.slug);
+    if (!doc) throw new Response("Not found", { status: 404 });
+    return { body: prepareMdx(doc.body) };
+  }
+
+  export default function Doc({ loaderData }: Route.ComponentProps) {
+    return <MdxContent tree={loaderData.body} components={{ Callout }} />;
+  }
+  ```
+
+  TanStack Start has the same two entries, `@usegraft/sdk-tanstack-start/server`
+  and `/mdx`. React's `MdxContent` lives in `@usegraft/sdk-react/mdx`, and
+  `prepareMdx` in `@usegraft/mdx-safety/prepare`, which `@usegraft/sdk-sveltekit/server`
+  now re-exports. Its API is unchanged. A refused body's message no longer says
+  "in Svelte", and a prepared table no longer keeps the whitespace between its
+  rows, which browsers drop and React reported as a hydration mismatch. Every
+  renderer now also drops an element or attribute whose name is not a plain
+  HTML name, such as `script ` or `x onerror`, from a tree built by hand.
+
+- 3b24544: The README says how to import the client on SvelteKit 3, which removed `$lib`:
+  map `#lib/*` under `imports` in `package.json` and import
+  `#lib/server/graft.ts`. CI now builds and serves a real SvelteKit 2 app and a
+  real SvelteKit 3 app on the adapter, and `graftRoute` needed no change for
+  either.
+- Updated dependencies [392bed7]
+- Updated dependencies [9157090]
+- Updated dependencies [08bb519]
+- Updated dependencies [152d293]
+  - @usegraft/mdx-safety@1.0.0-beta.10
+  - @usegraft/db@1.0.0-beta.10
+  - @usegraft/sdk-core@1.0.0-beta.10
+
 ## 1.0.0-beta.9
 
 ### Patch Changes
