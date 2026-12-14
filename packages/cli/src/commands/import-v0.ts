@@ -105,9 +105,79 @@ export function toSlug(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function toIdentifier(name: string): string {
-  const camel = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-  return /^[0-9]/.test(camel) ? `c${camel}` : camel;
+/** Names the generated config declares or imports itself, and words JavaScript reserves. */
+const TAKEN_IDENTIFIERS = new Set([
+  "index",
+  "collections",
+  "functions",
+  "primitives",
+  "defineCollection",
+  "field",
+  "mergePrimitives",
+  "arguments",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "eval",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "let",
+  "new",
+  "null",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "undefined",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+/** A local name for each collection, unique and never one the config already uses. */
+function collectionIdentifiers(names: string[]): Map<string, string> {
+  const used = new Set(TAKEN_IDENTIFIERS);
+  const ids = new Map<string, string>();
+  for (const name of names) {
+    const camel = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+    const base = /^[0-9]/.test(camel) || used.has(camel) ? `${camel}Collection` : camel;
+    let id = /^[0-9]/.test(base) ? `c${base}` : base;
+    for (let n = 2; used.has(id); n++) id = `${base}${n}`;
+    used.add(id);
+    ids.set(name, id);
+  }
+  return ids;
 }
 
 /* ---- reading v0's Zod schemas --------------------------------------------- */
@@ -409,6 +479,8 @@ function pad(n: number): string {
 function dateText(value: Date, format: "date" | "datetime" | undefined): string {
   if (format === "date") return value.toISOString().slice(0, 10);
   if (format === "datetime") {
+    // v0 writes minutes only; anything finer is kept whole rather than cut off.
+    if (value.getUTCSeconds() !== 0 || value.getUTCMilliseconds() !== 0) return value.toISOString();
     return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}T${pad(value.getUTCHours())}:${pad(value.getUTCMinutes())}`;
   }
   return value.toISOString();
@@ -481,8 +553,11 @@ function convertRecord(
   for (const [key, value] of Object.entries(data)) {
     const spec = fields[key];
     // Keys the schema does not name are kept, as v0 keeps them on save.
-    if (spec) convertInto(out, key, spec, value, ctx);
-    else out[key] = value instanceof Date ? value.toISOString() : value;
+    if (spec) {
+      convertInto(out, key, spec, value, ctx);
+      // A nullable v0 field is optional in Graft, which leaves it out rather than storing null.
+      if (out[key] === null && spec.optional) delete out[key];
+    } else out[key] = value instanceof Date ? value.toISOString() : value;
   }
   for (const [key, spec] of Object.entries(fields)) {
     if (!(key in out)) convertInto(out, key, spec, undefined, ctx);
@@ -668,6 +743,7 @@ export async function planImport(targetDir: string): Promise<ImportPlan> {
 
   const documents: ImportedDocument[] = [];
   const converted: string[] = [];
+  const graftCollections: Record<string, ReturnType<typeof defineCollection>> = {};
   for (const collection of collections) {
     const graft = defineCollection({
       name: collection.name,
@@ -675,6 +751,7 @@ export async function planImport(targetDir: string): Promise<ImportPlan> {
         Object.entries(collection.fields).map(([key, spec]) => [key, toGraftField(spec)]),
       ),
     });
+    graftCollections[collection.name] = graft;
     for (const { file, slug } of entriesOf.get(collection.name) ?? []) {
       const from = join(V0_CONTENT_DIR, collection.source, file);
       const to = join("content", collection.name, `${slug}.mdx`);
@@ -717,6 +794,8 @@ export async function planImport(targetDir: string): Promise<ImportPlan> {
     }
   }
 
+  problems.push(...(await setProblems(documents, graftCollections)));
+
   const files: Record<string, string> = {
     "graft.config.ts": configSource(collections),
     [join("graft", "index.ts")]: barrelSource([]),
@@ -733,7 +812,65 @@ export async function planImport(targetDir: string): Promise<ImportPlan> {
     }
   }
 
+  refuseOverwrites(projectDir, files);
   return { projectDir, collections, documents, renamed, converted, warnings, problems, files };
+}
+
+/**
+ * What only shows across documents: a frontmatter `slug` that Graft would use
+ * in place of the file name, and references to entries that do not exist.
+ */
+async function setProblems(
+  documents: ImportedDocument[],
+  collections: Record<string, ReturnType<typeof defineCollection>>,
+): Promise<ImportProblem[]> {
+  const problems: ImportProblem[] = [];
+  const owner = new Map<string, string>();
+  const docs = documents.map((doc) => {
+    const override = doc.frontmatter.slug;
+    const slug = typeof override === "string" && override.length > 0 ? override : doc.slug;
+    if (slug !== doc.slug) {
+      problems.push({
+        file: doc.to,
+        message: SLUG_RE.test(slug)
+          ? `slug: Graft names this document "${slug}" from its frontmatter, not "${doc.slug}" from its file name. Remove the slug field or rename the file to match.`
+          : `slug: "${slug}" is not a Graft slug (lowercase words joined by hyphens), and Graft uses it in place of the file name.`,
+      });
+    }
+    const key = `${doc.collection}/${slug}`;
+    const first = owner.get(key);
+    if (first !== undefined) {
+      problems.push({ file: doc.to, message: `Its slug "${slug}" is also used by ${first}.` });
+    } else owner.set(key, doc.to);
+    return { collection: doc.collection, slug, data: doc.frontmatter, sourcePath: doc.to };
+  });
+  const { findBrokenReferences } = await import("@usegraft/compiler");
+  for (const broken of findBrokenReferences(docs, collections)) {
+    problems.push({
+      file: broken.sourcePath,
+      message: `${broken.field}: no ${broken.to} entry has the slug "${broken.slug}".`,
+    });
+  }
+  return problems;
+}
+
+/** Files the import would replace. The .gitignore is extended, never replaced. */
+function refuseOverwrites(projectDir: string, files: Record<string, string>): void {
+  const taken = Object.entries(files)
+    .filter(([rel]) => rel !== ".gitignore")
+    .filter(([rel, body]) => {
+      const abs = join(projectDir, rel);
+      return existsSync(abs) && readFileSync(abs, "utf8") !== body;
+    })
+    .map(([rel]) => rel)
+    .sort();
+  if (taken.length === 0) return;
+  throw new GraftError({
+    code: "INPUT_VALIDATION_FAILED",
+    message: `The import would replace ${taken.length} file(s) that already exist: ${taken.join(", ")}`,
+    fix: "Move or delete those files, then run the import again. Nothing was written.",
+    details: { files: taken },
+  });
 }
 
 /** References are keyed by v0 collection name while converting values. */
@@ -766,12 +903,14 @@ function gitignoreSource(projectDir: string): string | undefined {
 }
 
 function configSource(collections: ImportedCollection[]): string {
+  const ids = collectionIdentifiers(collections.map((collection) => collection.name));
+  const idOf = (name: string) => ids.get(name) ?? name;
   const blocks = collections.map((collection) => {
     const description = `${collection.label ?? collection.source}, imported from ${V0_CONTENT_DIR}/${collection.source}.`;
     const lines = Object.entries(collection.fields).map(
       ([key, spec]) => `    ${keySource(key)}: ${fieldSource(spec)},`,
     );
-    return `export const ${toIdentifier(collection.name)} = defineCollection({
+    return `export const ${idOf(collection.name)} = defineCollection({
   name: ${q(collection.name)},
   description: ${q(description)},
   fields: {
@@ -781,7 +920,7 @@ ${lines.join("\n")}
   });
   const record = collections
     .map((collection) => {
-      const id = toIdentifier(collection.name);
+      const id = idOf(collection.name);
       return collection.name === id ? id : `${q(collection.name)}: ${id}`;
     })
     .join(", ");

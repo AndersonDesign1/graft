@@ -226,6 +226,94 @@ export default {
   });
 });
 
+describe("graft import v0-cms, checks across the whole project", () => {
+  it("names a collection called index or default without breaking the config", async () => {
+    const dir = project({
+      ".v0-cms/index/a.md": "---\ntitle: A\n---\n",
+      ".v0-cms/default/b.md": "---\ntitle: B\n---\n",
+    });
+
+    await importV0Command({ targetDir: dir });
+    const config = read(dir, "graft.config.ts");
+
+    expect(config).toContain("export const defaultCollection = defineCollection({");
+    expect(config).toContain("export const indexCollection = defineCollection({");
+    expect(config).toContain(
+      '{ collections: { "default": defaultCollection, "index": indexCollection } },',
+    );
+    expect(config.match(/export const index\b/g)).toHaveLength(1);
+  });
+
+  it("reports a reference to an entry that does not exist", async () => {
+    const dir = project({
+      "v0-cms.config.ts": `import { z } from "zod";
+export default { collections: {
+  posts: { schema: z.object({ title: z.string(), author: z.string().meta({ widget: "reference", collection: "authors" }) }) },
+  authors: { schema: z.object({ name: z.string() }) },
+} };
+`,
+      ".v0-cms/authors/ada.md": "---\nname: Ada\n---\n",
+      ".v0-cms/posts/first.md": "---\ntitle: First\nauthor: grace\n---\n",
+    });
+
+    const result = await importV0Command({ targetDir: dir });
+
+    expect(result.problems).toEqual([
+      {
+        file: "content/posts/first.mdx",
+        message: 'author: no authors entry has the slug "grace".',
+      },
+    ]);
+  });
+
+  it("reports a frontmatter slug that Graft would use in place of the file name", async () => {
+    const dir = project({
+      ".v0-cms/blog/a.md": "---\ntitle: A\nslug: Not A Slug\n---\n",
+      ".v0-cms/blog/b.md": "---\ntitle: B\nslug: c\n---\n",
+      ".v0-cms/blog/c.md": "---\ntitle: C\n---\n",
+    });
+
+    const result = await importV0Command({ targetDir: dir });
+
+    expect(result.problems.map((p) => p.file)).toEqual([
+      "content/blog/a.mdx",
+      "content/blog/b.mdx",
+      "content/blog/c.mdx",
+    ]);
+    expect(result.problems[2]?.message).toBe('Its slug "c" is also used by content/blog/b.mdx.');
+  });
+
+  it("leaves out null on a nullable field instead of writing a value Graft refuses", async () => {
+    const dir = project({
+      "v0-cms.config.ts": `import { z } from "zod";
+export default { collections: { blog: { schema: z.object({ title: z.string(), subtitle: z.string().nullable() }) } } };
+`,
+      ".v0-cms/blog/a.md": "---\ntitle: A\nsubtitle: null\n---\n",
+    });
+
+    const result = await importV0Command({ targetDir: dir });
+
+    expect(result.problems).toEqual([]);
+    expect(read(dir, "content/blog/a.mdx")).toBe("---\ntitle: A\n---\n\n");
+  });
+
+  it("keeps the seconds and milliseconds of a datetime", async () => {
+    const dir = project({
+      "v0-cms.config.ts": `import { z } from "zod";
+export default { collections: { blog: { schema: z.object({ at: z.iso.datetime({ local: true }) }) } } };
+`,
+      ".v0-cms/blog/a.md": "---\nat: 2026-11-05T12:34:56.789Z\n---\n",
+      ".v0-cms/blog/b.md": "---\nat: 2026-11-05T12:34:00Z\n---\n",
+    });
+
+    const result = await importV0Command({ targetDir: dir });
+
+    expect(result.problems).toEqual([]);
+    expect(read(dir, "content/blog/a.mdx")).toContain("at: '2026-11-05T12:34:56.789Z'\n");
+    expect(read(dir, "content/blog/b.mdx")).toContain("at: '2026-11-05T12:34'\n");
+  });
+});
+
 describe("graft import v0-cms, refusals", () => {
   it("refuses a folder that already has a Graft config", async () => {
     const dir = project({ "graft.config.ts": "", ".v0-cms/blog/a.md": "---\ntitle: A\n---\n" });
@@ -239,6 +327,19 @@ describe("graft import v0-cms, refusals", () => {
     await expect(importV0Command({ targetDir: dir })).rejects.toMatchObject({
       code: "CONTENT_DIR_NOT_FOUND",
     });
+  });
+
+  it("refuses to replace a content file that is already there, and writes nothing", async () => {
+    const dir = project({
+      "content/blog/a.mdx": "---\ntitle: Mine\n---\n",
+      ".v0-cms/blog/a.md": "---\ntitle: A\n---\n",
+    });
+    await expect(importV0Command({ targetDir: dir })).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+      details: { files: ["content/blog/a.mdx"] },
+    });
+    expect(read(dir, "content/blog/a.mdx")).toBe("---\ntitle: Mine\n---\n");
+    expect(existsSync(join(dir, "graft.config.ts"))).toBe(false);
   });
 
   it("refuses two files that would get the same slug, before writing anything", async () => {
