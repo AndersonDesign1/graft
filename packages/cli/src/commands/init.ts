@@ -158,7 +158,11 @@ function compileBeforeBuild(path: string): boolean {
   if (typeof build !== "string" || build.trim() === "" || /\bgraft\s+compile\b/.test(build)) {
     return false;
   }
-  Object.assign(scripts, { build: `graft compile && ${build}` });
+  // A script with its own operators (`next build || next build --webpack`) is
+  // grouped, so no part of it runs after a failed compile. sh and cmd.exe both
+  // read the parentheses as a group.
+  const guarded = /[|&;]/.test(build) ? `(${build.trim()})` : build;
+  Object.assign(scripts, { build: `graft compile && ${guarded}` });
   const indent = /^[ \t]+(?=")/m.exec(raw)?.[0] ?? "  ";
   writeFileSync(
     path,

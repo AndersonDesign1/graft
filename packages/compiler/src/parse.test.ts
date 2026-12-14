@@ -50,6 +50,18 @@ describe("parseDocument", () => {
     }
   });
 
+  it("quotes a date-only value as written, so quoting it keeps the value", () => {
+    const post = defineCollection({ name: "post", fields: { day: field.string() } });
+    try {
+      parseDocument("---\nday: 2026-01-15 # launch\n---\nBody", post, "posts/a.mdx");
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect((err as GraftError).fix).toContain(
+        'put it in quotes, as "2026-01-15", or "2026-01-15T00:00:00Z" if the field takes a date and time',
+      );
+    }
+  });
+
   it("shows the timestamp a datetime field wants when the string is not one", () => {
     const post = defineCollection({ name: "post", fields: { date: field.datetime() } });
     try {

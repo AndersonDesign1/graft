@@ -92,6 +92,23 @@ describe("initCommand", () => {
     }
   });
 
+  it("groups a build script with its own fallback, so no part runs after a failed compile", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
+    try {
+      writeFileSync(
+        join(dir, "package.json"),
+        '{"scripts":{"build":"next build || next build --webpack"}}',
+        "utf8",
+      );
+      initCommand({ targetDir: dir });
+      expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.build).toBe(
+        "graft compile && (next build || next build --webpack)",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("leaves a .gitignore and build script that already have Graft alone", () => {
     const dir = mkdtempSync(join(tmpdir(), "graft-init-app-"));
     try {
