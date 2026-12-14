@@ -1,5 +1,43 @@
 # @usegraft/assets
 
+## 1.0.0-beta.11
+
+### Minor Changes
+
+- 1cff38d: `graft asset put` and `put_asset` upload videos with a video type and a cache header.
+
+  `contentTypeFor` from `@usegraft/assets` knew images and PDFs only, so an
+  `.mp4` or `.webm` went up as `application/octet-stream`, which Safari will not
+  play. It now types `.mp4`, `.m4v`, `.webm` and `.mov`.
+
+  Uploads also stored no `Cache-Control`, so a CDN in front of a public bucket
+  fell back to its own defaults. `Storage.put` takes `{ cacheControl }`, and the
+  new `cacheControlFor` picks `public, max-age=31536000, immutable` for a new key
+  and `public, max-age=300` for a replacement (`--overwrite`). The CLI's JSON
+  result includes `cacheControl`.
+
+  Signed read links (`url()` without `S3_PUBLIC_URL`, and `presignGet`) now sign
+  `response-cache-control=private, max-age=<expiry>`, so a shared cache cannot
+  keep serving a private file after its link expires, whatever the stored header
+  says.
+
+  Studio's upload route still takes images and PDFs only.
+
+  The `@usegraft/assets` README named the access key variables
+  `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`; the code reads `S3_ACCESS_KEY`
+  and `S3_SECRET_KEY`.
+
+- 7125bf3: Images work with no setup. With no `S3_*` variable set, `graft asset put`, `put_asset` on `graft mcp`, and Studio's Media save files in the site's `public/` folder (`static/` in SvelteKit, or `GRAFT_ASSETS_DIR`), and the site serves them at `/<key>`. Before, all three stopped with `ENV_VAR_MISSING` until a bucket was set up. Set all four `S3_*` variables to use a bucket as before; setting only some of them is still an error.
+
+  On your own machine, Studio's Media now lists and uploads the images and PDFs in that folder without a database. A hosted Studio that saves to GitHub or the database, and a remote MCP server, still need a bucket, because they have no folder that outlives a deploy.
+
+  `graft asset put` also returns the file's `url`, and its `path` when it was saved in the folder. The folder store is `createLocalStorage` and `assetStoreFor` in `@usegraft/assets/local`, kept out of the main entry so that one still runs wherever `fetch` does.
+
+### Patch Changes
+
+- Updated dependencies [2637e34]
+  - @usegraft/contracts@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ## 1.0.0-beta.9

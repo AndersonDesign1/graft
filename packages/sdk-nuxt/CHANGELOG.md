@@ -1,5 +1,22 @@
 # @usegraft/sdk-nuxt
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- Updated dependencies [2637e34]
+- Updated dependencies [1cff38d]
+- Updated dependencies [7125bf3]
+- Updated dependencies [4b5d5b8]
+  - @usegraft/contracts@1.0.0-beta.11
+  - @usegraft/core@1.0.0-beta.11
+  - @usegraft/mcp@1.0.0-beta.11
+  - @usegraft/auth@1.0.0-beta.11
+  - @usegraft/content-api@1.0.0-beta.11
+  - @usegraft/db@1.0.0-beta.11
+  - @usegraft/sdk-nitro@1.0.0-beta.11
+  - @usegraft/sdk-vue@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes

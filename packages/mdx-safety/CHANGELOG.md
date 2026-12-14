@@ -1,5 +1,16 @@
 # @usegraft/mdx-safety
 
+## 1.0.0-beta.11
+
+### Minor Changes
+
+- b89d1fc: New `markdownToMdx(source)` turns Markdown into MDX that the checker accepts. It escapes braces and `<` that MDX would read as code, removes HTML comments, and leaves code blocks alone. A body that already passes is returned unchanged. The result lists anything that still fails.
+
+### Patch Changes
+
+- Updated dependencies [2637e34]
+  - @usegraft/contracts@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes

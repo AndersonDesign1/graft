@@ -1,5 +1,16 @@
 # create-graft
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- Updated dependencies [1cff38d]
+- Updated dependencies [b89d1fc]
+- Updated dependencies [0ae9694]
+- Updated dependencies [7125bf3]
+- Updated dependencies [4b5d5b8]
+  - @usegraft/cli@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes

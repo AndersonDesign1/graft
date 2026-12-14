@@ -1,5 +1,15 @@
 # @usegraft/sdk-react-router
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- Updated dependencies [b89d1fc]
+  - @usegraft/mdx-safety@1.0.0-beta.11
+  - @usegraft/db@1.0.0-beta.11
+  - @usegraft/sdk-core@1.0.0-beta.11
+  - @usegraft/sdk-react@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes

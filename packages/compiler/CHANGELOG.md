@@ -1,5 +1,28 @@
 # @usegraft/compiler
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- 0ae9694: `graft init` in an app that already has a `.gitignore` and a `build` script now adds `.graft/` to the `.gitignore` and puts `graft compile &&` in front of the build. Before, it skipped an existing `.gitignore`, so the index was not ignored, and a plain `next build` shipped the last index it found, leaving out any file that failed the schema. Both changes apply only to the static index, and init lists them.
+
+  A date that fails a schema now says what to write. An unquoted YAML date, which YAML reads as a date rather than text, gets "put it in quotes" with the exact value; a string that is not a timestamp gets an example of one.
+
+  `graft doctor` and `graft studio` no longer say that Studio needs Postgres in a static project. Studio edits files without one; its media library, approvals, branches and accounts need a database.
+
+- 7125bf3: Images work with no setup. With no `S3_*` variable set, `graft asset put`, `put_asset` on `graft mcp`, and Studio's Media save files in the site's `public/` folder (`static/` in SvelteKit, or `GRAFT_ASSETS_DIR`), and the site serves them at `/<key>`. Before, all three stopped with `ENV_VAR_MISSING` until a bucket was set up. Set all four `S3_*` variables to use a bucket as before; setting only some of them is still an error.
+
+  On your own machine, Studio's Media now lists and uploads the images and PDFs in that folder without a database. A hosted Studio that saves to GitHub or the database, and a remote MCP server, still need a bucket, because they have no folder that outlives a deploy.
+
+  `graft asset put` also returns the file's `url`, and its `path` when it was saved in the folder. The folder store is `createLocalStorage` and `assetStoreFor` in `@usegraft/assets/local`, kept out of the main entry so that one still runs wherever `fetch` does.
+
+- Updated dependencies [2637e34]
+- Updated dependencies [b89d1fc]
+  - @usegraft/contracts@1.0.0-beta.11
+  - @usegraft/core@1.0.0-beta.11
+  - @usegraft/mdx-safety@1.0.0-beta.11
+  - @usegraft/db@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Patch Changes
