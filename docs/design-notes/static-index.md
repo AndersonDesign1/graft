@@ -4,9 +4,8 @@
 
 ## Problem
 
-Graft's minimum stack for a marketing site is Node + Postgres. The Netlify /
-Vercel / Cloudflare crowd compares us to Contentlayer, Keystatic, and Astro
-Content Collections — which need zero services. Our own invariant already says
+Graft's minimum stack for a marketing site is Node + Postgres. A content-only
+site on Netlify, Vercel or Cloudflare should need zero services. Our own invariant already says
 the answer: **Postgres is a derived index for authored content.** For a
 content-only project the database holds nothing git cannot rebuild. So it can
 be a file.
