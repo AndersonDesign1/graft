@@ -35,6 +35,31 @@ export interface ProjectedDoc {
   assets: DocAsset[];
 }
 
+/**
+ * What to write instead, for the two date mistakes a schema message alone does
+ * not explain: YAML reads an unquoted date as a Date, which a string field
+ * refuses, and a datetime field wants a full ISO timestamp.
+ */
+function dateHint(
+  frontmatter: unknown,
+  path: readonly PropertyKey[],
+  message: string,
+): string | undefined {
+  let value = frontmatter;
+  for (const key of path) {
+    if (!value || typeof value !== "object") return undefined;
+    // SAFETY: checked to be a non-null object on the line above.
+    value = (value as Record<PropertyKey, unknown>)[key];
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime()) && /expected string/.test(message)) {
+    return `YAML read the unquoted value as a date: put it in quotes, as "${value.toISOString().replace(".000Z", "Z")}"`;
+  }
+  if (typeof value === "string" && /ISO datetime/.test(message)) {
+    return `write a quoted UTC timestamp such as "2026-01-15T09:00:00Z"`;
+  }
+  return undefined;
+}
+
 export function parseDocument(
   raw: string,
   collection: AnyCollection,
@@ -45,7 +70,10 @@ export function parseDocument(
   const result = collection.schema.safeParse(frontmatter);
   if (!result.success) {
     const issues = result.error.issues
-      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .map((issue) => {
+        const hint = dateHint(frontmatter, issue.path, issue.message);
+        return `${issue.path.join(".") || "(root)"}: ${issue.message}${hint ? ` (${hint})` : ""}`;
+      })
       .join("; ");
     throw new GraftError({
       code: "SCHEMA_VALIDATION_FAILED",

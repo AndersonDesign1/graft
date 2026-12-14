@@ -63,7 +63,7 @@ is not supported, because it will not get fixes for them. These steps use the Ap
 the Pages Router.
 
 ```sh
-npm i @usegraft/sdk-next @usegraft/db
+npm i @usegraft/sdk-next @usegraft/db @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -76,7 +76,9 @@ npx @usegraft/cli@latest init
 ```
 
 This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index.
+and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
+puts `graft compile` in front of your `build` script, so a deploy ships an index
+built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -115,6 +117,10 @@ export const graft = createGraft({
 It lives outside `app/` on purpose. A Next.js page file may only export the
 page and its route options, so a client exported from `app/page.tsx` fails the
 build's type check.
+
+The `@/` alias points at the project root only when the app has no `src/`
+folder. With `src/`, it points into `src/`, so import the config by its path
+instead: from `src/lib/graft.ts`, that is `../../graft.config`.
 
 </Step>
 
@@ -192,7 +198,7 @@ Goal: render a compiled document in a server-rendered Nuxt page.
 The module supports Nuxt 4.6 and newer, and Nuxt 5.
 
 ```sh
-npm i @usegraft/sdk-nuxt
+npm i @usegraft/sdk-nuxt @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -205,7 +211,9 @@ npx @usegraft/cli@latest init
 ```
 
 This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index.
+and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
+puts `graft compile` in front of your `build` script, so a deploy ships an index
+built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -300,7 +308,7 @@ Goal: render a compiled document from a server `load` function.
 The SDK supports SvelteKit 2 and 3. SvelteKit 3 needs Node.js 22.17 or newer.
 
 ```sh
-npm i @usegraft/sdk-sveltekit @usegraft/db
+npm i @usegraft/sdk-sveltekit @usegraft/db @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -313,7 +321,9 @@ npx @usegraft/cli@latest init
 ```
 
 This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index.
+and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
+puts `graft compile` in front of your `build` script, so a deploy ships an index
+built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -428,7 +438,7 @@ Goal: render a compiled document in a zero-JavaScript Astro page.
 Astro 7 needs Node.js 22.23.4 or newer. Check yours with `node --version`.
 
 ```sh
-npm i @usegraft/sdk-astro @usegraft/db
+npm i @usegraft/sdk-astro @usegraft/db @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -530,7 +540,7 @@ Goal: render a compiled document from a route loader.
 React Router 8 needs Node.js 22.22 or newer. Check yours with `node --version`.
 
 ```sh
-npm i @usegraft/sdk-react-router @usegraft/db
+npm i @usegraft/sdk-react-router @usegraft/db @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -653,7 +663,7 @@ Goal: render a compiled document through a server function.
 <Step title="Install the TanStack Start SDK and CLI">
 
 ```sh
-npm i @usegraft/sdk-tanstack-start @usegraft/db
+npm i @usegraft/sdk-tanstack-start @usegraft/db @usegraft/core
 npm i -D @usegraft/cli
 ```
 
@@ -781,7 +791,7 @@ Goal: read a compiled document from a script, with no framework involved.
 mkdir my-graft-site && cd my-graft-site
 npm init -y
 npm pkg set type=module
-npm i @usegraft/db @usegraft/sdk-core
+npm i @usegraft/db @usegraft/sdk-core @usegraft/core
 npm i -D @usegraft/cli tsx typescript @types/node
 npx @usegraft/cli@latest init
 ```

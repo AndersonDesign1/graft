@@ -148,7 +148,7 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
           authenticate,
         }),
       staticIndexPath
-        ? "  No database: saves update .graft/index.db. Approvals, branches and accounts need one."
+        ? "  No database: saves write your files and update .graft/index.db. The media library, approvals, branches and accounts need one."
         : "  No DATABASE_URL: saves go to your files, and the index waits for `graft compile`.",
     );
     return;

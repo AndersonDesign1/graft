@@ -38,6 +38,30 @@ describe("parseDocument", () => {
     }
   });
 
+  it("says to quote a date that YAML read as a Date, and what to write", () => {
+    const post = defineCollection({ name: "post", fields: { date: field.datetime() } });
+    try {
+      parseDocument("---\ndate: 2026-01-15T09:30:00Z\n---\nBody", post, "posts/a.mdx");
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect((err as GraftError).fix).toContain(
+        'date: Invalid input: expected string, received Date (YAML read the unquoted value as a date: put it in quotes, as "2026-01-15T09:30:00Z")',
+      );
+    }
+  });
+
+  it("shows the timestamp a datetime field wants when the string is not one", () => {
+    const post = defineCollection({ name: "post", fields: { date: field.datetime() } });
+    try {
+      parseDocument('---\ndate: "12/01/2026"\n---\nBody', post, "posts/a.mdx");
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect((err as GraftError).fix).toContain(
+        'write a quoted UTC timestamp such as "2026-01-15T09:00:00Z"',
+      );
+    }
+  });
+
   it("rejects slugs that are not URL-safe kebab-case", () => {
     for (const bad of ["Hello World", "a/b", "UPPER", "trailing-", "-leading", "dot.mdx"]) {
       try {

@@ -123,7 +123,7 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
       state: "pass",
       title: "Database",
       detail:
-        "None needed: this project compiles its content to a file. Studio and the database content source need Postgres.",
+        "None needed: this project compiles its content to a file, and Studio edits it without one. Studio's media library, approvals and accounts, and the database content source, need Postgres.",
     });
   } else if (!input.db) {
     add({
