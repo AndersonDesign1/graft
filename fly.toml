@@ -1,0 +1,42 @@
+# `fly launch --copy-config` reads this file: a hosted Graft Studio on the
+# container image. Fly has no deploy button; the steps are in deploy/fly.md.
+# `fly launch` replaces the app name and region with the ones you choose.
+app = "graft-studio"
+primary_region = "iad"
+
+[build]
+dockerfile = "deploy/docker/Dockerfile"
+
+[env]
+# The database is Fly Managed Postgres (`fly mpg attach` sets DATABASE_URL),
+# so the container runs only Graft.
+GRAFT_MODE = "serve"
+# The starter in the image: content kept in the database, edited in Studio.
+GRAFT_PROJECT_DIR = "/opt/graft/deploy/starter"
+GRAFT_IMPORT_CONTENT = "1"
+GRAFT_STUDIO = "1"
+# Studio links use https://<app>.fly.dev, which the entrypoint builds from
+# FLY_APP_NAME. Set GRAFT_STUDIO_URL here when you add a custom domain.
+PORT = "3903"
+
+[http_service]
+internal_port = 3903
+force_https = true
+# Every handler is stateless, so stopping an idle Machine is safe. The first
+# request after that waits for a boot.
+auto_stop_machines = "stop"
+auto_start_machines = true
+min_machines_running = 0
+
+[[http_service.checks]]
+# Boot migrates and imports before it serves.
+grace_period = "90s"
+interval = "15s"
+method = "GET"
+path = "/healthz"
+timeout = "5s"
+
+[[vm]]
+memory = "512mb"
+cpu_kind = "shared"
+cpus = 1

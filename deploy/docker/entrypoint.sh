@@ -4,7 +4,8 @@
 # GRAFT_MODE=all-in-one (default): start embedded Postgres 18 + MinIO first.
 # GRAFT_MODE=serve: DATABASE_URL (+ S3_*) point at external services.
 #
-# Project: /project when mounted (graft.config.ts + content/), else the baked
+# Project: GRAFT_PROJECT_DIR (a project in the image), else /project when
+# mounted (graft.config.ts + content/), else the baked
 # example. Mounted projects get a node_modules symlink into the workspace's
 # resolution shim (deploy/docker/project) — pre-1.0 the @usegraft/* packages are
 # unpublished, so the image provides them.
@@ -44,6 +45,23 @@ fi
 
 : "${DATABASE_URL:?DATABASE_URL is required in GRAFT_MODE=serve (point it at your Postgres)}"
 
+# ── No bucket named in serve mode ───────────────────────────────────────────
+# The image's S3_* defaults describe the embedded MinIO, which only exists in
+# all-in-one. A host that runs this image with a managed database and no bucket
+# (the one-click deploys) would otherwise spend a minute at boot asking a
+# server that is not there, then fail. Unset, Studio says uploads need S3_*.
+# Only when all four are still the Dockerfile's values: an operator who runs
+# their own MinIO on loopback with any other key, secret or bucket keeps it.
+if [ "$GRAFT_MODE" = "serve" ] \
+  && [ "${S3_ENDPOINT:-}" = "http://127.0.0.1:9000" ] \
+  && [ "${S3_ACCESS_KEY:-}" = "graft" ] \
+  && [ "${S3_SECRET_KEY:-}" = "graftsecret" ] \
+  && [ "${S3_BUCKET:-}" = "graft-assets" ]; then
+  unset S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET
+  GRAFT_ENSURE_BUCKET=0
+  log "no asset bucket configured: set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET for uploads"
+fi
+
 # ── Asset bucket (idempotent; skip with GRAFT_ENSURE_BUCKET=0 for R2 etc.) ──
 # A SigV4-signed PUT Bucket straight from curl, so the image carries no `mc`.
 # 200 is created, 409 is already there. No answer (000) or a 5xx means storage
@@ -82,15 +100,21 @@ if [ "${GRAFT_ENSURE_BUCKET:-1}" = "1" ]; then
 fi
 
 # ── Project selection ───────────────────────────────────────────────────────
-if [ -f /project/graft.config.ts ]; then
+# GRAFT_PROJECT_DIR names a project inside the image, such as the starter the
+# one-click deploys serve (deploy/starter). Otherwise /project when mounted,
+# else the example.
+if [ -n "${GRAFT_PROJECT_DIR:-}" ]; then
+  [ -f "$GRAFT_PROJECT_DIR/graft.config.ts" ] || { log "GRAFT_PROJECT_DIR=$GRAFT_PROJECT_DIR has no graft.config.ts"; exit 1; }
+  PROJECT_DIR="$GRAFT_PROJECT_DIR"
+elif [ -f /project/graft.config.ts ]; then
   PROJECT_DIR=/project
-  if [ ! -e /project/node_modules ]; then
-    ln -s /opt/graft/deploy/docker/project/node_modules /project/node_modules
-    log "linked /project/node_modules → the image's @usegraft/* packages (pre-1.0: unpublished)"
-  fi
 else
   PROJECT_DIR=/opt/graft/examples/landing-page
   log "no project mounted at /project — serving the example project"
+fi
+if [ "$PROJECT_DIR" != /opt/graft/examples/landing-page ] && [ ! -e "$PROJECT_DIR/node_modules" ]; then
+  ln -s /opt/graft/deploy/docker/project/node_modules "$PROJECT_DIR/node_modules"
+  log "linked $PROJECT_DIR/node_modules → the image's @usegraft/* packages"
 fi
 cd "$PROJECT_DIR"
 
@@ -100,6 +124,14 @@ node /opt/graft/packages/db/scripts/migrate.mjs
 
 log "compiling authored content…"
 graft compile
+
+# A project whose content lives in the database starts from its files once.
+# Safe on every boot: the import only brings in documents with no published
+# version, so it never overwrites an edit and never brings back a deletion.
+if [ "${GRAFT_IMPORT_CONTENT:-0}" = "1" ]; then
+  log "importing content files the database does not have yet…"
+  graft content import
+fi
 
 # ── Hardening: serve under a runtime role that can never decide approvals.
 # Default ON in all-in-one, where the container owns the database and creates
@@ -141,6 +173,26 @@ if [ "$GRAFT_HARDEN" = "1" ]; then
     console.log(u.href);
   ")"
   log "serving as ${ROLE} (serves, projects content, requests approvals — never decides one)"
+fi
+
+# ── Studio's public address ─────────────────────────────────────────────────
+# Invitation and password links are built from GRAFT_STUDIO_URL, else from the
+# request, which behind a host's TLS proxy reads http://<Host>. Both are wrong
+# for a link that carries a token: http sends it in the clear, and Host is
+# whatever the caller sent. So when it is unset, take the address the host
+# itself publishes for this service. Nothing here reads a request header.
+if [ -z "${GRAFT_STUDIO_URL:-}" ]; then
+  if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    GRAFT_STUDIO_URL="$RENDER_EXTERNAL_URL"
+  elif [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+    GRAFT_STUDIO_URL="https://${RAILWAY_PUBLIC_DOMAIN}"
+  elif [ -n "${FLY_APP_NAME:-}" ]; then
+    GRAFT_STUDIO_URL="https://${FLY_APP_NAME}.fly.dev"
+  fi
+  if [ -n "${GRAFT_STUDIO_URL:-}" ]; then
+    export GRAFT_STUDIO_URL
+    log "Studio links use ${GRAFT_STUDIO_URL} (set GRAFT_STUDIO_URL for a custom domain)"
+  fi
 fi
 
 # ── Identity defaults: never expose an unauthenticated MCP surface ──────────

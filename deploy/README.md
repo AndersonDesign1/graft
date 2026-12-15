@@ -6,6 +6,7 @@ where your compute runs:
 
 | Adapter                 | Topology  | Runs                                                                                |
 | ----------------------- | --------- | ----------------------------------------------------------------------------------- |
+| [Render](./render.md)   | container | the same image with a Render Postgres; a Deploy to Render button (`render.yaml`)    |
 | [Railway](./railway.md) | container | the `deploy/docker` image (`GRAFT_MODE=serve`) + managed Postgres/R2                |
 | [Fly.io](./fly.md)      | container | the same image on Fly Machines; Tigris or R2 for assets                             |
 | [VPS](./vps.md)         | container | the split compose (`db`/`storage`/`graft`) behind a reverse proxy                   |
@@ -13,6 +14,16 @@ where your compute runs:
 
 Both topologies serve identical bytes: `graft serve` and an app route mount the
 same stateless `Request → Response` handlers.
+
+## One-click Studio
+
+The Render button, a Railway template and `fly.toml` all run the same thing:
+the image in `GRAFT_MODE=serve`, the host's Postgres as `DATABASE_URL`, and
+the starter in `deploy/starter` (`GRAFT_PROJECT_DIR`), whose content lives in
+the database. `GRAFT_IMPORT_CONTENT=1` loads its example entries on first boot.
+No GitHub setup is needed. The owner account is created at `/studio` with the
+setup code from the boot log. See
+[Deploy with one click](../examples/docs-site/content/docs/one-click-deploy.mdx).
 
 ## Studio for a content team
 

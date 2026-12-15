@@ -1,0 +1,174 @@
+---
+title: Deploy with one click
+description: "Get a hosted Studio with its own Postgres database on Render from a button, or on Fly.io from the command line, with no GitHub setup."
+section: Deploy & operate
+order: 7
+---
+
+<p className="kicker">Press a button or run a few commands, and your team has a Studio URL.</p>
+
+<TierBadge tier="postgres" />
+
+Each deploy here runs the same thing: the [Graft container](/docs/deploy#run-the-container)
+serving Studio, with a Postgres database from the host. It serves a starter
+project with two collections, Posts and Pages, and four example entries. The
+content lives in the database ([Content in the database](/docs/content-in-the-database)),
+so a publish in Studio is live straight away and you need no GitHub App,
+token or redeploy.
+
+Your website reads the published content from the same server, through the
+[Content API](/docs/content-api) at `/api/content/v1/documents`.
+
+## Choose a host
+
+| Host | How you start | What you get | Free tier and its limits | After the free tier |
+| --- | --- | --- | --- | --- |
+| Render | The button below | Studio and a Postgres database | Free web service (512 MB) stops after 15 minutes idle and takes about a minute to wake. Free Postgres has 1 GB and expires after 30 days | About $13 a month: $7 for the service, $6 for the database |
+| Railway | By hand for now (see below) | Studio and a Postgres database | Free plan: $5 of usage a month, 0.5 GB of memory per service | Hobby plan: $5 a month, which includes $5 of usage |
+| Fly.io | A few commands | Studio on a Machine that stops when idle, and Managed Postgres | Free plan: $5 of usage a month once you add a card. That covers the $4 database and some Machine time | About $8 a month: $3.69 for a 512 MB Machine running all month, $4 for the database |
+
+Prices are each host's own list prices in December 2026. Check the host's
+pricing page before you rely on them.
+
+Vercel and Cloudflare have no button. Studio is served by `graft serve`, a
+Node.js server, and Graft has no way yet to mount Studio inside a framework
+app. Vercel runs functions, not a server you start. Cloudflare can run the
+container only on its paid Workers plan, and neither host makes a Postgres
+database for you. If your site is on Vercel, host Studio on one of the hosts
+above and read the content from your site with the Content API.
+
+## Deploy on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AndersonDesign1/graft)
+
+Render reads `render.yaml` from the repository. It makes a web service from
+the container and a free Postgres database, and generates the Studio secret.
+Pushes to the repository do not redeploy your copy.
+
+<Callout label="The free database is deleted after 44 days" type="warning">
+
+Render's free Postgres expires 30 days after it is made, and Render deletes it
+14 days after that, with your content. Upgrade the database before then if you
+keep the site.
+
+</Callout>
+
+## Deploy on Railway
+
+Railway's template is not published yet. Until it is, set it up by hand in a
+new Railway project:
+
+1. Add a Postgres database.
+2. Add a service from the GitHub repository `AndersonDesign1/graft`.
+3. Give the service the variables in the table below.
+4. Under the service's networking settings, make a public domain on port 3903.
+
+| Variable | Value |
+| --- | --- |
+| `RAILWAY_DOCKERFILE_PATH` | `deploy/docker/Dockerfile` |
+| `GRAFT_MODE` | `serve` |
+| `GRAFT_PROJECT_DIR` | `/opt/graft/deploy/starter` |
+| `GRAFT_IMPORT_CONTENT` | `1` |
+| `GRAFT_STUDIO` | `1` |
+| `GRAFT_STUDIO_SECRET` | The output of `openssl rand -base64 48` |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `PORT` | `3903` |
+| `GRAFT_STUDIO_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` |
+
+## Deploy on Fly.io
+
+Fly has no deploy button. The repository's `fly.toml` has the settings, and
+these commands make the app, the database and the Studio secret:
+
+<CodeBlock title="Terminal">
+
+```sh
+git clone https://github.com/AndersonDesign1/graft
+cd graft
+fly launch --copy-config --no-deploy --name your-app
+fly mpg create
+fly mpg attach <cluster-id> -a your-app
+fly secrets set GRAFT_STUDIO_SECRET="$(openssl rand -base64 48)" -a your-app
+fly deploy -a your-app
+```
+
+</CodeBlock>
+
+`fly mpg create` prints the cluster ID, and `fly mpg attach` sets
+`DATABASE_URL` on the app.
+
+## Create the owner account
+
+Studio is open to anyone who can reach the URL until someone owns it, so it
+asks the first visitor for a setup code that only the person who deployed it
+can see.
+
+<Steps>
+
+<Step title="Find the setup code in the logs">
+
+Open the deploy's logs: **Logs** on Render, the deployment's logs on Railway,
+or `fly logs -a your-app`. Look for this line:
+
+<CodeBlock title="Deploy logs">
+
+```text
+Studio has no accounts yet. Open /studio and create the owner with setup code XVSVS-WM5BR.
+```
+
+</CodeBlock>
+
+</Step>
+
+<Step title="Create the owner">
+
+Open `https://<your-site>/studio`, enter your name, email, a password and the
+code. You see the four starter entries.
+
+</Step>
+
+<Step title="Invite your team">
+
+Open **Settings, People**, add each person's email and role, and send them
+the link Studio shows. See [Host Studio for your team](/docs/studio-hosting#2-let-people-sign-in).
+
+</Step>
+
+</Steps>
+
+## What no button can do for you
+
+These need an account or a decision that only you have:
+
+| To | Do this |
+| --- | --- |
+| Upload images and files | Set `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` and `S3_BUCKET` on the service. Any S3-compatible bucket works, such as R2. Until then, Studio says uploads need them |
+| Let people sign in with GitHub or Google | Create the OAuth app and set its variables. See [Host Studio for your team](/docs/studio-hosting#2-let-people-sign-in) |
+| Keep content as files in Git instead | Create a GitHub App or token and set the `GRAFT_GITHUB_*` variables. See [Host Studio for your team](/docs/studio-hosting#1-give-studio-access-to-the-repository) |
+| Change the collections | Fork the repository, edit `deploy/starter/graft.config.ts`, and deploy your fork |
+| Serve with a database login that cannot approve | Set `GRAFT_RUNTIME_PASSWORD`. See [Hardening](/docs/hardening) |
+| Use your own domain | Add it in the host's settings, and set `GRAFT_STUDIO_URL` to it, such as `https://cms.example.com`, so invitation links use it |
+
+Invitation and password links use the host's https address: the container
+reads it from `RENDER_EXTERNAL_URL` on Render, `RAILWAY_PUBLIC_DOMAIN` on
+Railway and `FLY_APP_NAME` on Fly, unless `GRAFT_STUDIO_URL` is set.
+
+The Studio secret signs sessions and links. Render and Railway generate it;
+on Fly you set it with `fly secrets set`. Changing it signs out everyone who
+signed in with GitHub, Google or an invite link.
+
+## Check it works
+
+1. `https://<your-site>/healthz` answers `{"ok":true, ...}`.
+2. Change an entry in Studio and publish it.
+3. `https://<your-site>/api/content/v1/documents?collection=pages` shows the
+   change.
+
+## Next steps
+
+- [Host Studio for your team](/docs/studio-hosting) covers roles, sign-in
+  options and publishing to GitHub.
+- [The Content API](/docs/content-api) is how your site reads what editors
+  publish.
+- [Hardening](/docs/hardening) sets up a database login that cannot approve
+  its own deletes.
