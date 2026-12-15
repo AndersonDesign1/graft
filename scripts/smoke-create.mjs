@@ -76,8 +76,8 @@ function run(command, args, cwd = site) {
   if (result.status !== 0) throw new Error(`${command} ${args[0]} exited with ${result.status}`);
 }
 
-// 1. The site, as `npm create graft` writes it. Files and no database, so
-// nothing here reaches the network but npm.
+// 1. The site, as `npm create graft` writes it with the defaults: files and
+// no database, so nothing here reaches the network but npm.
 console.log(`graft create --framework ${framework}, from ${repo}`);
 run(
   process.execPath,
@@ -87,10 +87,6 @@ run(
     site,
     "--template",
     "blog",
-    "--edit",
-    "code",
-    "--database",
-    "none",
     "--framework",
     framework,
     "--no-install",
@@ -320,11 +316,14 @@ try {
   stop();
 }
 
-// 5. `npm run dev`: a content edit shows on the next page load.
-const dev = manifest.scripts.dev.replace(/^graft dev -- /, "").split(" ");
+// 5. `npm run dev`: the site and Studio start together, and a content edit
+// shows on the next page load. The dev script is `graft dev --studio -- <server>`.
+const studio = manifest.scripts.dev.startsWith("graft dev --studio -- ");
+check(studio, "the dev script runs Studio next to the site");
+const dev = manifest.scripts.dev.replace(/^graft dev (--studio )?-- /, "").split(" ");
 const portAt = dev.indexOf("--port");
 if (portAt >= 0) dev.splice(portAt, 2);
-await checkDevLoop({
+const devLoop = {
   appDir: site,
   devServer: [...dev, "--port", String(devPort)],
   url: `http://localhost:${devPort}/posts/hello-world`,
@@ -334,7 +333,10 @@ await checkDevLoop({
   before: ">Hello, world</h1>",
   after: ">Hello, edited</h1>",
   check,
-});
+};
+// Studio on a port of its own, so it cannot collide with the site or another smoke.
+if (studio) devLoop.studioPort = port + 2;
+await checkDevLoop(devLoop);
 
 if (failures.length > 0) {
   console.error(

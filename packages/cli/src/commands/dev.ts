@@ -6,7 +6,8 @@
  *
  * `graft dev -- next dev` also runs the site's own dev server, after the first
  * compile so the index exists when it starts. One terminal, one Ctrl+C: when
- * either stops, both do.
+ * either stops, both do. `--studio` serves Studio from this process too, so
+ * `npm run dev` in a new site starts everything a first edit needs.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, watch, type FSWatcher } from "node:fs";
@@ -23,6 +24,7 @@ import {
 import { reportError } from "../output";
 import { formatCompileResult } from "../report";
 import { assertNoStaticBranch } from "./compile";
+import type { RunningStudio } from "./studio";
 
 const DEBOUNCE_MS = 150;
 
@@ -31,6 +33,10 @@ export interface DevCommandOptions {
   branchId?: string;
   /** A dev server to run alongside, such as ["next", "dev"]: what follows `--`. */
   command?: readonly string[];
+  /** Serve Studio too, on GRAFT_STUDIO_PORT or 4983, from the first compile that succeeds. */
+  studio?: boolean;
+  /** Overridable for tests: where Studio listens. */
+  studioPort?: number;
 }
 
 /**
@@ -79,6 +85,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let compiled = false;
   /** Starts the dev server once a compile has succeeded; set once the stop logic below exists. */
   let startServerIfReady: (() => void) | undefined;
+  /** Restarts Studio on the config the last compile used; set once Studio can run. */
+  let restartStudio: (() => void) | undefined;
 
   const runCompile = async (): Promise<void> => {
     if (compiling) {
@@ -86,9 +94,12 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       return;
     }
     compiling = true;
+    /** Studio loaded the config when it started, so a new one means a new Studio. */
+    let configReloaded = false;
     try {
       if (configDirty) {
         configDirty = false;
+        configReloaded = true;
         const previous = config;
         config = await loadConfig(configPath);
         console.log(`reloaded ${basename(configPath)}`);
@@ -123,6 +134,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
             });
       console.log(formatCompileResult(result));
       compiled = true;
+      // After the compile succeeds, so Studio never runs a config the index refused.
+      if (configReloaded) restartStudio?.();
       startServerIfReady?.();
     } catch (error) {
       // Keep watching: the next save is the retry.
@@ -216,8 +229,13 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
     );
   }
   let server: ChildProcess | undefined;
+  let studio: RunningStudio | undefined;
+  /** Set once Studio has been asked to start, so it starts once. */
+  let studioStarted = false;
   const exitCode = await new Promise<number>((resolveStopped) => {
     const stop = (code: number): void => {
+      // First, so a Studio still starting closes itself when it is up.
+      stopping = true;
       clearTimeout(timer);
       clearInterval(announcer);
       contentWatcher?.close();
@@ -239,7 +257,29 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
     process.once("SIGINT", onSignal);
     process.once("SIGTERM", onSignal);
     startServerIfReady = (): void => {
-      if (!command || !compiled || server || stopping) return;
+      if (!compiled || stopping) return;
+      // Studio first, so its address prints before the dev server's output.
+      if (options.studio && !studioStarted) {
+        studioStarted = true;
+        void startDevStudio(options).then(
+          (running) => {
+            if (stopping) return void running.close();
+            studio = running;
+            for (const line of studioLines(running.origin, command !== undefined)) {
+              console.log(line);
+            }
+            startServerIfReady?.();
+          },
+          (error: unknown) => {
+            reportError(asGraftError(error), false);
+            if (server) stopServer(server, "SIGTERM");
+            else stop(1);
+          },
+        );
+        return;
+      }
+      if (options.studio && !studio) return;
+      if (!command || server) return;
       const started = startServer(command, options.cwd);
       server = started;
       started.once("exit", (code, signal) => {
@@ -261,12 +301,71 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
         stop(127);
       });
     };
+    restartStudio = (): void => {
+      const running = studio;
+      if (!running || stopping) return;
+      studio = undefined;
+      void running
+        .close()
+        .then(() => startDevStudio(options))
+        .then(
+          (restarted) => {
+            if (stopping) return void restarted.close();
+            studio = restarted;
+            console.log(`Studio restarted with the new ${basename(configPath)}`);
+          },
+          (error: unknown) => {
+            reportError(asGraftError(error), false);
+            if (server) stopServer(server, "SIGTERM");
+            else stop(1);
+          },
+        );
+    };
     startServerIfReady();
   });
 
+  await studio?.close();
   await branch?.close();
   await control?.close();
   return exitCode;
+}
+
+/** Start Studio for `graft dev --studio`, turning a port that is taken into a Graft error. */
+async function startDevStudio(options: DevCommandOptions): Promise<RunningStudio> {
+  const { startStudio } = await import("./studio");
+  const port = options.studioPort ?? Number(process.env.GRAFT_STUDIO_PORT ?? 4983);
+  try {
+    return await startStudio({ cwd: options.cwd, branchId: options.branchId, port });
+  } catch (error) {
+    // SAFETY: a listen failure is a Node system error; anything else has no
+    // `code`, reads as undefined, and is rethrown as it is.
+    if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
+    throw new GraftError({
+      code: "USAGE_INVALID",
+      message: `Studio could not start: port ${port} is already in use.`,
+      fix: "Stop what is using it (often another `npm run dev` or `graft studio`), or set GRAFT_STUDIO_PORT to a free port, then run it again.",
+      details: { port },
+    });
+  }
+}
+
+function asGraftError(error: unknown): GraftError {
+  if (error instanceof GraftError) return error;
+  return new GraftError({
+    code: "USAGE_INVALID",
+    message: `Studio could not start: ${error instanceof Error ? error.message : String(error)}.`,
+    fix: "Run `npx graft studio` on its own to see the whole error.",
+  });
+}
+
+/** What `graft dev --studio` prints once Studio is up: where it is, and the first edit to try. */
+export function studioLines(origin: string, withSite: boolean): string[] {
+  return [
+    `Studio: ${origin}/`,
+    withSite
+      ? "Try it: open Studio, change a title and save, then reload the site."
+      : "Try it: open Studio, change a title and save. graft dev recompiles the content.",
+  ];
 }
 
 /**

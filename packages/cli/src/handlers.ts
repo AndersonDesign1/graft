@@ -204,6 +204,7 @@ const handlers = {
       cwd: ctx.cwd,
       branchId: branchOf(ctx),
       command: ctx.args,
+      studio: ctx.flags.bool("studio"),
     });
     return { exitCode };
   },

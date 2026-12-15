@@ -6,10 +6,19 @@ Make a new [Graft](https://graft.page) site:
 npm create graft@latest my-site
 ```
 
-It asks what kind of site you want, how people will edit it, and whether to
-make a free database. Then it writes the site, installs it and loads example
-content. Every question has a flag, so a coding agent can run it without
-prompts:
+It asks what kind of site you want and how people will edit it. Then it
+writes the site, installs it and adds sample content. Pressing Enter at every
+question gives a Next.js blog whose content is files in git, with no database
+or account. Then run the site and Studio, the editor, together:
+
+```sh
+cd my-site
+npm run dev
+```
+
+Every question has a flag, so a coding agent can run it without prompts.
+`--edit online` keeps the content in a database instead, and `--database new`
+makes a free one to claim later:
 
 ```sh
 npm create graft@latest my-site -- --template blog --edit online --database new --yes

@@ -38,15 +38,15 @@ describe("the SvelteKit site", () => {
 });
 
 describe("the dev script", () => {
-  it("runs the site's dev server under graft dev, so content edits recompile", () => {
+  it("runs the site's dev server and Studio under graft dev, so content edits recompile", () => {
     for (const [framework, dev] of [
-      ["next", "graft dev -- next dev"],
-      ["nuxt", "graft dev -- nuxt dev"],
-      ["sveltekit", "graft dev -- vite dev --port 3000"],
+      ["next", "graft dev --studio -- next dev"],
+      ["nuxt", "graft dev --studio -- nuxt dev"],
+      ["sveltekit", "graft dev --studio -- vite dev --port 3000"],
       // Astro 7 moves astro dev to the background when an agent runs it, unless --ignore-lock.
-      ["astro", "graft dev -- astro dev --ignore-lock"],
-      ["react-router", "graft dev -- react-router dev --port 3000"],
-      ["tanstack-start", "graft dev -- vite dev --port 3000"],
+      ["astro", "graft dev --studio -- astro dev --ignore-lock"],
+      ["react-router", "graft dev --studio -- react-router dev --port 3000"],
+      ["tanstack-start", "graft dev --studio -- vite dev --port 3000"],
     ] as const) {
       const files = scaffoldFiles({ ...base, framework });
       expect(JSON.parse(files["package.json"] ?? "{}").scripts.dev, framework).toBe(dev);
@@ -58,7 +58,9 @@ describe("AGENTS.md", () => {
   it("says files recompile as they are saved, and database content shows when published", () => {
     for (const { name: framework } of SITE_FRAMEWORKS) {
       const fromFiles = scaffoldFiles({ ...base, framework })["AGENTS.md"];
-      expect(fromFiles, framework).toContain("Content recompiles as you save a file");
+      expect(fromFiles, framework).toContain(
+        "and Studio, the editor, at http://localhost:4983. Content recompiles as you save, in Studio or a file",
+      );
       expect(fromFiles, framework).not.toContain("npx graft compile` after editing");
       const live = scaffoldFiles({ ...base, framework, source: "database", index: "postgres" })[
         "AGENTS.md"

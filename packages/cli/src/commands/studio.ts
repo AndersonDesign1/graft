@@ -108,7 +108,46 @@ function openBrowser(url: string): void {
   });
 }
 
+/** A Studio that is serving, from `startStudio`. */
+export interface RunningStudio {
+  /** Where it answers, such as http://127.0.0.1:4983. */
+  origin: string;
+  /** What Studio can do without a database, or undefined when it has one. */
+  note?: string;
+  /** Stop serving and close its database connections. */
+  close: () => Promise<void>;
+}
+
+/**
+ * `graft studio` until SIGINT or SIGTERM. `graft dev --studio` runs the same
+ * Studio with `startStudio`, and stops it with the dev server.
+ */
 export async function studioCommand(options: StudioCommandOptions): Promise<void> {
+  const studio = await startStudio(options);
+  const branchName = options.branchId ?? "main";
+  try {
+    console.log(
+      [
+        `graft studio — branch "${branchName}" (opt-in)`,
+        `  ui         GET  ${studio.origin}/`,
+        `  openapi    GET  ${studio.origin}/api/studio/v1/openapi.json`,
+        studio.note ?? `  Edit content, approve/deny — same ops as MCP/CLI.`,
+      ].join("\n"),
+    );
+    const { hostname, port } = new URL(studio.origin);
+    if (hostname === "127.0.0.1") openBrowser(studioPreviewUrl(Number(port), branchName));
+    await new Promise<void>((resolve) => {
+      const stop = (): void => resolve();
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+    });
+  } finally {
+    await studio.close();
+  }
+}
+
+/** Serve Studio and return once it is listening; `close` stops it. */
+export async function startStudio(options: StudioCommandOptions): Promise<RunningStudio> {
   loadProjectEnv(options.cwd);
   const config = await loadConfig(findConfig(options.cwd));
   // Built before any connection opens, so a bad GRAFT_REVALIDATE_URL stops the
@@ -140,45 +179,56 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
   if (isStatic) assertNoStaticBranch(options.branchId);
   if (isStatic || (!process.env.DATABASE_URL && config.content.source !== "database")) {
     const staticIndexPath = config.index.driver === "static" ? config.index.path : undefined;
-    await listenStudio(
-      options,
-      branchName,
-      (authenticate) =>
-        createStudioHandler({
-          ...base,
-          ...(staticIndexPath ? { staticIndexPath } : {}),
-          defaultBranch: branchName,
-          authenticate,
-        }),
-      staticIndexPath
+    const server = await listenStudio(options, (authenticate) =>
+      createStudioHandler({
+        ...base,
+        ...(staticIndexPath ? { staticIndexPath } : {}),
+        defaultBranch: branchName,
+        authenticate,
+      }),
+    );
+    return {
+      origin: server.origin,
+      note: staticIndexPath
         ? "  No database: saves write your files and update .graft/index.db, and Media keeps images in public/. Approvals, branches and accounts need one."
         : "  No DATABASE_URL: saves go to your files, and the index waits for `graft compile`.",
-    );
-    return;
+      close: server.close,
+    };
   }
 
   const url = requireDatabaseUrl();
   const { createDb, resolveBranchHandle, scopeWriteBranch } = await import("@usegraft/db");
   const control = createDb(url);
+  let branch: Awaited<ReturnType<typeof resolveBranchHandle>> | undefined;
   try {
-    const branch = await resolveBranchHandle(control.db, branchName, { databaseUrl: url });
-    try {
-      const writeBranch = scopeWriteBranch(branch.scope);
-      const store = await databaseStoreFor(config, branch.db, writeBranch);
-      await listenStudio(options, branchName, (authenticate) =>
-        createStudioHandler({
-          ...base,
-          db: branch.db,
-          defaultBranch: writeBranch,
-          ...(store ? { store } : {}),
-          authenticate,
-        }),
-      );
-    } finally {
-      await branch.close();
-    }
-  } finally {
+    branch = await resolveBranchHandle(control.db, branchName, { databaseUrl: url });
+    const opened = branch;
+    const writeBranch = scopeWriteBranch(opened.scope);
+    const store = await databaseStoreFor(config, opened.db, writeBranch);
+    const server = await listenStudio(options, (authenticate) =>
+      createStudioHandler({
+        ...base,
+        db: opened.db,
+        defaultBranch: writeBranch,
+        ...(store ? { store } : {}),
+        authenticate,
+      }),
+    );
+    return {
+      origin: server.origin,
+      close: async () => {
+        try {
+          await server.close();
+        } finally {
+          await opened.close();
+          await control.close();
+        }
+      },
+    };
+  } catch (error) {
+    await branch?.close();
     await control.close();
+    throw error;
   }
 }
 
@@ -207,74 +257,53 @@ export function operatorAuthenticate(
   };
 }
 
-/** Serve a Studio until SIGINT or SIGTERM, on loopback unless told otherwise. */
+/** Serve a Studio on loopback unless told otherwise, and return where it listens. */
 async function listenStudio(
   options: StudioCommandOptions,
-  branchName: string,
   handlerFor: (
     authenticate: StudioAuthenticate,
   ) => ReturnType<typeof import("@usegraft/studio").createStudioHandler>,
-  note?: string,
-): Promise<void> {
-  let server: Server | undefined;
-  try {
-    const host = options.host ?? process.env.HOST ?? "127.0.0.1";
-    const requestedPort = options.port ?? Number(process.env.GRAFT_STUDIO_PORT ?? 4983);
-    if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535) {
-      throw new GraftError({
-        code: "INPUT_VALIDATION_FAILED",
-        message: `"${options.port ?? process.env.GRAFT_STUDIO_PORT}" is not a valid port.`,
-        fix: "Pass --port <0-65535> (0 picks a free port).",
-      });
-    }
-
-    const loopback = isLoopback(host);
-    const devToken = process.env.GRAFT_DEV_TOKEN;
-    if (!loopback && !devToken) {
-      console.warn(
-        "[graft studio] WARNING: binding beyond loopback with no GRAFT_DEV_TOKEN — " +
-          "set a bearer token before exposing Studio to a network.",
-      );
-    }
-
-    const { ROLE_SCOPES } = await import("@usegraft/studio");
-    const handler = handlerFor(operatorAuthenticate(loopback, devToken, ROLE_SCOPES.admin));
-    const listening = createServer(
-      createNodeListener(handler, { allowedHosts: allowedHostsFor(host) }),
-    );
-    server = listening;
-    await new Promise<void>((resolve, reject) => {
-      listening.once("error", reject);
-      listening.listen(requestedPort, host, () => resolve());
+): Promise<{ origin: string; close: () => Promise<void> }> {
+  const host = options.host ?? process.env.HOST ?? "127.0.0.1";
+  const requestedPort = options.port ?? Number(process.env.GRAFT_STUDIO_PORT ?? 4983);
+  if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535) {
+    throw new GraftError({
+      code: "INPUT_VALIDATION_FAILED",
+      message: `"${options.port ?? process.env.GRAFT_STUDIO_PORT}" is not a valid port.`,
+      fix: "Pass --port <0-65535> (0 picks a free port).",
     });
-    const address = listening.address();
-    const port = typeof address === "object" && address ? address.port : requestedPort;
-    const origin = loopback ? `http://127.0.0.1:${port}` : `http://${host}:${port}`;
-
-    console.log(
-      [
-        `graft studio — branch "${branchName}" (opt-in)`,
-        `  ui         GET  ${origin}/`,
-        `  openapi    GET  ${origin}/api/studio/v1/openapi.json`,
-        note ?? `  Edit content, approve/deny — same ops as MCP/CLI.`,
-      ].join("\n"),
-    );
-
-    if (loopback) openBrowser(studioPreviewUrl(port, branchName));
-
-    await new Promise<void>((resolve) => {
-      const stop = (): void => resolve();
-      process.once("SIGINT", stop);
-      process.once("SIGTERM", stop);
-    });
-  } finally {
-    const bound = server;
-    if (bound?.listening) {
-      await new Promise<void>((resolve, reject) => {
-        bound.close((err) => (err ? reject(err) : resolve()));
-      });
-    }
   }
+
+  const loopback = isLoopback(host);
+  const devToken = process.env.GRAFT_DEV_TOKEN;
+  if (!loopback && !devToken) {
+    console.warn(
+      "[graft studio] WARNING: binding beyond loopback with no GRAFT_DEV_TOKEN — " +
+        "set a bearer token before exposing Studio to a network.",
+    );
+  }
+
+  const { ROLE_SCOPES } = await import("@usegraft/studio");
+  const handler = handlerFor(operatorAuthenticate(loopback, devToken, ROLE_SCOPES.admin));
+  const server: Server = createServer(
+    createNodeListener(handler, { allowedHosts: allowedHostsFor(host) }),
+  );
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(requestedPort, host, () => resolve());
+  });
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : requestedPort;
+  return {
+    origin: loopback ? `http://127.0.0.1:${port}` : `http://${host}:${port}`,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        if (!server.listening) return resolve();
+        server.close((err) => (err ? reject(err) : resolve()));
+        // A browser keeps its connection open; without this, close waits for it.
+        server.closeAllConnections();
+      }),
+  };
 }
 
 export interface StudioInviteOptions {

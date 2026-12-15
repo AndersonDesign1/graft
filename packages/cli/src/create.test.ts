@@ -170,7 +170,8 @@ describe("graft create, with the content in git and no database", () => {
     });
     if (agent !== undefined) process.env.npm_config_user_agent = agent;
     expect(result.installed).toBe(false);
-    expect(result.next.slice(0, 3)).toEqual([`cd ${dir}`, "npm install", "npx graft compile"]);
+    // `npm run dev` compiles before the site starts, so there is no compile step.
+    expect(result.next).toEqual([`cd ${dir}`, "npm install", "npm run dev"]);
     expect(existsSync(join(dir, ".graft"))).toBe(false);
     const status = await doctorCommand({ cwd: dir });
     expect(status.ready).toBe(false);
@@ -207,14 +208,68 @@ describe("graft create, with the content in git and no database", () => {
     ).rejects.toMatchObject({ code: "INPUT_VALIDATION_FAILED" });
   });
 
+  it("with --yes alone, makes a Next.js blog in git with no database, and prints two commands", async () => {
+    const dir = join(root, "defaults");
+    const agent = process.env.npm_config_user_agent;
+    delete process.env.npm_config_user_agent;
+    const requests: string[] = [];
+    const lines: string[] = [];
+    try {
+      const result = await createCommand({
+        dir,
+        yes: true,
+        fetch: (async (input: string | URL | Request) => {
+          requests.push(String(input));
+          throw new Error("the defaults must not reach the network");
+        }) as typeof fetch,
+        runInstall: () => {},
+        log: (line) => lines.push(line),
+      });
+      expect(result).toMatchObject({
+        template: "blog",
+        framework: "next",
+        source: "git",
+        index: "static",
+        database: "none",
+        next: [`cd ${dir}`, "npm run dev"],
+      });
+    } finally {
+      if (agent !== undefined) process.env.npm_config_user_agent = agent;
+    }
+    expect(requests).toEqual([]);
+    expect(lines.slice(-3)).toEqual([
+      "Next, run these to start the site and Studio, the editor:",
+      `  cd ${dir}`,
+      "  npm run dev",
+    ]);
+    expect(lines.join("\n")).not.toMatch(/database|compile|engine/i);
+
+    const read = (path: string) => readFileSync(join(dir, path), "utf8");
+    expect(existsSync(join(dir, ".env"))).toBe(false);
+    expect(existsSync(join(dir, ".graft", "index.db"))).toBe(true);
+    expect(read(".gitignore").split("\n")).toContain(".graft/");
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts).toMatchObject({
+      dev: "graft dev --studio -- next dev",
+      build: "graft compile && next build",
+      studio: "graft studio",
+    });
+    expect(Object.keys(pkg.dependencies)).toEqual(
+      expect.arrayContaining(["@usegraft/core", "@usegraft/db", "@usegraft/sdk-next", "next"]),
+    );
+    expect(read("next.config.mjs")).toContain("export default withGraft({});");
+  });
+
   it("asks the questions a flag didn't answer", async () => {
     const asked: string[] = [];
+    const defaults: string[] = [];
     let shortNames: boolean[] = [];
     const result = await createCommand({
       dir: join(root, "asked"),
       install: false,
       ask: async (question, choices, fallback, accepts) => {
         asked.push(question.split(/[?.]/)[0] ?? question);
+        defaults.push(fallback);
         if (question.startsWith("Make"))
           shortNames = ["rr", "Svelte", "gatsby"].map((name) => accepts?.(name) ?? false);
         return question.startsWith("How will")
@@ -231,6 +286,8 @@ describe("graft create, with the content in git and no database", () => {
       "Use a database",
       "Make the website too",
     ]);
+    // Enter at every question: a blog in git, with no database, in Next.js.
+    expect(defaults).toEqual(["blog", "code", "none", "next"]);
     // The framework question takes short names, so typing one does not ask again.
     expect(shortNames).toEqual([true, true, false]);
     expect(result).toMatchObject({ template: "blog", source: "git", framework: "next" });

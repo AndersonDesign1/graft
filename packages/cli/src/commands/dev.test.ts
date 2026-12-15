@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openStaticIndex } from "@usegraft/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { announce, devCommand } from "./dev";
+import { announce, devCommand, studioLines } from "./dev";
 import { initCommand } from "./init";
 
 describe("announce", () => {
@@ -105,11 +106,174 @@ describe("graft dev -- <command>", { timeout: 30_000 }, () => {
     }
   });
 
+  /** A port nothing listens on, for Studio. */
+  async function freePort(): Promise<number> {
+    const probe = createServer();
+    await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));
+    const address = probe.address();
+    await new Promise<void>((done) => probe.close(() => done()));
+    if (typeof address !== "object" || address === null) throw new Error("no port");
+    return address.port;
+  }
+
+  it("with --studio, serves Studio before the command starts, and a save there reaches the index", async () => {
+    const port = await freePort();
+    const studio = `http://127.0.0.1:${port}`;
+    // As a person would: read the page in Studio, change its title, save, and
+    // wait for the index the site reads to be replaced.
+    const script = `
+      const fs = require("node:fs");
+      const path = require("node:path");
+      const index = ${JSON.stringify(indexPath)};
+      (async () => {
+        const entry = "${studio}/api/studio/v1/entry";
+        const read = await fetch(entry + "?collection=pages&slug=home");
+        if (read.status !== 200) process.exit(10);
+        const home = await read.json();
+        fs.watch(path.dirname(index), (_event, name) => {
+          if (name === path.basename(index)) process.exit(0);
+        });
+        const saved = await fetch(entry, {
+          method: "PUT",
+          headers: { "content-type": "application/json", origin: "${studio}" },
+          body: JSON.stringify({
+            collection: "pages",
+            slug: "home",
+            data: { ...home.data, title: "Edited in Studio" },
+            body: home.body,
+          }),
+        });
+        if (saved.status !== 200) { console.error(await saved.text()); process.exit(11); }
+      })().catch((error) => { console.error(error); process.exit(12); });
+    `;
+    const lines: string[] = [];
+    const logs = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    let code: number;
+    try {
+      code = await devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: port,
+        command: node(script),
+      });
+    } finally {
+      logs.mockRestore();
+    }
+    expect(code).toBe(0);
+    const at = lines.indexOf(`Studio: ${studio}/`);
+    expect(lines.slice(at, at + 3)).toEqual([
+      `Studio: ${studio}/`,
+      "Try it: open Studio, change a title and save, then reload the site.",
+      `Starting ${process.execPath} -e ${script}`,
+    ]);
+
+    const index = await openStaticIndex(indexPath);
+    try {
+      const [home] = await index.readContent({ collection: "pages", slug: "home" });
+      expect(home?.data.title).toBe("Edited in Studio");
+    } finally {
+      await index.close();
+    }
+    // Stopped with graft dev: nothing answers on its port.
+    await expect(fetch(`${studio}/`)).rejects.toThrow();
+  });
+
+  it("with --studio, restarts Studio when graft.config.ts changes, so it edits the new schema", async () => {
+    const port = await freePort();
+    const studio = `http://127.0.0.1:${port}`;
+    const configPath = join(projectDir, "graft.config.ts");
+    const original = readFileSync(configPath, "utf8");
+    const withNotes = original
+      .replace(
+        "// Your own collections",
+        `export const notes = defineCollection({
+  name: "notes",
+  description: "Short notes.",
+  fields: { title: field.string({ description: "Note title." }) },
+});
+
+// Your own collections`,
+      )
+      .replace("{ collections: { pages } }", "{ collections: { pages, notes } }");
+    expect(withNotes).toContain("{ collections: { pages, notes } }");
+    // Add a collection while everything runs, then wait for Studio to list it.
+    const script = `
+      const fs = require("node:fs");
+      const notes = "${studio}/api/studio/v1/entries?collection=notes";
+      (async () => {
+        const before = await fetch(notes);
+        if (before.status === 200) process.exit(20);
+        fs.writeFileSync(${JSON.stringify(configPath)}, ${JSON.stringify(withNotes)});
+        for (let i = 0; i < 200; i++) {
+          const after = await fetch(notes).catch(() => null);
+          if (after && after.status === 200) process.exit(0);
+          await new Promise((done) => setTimeout(done, 100));
+        }
+        process.exit(21);
+      })().catch((error) => { console.error(error); process.exit(22); });
+    `;
+    const lines: string[] = [];
+    const logs = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    try {
+      const code = await devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: port,
+        command: node(script),
+      });
+      expect(code).toBe(0);
+      expect(lines).toContain("Studio restarted with the new graft.config.ts");
+    } finally {
+      logs.mockRestore();
+      writeFileSync(configPath, original);
+    }
+  });
+
+  it("with --studio and a port that is taken, says so and how to fix it", async () => {
+    const taken = createServer();
+    await new Promise<void>((done) => taken.listen(0, "127.0.0.1", done));
+    const address = taken.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const code = await devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: port,
+        command: node("process.exit(0)"),
+      });
+      expect(code).toBe(1);
+      expect(errors.mock.calls.flat().join("\n")).toContain(
+        `Studio could not start: port ${port} is already in use.`,
+      );
+    } finally {
+      errors.mockRestore();
+      await new Promise<void>((done) => taken.close(() => done()));
+    }
+  });
+
   it("fails when the command cannot start", async () => {
     const code = await devCommand({ cwd: projectDir, command: ["graft-no-such-command"] });
     // spawn reports a missing program itself, as 127. On Windows the command
     // runs through cmd.exe, which exits with its own code for a missing one.
     if (process.platform === "win32") expect(code).not.toBe(0);
     else expect(code).toBe(127);
+  });
+});
+
+describe("what graft dev --studio prints", () => {
+  it("names Studio's address and the first edit to try", () => {
+    expect(studioLines("http://127.0.0.1:4983", true)).toEqual([
+      "Studio: http://127.0.0.1:4983/",
+      "Try it: open Studio, change a title and save, then reload the site.",
+    ]);
+    expect(studioLines("http://127.0.0.1:4983", false)).toEqual([
+      "Studio: http://127.0.0.1:4983/",
+      "Try it: open Studio, change a title and save. graft dev recompiles the content.",
+    ]);
   });
 });

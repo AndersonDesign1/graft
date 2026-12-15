@@ -1,23 +1,66 @@
 ---
 title: Getting started
-description: Create a Graft project, compile content, and read it back typed.
+description: Make a Graft site with Studio in one command, make your first edit, then add Graft to a project you already have.
 section: Get started
 order: 1
 ---
 
-<p className="kicker">Go from an empty folder to your content on a page in about 10 minutes.</p>
+<p className="kicker">Go from an empty folder to a running site and Studio, with your first edit on the page, in about five minutes.</p>
 
-<Callout label="Starting from nothing?" type="note">
+## Start a new site
 
-`npm create graft@latest my-site` makes a whole site in one step: a template,
-a database, Studio and a Next.js app, with example content. Add
-`-- --framework nuxt`, `sveltekit`, `astro`, `react-router` or
-`tanstack-start` for the same site in that framework. This guide adds Graft
-to a project you already have.
+You need **Node.js 22.16 or newer**. You do not need a database or a cloud
+account.
 
-</Callout>
+<CodeBlock title="Terminal">
 
-In this guide you will:
+```sh
+npm create graft@latest my-site
+cd my-site
+npm run dev
+```
+
+</CodeBlock>
+
+The first command makes a blog with sample posts, a Next.js site and Studio,
+the editor, and installs everything. `npm run dev` starts the site and Studio
+together and prints both addresses:
+
+<CodeBlock title="Terminal output">
+
+```text
+Studio: http://127.0.0.1:4983/
+Try it: open Studio, change a title and save, then reload the site.
+Starting next dev
+▲ Next.js 16.5.1 (Turbopack)
+- Local:         http://localhost:3000
+```
+
+</CodeBlock>
+
+With pnpm, run `pnpm create graft my-site`, then `pnpm dev`. The closing
+message of the first command names the right commands for your package
+manager.
+
+### Make your first edit
+
+1. Open Studio at `http://127.0.0.1:4983`, choose **Posts**, then **Hello, world**.
+2. Change the title. Studio saves it as you type, and shows **Saved**.
+3. Open `http://localhost:3000/posts/hello-world`, or reload it if it is open.
+   The new title is there, with no restart.
+
+Studio wrote your change to `content/posts/hello-world.mdx`. Every post is a
+file like that one, so you can also edit it in your code editor, and Git keeps
+its history.
+
+To make the same site in another framework, add `-- --framework nuxt`,
+`sveltekit`, `astro`, `react-router` or `tanstack-start` to the first command.
+[How a new site keeps its content](#how-a-new-site-keeps-its-content) explains
+what the first command set up.
+
+## Add Graft to a project you already have
+
+The rest of this guide adds Graft to an app you already have. In it you will:
 
 - Set up Graft in a project with `graft init`
 - Compile your content, which checks each file and builds the index your app
@@ -918,6 +961,42 @@ npx graft dev -- next dev       # the same, with your dev server
 
 Read it the same way you read `home`: `graft.getContent("pages", "about")`.
 
+## How a new site keeps its content
+
+`npm create graft` makes choices for you so the first run needs nothing else.
+This section names them, so you know what to change later.
+
+### The static engine
+
+The **engine** is where the index lives. A new site uses the static engine:
+the index is one file, `.graft/index.db`, and no database runs. The line
+`export const index = "static"` in `graft.config.ts` sets it. `.graft/` is in
+`.gitignore`, because the index is rebuilt from your files.
+
+### Compile and the index
+
+The **index** is what your site reads: every document, checked against the
+schema in `graft.config.ts`. A **compile** builds it from the files in
+`content/`. You rarely run one yourself:
+
+- `npm create graft` compiles the sample content before it finishes.
+- `npm run dev` runs `graft dev --studio -- next dev`. It compiles first, then
+  again each time a content file or `graft.config.ts` changes.
+- A save in Studio updates the index straight away.
+- `npm run build` runs `graft compile` before `next build`, so a deploy ships
+  an index built from its files, and a file that fails the schema fails the
+  build.
+
+### Editing online instead
+
+`npm create graft` asks how people will change the content. The default,
+`code`, keeps it as files in Git. Choose `online` to keep it in a Postgres
+database instead, so a change in Studio goes live as soon as it is published,
+with no deploy. Pass `--edit online` to choose it without the question.
+Editing online needs a database: `--database new` makes a free one to claim
+later, and `--database postgres://…` uses yours.
+[Set up a site for someone](/docs/start) walks through it.
+
 ## When you need Postgres
 
 The project you just made uses the static engine, which needs nothing running.
@@ -938,13 +1017,14 @@ These are the errors people hit most often while getting started:
 | `STATIC_INDEX_UNSUPPORTED` | Your Node.js version is older than 22.16 | Upgrade Node.js |
 | `SCHEMA_VALIDATION_FAILED` | A file's frontmatter does not match its schema | The message names the file and field. Fix it and compile again |
 | `NEEDS_DATABASE` | Your config uses a feature that needs Postgres | See [When you need Postgres](#when-you-need-postgres) |
+| `USAGE_INVALID` | `npm run dev` says Studio could not start because port 4983 is in use | Stop the other `npm run dev` or `graft studio`, or set `GRAFT_STUDIO_PORT` to a free port |
 
 Every error also prints a `fix` line with the exact next step. The
 [Error reference](/docs/errors) explains all of them.
 
 ## Next steps
 
-You have content in Git, a compiled index, and a typed read. From here:
+You have content in Git, a compiled index, Studio, and a typed read. From here:
 
 <DocCards>
   <DocCard title="How Graft works" href="/docs/the-model">

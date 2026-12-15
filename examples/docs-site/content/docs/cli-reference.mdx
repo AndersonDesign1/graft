@@ -22,17 +22,17 @@ change until you pass `--apply`.
 
 ### `graft create`
 
-Make a new site: a template, a database, Studio and a website, installed and ready. The website is Next.js unless --framework names another. `npm create graft` runs this. It asks a few questions; flags answer them, and --yes takes the defaults for the rest.
+Make a new site: a template with sample content, Studio and a website, installed and compiled. The website is Next.js unless --framework names another. The content is files in git and needs no database unless --edit online or --database asks for one. `npm create graft` runs this. It asks a few questions; flags answer them, and --yes takes the defaults for the rest. Then `npm run dev` runs the site and Studio.
 
 ```text
-graft create [dir] [--template <name>] [--edit online|code] [--database new|none|<url>] [--framework next|nuxt|sveltekit|astro|react-router|tanstack-start|none] [--yes] [--no-install] [--no-input]
+graft create [dir] [--template <name>] [--edit code|online] [--database new|none|<url>] [--framework next|nuxt|sveltekit|astro|react-router|tanstack-start|none] [--yes] [--no-install] [--no-input]
 ```
 
 | Flag | What it does |
 | --- | --- |
 | `--template <name>` | blog, docs, shop, portfolio or blank (default: blog). |
-| `--edit online\|code` | online keeps content in the database, edited in Studio (default); code keeps it as files in git. |
-| `--database new\|none\|<url>` | new makes a free Postgres to claim later; none compiles content to a file (with --edit code); or your own Postgres 13+ URL. |
+| `--edit code\|online` | code keeps content as files in git, edited in Studio or your editor (default); online keeps it in a database. |
+| `--database new\|none\|<url>` | none compiles content to a file (default with --edit code); new makes a free Postgres to claim later (default with --edit online); or your own Postgres 13+ URL. |
 | `--framework next\|nuxt\|sveltekit\|astro\|react-router\|tanstack-start\|none` | next for a Next.js site that shows every collection (default); nuxt, sveltekit, astro, react-router or tanstack-start for the same site in Nuxt, SvelteKit, Astro, React Router or TanStack Start; none for only the content. Short names work too, such as nextjs, nuxtjs, svelte, astrojs, rr, tanstack. |
 | `-y, --yes` | Use the default for every question a flag did not answer. |
 | `--no-install` | Write the files and stop before installing. |
@@ -147,20 +147,22 @@ graft compile --json > changes.json
 
 ### `graft dev`
 
-Compile, then recompile whenever a content file or graft.config.ts changes. When content is in the database, files are not watched: edits arrive as Studio publishes. Put your site's dev server after --, as in graft dev -- next dev, to run it too. It starts after the first compile that succeeds, Ctrl+C stops both, and when it exits, graft dev exits with its exit code.
+Compile, then recompile whenever a content file or graft.config.ts changes. When content is in the database, files are not watched: edits arrive as Studio publishes. Put your site's dev server after --, as in graft dev -- next dev, to run it too. It starts after the first compile that succeeds, Ctrl+C stops both, and when it exits, graft dev exits with its exit code. --studio serves Studio as well, so one command runs the site, the compile and the editor.
 
 ```text
-graft dev [--branch <id>] [-- command...]
+graft dev [--branch <id>] [--studio] [-- command...]
 ```
 
 | Flag | What it does |
 | --- | --- |
 | `-b, --branch <id>` | Content branch to work on (default: main). |
+| `--studio` | Run Studio too, at http://127.0.0.1:4983 (GRAFT_STUDIO_PORT sets another port). |
 
 Needs `DATABASE_URL` on the Postgres engine; none on the static engine. Runs until you stop it.
 
 ```sh
 graft dev -- next dev
+graft dev --studio -- next dev
 ```
 
 ### `graft check`

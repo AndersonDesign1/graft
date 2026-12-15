@@ -1,12 +1,13 @@
 /**
  * graft create — a new site from nothing, in one command: `npm create graft`
  * runs it. It asks three plain questions (or reads them from flags, so an
- * agent can run it with no prompts), writes a template, makes or connects a
- * database, installs, migrates, loads the example content and compiles.
+ * agent can run it with no prompts), writes a template, installs, and
+ * compiles the example content. Then `npm run dev` runs the site and Studio.
  *
- * The answers decide the storage: editing online keeps content in the
- * database and needs Postgres; editing in code keeps it in git, and needs no
- * database at all unless one is given.
+ * The answers decide the storage. The default keeps content in git and needs
+ * no database or account, so a first run cannot fail on one. Editing online
+ * keeps content in the database: that makes or connects Postgres, migrates it
+ * and loads the example content into it.
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -75,7 +76,8 @@ export interface CreateResult {
   next: string[];
 }
 
-const DEFAULTS = { template: "blog", edit: "online", database: "new" } as const;
+/** Files in git and no database: the first run needs no account and nothing running. */
+const DEFAULTS = { template: "blog", edit: "code" } as const;
 
 /** How the "Wrote a … site" line names the framework. */
 function withFramework(framework: Framework): string {
@@ -196,8 +198,8 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
   const edit =
     options.edit ??
     (await ask(
-      "How will people change the content? online: in Studio, in a browser, live as soon as it's published. code: as files in git, like the rest of the site.",
-      ["online", "code"],
+      "How will people change the content? code: as files in git, in Studio or your editor, live on the next deploy. online: in Studio, kept in a database, live as soon as it's published.",
+      ["code", "online"],
       DEFAULTS.edit,
     ));
   if (edit !== "online" && edit !== "code") refuse("edit", edit, ["online", "code"]);
@@ -209,7 +211,7 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
         ? "Editing online needs a Postgres database. new: make a free one for me now (claim it within 72 hours to keep it). url: use one I already have."
         : "Use a database? none: not needed, the site compiles to a file. new: make a free one (for Studio accounts and editing online later). url: use one I already have.",
       edit === "online" ? ["new", "url"] : ["none", "new", "url"],
-      edit === "online" ? DEFAULTS.database : "none",
+      edit === "online" ? "new" : "none",
     ));
   if (database === "url") {
     database = interactive
@@ -313,23 +315,26 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
       log(`✓ Loaded ${imported.imported.length} example entries into the database`);
     } else {
       const { compileCommand } = await import("./compile");
-      await compileCommand({ cwd: projectDir });
-      log("✓ Compiled the content");
+      await compileCommand({ cwd: projectDir, quiet: true });
+      log("✓ Sample content ready");
     }
   } else {
     next.push(`${pm} install`);
-    next.push(source === "database" ? "npx graft content import" : "npx graft compile");
+    // `graft dev` compiles before anything reads the index; content in the
+    // database has to be loaded first.
+    if (source === "database") next.push("npx graft content import");
   }
 
-  const run = (script: string) => (pm === "npm" ? `npm run ${script}` : `${pm} ${script}`);
-  next.push(
-    framework === "none" ? run("dev") : `${run("dev")}   (the site, at http://localhost:3000)`,
-  );
-  next.push(`${run("studio")}   (Studio, the editor, at http://localhost:4983)`);
+  // The dev script runs the site, the compile and Studio together.
+  next.push(pm === "npm" ? "npm run dev" : `${pm} dev`);
   const where = options.dir === "." ? "" : `cd ${options.dir}`;
 
   log("");
-  log("Next:");
+  log(
+    framework === "none"
+      ? "Next, run these to start Studio, the editor:"
+      : "Next, run these to start the site and Studio, the editor:",
+  );
   if (where) log(`  ${where}`);
   for (const step of next) log(`  ${step}`);
   if (created) {

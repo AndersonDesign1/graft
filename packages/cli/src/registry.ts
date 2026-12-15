@@ -230,12 +230,14 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ["create"],
     group: "start",
-    summary: "Make a new site with a template, a database, Studio and a website in your framework",
+    summary:
+      "Make a new site with a template, sample content, Studio and a website in your framework",
     description: [
-      "Make a new site: a template, a database, Studio and a website, installed and",
-      "ready. The website is Next.js unless --framework names another. `npm create graft`",
-      "runs this. It asks a few questions; flags answer them, and --yes takes the",
-      "defaults for the rest.",
+      "Make a new site: a template with sample content, Studio and a website, installed",
+      "and compiled. The website is Next.js unless --framework names another. The content",
+      "is files in git and needs no database unless --edit online or --database asks for",
+      "one. `npm create graft` runs this. It asks a few questions; flags answer them, and",
+      "--yes takes the defaults for the rest. Then `npm run dev` runs the site and Studio.",
     ],
     args: [{ name: "dir" }],
     flags: [
@@ -249,10 +251,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       {
         name: "edit",
         type: "string",
-        value: "online|code",
-        example: "online",
+        value: "code|online",
+        example: "code",
         summary:
-          "online keeps content in the database, edited in Studio (default); code keeps it as files in git",
+          "code keeps content as files in git, edited in Studio or your editor (default); online keeps it in a database",
       },
       {
         name: "database",
@@ -260,7 +262,7 @@ export const COMMANDS: readonly CommandSpec[] = [
         value: "new|none|<url>",
         example: "new",
         summary:
-          "new makes a free Postgres to claim later; none compiles content to a file (with --edit code); or your own Postgres 13+ URL",
+          "none compiles content to a file (default with --edit code); new makes a free Postgres to claim later (default with --edit online); or your own Postgres 13+ URL",
       },
       {
         name: "framework",
@@ -388,13 +390,21 @@ export const COMMANDS: readonly CommandSpec[] = [
       "content is in the database, files are not watched: edits arrive as Studio publishes.",
       "Put your site's dev server after --, as in graft dev -- next dev, to run it too.",
       "It starts after the first compile that succeeds, Ctrl+C stops both, and when it",
-      "exits, graft dev exits with its exit code.",
+      "exits, graft dev exits with its exit code. --studio serves Studio as well, so one",
+      "command runs the site, the compile and the editor.",
     ],
     args: [{ name: "command", variadic: true, afterDashes: true }],
-    flags: [BRANCH],
+    flags: [
+      BRANCH,
+      {
+        name: "studio",
+        type: "boolean",
+        summary: "Run Studio too, at http://127.0.0.1:4983 (GRAFT_STUDIO_PORT sets another port)",
+      },
+    ],
     database: "postgres",
     longRunning: true,
-    examples: ["graft dev -- next dev"],
+    examples: ["graft dev -- next dev", "graft dev --studio -- next dev"],
   },
   {
     path: ["check"],
