@@ -352,9 +352,9 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-sdk-nuxt-${{ matrix.nuxt }}-${{ github.sha }}
 
-  # `graft create --framework <name>` for the frameworks with no compat app of
-  # their own: each leg makes a site from this checkout, installs it with the
-  # framework version a new site gets from npm today, type-checks, builds,
+  # `graft create --framework <name>` for every framework: each leg makes a
+  # site from this checkout, installs it with the framework version a new site
+  # gets from npm today, type-checks, builds,
   # serves it, and checks the pages, each MDX body, the browser bundle,
   # hydration and a navigation in Chromium, and the `npm run dev` loop
   # (scripts/smoke-create.mjs). Advisory, like the compat jobs: it is not a
@@ -367,7 +367,10 @@ jobs:
       # One failing framework must not hide the result of the others.
       fail-fast: false
       matrix:
-        framework: ["astro", "react-router", "tanstack-start"]
+        # Next, Nuxt and SvelteKit have compat apps too, but those render only
+        # components they define, so they missed the starter site's
+        # missing-component crash that this smoke catches.
+        framework: ["astro", "react-router", "tanstack-start", "next", "nuxt", "sveltekit"]
     env:
       TURBO_RUN_SUMMARY: "true"
     steps:
