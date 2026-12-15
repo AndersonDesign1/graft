@@ -154,6 +154,7 @@ let dir: string;
 let client: Client;
 let approvals: ReturnType<typeof memoryApprovals>;
 let store: ReturnType<typeof fakeStorage>;
+let heldScopes: string[];
 
 async function callTool(name: string, args: Record<string, unknown> = {}) {
   const result = (await client.callTool({ name, arguments: args })) as {
@@ -174,6 +175,7 @@ beforeEach(async () => {
   writeFileSync(join(dir, "pages", "home.mdx"), "---\ntitle: Home\n---\nWelcome");
   writeFileSync(join(dir, "pages", "keep.mdx"), "---\ntitle: Keep\n---\nStays");
 
+  heldScopes = ["content:write"];
   approvals = memoryApprovals();
   store = fakeStorage(["assets/taken.png"]);
   const server = createGraftMcp({
@@ -187,7 +189,7 @@ beforeEach(async () => {
     // This mirrors `graft mcp`, which resolves the CLI's own agent identity.
     actor: () => ({ kind: "agent", id: "graft-cli" }),
     // The scopes `graft mcp` grants on the operator's own machine.
-    connectionActor: { kind: "agent", id: "graft-cli", scopes: ["content:write"] },
+    connectionActor: { kind: "agent", id: "graft-cli", scopes: heldScopes },
     // Local stdio grants put_asset's `path` argument, rooted at the project.
     localUploadRoot: dir,
   });
@@ -454,6 +456,7 @@ describe("put_asset", () => {
     expect(String(refused.payload.howToRecover)).toBeTruthy();
     expect(store.puts).toHaveLength(0);
 
+    heldScopes.push("content:publish");
     const replaced = await callTool("put_asset", {
       key: "assets/taken.png",
       base64: "aGk=",
@@ -461,6 +464,39 @@ describe("put_asset", () => {
     });
     expect(replaced.isError).toBe(false);
     expect(store.puts).toHaveLength(1);
+  });
+
+  it("refuses overwrite: true without the publish scope", async () => {
+    const { isError, payload } = await callTool("put_asset", {
+      key: "assets/taken.png",
+      base64: "aGk=",
+      overwrite: true,
+    });
+    expect(isError).toBe(true);
+    expect(payload.error).toBe(ErrorCodes.UNAUTHORIZED);
+    expect(store.puts).toHaveLength(0);
+  });
+
+  it("refuses a content type that disagrees with the key's extension", async () => {
+    const { isError, payload } = await callTool("put_asset", {
+      key: "assets/x.png",
+      base64: Buffer.from("<html><script>1</script></html>").toString("base64"),
+      contentType: "text/html",
+    });
+    expect(isError).toBe(true);
+    expect(payload.error).toBe(ErrorCodes.INPUT_VALIDATION_FAILED);
+    expect(String(payload.fix)).toContain("follows the file extension");
+    expect(store.puts).toHaveLength(0);
+  });
+
+  it("refuses a key whose extension has no known type", async () => {
+    const { isError, payload } = await callTool("put_asset", {
+      key: "assets/page.html",
+      base64: "aGk=",
+    });
+    expect(isError).toBe(true);
+    expect(payload.error).toBe(ErrorCodes.INPUT_VALIDATION_FAILED);
+    expect(store.puts).toHaveLength(0);
   });
 
   it("refuses to read a file outside the upload root", async () => {
