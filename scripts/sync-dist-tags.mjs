@@ -19,6 +19,7 @@
  * Usage:
  *   node scripts/sync-dist-tags.mjs --dry-run   # say what would change
  *   node scripts/sync-dist-tags.mjs             # do it
+ *   node scripts/sync-dist-tags.mjs --settle 600  # wait for a fresh publish to show
  */
 import {
   NPM_NAME,
@@ -28,6 +29,7 @@ import {
   releaseChannel,
   releaseVersion,
 } from "./lib/workspace.mjs";
+import { planTagMoves } from "./lib/dist-tag-plan.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
 
@@ -45,6 +47,19 @@ try {
   process.exit(1);
 }
 
+// `--settle <seconds>`: while the release version is missing from the
+// registry, keep re-reading up to this long before calling it unpublished.
+// release.yml runs this straight after a publish, and the registry's read side
+// lags its writes: for 1.0.0-beta.8 a tag write took over two minutes to show
+// (see check-dist-tags.mjs). Without the flag a missing version is reported at
+// once, which is right for a run by hand.
+const settleArg = process.argv.indexOf("--settle");
+const settleSeconds = settleArg === -1 ? 0 : Number(process.argv[settleArg + 1]);
+if (!Number.isFinite(settleSeconds) || settleSeconds < 0) {
+  console.error("--settle takes a number of seconds.");
+  process.exit(1);
+}
+
 const { name: channelName, tags } = releaseChannel();
 
 console.log(
@@ -52,39 +67,45 @@ console.log(
     `(${channelName} channel).${dryRun ? "  DRY RUN — nothing will change." : ""}\n`,
 );
 
-const planned = [];
-const skipped = [];
-const unreadable = [];
-
 // Read over HTTP and in parallel — the registry is only being asked what a tag
 // points at, which needs no npm and no subprocess. Writing still does.
-const current = await Promise.all(packages.map((pkg) => fetchDistTags(pkg.name)));
-
-for (const [i, pkg] of packages.entries()) {
-  const result = current[i];
-  // "Absent" is grouped with "failed" on purpose: this script moves a tag onto
-  // a published version, and a package with nothing on the registry has no tag
-  // to move. Either way it is untouched and worth saying so.
-  if (result.kind !== "tags") {
-    unreadable.push(`${pkg.name}${result.reason ? ` (${result.reason})` : " (not published)"}`);
-    continue;
-  }
-  for (const tag of tags) {
-    if (result.tags[tag] === version) skipped.push(`${pkg.name} ${tag}`);
-    else planned.push({ name: pkg.name, tag, from: result.tags[tag] ?? "(unset)" });
-  }
+async function readPlan() {
+  const current = await Promise.all(packages.map((pkg) => fetchDistTags(pkg.name)));
+  return planTagMoves(packages, current, version, tags);
 }
+
+const deadline = Date.now() + settleSeconds * 1000;
+let plan = await readPlan();
+while (plan.unpublished.length > 0 && plan.unreadable.length === 0 && Date.now() < deadline) {
+  console.log(
+    `${version} not visible yet for ${plan.unpublished.length} package(s). Reading again in 10s.`,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10_000));
+  plan = await readPlan();
+}
+const { planned, skipped, unreadable, unpublished } = plan;
 
 if (unreadable.length > 0) {
   console.log(`Could not read, so not touched: ${unreadable.join(", ")}\n`);
+}
+if (unpublished.length > 0) {
+  console.log(
+    `${version} is not on npm for ${unpublished.length} package(s), so their tags were not touched: ` +
+      `${unpublished.join(", ")}\n` +
+      "Either the release has not published it (with changesets waiting on main, a release run\n" +
+      "only updates the release PR; merge that PR to publish), or the publish failed for these\n" +
+      'packages (look for them under "packages failed to publish" in the release log).\n',
+  );
 }
 if (skipped.length > 0) {
   console.log(`Already correct, skipped: ${skipped.length}\n`);
 }
 
 if (planned.length === 0) {
-  console.log("Nothing to move. Every tag already points at this version.");
-  process.exit(unreadable.length > 0 ? 1 : 0);
+  if (unpublished.length === 0) {
+    console.log("Nothing to move. Every tag already points at this version.");
+  }
+  process.exit(unreadable.length > 0 || unpublished.length > 0 ? 1 : 0);
 }
 
 for (const p of planned) console.log(`  ${p.name}  ${p.tag}: ${p.from} -> ${version}`);
@@ -128,6 +149,11 @@ if (failed.length > 0) {
 // whose state is unknown. Exiting 0 here would report a complete run over an
 // incomplete one, which is the failure this pair of scripts keeps being written
 // to avoid.
+if (unpublished.length > 0) {
+  console.error(`\n${unpublished.length} package(s) do not have ${version} on npm yet.`);
+  process.exit(1);
+}
+
 if (unreadable.length > 0) {
   console.error(`\n${unreadable.length} package(s) went unread, so their tags were not moved.`);
   console.error("This run is incomplete. Re-run once the registry answers.");
