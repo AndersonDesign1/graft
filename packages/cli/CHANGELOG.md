@@ -1,5 +1,48 @@
 # @usegraft/cli
 
+## 1.0.0-beta.12
+
+### Minor Changes
+
+- 39a1415: `graft create` with no answers now makes a Next.js blog whose content is files in git, with no database: `--edit online` (or `--database new`) still makes or connects one, but it is no longer the default. A new site's `npm run dev` runs `graft dev --studio`, which serves Studio next to the site and recompiles as you edit, and the SQLite experimental warning no longer prints.
+- 0e4abdd: Every framework package now reads one document with `getDocument`, the same
+  name `@usegraft/sdk-core` uses. Before, the framework packages called it
+  `getContent`, so a reader met two names for one read.
+
+  ```ts
+  const page = await graft.getDocument("pages", slug);
+  ```
+
+  `getDocument` takes the same arguments and returns the same type `getContent`
+  did. In `@usegraft/sdk-next` it is request-deduped: the same collection, slug
+  and branch read twice in one server render reads the index once, as
+  `getContent` did. The other packages read on every call, as before.
+
+  `getContent` still works. It is now a deprecated alias of `getDocument`, so
+  editors strike it through, and it is removed in 1.0. The sites `graft create`
+  makes, the READMEs and the docs use `getDocument`.
+
+- e13c210: A schema can declare `field.url()`, `field.email()` and `field.color()`, which hold a checked http or https address, an email address or a hex color as a plain string, with matching inputs in Studio and the format in `describe_schema`.
+
+### Patch Changes
+
+- e13de06: `graft approve` now says how each kind of caller retries: the `approval` argument over MCP, `--approval <id>` on the CLI, or the `x-graft-approval` header over HTTP. It used to name only the header, which an agent over MCP cannot send.
+- Updated dependencies [39a1415]
+- Updated dependencies [35f9046]
+- Updated dependencies [e13c210]
+  - @usegraft/db@1.0.0-beta.12
+  - @usegraft/mdx-safety@1.0.0-beta.12
+  - @usegraft/core@1.0.0-beta.12
+  - @usegraft/compiler@1.0.0-beta.12
+  - @usegraft/mcp@1.0.0-beta.12
+  - @usegraft/studio@1.0.0-beta.12
+  - @usegraft/content-api@1.0.0-beta.12
+  - @usegraft/content-migrations@1.0.0-beta.12
+  - @usegraft/auth@1.0.0-beta.12
+  - @usegraft/assets@1.0.0-beta.12
+  - @usegraft/contracts@1.0.0-beta.12
+  - @usegraft/registry@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Minor Changes

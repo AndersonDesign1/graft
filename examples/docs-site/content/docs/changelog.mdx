@@ -15,7 +15,50 @@ below covers all of them. Each change names the packages it touched and links to
 its commit. To move a project across a breaking change, follow
 [Upgrading](/docs/upgrading), which says what to change for each one.
 
-There are 15 releases and 152 changes on this page.
+There are 16 releases and 157 changes on this page.
+
+## 1.0.0-beta.12
+
+Released December 15, 2026.
+
+### Features
+
+- `graft create` with no answers now makes a Next.js blog whose content is files in git, with no database: `--edit online` (or `--database new`) still makes or connects one, but it is no longer the default. A new site's `npm run dev` runs `graft dev --studio`, which serves Studio next to the site and recompiles as you edit, and the SQLite experimental warning no longer prints.
+
+  `cli`, `create-graft`, `db` · [39a1415](https://github.com/AndersonDesign1/graft/commit/39a1415)
+
+- Every framework package now reads one document with `getDocument`, the same
+  name `@usegraft/sdk-core` uses. Before, the framework packages called it
+  `getContent`, so a reader met two names for one read.
+
+  ```ts
+  const page = await graft.getDocument("pages", slug);
+  ```
+
+  `getDocument` takes the same arguments and returns the same type `getContent`
+  did. In `@usegraft/sdk-next` it is request-deduped: the same collection, slug
+  and branch read twice in one server render reads the index once, as
+  `getContent` did. The other packages read on every call, as before.
+
+  `getContent` still works. It is now a deprecated alias of `getDocument`, so
+  editors strike it through, and it is removed in 1.0. The sites `graft create`
+  makes, the READMEs and the docs use `getDocument`.
+
+  `cli`, `sdk-astro`, `sdk-next`, `sdk-nitro`, `sdk-nuxt`, `sdk-react`, `sdk-react-router`, `sdk-sveltekit`, `sdk-tanstack-start`, `sdk-vue` · [0e4abdd](https://github.com/AndersonDesign1/graft/commit/0e4abdd)
+
+- A schema can declare `field.url()`, `field.email()` and `field.color()`, which hold a checked http or https address, an email address or a hex color as a plain string, with matching inputs in Studio and the format in `describe_schema`.
+
+  `cli`, `compiler`, `core`, `mcp`, `studio` · [e13c210](https://github.com/AndersonDesign1/graft/commit/e13c210)
+
+- A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start. Before, `MdxBody` and `MdxContent` threw `Expected component \`Callout\` to be defined`and the page failed.`@usegraft/mdx-safety`adds`remarkExportComponentNames`, which lists the components a compiled body uses so the renderer can stand in for missing ones.
+
+  `mdx-safety`, `sdk-next`, `sdk-vue` · [35f9046](https://github.com/AndersonDesign1/graft/commit/35f9046)
+
+### Fixes
+
+- `graft approve` now says how each kind of caller retries: the `approval` argument over MCP, `--approval <id>` on the CLI, or the `x-graft-approval` header over HTTP. It used to name only the header, which an agent over MCP cannot send.
+
+  `cli` · [e13de06](https://github.com/AndersonDesign1/graft/commit/e13de06)
 
 ## 1.0.0-beta.11
 

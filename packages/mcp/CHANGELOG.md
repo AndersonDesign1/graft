@@ -1,5 +1,24 @@
 # @usegraft/mcp
 
+## 1.0.0-beta.12
+
+### Minor Changes
+
+- e13c210: A schema can declare `field.url()`, `field.email()` and `field.color()`, which hold a checked http or https address, an email address or a hex color as a plain string, with matching inputs in Studio and the format in `describe_schema`.
+
+### Patch Changes
+
+- Updated dependencies [39a1415]
+- Updated dependencies [35f9046]
+- Updated dependencies [e13c210]
+  - @usegraft/db@1.0.0-beta.12
+  - @usegraft/mdx-safety@1.0.0-beta.12
+  - @usegraft/core@1.0.0-beta.12
+  - @usegraft/compiler@1.0.0-beta.12
+  - @usegraft/assets@1.0.0-beta.12
+  - @usegraft/contracts@1.0.0-beta.12
+  - @usegraft/registry@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Minor Changes

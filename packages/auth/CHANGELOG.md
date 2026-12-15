@@ -1,5 +1,13 @@
 # @usegraft/auth
 
+## 1.0.0-beta.12
+
+### Patch Changes
+
+- Updated dependencies [e13c210]
+  - @usegraft/core@1.0.0-beta.12
+  - @usegraft/contracts@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Minor Changes
