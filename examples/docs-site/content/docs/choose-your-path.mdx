@@ -70,10 +70,14 @@ GitHub, move the content into the database with `graft content import`.
 
 <TierBadge tier="postgres" />
 
-Pick this if a publish must go live without a rebuild, or your users write
-data your app stores. Content lives in Postgres, checked by
-the same schema. Data your users write goes through **typed functions**,
-which apply your access rules.
+Pick this if a publish must go live without a rebuild. Content lives in
+Postgres, checked by the same schema.
+
+If you only need to save what your users write, such as contact-form
+submissions, your content can stay in Git. Turn on the Postgres engine and
+declare just those collections as
+[operational data](/docs/operational-data). They are written through **typed
+functions**, which apply your access rules.
 
 You need the Postgres engine and `DATABASE_URL`, and no GitHub. For a hosted
 Studio, also set `GRAFT_STUDIO_SECRET`.
