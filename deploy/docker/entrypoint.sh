@@ -50,7 +50,13 @@ fi
 # all-in-one. A host that runs this image with a managed database and no bucket
 # (the one-click deploys) would otherwise spend a minute at boot asking a
 # server that is not there, then fail. Unset, Studio says uploads need S3_*.
-if [ "$GRAFT_MODE" = "serve" ] && [ "${S3_ENDPOINT:-}" = "http://127.0.0.1:9000" ]; then
+# Only when all four are still the Dockerfile's values: an operator who runs
+# their own MinIO on loopback with any other key, secret or bucket keeps it.
+if [ "$GRAFT_MODE" = "serve" ] \
+  && [ "${S3_ENDPOINT:-}" = "http://127.0.0.1:9000" ] \
+  && [ "${S3_ACCESS_KEY:-}" = "graft" ] \
+  && [ "${S3_SECRET_KEY:-}" = "graftsecret" ] \
+  && [ "${S3_BUCKET:-}" = "graft-assets" ]; then
   unset S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET
   GRAFT_ENSURE_BUCKET=0
   log "no asset bucket configured: set S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET for uploads"
