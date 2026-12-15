@@ -18,7 +18,7 @@ function ContentOnly({ children }: { children?: ReactNode }): ReactNode {
 }
 
 /** The site's components, plus content-only stand-ins for the names it lacks. */
-export function withStandIns(components: MDXComponents | undefined, names: unknown) {
+export function withStandIns(components: MDXComponents | undefined, names: unknown): MDXComponents {
   const given = components ?? {};
   const missing = Array.isArray(names)
     ? names.filter((name): name is string => typeof name === "string" && !(name in given))
