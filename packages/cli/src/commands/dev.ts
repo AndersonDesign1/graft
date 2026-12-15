@@ -85,6 +85,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let compiled = false;
   /** Starts the dev server once a compile has succeeded; set once the stop logic below exists. */
   let startServerIfReady: (() => void) | undefined;
+  /** Restarts Studio on the config the last compile used; set once Studio can run. */
+  let restartStudio: (() => void) | undefined;
 
   const runCompile = async (): Promise<void> => {
     if (compiling) {
@@ -92,9 +94,12 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       return;
     }
     compiling = true;
+    /** Studio loaded the config when it started, so a new one means a new Studio. */
+    let configReloaded = false;
     try {
       if (configDirty) {
         configDirty = false;
+        configReloaded = true;
         const previous = config;
         config = await loadConfig(configPath);
         console.log(`reloaded ${basename(configPath)}`);
@@ -129,6 +134,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
             });
       console.log(formatCompileResult(result));
       compiled = true;
+      // After the compile succeeds, so Studio never runs a config the index refused.
+      if (configReloaded) restartStudio?.();
       startServerIfReady?.();
     } catch (error) {
       // Keep watching: the next save is the retry.
@@ -293,6 +300,26 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
         );
         stop(127);
       });
+    };
+    restartStudio = (): void => {
+      const running = studio;
+      if (!running || stopping) return;
+      studio = undefined;
+      void running
+        .close()
+        .then(() => startDevStudio(options))
+        .then(
+          (restarted) => {
+            if (stopping) return void restarted.close();
+            studio = restarted;
+            console.log(`Studio restarted with the new ${basename(configPath)}`);
+          },
+          (error: unknown) => {
+            reportError(asGraftError(error), false);
+            if (server) stopServer(server, "SIGTERM");
+            else stop(1);
+          },
+        );
     };
     startServerIfReady();
   });

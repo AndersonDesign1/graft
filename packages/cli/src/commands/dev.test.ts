@@ -180,6 +180,59 @@ describe("graft dev -- <command>", { timeout: 30_000 }, () => {
     await expect(fetch(`${studio}/`)).rejects.toThrow();
   });
 
+  it("with --studio, restarts Studio when graft.config.ts changes, so it edits the new schema", async () => {
+    const port = await freePort();
+    const studio = `http://127.0.0.1:${port}`;
+    const configPath = join(projectDir, "graft.config.ts");
+    const original = readFileSync(configPath, "utf8");
+    const withNotes = original
+      .replace(
+        "// Your own collections",
+        `export const notes = defineCollection({
+  name: "notes",
+  description: "Short notes.",
+  fields: { title: field.string({ description: "Note title." }) },
+});
+
+// Your own collections`,
+      )
+      .replace("{ collections: { pages } }", "{ collections: { pages, notes } }");
+    expect(withNotes).toContain("{ collections: { pages, notes } }");
+    // Add a collection while everything runs, then wait for Studio to list it.
+    const script = `
+      const fs = require("node:fs");
+      const notes = "${studio}/api/studio/v1/entries?collection=notes";
+      (async () => {
+        const before = await fetch(notes);
+        if (before.status === 200) process.exit(20);
+        fs.writeFileSync(${JSON.stringify(configPath)}, ${JSON.stringify(withNotes)});
+        for (let i = 0; i < 200; i++) {
+          const after = await fetch(notes).catch(() => null);
+          if (after && after.status === 200) process.exit(0);
+          await new Promise((done) => setTimeout(done, 100));
+        }
+        process.exit(21);
+      })().catch((error) => { console.error(error); process.exit(22); });
+    `;
+    const lines: string[] = [];
+    const logs = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    try {
+      const code = await devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: port,
+        command: node(script),
+      });
+      expect(code).toBe(0);
+      expect(lines).toContain("Studio restarted with the new graft.config.ts");
+    } finally {
+      logs.mockRestore();
+      writeFileSync(configPath, original);
+    }
+  });
+
   it("with --studio and a port that is taken, says so and how to fix it", async () => {
     const taken = createServer();
     await new Promise<void>((done) => taken.listen(0, "127.0.0.1", done));
