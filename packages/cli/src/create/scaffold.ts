@@ -115,13 +115,14 @@ function siteLine(framework: Framework): string {
 
 /** What `npm run dev` does, as AGENTS.md says it. */
 function devLine(options: ScaffoldOptions): string {
-  if (options.framework === "none") return "recompile content as it changes";
-  // The dev script is `graft dev -- <dev server>`: content files are watched
-  // and recompiled while the site runs. Content kept in the database is not
-  // read from files, so what shows is what Studio published.
+  const studio = "Studio, the editor, at http://localhost:4983";
+  if (options.framework === "none") return `${studio}, and recompile content as it changes`;
+  // The dev script is `graft dev --studio -- <dev server>`: content files are
+  // watched and recompiled while the site runs. Content kept in the database
+  // is not read from files, so what shows is what Studio published.
   return options.source === "database"
-    ? "the site at http://localhost:3000, reading content from the database, so a publish in Studio shows on the next page load"
-    : "the site at http://localhost:3000. Content recompiles as you save a file, so the change shows on the next page load";
+    ? `the site at http://localhost:3000 and ${studio}. The site reads content from the database, so a publish in Studio shows on the next page load`
+    : `the site at http://localhost:3000 and ${studio}. Content recompiles as you save, in Studio or a file, so the change shows on the next page load`;
 }
 
 function agentsMd(options: ScaffoldOptions): string {
@@ -142,7 +143,7 @@ ${siteLine(options.framework)}
 ## Commands
 
 - \`${run("dev")}\`: ${devLine(options)}.
-- \`${run("studio")}\`: Studio, the editor, at http://localhost:4983.
+- \`${run("studio")}\`: Studio alone, without the site.
 - \`npx graft doctor\`: what is set up and the one thing to do next.
 - \`npx graft check\`: check every content file against the schema.
 
@@ -283,7 +284,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
   if (options.framework === "next") {
     return {
       scripts: {
-        dev: "graft dev -- next dev",
+        dev: "graft dev --studio -- next dev",
         build: "graft compile && next build",
         start: "next start",
       },
@@ -304,7 +305,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
   if (options.framework === "nuxt") {
     return {
       scripts: {
-        dev: "graft dev -- nuxt dev",
+        dev: "graft dev --studio -- nuxt dev",
         build: "graft compile && nuxt build",
         start: "node .output/server/index.mjs",
       },
@@ -315,7 +316,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
   if (options.framework === "sveltekit") {
     return {
       scripts: {
-        dev: "graft dev -- vite dev --port 3000",
+        dev: "graft dev --studio -- vite dev --port 3000",
         build: "graft compile && vite build",
         start: "node build",
       },
@@ -330,7 +331,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
         // --ignore-lock keeps astro dev in the foreground when an AI agent runs
         // it; otherwise Astro moves it to the background and graft dev, which
         // owns the dev server, sees it exit.
-        dev: "graft dev -- astro dev --ignore-lock",
+        dev: "graft dev --studio -- astro dev --ignore-lock",
         build: "graft compile && astro build",
         start: "node dist/server/entry.mjs",
       },
@@ -345,7 +346,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
   if (options.framework === "react-router") {
     return {
       scripts: {
-        dev: "graft dev -- react-router dev --port 3000",
+        dev: "graft dev --studio -- react-router dev --port 3000",
         build: "graft compile && react-router build",
         start: "react-router-serve ./build/server/index.js",
         typecheck: "react-router typegen && tsc",
@@ -369,7 +370,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
   if (options.framework === "tanstack-start") {
     return {
       scripts: {
-        dev: "graft dev -- vite dev --port 3000",
+        dev: "graft dev --studio -- vite dev --port 3000",
         build: "graft compile && vite build",
         // The build is a fetch handler; srvx serves it, and the browser files, on Node.
         start: "srvx serve --prod --dir . --entry dist/server/server.js --static dist/client",
@@ -391,7 +392,7 @@ function frameworkPackage(options: ScaffoldOptions): FrameworkPackage {
     };
   }
   return {
-    scripts: { dev: "graft dev", build: "graft compile" },
+    scripts: { dev: "graft dev --studio", build: "graft compile" },
     dependencies: {},
     devDependencies: {},
   };

@@ -32,6 +32,8 @@ export interface CompileCommandOptions {
   branchId?: string;
   /** Remove index rows in collections this schema doesn't know (see INDEX_OWNERSHIP). */
   pruneUnknown?: boolean;
+  /** Print nothing: `graft create` says the content is ready in its own words. */
+  quiet?: boolean;
 }
 
 export async function compileCommand(options: CompileCommandOptions): Promise<CompileResult> {
@@ -68,7 +70,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
     } finally {
       mdxScanCache?.save();
     }
-    console.log(formatCompileResult(result));
+    if (!options.quiet) console.log(formatCompileResult(result));
     return { branch: "main", result };
   }
 
@@ -106,7 +108,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
       } finally {
         mdxScanCache?.save();
       }
-      console.log(formatCompileResult(result));
+      if (!options.quiet) console.log(formatCompileResult(result));
       return { branch: branch.name, result };
     } finally {
       await branch.close();

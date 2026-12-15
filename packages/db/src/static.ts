@@ -23,6 +23,7 @@ import { diffBranchContent, type ChangeSet, type ContentInput } from "./diff";
 import type { ContentIndexReader } from "./reader";
 import type { ContentRow } from "./schema";
 import { assertSearchQuery } from "./search-query";
+import { withoutSqliteWarning } from "./sqlite-warning";
 
 export const STATIC_INDEX_FORMAT_VERSION = 1;
 // Lives in @usegraft/contracts so the CLI can read it without loading this
@@ -61,7 +62,9 @@ async function loadSqlite(): Promise<SqliteCtor> {
   // process.getBuiltinModule (Node 22.3+) instead of import(): bundlers (vite,
   // Next/Turbopack) rewrite dynamic imports and predate node:sqlite in their
   // builtin lists; this call is opaque to them and returns undefined when absent.
-  const mod = process.getBuiltinModule?.("node:sqlite") as { DatabaseSync: SqliteCtor } | undefined;
+  const mod = withoutSqliteWarning(() => process.getBuiltinModule?.("node:sqlite")) as
+    | { DatabaseSync: SqliteCtor }
+    | undefined;
   if (mod?.DatabaseSync) return mod.DatabaseSync;
   {
     throw new GraftError({

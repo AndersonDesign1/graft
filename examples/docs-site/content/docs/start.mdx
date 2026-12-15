@@ -40,7 +40,8 @@ npm create graft@latest bakery -- --template shop --edit online --database new -
 </CodeBlock>
 
 It writes the site, makes a free database, installs everything, loads example
-content and prints what to run next. The folder gets an `AGENTS.md` that tells
+content and prints what to run next. Without `--edit online`, it makes no
+database: the content stays in files, and the site needs nothing else to run. The folder gets an `AGENTS.md` that tells
 the next agent how this site works.
 
 Then tell the person what happened, in about this many words:
@@ -75,8 +76,7 @@ them to change it afterwards.
 <CodeBlock title="Terminal">
 
 ```sh
-npm run dev      # the site, at http://localhost:3000
-npm run studio   # Studio, the editor, at http://localhost:4983
+npm run dev   # the site at http://localhost:3000, and Studio at http://127.0.0.1:4983
 ```
 
 </CodeBlock>

@@ -52,7 +52,7 @@ describe("the command registry", () => {
       "graft pull [doc...] [--branch <id>] [--only <doc>]... [--force] [--json]",
     );
     const dev = COMMANDS.find((spec) => commandId(spec) === "dev");
-    expect(dev && usageOf(dev)).toBe("graft dev [--branch <id>] [-- command...]");
+    expect(dev && usageOf(dev)).toBe("graft dev [--branch <id>] [--studio] [-- command...]");
   });
 
   it("takes graft dev's command only after --, so a stray word is not run", () => {
