@@ -1,0 +1,445 @@
+---
+title: What an agent sees
+description: "A recorded MCP session: an agent learns a project's schema, fixes a refused write from the error alone, and waits for a person to approve a delete."
+section: Agents & MCP
+order: 1
+---
+
+<p className="kicker">Follow one agent session with Graft, call by call, with nothing left out but length.</p>
+
+This page shows a real session between an agent and `graft mcp`, the Model
+Context Protocol (MCP) server that lets agents use Graft's tools. A script
+records it from a throwaway project with two collections, `authors` and
+`posts`, so every call and every result below is what Graft returned. Long
+results are trimmed, and a trimmed part shows as `…`.
+
+The session has three parts:
+
+1. The agent learns the project from the schema.
+2. It writes a post, gets one field wrong, and fixes it from the error.
+3. It tries to delete a post, and the delete waits for a person.
+
+The last part needs the [Postgres engine](/docs/tiers), because approvals are
+stored in the database.
+
+## The agent learns the project
+
+An agent starts with no idea what the project holds. `list_collections` names
+the collections, and `describe_schema` gives every field, its type, and whether
+it is required (`"optional": false`).
+
+[//]: # "recorded: learn-collections"
+
+<CodeBlock title="list_collections" note="the agent">
+
+```jsonc
+// arguments
+{}
+// result
+{
+  "branch": "main",
+  "collections": [
+    {
+      "name": "authors",
+      "description": "People who write posts.",
+      "authority": "file-authoritative",
+      "fields": 1
+    },
+    {
+      "name": "posts",
+      "description": "Blog posts, newest first.",
+      "authority": "file-authoritative",
+      "fields": 4
+    }
+  ]
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+[//]: # "recorded: learn-schema"
+
+<CodeBlock title="describe_schema" note="the agent">
+
+```jsonc
+// arguments
+{}
+// result
+{
+  "collections": [
+    {
+      "name": "authors",
+      "authority": "file-authoritative",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "description": "Full name, as shown on a post."
+        }
+      ],
+      "description": "People who write posts."
+    },
+    {
+      "name": "posts",
+      "authority": "file-authoritative",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false,
+          "description": "Post headline."
+        },
+        {
+          "name": "publishedAt",
+          "type": "datetime",
+          "optional": false,
+          "description": "When the post goes live."
+        },
+        {
+          "name": "author",
+          "type": "reference",
+          "optional": false,
+          "description": "The author's slug.",
+          "to": "authors"
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "optional": true,
+          "description": "One or two sentences for listings."
+        }
+      ],
+      "description": "Blog posts, newest first."
+    }
+  ],
+  "functions": []
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+From this the agent knows a post needs a `title`, a `publishedAt` date and
+time, and an `author` that names a document in `authors`.
+
+## The agent gets a field wrong and fixes it
+
+The agent writes a post with `publishedAt` as a plain date. The field takes a
+date and time, so Graft refuses the write. The `fix` line says what to write
+instead, and `details.issues` names the field.
+
+[//]: # "recorded: write-refused"
+
+<CodeBlock title="write_content" note="the agent">
+
+```jsonc
+// arguments
+{
+  "collection": "posts",
+  "slug": "summer-sale",
+  "data": {
+    "title": "Summer sale",
+    "publishedAt": "2026-06-01",
+    "author": "ada"
+  },
+  "body": "The summer sale starts in June."
+}
+// result (isError: true)
+{
+  "error": "SCHEMA_VALIDATION_FAILED",
+  "message": "posts/summer-sale.mdx does not match collection \"posts\"",
+  "fix": "Update the frontmatter to satisfy the \"posts\" schema — publishedAt: Invalid ISO datetime (write a quoted UTC timestamp such as \"2026-01-15T09:00:00Z\")",
+  "details": {
+    "sourcePath": "posts/summer-sale.mdx",
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "datetime",
+        "path": [
+          "publishedAt"
+        ],
+        "message": "Invalid ISO datetime",
+        …
+      }
+    ]
+  },
+  "howToRecover": "Call describe_schema to see the exact fields the collection expects, fix the frontmatter (the error's `details.issues` lists every violation), then retry the write or re-run compile."
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+A refused write leaves nothing on disk. The project still has one post:
+
+[//]: # "recorded: write-refused-disk"
+
+<CodeBlock title="Terminal" note="a person">
+
+```text
+$ ls content/posts
+spring-sale.mdx
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+The agent follows the fix, sends a full UTC timestamp, and the write lands.
+Graft writes the file and compiles it in the same call.
+
+[//]: # "recorded: write-fixed"
+
+<CodeBlock title="write_content" note="the agent">
+
+```jsonc
+// arguments
+{
+  "collection": "posts",
+  "slug": "summer-sale",
+  "data": {
+    "title": "Summer sale",
+    "publishedAt": "2026-06-01T09:00:00Z",
+    "author": "ada"
+  },
+  "body": "The summer sale starts in June."
+}
+// result
+{
+  "written": "posts/summer-sale.mdx",
+  "branch": "main",
+  "gitSha": null,
+  "changes": {
+    "added": [
+      "posts/summer-sale"
+    ],
+    "changed": [],
+    "removed": [],
+    "unchanged": 0
+  }
+}
+// and a resource_link
+{"name":"posts/summer-sale","uri":"graft://main/posts/summer-sale","mimeType":"text/markdown","type":"resource_link"}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+[//]: # "recorded: write-fixed-disk"
+
+<CodeBlock title="content/posts/summer-sale.mdx">
+
+```mdx
+---
+title: Summer sale
+publishedAt: '2026-06-01T09:00:00Z'
+author: ada
+---
+The summer sale starts in June.
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+## The agent tries to delete a post and waits
+
+A delete is destructive, so `delete_content` never runs on the first call.
+Graft files an approval request and answers with its id.
+
+[//]: # "recorded: delete-held"
+
+<CodeBlock title="delete_content" note="the agent">
+
+```jsonc
+// arguments
+{"collection":"posts","slug":"spring-sale"}
+// result (isError: true)
+{
+  "error": "DESTRUCTIVE_OP_REQUIRES_APPROVAL",
+  "message": "\"delete_content\" is destructive and always requires human approval. An approval request has been filed.",
+  "fix": "Ask a human operator to review it: `graft approve 9bfe58ab-2eea-4b51-9843-98b033bdab2d` (or `graft deny 9bfe58ab-2eea-4b51-9843-98b033bdab2d`). Once approved, retry this EXACT request with the `approval` argument set to \"9bfe58ab-2eea-4b51-9843-98b033bdab2d\". Approvals are one-shot and bound to this input.",
+  "details": {
+    "function": "delete_content",
+    "approvalId": "9bfe58ab-2eea-4b51-9843-98b033bdab2d",
+    "correlationId": "d2b563e7-2231-4d8c-bdee-10c515fd99b3"
+  },
+  "howToRecover": "Ask a human operator to run `graft approve <approvalId>` (they can also `graft deny` it). …"
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+The agent can see its request waiting with `list_approvals`:
+
+[//]: # "recorded: delete-pending"
+
+<CodeBlock title="list_approvals" note="the agent">
+
+```jsonc
+// arguments
+{}
+// result
+{
+  "approvals": [
+    {
+      "id": "9bfe58ab-2eea-4b51-9843-98b033bdab2d",
+      "branchId": "main",
+      "functionName": "delete_content",
+      "input": {
+        "slug": "spring-sale",
+        "collection": "posts"
+      },
+      "requestedByKind": "agent",
+      "requestedById": "graft-cli",
+      "correlationId": "d2b563e7-2231-4d8c-bdee-10c515fd99b3",
+      "createdAt": "2026-12-15T08:13:42.396Z"
+    }
+  ]
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+Retrying with the id before anyone has decided does not help. The approval is
+still pending, so Graft refuses again and tells the agent to wait.
+
+[//]: # "recorded: delete-early"
+
+<CodeBlock title="delete_content" note="the agent">
+
+```jsonc
+// arguments
+{
+  "collection": "posts",
+  "slug": "spring-sale",
+  "approval": "9bfe58ab-2eea-4b51-9843-98b033bdab2d"
+}
+// result (isError: true)
+{
+  "error": "APPROVAL_INVALID",
+  "message": "The approval \"9bfe58ab-2eea-4b51-9843-98b033bdab2d\" cannot authorize this call (pending).",
+  "fix": "The approval has not been decided yet. A human must run `graft approve <id>` first — wait for them; do not retry until they have.",
+  "details": {
+    "function": "delete_content",
+    "approvalId": "9bfe58ab-2eea-4b51-9843-98b033bdab2d",
+    "reason": "pending",
+    "correlationId": "d05359ec-460c-47c0-8ab4-390f2085fc8c"
+  },
+  "howToRecover": "pending → wait for the human decision; denied → do not retry, ask the operator; already_consumed or not_found → call again without the approval id to file a fresh request; mismatch → retry with exactly the approved input."
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+A person decides. They list what is waiting, approve the request, and list
+again. The post is still on disk while they look.
+
+[//]: # "recorded: decide"
+
+<CodeBlock title="Terminal" note="a person">
+
+```text
+$ ls content/posts
+spring-sale.mdx
+summer-sale.mdx
+
+$ graft approvals
+1 pending approval(s):
+
+9bfe58ab-2eea-4b51-9843-98b033bdab2d
+  function:  delete_content  (branch main)
+  requested: 2026-12-15T08:13:42.396Z by agent:graft-cli
+  input:     {"slug":"spring-sale","collection":"posts"}
+
+Decide with `graft approve <id>` or `graft deny <id>`.
+
+$ graft approve 9bfe58ab-2eea-4b51-9843-98b033bdab2d
+approved: delete_content {"slug":"spring-sale","collection":"posts"} (by root)
+The caller can now retry the exact same request once with this id: the `approval` argument over MCP, `--approval 9bfe58ab-2eea-4b51-9843-98b033bdab2d` on the CLI, or the `x-graft-approval: 9bfe58ab-2eea-4b51-9843-98b033bdab2d` header over HTTP.
+
+$ graft approvals
+No pending approvals.
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+The person could also run `graft deny`, or decide in [Studio](/docs/studio).
+The agent cannot decide its own request.
+
+Now the agent retries the exact same call with the approval, and the delete
+runs. The approval works once, and only for this collection and slug.
+
+[//]: # "recorded: delete-approved"
+
+<CodeBlock title="delete_content" note="the agent">
+
+```jsonc
+// arguments
+{
+  "collection": "posts",
+  "slug": "spring-sale",
+  "approval": "9bfe58ab-2eea-4b51-9843-98b033bdab2d"
+}
+// result
+{
+  "deleted": "posts/spring-sale.mdx",
+  "branch": "main",
+  "gitSha": null,
+  "changes": {
+    "added": [],
+    "changed": [],
+    "removed": [
+      "posts/spring-sale"
+    ],
+    "unchanged": 0
+  },
+  "correlationId": "3bbb7bee-9889-453e-9f6b-0936a3cf42f4"
+}
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+[//]: # "recorded: delete-approved-disk"
+
+<CodeBlock title="Terminal" note="a person">
+
+```text
+$ ls content/posts
+summer-sale.mdx
+```
+
+</CodeBlock>
+
+[//]: # "end recorded"
+
+## Re-record this page
+
+The transcript comes from `examples/docs-site/scripts/record-agent-demo.mjs`.
+The top of the script says how to run it against a throwaway Postgres. It
+rewrites only the recorded blocks, so the text around them stays as written.
+
+## Next steps
+
+- [MCP tools](/docs/mcp-tools) lists every tool, its inputs and its results.
+- [Audit & approvals](/docs/audit-and-approvals) covers which actions wait for
+  a person and how to decide them.
+- [Connecting agents](/docs/connecting-agents) sets up `graft mcp` for your own
+  agent.

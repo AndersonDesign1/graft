@@ -74,6 +74,10 @@ export function componentsToMarkdown(body: string): string {
   for (const line of body.split("\n")) {
     if (/^\s*```/.test(line)) inFence = !inFence;
     const trimmed = line.trim();
+    // A Markdown comment line (`[//]: # "..."`), such as the markers around a
+    // recorded transcript, renders as nothing on the page, so it is nothing
+    // here too.
+    if (!inFence && /^\[\/\/\]: # /.test(trimmed)) continue;
     if (inFence || !trimmed.startsWith("<")) {
       out.push(inCallout && !inFence ? (trimmed ? `> ${trimmed}` : ">") : line);
       continue;
