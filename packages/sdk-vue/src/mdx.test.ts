@@ -73,6 +73,15 @@ describe("prepareMdx + MdxContent", () => {
     });
   });
 
+  it("renders a component it has no entry for as its content alone, as the other adapters do", async () => {
+    const warn = vi.spyOn(console, "warn");
+    expect(await render('<Callout type="tip">\n\nKept.\n\n</Callout>', {})).toBe(
+      "<!--[--><p>Kept.</p><!--]-->",
+    );
+    expect(await render("Hi <Badge>new</Badge>.", {})).toBe("<p>Hi <!--[-->new<!--]-->.</p>");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("renders nothing for an empty body", async () => {
     expect(await prepareMdx("  \n ")).toBe("");
     expect(await render("")).toBe("<!---->");

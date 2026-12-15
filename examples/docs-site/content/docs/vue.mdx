@@ -188,7 +188,7 @@ export async function compiledBody(body: string): Promise<{ code: string }> {
 
 </CodeBlock>
 
-Then render it, passing every component the body uses:
+Then render it with the components the body uses. A component the map leaves out renders its content without the wrapper.
 
 <CodeBlock title="src/PostBody.vue">
 

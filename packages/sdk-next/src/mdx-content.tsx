@@ -14,7 +14,8 @@
 import type { MDXComponents } from "mdx/types";
 import { useMemo, type ComponentType, type ReactElement } from "react";
 import * as runtime from "react/jsx-runtime";
-import { COMPONENT_NAMES, withStandIns } from "./missing-components";
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import { withStandIns } from "./missing-components";
 
 export interface MdxContentProps {
   /** The string prepareMdx returned. Empty renders nothing. */
@@ -25,7 +26,7 @@ export interface MdxContentProps {
 
 interface CompiledMdx {
   default: ComponentType<{ components: MDXComponents }>;
-  [COMPONENT_NAMES]?: unknown;
+  [COMPONENT_NAMES_EXPORT]?: unknown;
 }
 
 export function MdxContent({ code, components }: MdxContentProps): ReactElement | null {
@@ -38,5 +39,5 @@ export function MdxContent({ code, components }: MdxContentProps): ReactElement 
   }, [code]);
   if (!module) return null;
   const Content = module.default;
-  return <Content components={withStandIns(components, module[COMPONENT_NAMES])} />;
+  return <Content components={withStandIns(components, module[COMPONENT_NAMES_EXPORT])} />;
 }

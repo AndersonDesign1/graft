@@ -4,6 +4,7 @@
  * copy, so a fix to what counts as a safe URL reaches every framework at once.
  */
 import { GraftError } from "@usegraft/contracts";
+import { COMPONENT_NAMES_EXPORT } from "./tree";
 
 /*
  * Links and sources in restricted MDX can only go somewhere ordinary.
@@ -120,5 +121,66 @@ export function remarkRefuseModules() {
       fix: "Pass the components in MdxContent's components map instead of importing them in the MDX. Only a server-only render path, such as MdxBody in the Next.js App Router, can run imports.",
       details: { reason: "mdx-import" },
     });
+  };
+}
+
+interface MdastNode {
+  type: string;
+  name?: string | null;
+  value?: string;
+  data?: { estree?: unknown };
+  children?: MdastNode[];
+}
+
+/**
+ * Lists the components a body uses, such as `Callout`, in an export named
+ * COMPONENT_NAMES_EXPORT (from `@usegraft/mdx-safety/tree`), so a renderer
+ * can stand in for the ones its `components` lacks. Without that, the
+ * compiled body throws "Expected component `Callout` to be defined".
+ *
+ * The names are the ones MDX checks: a capitalized identifier, not a member
+ * such as `ui.Card`. Place it after `remarkRefuseModules`: the export it adds
+ * loads nothing, and the author did not write it.
+ */
+export function remarkExportComponentNames() {
+  return (tree: MdastNode) => {
+    const names = new Set<string>();
+    const walk = (node: MdastNode): void => {
+      const jsx = node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
+      if (jsx && node.name && /^[A-Z][\w$]*$/.test(node.name)) names.add(node.name);
+      node.children?.forEach(walk);
+    };
+    walk(tree);
+    if (names.size === 0) return;
+    const elements = [...names].sort().map((value) => ({ type: "Literal", value }));
+    const exportNames: MdastNode = {
+      type: "mdxjsEsm",
+      value: "",
+      data: {
+        estree: {
+          type: "Program",
+          sourceType: "module",
+          body: [
+            {
+              type: "ExportNamedDeclaration",
+              specifiers: [],
+              source: null,
+              declaration: {
+                type: "VariableDeclaration",
+                kind: "const",
+                declarations: [
+                  {
+                    type: "VariableDeclarator",
+                    id: { type: "Identifier", name: COMPONENT_NAMES_EXPORT },
+                    init: { type: "ArrayExpression", elements },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    };
+    tree.children?.push(exportNames);
   };
 }

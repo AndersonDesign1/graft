@@ -67,3 +67,13 @@ export function safeProps(
     ),
   );
 }
+
+/**
+ * For renderers that run the MDX compiler's output instead of this tree
+ * (sdk-next and sdk-vue): the export a compiled body lists the component
+ * names it uses in, such as `["Callout"]`. `remarkExportComponentNames` (from
+ * `@usegraft/mdx-safety`) writes it; the renderer gives each name its
+ * `components` lacks a stand-in that renders only the content, which is what
+ * `renderable` and the tree renderers do for a missing component.
+ */
+export const COMPONENT_NAMES_EXPORT = "graftComponentNames";
