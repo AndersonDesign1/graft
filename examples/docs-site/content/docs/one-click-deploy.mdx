@@ -73,6 +73,7 @@ new Railway project:
 | `GRAFT_STUDIO_SECRET` | The output of `openssl rand -base64 48` |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | `PORT` | `3903` |
+| `GRAFT_STUDIO_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` |
 
 ## Deploy on Fly.io
 
@@ -146,7 +147,11 @@ These need an account or a decision that only you have:
 | Keep content as files in Git instead | Create a GitHub App or token and set the `GRAFT_GITHUB_*` variables. See [Host Studio for your team](/docs/studio-hosting#1-give-studio-access-to-the-repository) |
 | Change the collections | Fork the repository, edit `deploy/starter/graft.config.ts`, and deploy your fork |
 | Serve with a database login that cannot approve | Set `GRAFT_RUNTIME_PASSWORD`. See [Hardening](/docs/hardening) |
-| Use your own domain | Add it in the host's settings |
+| Use your own domain | Add it in the host's settings, and set `GRAFT_STUDIO_URL` to it, such as `https://cms.example.com`, so invitation links use it |
+
+Invitation and password links use the host's https address: the container
+reads it from `RENDER_EXTERNAL_URL` on Render, `RAILWAY_PUBLIC_DOMAIN` on
+Railway and `FLY_APP_NAME` on Fly, unless `GRAFT_STUDIO_URL` is set.
 
 The Studio secret signs sessions and links. Render and Railway generate it;
 on Fly you set it with `fly secrets set`. Changing it signs out everyone who

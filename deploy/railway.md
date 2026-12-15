@@ -17,16 +17,17 @@ composer (Workspace, Templates, New Template):
 2. Add a **Postgres** database. Name it `Postgres`.
 3. Give `graft-studio` these variables:
 
-   | Variable                  | Value                        |
-   | ------------------------- | ---------------------------- |
-   | `RAILWAY_DOCKERFILE_PATH` | `deploy/docker/Dockerfile`   |
-   | `GRAFT_MODE`              | `serve`                      |
-   | `GRAFT_PROJECT_DIR`       | `/opt/graft/deploy/starter`  |
-   | `GRAFT_IMPORT_CONTENT`    | `1`                          |
-   | `GRAFT_STUDIO`            | `1`                          |
-   | `GRAFT_STUDIO_SECRET`     | `${{secret(48)}}`            |
-   | `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}` |
-   | `PORT`                    | `3903`                       |
+   | Variable                  | Value                                |
+   | ------------------------- | ------------------------------------ |
+   | `RAILWAY_DOCKERFILE_PATH` | `deploy/docker/Dockerfile`           |
+   | `GRAFT_MODE`              | `serve`                              |
+   | `GRAFT_PROJECT_DIR`       | `/opt/graft/deploy/starter`          |
+   | `GRAFT_IMPORT_CONTENT`    | `1`                                  |
+   | `GRAFT_STUDIO`            | `1`                                  |
+   | `GRAFT_STUDIO_SECRET`     | `${{secret(48)}}`                    |
+   | `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`         |
+   | `PORT`                    | `3903`                               |
+   | `GRAFT_STUDIO_URL`        | `https://${{RAILWAY_PUBLIC_DOMAIN}}` |
 
 4. In `graft-studio`'s settings, turn on **Public networking** (HTTP, port 3903) and set the healthcheck path to `/healthz`.
 5. Publish the template and copy its URL, `https://railway.com/deploy/<code>`.

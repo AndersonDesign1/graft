@@ -175,6 +175,26 @@ if [ "$GRAFT_HARDEN" = "1" ]; then
   log "serving as ${ROLE} (serves, projects content, requests approvals — never decides one)"
 fi
 
+# ── Studio's public address ─────────────────────────────────────────────────
+# Invitation and password links are built from GRAFT_STUDIO_URL, else from the
+# request, which behind a host's TLS proxy reads http://<Host>. Both are wrong
+# for a link that carries a token: http sends it in the clear, and Host is
+# whatever the caller sent. So when it is unset, take the address the host
+# itself publishes for this service. Nothing here reads a request header.
+if [ -z "${GRAFT_STUDIO_URL:-}" ]; then
+  if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    GRAFT_STUDIO_URL="$RENDER_EXTERNAL_URL"
+  elif [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+    GRAFT_STUDIO_URL="https://${RAILWAY_PUBLIC_DOMAIN}"
+  elif [ -n "${FLY_APP_NAME:-}" ]; then
+    GRAFT_STUDIO_URL="https://${FLY_APP_NAME}.fly.dev"
+  fi
+  if [ -n "${GRAFT_STUDIO_URL:-}" ]; then
+    export GRAFT_STUDIO_URL
+    log "Studio links use ${GRAFT_STUDIO_URL} (set GRAFT_STUDIO_URL for a custom domain)"
+  fi
+fi
+
 # ── Identity defaults: never expose an unauthenticated MCP surface ──────────
 # Anonymous MCP is refused unless explicitly allowed; the container never
 # opts in. (Replaces GRAFT_MCP_REQUIRE_AUTH=1, which is now the default.)

@@ -15,6 +15,8 @@ GRAFT_MODE = "serve"
 GRAFT_PROJECT_DIR = "/opt/graft/deploy/starter"
 GRAFT_IMPORT_CONTENT = "1"
 GRAFT_STUDIO = "1"
+# Studio links use https://<app>.fly.dev, which the entrypoint builds from
+# FLY_APP_NAME. Set GRAFT_STUDIO_URL here when you add a custom domain.
 PORT = "3903"
 
 [http_service]

@@ -25,6 +25,9 @@ services:
         value: "1"
       - key: GRAFT_STUDIO_SECRET
         generateValue: true
+      # GRAFT_STUDIO_URL is left out on purpose: the entrypoint takes it from
+      # RENDER_EXTERNAL_URL, which Render sets to the service's https address.
+      # Set it yourself when you add a custom domain.
       - key: DATABASE_URL
         fromDatabase:
           name: graft-db
