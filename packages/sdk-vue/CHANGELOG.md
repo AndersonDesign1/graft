@@ -1,5 +1,35 @@
 # @usegraft/sdk-vue
 
+## 1.0.0-beta.12
+
+### Minor Changes
+
+- 0e4abdd: Every framework package now reads one document with `getDocument`, the same
+  name `@usegraft/sdk-core` uses. Before, the framework packages called it
+  `getContent`, so a reader met two names for one read.
+
+  ```ts
+  const page = await graft.getDocument("pages", slug);
+  ```
+
+  `getDocument` takes the same arguments and returns the same type `getContent`
+  did. In `@usegraft/sdk-next` it is request-deduped: the same collection, slug
+  and branch read twice in one server render reads the index once, as
+  `getContent` did. The other packages read on every call, as before.
+
+  `getContent` still works. It is now a deprecated alias of `getDocument`, so
+  editors strike it through, and it is removed in 1.0. The sites `graft create`
+  makes, the READMEs and the docs use `getDocument`.
+
+### Patch Changes
+
+- 35f9046: A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start. Before, `MdxBody` and `MdxContent` threw `Expected component \`Callout\` to be defined`and the page failed.`@usegraft/mdx-safety`adds`remarkExportComponentNames`, which lists the components a compiled body uses so the renderer can stand in for missing ones.
+- Updated dependencies [35f9046]
+  - @usegraft/mdx-safety@1.0.0-beta.12
+  - @usegraft/content-api@1.0.0-beta.12
+  - @usegraft/sdk-core@1.0.0-beta.12
+  - @usegraft/contracts@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Patch Changes

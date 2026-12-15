@@ -1,5 +1,15 @@
 # @usegraft/sdk-core
 
+## 1.0.0-beta.12
+
+### Patch Changes
+
+- Updated dependencies [39a1415]
+- Updated dependencies [e13c210]
+  - @usegraft/db@1.0.0-beta.12
+  - @usegraft/core@1.0.0-beta.12
+  - @usegraft/contracts@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Patch Changes

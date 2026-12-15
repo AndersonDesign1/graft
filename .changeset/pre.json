@@ -41,6 +41,7 @@
   "changesets": [
     "agent-instructions",
     "approval-policy-to-config",
+    "approve-names-mcp-argument",
     "asset-put-refuses-taken-key",
     "asset-put-video",
     "bounded-cache-tags",
@@ -77,7 +78,9 @@
     "editor-usability",
     "elicitation-hardening",
     "field-constraints-truthful",
+    "first-run-one-command",
     "frontmatter-yaml-only",
+    "get-document-everywhere",
     "github-drafts-never-lose-saves",
     "github-store-env-host-sha",
     "graft-dev-runs-dev-server",
@@ -104,6 +107,7 @@
     "mcp-tool-annotations",
     "mcp-tools-list-any-zod",
     "mcp-write-projects-one-document",
+    "mdx-missing-component-content",
     "mdx-renderer-for-every-framework",
     "mdx-safety-markdown",
     "mdx-scan-cache",
@@ -174,6 +178,7 @@
     "sveltekit-mdx",
     "tests-only-no-release",
     "unattended-approval-policy",
+    "url-email-color-fields",
     "zod-floor-4-6"
   ]
 }

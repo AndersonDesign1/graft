@@ -1,5 +1,15 @@
 # @usegraft/mdx-safety
 
+## 1.0.0-beta.12
+
+### Minor Changes
+
+- 35f9046: A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start. Before, `MdxBody` and `MdxContent` threw `Expected component \`Callout\` to be defined`and the page failed.`@usegraft/mdx-safety`adds`remarkExportComponentNames`, which lists the components a compiled body uses so the renderer can stand in for missing ones.
+
+### Patch Changes
+
+- @usegraft/contracts@1.0.0-beta.12
+
 ## 1.0.0-beta.11
 
 ### Minor Changes
