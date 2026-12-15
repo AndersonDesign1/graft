@@ -20,6 +20,15 @@ import { GraftError } from "@usegraft/contracts";
 import type { Database } from "./client";
 import { approvals, type ApprovalRow } from "./schema";
 
+/** How long a granted approval can be spent. Mirrors the 24 hours in migration 0014. */
+export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Open (pending) requests one requester may hold at a time. */
+export const MAX_OPEN_APPROVALS_PER_REQUESTER = 20;
+
+/** Approvals per page when listing, unless the caller asks for fewer or more. */
+export const DEFAULT_APPROVAL_PAGE_SIZE = 100;
+
 export interface ApprovalRequest {
   branch: string;
   functionName: string;
@@ -34,20 +43,26 @@ export type ConsumeResult =
   | { ok: true }
   | {
       ok: false;
-      reason: "not_found" | "pending" | "denied" | "already_consumed" | "mismatch";
+      reason: "not_found" | "pending" | "denied" | "already_consumed" | "expired" | "mismatch";
     };
 
 export interface ApprovalStore {
   /** Create a pending approval; returns its id (what the human decides on). */
   request(req: ApprovalRequest): Promise<string>;
   /**
-   * Atomically consume an approved approval for exactly this function + input.
-   * Anything else — unknown id, still pending, denied, already consumed, or a
-   * different call than was approved — refuses with the reason.
+   * Atomically consume an approved approval for exactly this function + input,
+   * by the identity that requested it, on the branch it was requested on.
+   * Anything else — unknown id, still pending, denied, already consumed,
+   * expired, or a different call than was approved — refuses with the reason.
    */
   consume(
     id: string,
-    match: { functionName: string; inputCanonical: string },
+    match: {
+      functionName: string;
+      inputCanonical: string;
+      requestedById: string;
+      branch: string;
+    },
   ): Promise<ConsumeResult>;
 }
 
@@ -59,6 +74,7 @@ const CONSUME_REASONS = new Set<string>([
   "pending",
   "denied",
   "already_consumed",
+  "expired",
   "mismatch",
 ] satisfies ConsumeRefusal[]);
 
@@ -79,24 +95,54 @@ export function createDbApprovalStore(db: Database): ApprovalStore {
       // `input` is stringified explicitly: the builder serialises jsonb columns
       // for you, and a raw template does not — postgres-js refuses a plain
       // object with ERR_INVALID_ARG_TYPE.
-      const rows = await db.execute<{ id: string }>(sql`
-        insert into approvals
-          (branch_id, function_name, input, input_canonical,
-           requested_by_kind, requested_by_id, correlation_id)
-        values
-          (${req.branch}, ${req.functionName}, ${JSON.stringify(req.input)}::jsonb,
-           ${req.inputCanonical}, ${req.requestedByKind},
-           ${req.requestedById ?? null}, ${req.correlationId})
-        returning id
-      `);
-      const id = rows[0]?.id;
-      if (id === undefined) throw new Error("approval insert returned no row");
-      return id;
+      //
+      // The open-request cap is counted and inserted under one advisory lock
+      // per requester, so two requests filed at once cannot both slip under it.
+      return db.transaction(async (tx) => {
+        if (req.requestedById) {
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtext(${"approvals:" + req.requestedById}))`,
+          );
+          const open = await tx.execute<{ n: number }>(sql`
+            select count(*)::int as n from approvals
+             where status = 'pending' and requested_by_id = ${req.requestedById}
+          `);
+          if ((open[0]?.n ?? 0) >= MAX_OPEN_APPROVALS_PER_REQUESTER) {
+            throw new GraftError({
+              code: "RATE_LIMITED",
+              message: `"${req.requestedById}" already has ${MAX_OPEN_APPROVALS_PER_REQUESTER} approval requests waiting for a decision.`,
+              fix: "Wait for a human to approve or deny the open requests, or ask an admin to clear them, then request again.",
+              details: {
+                requestedById: req.requestedById,
+                limit: MAX_OPEN_APPROVALS_PER_REQUESTER,
+              },
+            });
+          }
+        }
+        const rows = await tx.execute<{ id: string }>(sql`
+          insert into approvals
+            (branch_id, function_name, input, input_canonical,
+             requested_by_kind, requested_by_id, correlation_id)
+          values
+            (${req.branch}, ${req.functionName}, ${JSON.stringify(req.input)}::jsonb,
+             ${req.inputCanonical}, ${req.requestedByKind},
+             ${req.requestedById ?? null}, ${req.correlationId})
+          returning id
+        `);
+        const id = rows[0]?.id;
+        if (id === undefined) throw new Error("approval insert returned no row");
+        return id;
+      });
     },
 
     async consume(
       id: string,
-      match: { functionName: string; inputCanonical: string },
+      match: {
+        functionName: string;
+        inputCanonical: string;
+        requestedById: string;
+        branch: string;
+      },
     ): Promise<ConsumeResult> {
       // A malformed id can never match a row; refuse before Postgres throws a
       // uuid cast error the caller can't act on.
@@ -105,7 +151,7 @@ export function createDbApprovalStore(db: Database): ApprovalStore {
       // The SECURITY DEFINER path (migration 0007): the one status flip a
       // runtime credential is allowed, so hardened roles need no table UPDATE.
       const result = await db.execute<{ reason: string }>(
-        sql`select graft_consume_approval(${id}::uuid, ${match.functionName}, ${match.inputCanonical}) as reason`,
+        sql`select graft_consume_approval(${id}::uuid, ${match.functionName}, ${match.inputCanonical}, ${match.requestedById}, ${match.branch}) as reason`,
       );
       const reason = result[0]?.reason;
       if (reason === "ok") return { ok: true };
@@ -117,14 +163,23 @@ export function createDbApprovalStore(db: Database): ApprovalStore {
   };
 }
 
-/** Pending approvals, oldest first — what `graft approvals` shows the human. */
-export async function listPendingApprovals(db: Database): Promise<ApprovalRow[]> {
+/**
+ * Pending approvals, newest first — what `graft approvals` shows the human.
+ * One page at a time: pass `offset` to read past the first `limit` rows.
+ */
+export async function listPendingApprovals(
+  db: Database,
+  page: { limit?: number; offset?: number } = {},
+): Promise<ApprovalRow[]> {
+  const limit = Math.min(Math.max(Math.trunc(page.limit ?? DEFAULT_APPROVAL_PAGE_SIZE), 1), 500);
+  const offset = Math.max(Math.trunc(page.offset ?? 0), 0);
   return db
     .select()
     .from(approvals)
     .where(eq(approvals.status, "pending"))
-    .orderBy(desc(approvals.createdAt))
-    .limit(100);
+    .orderBy(desc(approvals.createdAt), desc(approvals.id))
+    .limit(limit)
+    .offset(offset);
 }
 
 /**
@@ -165,10 +220,22 @@ export async function decideApproval(
   decider: ApprovalDecider,
 ): Promise<ApprovalRow | undefined> {
   if (!UUID_RE.test(id)) return undefined;
+  // A decision is a person's. Comparing ids cannot tell that one agent holds
+  // two identities, so the kind of actor is what is checked, whatever scopes
+  // it was given.
+  if (decider.kind === "agent") {
+    throw new GraftError({
+      code: "UNAUTHORIZED",
+      message: `"${decider.id}" is an agent, and agents cannot decide approvals.`,
+      fix: "Approve or deny it as a person: in Studio's inbox, or with `graft approve <id>` / `graft deny <id>`.",
+      details: { id, deciderKind: decider.kind, decision },
+    });
+  }
   const [row] = await db
     .update(approvals)
     .set({
       status: decision,
+      expiresAt: decision === "approved" ? new Date(Date.now() + APPROVAL_TTL_MS) : null,
       decidedBy: decider.id,
       decidedByKind: decider.kind,
       decidedRole: sql`current_user`,

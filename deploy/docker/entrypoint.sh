@@ -153,16 +153,25 @@ fi
 GRAFT_HARDEN="${GRAFT_HARDEN:-$HARDEN_DEFAULT}"
 
 if [ "$GRAFT_HARDEN" = "1" ]; then
-  ROLE="${GRAFT_RUNTIME_ROLE:-graft_runtime}"
+  ROLE="$(printf '%s' "${GRAFT_RUNTIME_ROLE:-graft_runtime}" | tr '[:upper:]' '[:lower:]')"
   # No password given: the embedded database is the container's own, so a
   # per-boot secret is the right default. Nothing outside connects as this
   # role, and leaving it unlogged keeps it out of the container's output.
   GRAFT_RUNTIME_PASSWORD="${GRAFT_RUNTIME_PASSWORD:-$(openssl rand -hex 24)}"
   export GRAFT_RUNTIME_ROLE="$ROLE"
   log "hardening runtime role ${ROLE}…"
+  # The role name and password go in as psql variables and are quoted by
+  # format() (%I for the name, %L for the password), never spliced into the
+  # SQL text. `graft harden` writes the name unquoted, so it is lowercased
+  # here to name the same role in both places.
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q \
-    -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${ROLE}') THEN CREATE ROLE ${ROLE} LOGIN; END IF; END \$\$;" \
-    -c "ALTER ROLE ${ROLE} WITH LOGIN PASSWORD '${GRAFT_RUNTIME_PASSWORD}';"
+    -v "role=$ROLE" -v "pw=$GRAFT_RUNTIME_PASSWORD" <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN', :'role')
+ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role')
+\gexec
+SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'role', :'pw')
+\gexec
+SQL
   graft harden "$ROLE"
   # One-shot env prefix, not an export: the password already travels in
   # DATABASE_URL, and `graft serve` has no reason to hold a second copy.

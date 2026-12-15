@@ -169,8 +169,10 @@ const APPROVAL_FIX: Record<string, string> = {
   denied: "A human denied this operation. Do not retry it; ask the operator why it was refused.",
   already_consumed:
     "Approvals are one-shot and this one was already used. Call again WITHOUT the x-graft-approval header to request a fresh one.",
+  expired:
+    "The approval was not used in time. Call again WITHOUT the x-graft-approval header to request a fresh one.",
   mismatch:
-    "The approval was granted for a different function or input than this request. Retry with exactly the input that was approved, or request a new approval for this input.",
+    "The approval was granted for a different function, input, branch or requester than this request. Retry as the same caller with exactly the input that was approved, or request a new approval for this input.",
 };
 
 export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftFunctionsHandler {
@@ -437,6 +439,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
         const consumed = await stores.approvals.consume(approvalId, {
           functionName: name,
           inputCanonical,
+          requestedById: actor.id ?? "",
+          branch,
         });
         if (!consumed.ok) {
           return fail(
@@ -465,6 +469,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             await stores.approvals.consume(approvalId, {
               functionName: name,
               inputCanonical: canonicalJson(parsed.data),
+              requestedById: actor.id ?? "",
+              branch,
             });
           } catch {
             // Deliberately swallowed; see above.

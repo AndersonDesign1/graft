@@ -204,6 +204,8 @@ export const approvals = pgTable(
      */
     decidedRole: text("decided_role"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** Set when the approval is granted; a granted approval is not spendable after it. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("approvals_status_created").on(t.status, t.createdAt)],

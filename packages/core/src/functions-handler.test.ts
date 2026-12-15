@@ -374,7 +374,14 @@ function memoryStores() {
 
   const approvalRows = new Map<
     string,
-    { functionName: string; inputCanonical: string; input: Record<string, unknown>; status: string }
+    {
+      functionName: string;
+      inputCanonical: string;
+      input: Record<string, unknown>;
+      status: string;
+      requestedById: string | null;
+      branch: string;
+    }
   >();
   let seq = 0;
   const approvals: ApprovalStore = {
@@ -385,6 +392,8 @@ function memoryStores() {
         inputCanonical: req.inputCanonical,
         input: req.input,
         status: "pending",
+        requestedById: req.requestedById ?? null,
+        branch: req.branch,
       });
       return id;
     },
@@ -394,7 +403,12 @@ function memoryStores() {
       if (row.status === "pending") return { ok: false, reason: "pending" };
       if (row.status === "denied") return { ok: false, reason: "denied" };
       if (row.status === "consumed") return { ok: false, reason: "already_consumed" };
-      if (row.functionName !== match.functionName || row.inputCanonical !== match.inputCanonical) {
+      if (
+        row.functionName !== match.functionName ||
+        row.inputCanonical !== match.inputCanonical ||
+        row.requestedById !== match.requestedById ||
+        row.branch !== match.branch
+      ) {
         return { ok: false, reason: "mismatch" };
       }
       row.status = "consumed";
@@ -752,6 +766,32 @@ describe("destructive-op human gate (P3.4)", () => {
     stores.deny(id);
     const denied = await handler(postWith("nuke", { target: "x" }, { "x-graft-approval": id }));
     expect(await json(denied)).toMatchObject({ details: { reason: "denied" } });
+  });
+
+  it("spends an approval only for the caller that asked and on the branch it was asked on", async () => {
+    const stores = memoryStores();
+    const asAgent1 = p34handler(stores, { branch: "preview" });
+    const first = await json(await asAgent1(post("nuke", { target: "x" })));
+    const id = first.details.approvalId as string;
+    stores.approve(id);
+    const headers = { "x-graft-approval": id };
+
+    const otherCaller = p34handler(stores, {
+      branch: "preview",
+      actor: () => ({ kind: "agent", id: "agent-2" }),
+    });
+    expect(await json(await otherCaller(postWith("nuke", { target: "x" }, headers)))).toMatchObject(
+      {
+        details: { reason: "mismatch" },
+      },
+    );
+    const otherBranch = p34handler(stores, { branch: "main" });
+    expect(await json(await otherBranch(postWith("nuke", { target: "x" }, headers)))).toMatchObject(
+      {
+        details: { reason: "mismatch" },
+      },
+    );
+    expect((await asAgent1(postWith("nuke", { target: "x" }, headers))).status).toBe(200);
   });
 
   it("approvalPolicy 'human' gates every mutation; queries stay open", async () => {

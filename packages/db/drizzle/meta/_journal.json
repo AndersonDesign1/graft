@@ -99,6 +99,13 @@
       "when": 1791826496527,
       "tag": "0013_media_agents_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797366359739,
+      "tag": "0014_approval_expiry",
+      "breakpoints": true
     }
   ]
 }

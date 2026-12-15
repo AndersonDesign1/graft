@@ -20,16 +20,24 @@ describe("runtimeRoleGrantsSql — what the runtime may never do", () => {
     }
   });
 
+  it("takes back every right on the tables before granting any", () => {
+    const statements = runtimeRoleGrantsSql("graft_runtime");
+    expect(statements[0]).toMatch(/^REVOKE ALL ON TABLE .*\bapprovals\b.* FROM graft_runtime$/);
+    const firstGrant = statements.findIndex((s) => s.startsWith("GRANT"));
+    expect(firstGrant).toBe(1);
+  });
+
   it("grants approvals INSERT column-scoped, and the SECURITY DEFINER consume", () => {
     const approvalGrants = runtimeRoleGrantsSql("graft_runtime").filter((s) =>
       /\bapprovals\b/.test(s),
     );
     expect(approvalGrants).toEqual([
+      "REVOKE ALL ON TABLE content_index, compilations, data_records, audit_log, approvals, migrations_applied, branches, content_revisions, content_heads, content_reviews, content_mirror, studio_users, studio_sessions, studio_invites, assets, agent_tokens, site_settings, deploy_hooks FROM graft_runtime",
       "GRANT SELECT ON TABLE content_index, compilations, data_records, audit_log, approvals, migrations_applied, branches, content_revisions, content_heads, content_reviews, content_mirror, studio_users, studio_sessions, studio_invites, assets, agent_tokens, site_settings, deploy_hooks TO graft_runtime",
       "GRANT INSERT (branch_id, function_name, input, input_canonical, requested_by_kind, requested_by_id, correlation_id) ON TABLE approvals TO graft_runtime",
     ]);
     expect(grants()).toContain(
-      "GRANT EXECUTE ON FUNCTION graft_consume_approval(uuid, text, text) TO graft_runtime",
+      "GRANT EXECUTE ON FUNCTION graft_consume_approval(uuid, text, text, text, text) TO graft_runtime",
     );
   });
 
