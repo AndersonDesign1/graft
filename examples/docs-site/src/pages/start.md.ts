@@ -8,7 +8,7 @@ import { getGraft } from "../lib/graft";
 import { renderDocMarkdown, textResponse } from "../lib/llms";
 
 export const GET: APIRoute = async () => {
-  const doc = await getGraft().getContent("docs", "start");
+  const doc = await getGraft().getDocument("docs", "start");
   if (!doc) return new Response("Not found.\n", { status: 404 });
   return textResponse(
     renderDocMarkdown({

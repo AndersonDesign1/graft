@@ -62,9 +62,9 @@ function servedGraft() {
 }
 
 describe("createGraft type inference", () => {
-  it("getContent/listContent/searchContent keep the exact document type", () => {
+  it("getDocument/listContent/searchContent keep the exact document type", () => {
     const graft = createGraft({ index: {} as never, collections: { docs } });
-    expectTypeOf(graft.getContent<"docs">).returns.resolves.toEqualTypeOf<Document<
+    expectTypeOf(graft.getDocument<"docs">).returns.resolves.toEqualTypeOf<Document<
       typeof docs
     > | null>();
     expectTypeOf(graft.listContent<"docs">).returns.resolves.toEqualTypeOf<
@@ -74,7 +74,7 @@ describe("createGraft type inference", () => {
       SearchHit<typeof docs>[]
     >();
     // Unknown collection names are compile errors, not runtime surprises.
-    expectTypeOf(graft.getContent).parameter(0).toEqualTypeOf<"docs">();
+    expectTypeOf(graft.getDocument).parameter(0).toEqualTypeOf<"docs">();
   });
 
   it("keeps the same inference when the data arrives over HTTP", () => {
@@ -82,7 +82,7 @@ describe("createGraft type inference", () => {
     // the response, so an endpoint-backed handle is typed identically to a
     // reader-backed one.
     const graft = servedGraft();
-    expectTypeOf(graft.getContent<"docs">).returns.resolves.toEqualTypeOf<Document<
+    expectTypeOf(graft.getDocument<"docs">).returns.resolves.toEqualTypeOf<Document<
       typeof docs
     > | null>();
     expectTypeOf(graft.searchContent<"docs">).returns.resolves.toEqualTypeOf<
@@ -115,9 +115,9 @@ describe("createGraft configuration", () => {
     // the server would refuse it — so it has to fail here too, not resolve to
     // main.
     const graft = servedGraft();
-    await expect(graft.getContent("docs", "intro", { branch: "preview/redesign" })).rejects.toThrow(
-      /`branch` cannot be passed to a read/,
-    );
+    await expect(
+      graft.getDocument("docs", "intro", { branch: "preview/redesign" }),
+    ).rejects.toThrow(/`branch` cannot be passed to a read/);
     await expect(graft.listContent("docs", { branch: "preview/redesign" })).rejects.toThrow(
       /`branch` cannot be passed to a read/,
     );
@@ -148,7 +148,7 @@ describe("createGraft configuration", () => {
     // During server rendering a module that calls createGraft is imported with
     // no `location`. Building the reader eagerly threw right there.
     const graft = createGraft({ endpoint: "/api/content/v1", collections: { docs } });
-    await expect(graft.getContent("docs", "intro")).rejects.toMatchObject({
+    await expect(graft.getDocument("docs", "intro")).rejects.toMatchObject({
       code: "CONFIG_INVALID",
     });
   });
@@ -175,7 +175,7 @@ describe("createGraft configuration", () => {
 
 describe("reads over the content API", () => {
   it("gets one document, typed and re-validated against the schema", async () => {
-    const doc = await servedGraft().getContent("docs", "intro");
+    const doc = await servedGraft().getDocument("docs", "intro");
 
     expect(doc?.slug).toBe("intro");
     expect(doc?.data.title).toBe("Intro");
@@ -186,7 +186,7 @@ describe("reads over the content API", () => {
   });
 
   it("returns null for a slug the collection does not have", async () => {
-    expect(await servedGraft().getContent("docs", "missing")).toBeNull();
+    expect(await servedGraft().getDocument("docs", "missing")).toBeNull();
   });
 
   it("lists a collection", async () => {
@@ -240,5 +240,41 @@ describe("reads over the content API", () => {
     await expect(graft.listContent("posts")).rejects.toMatchObject({
       code: "COLLECTION_NOT_FOUND",
     });
+  });
+});
+
+describe("getDocument and its deprecated alias getContent", () => {
+  /** servedGraft, recording each request that reaches the content API. */
+  function countingGraft() {
+    const handler = createContentApiHandler({ collections: ["docs"], branch: "main", index });
+    const requests: string[] = [];
+    const graft = createGraft({
+      endpoint: "http://cms.test/api/content/v1",
+      collections: { docs },
+      fetch: async (input, init) => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
+        requests.push(`${url.pathname}${url.search}`);
+        return handler(request);
+      },
+    });
+    return { graft, requests };
+  }
+
+  it("getContent answers exactly what getDocument does, with the same type", async () => {
+    const { graft } = countingGraft();
+    expectTypeOf(graft.getContent).toEqualTypeOf(graft.getDocument);
+    const viaDocument = await graft.getDocument("docs", "intro");
+    const viaContent = await graft.getContent("docs", "intro");
+    expect(viaDocument?.data.title).toBe("Intro");
+    expect(viaContent).toEqual(viaDocument);
+  });
+
+  it("makes one request per call, leaving caching to the app's data library", async () => {
+    const { graft, requests } = countingGraft();
+    await graft.getDocument("docs", "intro");
+    await graft.getDocument("docs", "intro");
+    const read = "/api/content/v1/documents?collection=docs&slug=intro&limit=1";
+    expect(requests).toEqual([read, read]);
   });
 });

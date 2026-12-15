@@ -14,7 +14,7 @@ interface Props {
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: "blocking" });
 
 export const getStaticProps: GetStaticProps<Props, { slug: string }> = async ({ params }) => {
-  const page = await graft.getContent("pages", params?.slug ?? "");
+  const page = await graft.getDocument("pages", params?.slug ?? "");
   if (!page) return { notFound: true };
   return {
     props: { title: page.data.title, code: await prepareMdx(page.body) },

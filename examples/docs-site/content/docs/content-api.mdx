@@ -14,7 +14,7 @@ neither, and a frontend deployed separately from your content may not either.
 The Content API covers that case. A small HTTP handler serves your content,
 and a matching reader on the frontend fetches it. You give the reader to any
 Graft SDK as its `index`, and your code reads content exactly as before:
-`getContent`, `listContent`, `searchContent`, fully typed.
+`getDocument`, `listContent`, `searchContent`, fully typed.
 
 It is read-only and serves one branch. This page shows how to serve it, read
 from it, and keep it private, then lists the endpoints in full.

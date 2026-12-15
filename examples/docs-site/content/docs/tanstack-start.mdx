@@ -105,7 +105,7 @@ import { graft } from "../lib/graft.server";
 
 const getDoc = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
-  .handler(({ data: slug }) => graft.getContent("docs", slug));
+  .handler(({ data: slug }) => graft.getDocument("docs", slug));
 ```
 
 </CodeBlock>
@@ -132,7 +132,7 @@ import { graft } from "../lib/graft.server";
 const getDoc = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
-    const doc = await graft.getContent("docs", slug);
+    const doc = await graft.getDocument("docs", slug);
     return doc ? { title: doc.data.title, body: prepareMdx(doc.body) } : null;
   });
 
@@ -291,7 +291,7 @@ const getDoc = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(({ data: slug }) => {
     setResponseHeader("Cache-Tag", tagsFor("main", "docs", slug).join(","));
-    return graft.getContent("docs", slug);
+    return graft.getDocument("docs", slug);
   });
 ```
 

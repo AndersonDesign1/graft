@@ -5,7 +5,7 @@
  * Deliberately not a cache. Every re-read starts from nothing and reports
  * exactly one answer for the current arguments, because an SDK that invented
  * its own stale-while-revalidate would be a worse copy of the query client the
- * app already has. Wrap `graft.getContent` in TanStack Query or SWR when you
+ * app already has. Wrap `graft.getDocument` in TanStack Query or SWR when you
  * want caching, retries, deduplication or background refresh — the handle is a
  * plain async function and composes with either of them.
  *
@@ -204,7 +204,7 @@ export function createGraftHooks<TCollections extends Record<string, AnyCollecti
       // object on every render and would re-read forever.
       const branch = options?.branch;
       const read = useCallback(
-        () => handle.getContent(collection, slug, { branch }),
+        () => handle.getDocument(collection, slug, { branch }),
         [handle, collection, slug, branch],
       );
       return useRead(read);

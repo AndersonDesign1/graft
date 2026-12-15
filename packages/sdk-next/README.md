@@ -25,7 +25,7 @@ export const graft = createGraft({ db: createDb(process.env.DATABASE_URL!).db, c
 
 ```ts
 // in a Server Component
-const page = await graft.getContent("pages", "home");
+const page = await graft.getDocument("pages", "home");
 const posts = await graft.listContent("posts", { limit: 10 });
 ```
 

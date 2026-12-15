@@ -84,7 +84,7 @@ import { graft } from "@/lib/graft";
 const branch = process.env.GRAFT_PREVIEW_BRANCH; // "preview-pricing" on the preview deploy
 
 export default async function Pricing() {
-  const page = await graft.getContent("pages", "pricing", { branch });
+  const page = await graft.getDocument("pages", "pricing", { branch });
   return <h1>{page?.data.title}</h1>;
 }
 ```

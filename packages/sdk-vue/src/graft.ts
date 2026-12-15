@@ -1,5 +1,5 @@
 /**
- * The browser read handle: the same `getContent` / `listContent` /
+ * The browser read handle: the same `getDocument` / `listContent` /
  * `searchContent` surface every server adapter has, reading over HTTP instead
  * of over a database connection.
  *
@@ -48,7 +48,16 @@ export interface GraftOptions<TCollections extends Record<string, AnyCollection>
 }
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
-  /** Typed getDocument. */
+  /**
+   * One document by slug, or `null` when there is none. Each call is one
+   * request: wrap it in your data library to cache or dedupe.
+   */
+  getDocument<K extends keyof TCollections & string>(
+    collection: K,
+    slug: string,
+    options?: ReadOptions,
+  ): Promise<Document<TCollections[K]> | null>;
+  /** @deprecated Use getDocument; getContent is removed in 1.0. */
   getContent<K extends keyof TCollections & string>(
     collection: K,
     slug: string,
@@ -191,12 +200,14 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
   // `async` so the refusal arrives as a rejection. These are declared to return
   // promises, and a synchronous throw from one is the kind of thing a caller
   // handling errors with `.catch()` never sees.
+  const getDocument: Graft<TCollections>["getDocument"] = async (collection, slug, opts) => {
+    assertNoBranch(opts);
+    return client.getDocument(collection, slug, opts);
+  };
   return {
     client: guarded,
-    async getContent(collection, slug, opts) {
-      assertNoBranch(opts);
-      return client.getDocument(collection, slug, opts);
-    },
+    getDocument,
+    getContent: getDocument,
     async listContent(collection, opts) {
       assertNoBranch(opts);
       return client.listDocuments(collection, opts);

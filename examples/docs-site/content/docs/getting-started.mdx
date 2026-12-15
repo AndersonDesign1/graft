@@ -179,7 +179,7 @@ import { notFound } from "next/navigation";
 import { graft } from "@/lib/graft";
 
 export default async function Page() {
-  const home = await graft.getContent("pages", "home");
+  const home = await graft.getDocument("pages", "home");
   if (!home) notFound();
 
   return (
@@ -412,7 +412,7 @@ import { graft } from "../lib/server/graft";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => {
-  const home = await graft.getContent("pages", "home");
+  const home = await graft.getDocument("pages", "home");
   if (!home) error(404);
   return { home };
 };
@@ -519,7 +519,7 @@ const graft = createGraft({
   collections,
 });
 
-const home = await graft.getContent("pages", "home");
+const home = await graft.getDocument("pages", "home");
 ---
 
 <main>
@@ -641,7 +641,7 @@ import { graft } from "../lib/graft.server";
 import type { Route } from "./+types/home";
 
 export async function loader() {
-  const home = await graft.getContent("pages", "home");
+  const home = await graft.getDocument("pages", "home");
   if (!home) throw new Response("Not found", { status: 404 });
   return { title: home.data.title, tagline: home.data.tagline, body: prepareMdx(home.body) };
 }
@@ -762,7 +762,7 @@ import { prepareMdx } from "@usegraft/sdk-tanstack-start/server";
 import { graft } from "../lib/graft.server";
 
 const getHome = createServerFn({ method: "GET" }).handler(async () => {
-  const home = await graft.getContent("pages", "home");
+  const home = await graft.getDocument("pages", "home");
   return home ? { title: home.data.title, body: prepareMdx(home.body) } : null;
 });
 
@@ -876,9 +876,9 @@ console.log("Tagline:", home?.data.tagline);
 
 </CodeBlock>
 
-Without a framework you use `@usegraft/sdk-core` directly, whose read method is
-`getDocument`. The framework packages wrap the same call and name it
-`getContent`. Both return the same typed document.
+Without a framework you use `@usegraft/sdk-core` directly. Its read method is
+`getDocument`, the same name the framework packages use, and it returns the
+same typed document.
 
 Run the script:
 
@@ -959,7 +959,7 @@ npx graft dev                   # recompile on every change
 npx graft dev -- next dev       # the same, with your dev server
 ```
 
-Read it the same way you read `home`: `graft.getContent("pages", "about")`.
+Read it the same way you read `home`: `graft.getDocument("pages", "about")`.
 
 ## How a new site keeps its content
 

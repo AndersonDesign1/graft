@@ -10,7 +10,7 @@ function revive<T extends { updatedAt: Date }>(doc: T): T {
 
 export async function getPage(slug: string) {
   const page = await unstable_cache(
-    () => graft.getContent("pages", slug),
+    () => graft.getDocument("pages", slug),
     ["graft", "pages", slug],
     { tags: tagsFor("main", "pages", slug) },
   )();

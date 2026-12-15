@@ -29,7 +29,7 @@ import { graft } from "../lib/graft.server";
 import type { Route } from "./+types/docs.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  return { doc: await graft.getContent("docs", params.slug) };
+  return { doc: await graft.getDocument("docs", params.slug) };
 }
 ```
 
@@ -106,7 +106,7 @@ import { graft } from "../lib/graft.server";
 import type { Route } from "./+types/docs.$slug";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const doc = await graft.getContent("docs", params.slug);
+  const doc = await graft.getDocument("docs", params.slug);
   if (!doc) throw new Response("Not found", { status: 404 });
   return { body: prepareMdx(doc.body) };
 }

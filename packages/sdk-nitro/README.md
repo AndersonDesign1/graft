@@ -45,7 +45,7 @@ export function useGraft(): Promise<Graft<typeof collections>> {
 ```ts
 // server/api/pages/[slug].get.ts
 export default defineEventHandler(async (event) => {
-  const page = await (await useGraft()).getContent("pages", getRouterParam(event, "slug") ?? "");
+  const page = await (await useGraft()).getDocument("pages", getRouterParam(event, "slug") ?? "");
   if (!page) throw createError({ statusCode: 404 });
   return page;
 });

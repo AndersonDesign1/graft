@@ -18,7 +18,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 export const getStaticProps: GetStaticProps<Props, { slug: string }> = async ({ params }) => {
-  const page = await graft.getContent("pages", params?.slug ?? "");
+  const page = await graft.getDocument("pages", params?.slug ?? "");
   if (!page) return { notFound: true };
 
   return {

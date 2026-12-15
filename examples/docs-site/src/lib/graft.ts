@@ -72,7 +72,7 @@ export function resolveContentDir(): string {
 export const contentDir = resolveContentDir();
 
 /** What this app actually calls. `client` is part of Graft and unused here. */
-type DocsGraft = Pick<Graft<typeof collections>, "getContent" | "listContent" | "searchContent">;
+type DocsGraft = Pick<Graft<typeof collections>, "getDocument" | "listContent" | "searchContent">;
 
 let opening: Promise<Graft<typeof collections>> | null = null;
 
@@ -92,8 +92,8 @@ function open(): Promise<Graft<typeof collections>> {
  */
 export function getGraft(): DocsGraft {
   return {
-    getContent: async (collection, slug, options) =>
-      (await open()).getContent(collection, slug, options),
+    getDocument: async (collection, slug, options) =>
+      (await open()).getDocument(collection, slug, options),
     listContent: async (collection, options) => (await open()).listContent(collection, options),
     searchContent: async (collection, query, options) =>
       (await open()).searchContent(collection, query, options),

@@ -1,5 +1,5 @@
 /**
- * TanStack Start adapter over @usegraft/sdk-core — the same `getContent` /
+ * TanStack Start adapter over @usegraft/sdk-core — the same `getDocument` /
  * `listContent` / `searchContent` surface as @usegraft/sdk-next, so a schema
  * types every read identically across frameworks.
  *
@@ -32,7 +32,16 @@ import {
 } from "@usegraft/sdk-core";
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
-  /** Typed getDocument. */
+  /**
+   * One document by slug, or `null` when there is none. Reads the index on
+   * every call: this framework gives no request scope to dedupe in.
+   */
+  getDocument<K extends keyof TCollections & string>(
+    collection: K,
+    slug: string,
+    options?: ReadOptions,
+  ): Promise<Document<TCollections[K]> | null>;
+  /** @deprecated Use getDocument; getContent is removed in 1.0. */
   getContent<K extends keyof TCollections & string>(
     collection: K,
     slug: string,
@@ -68,9 +77,12 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
   options: GraftOptions<TCollections>,
 ): Graft<TCollections> {
   const client = "db" in options ? createDbClient(options) : createClient(options);
+  const getDocument: Graft<TCollections>["getDocument"] = (collection, slug, opts) =>
+    client.getDocument(collection, slug, opts);
   return {
     client,
-    getContent: (collection, slug, opts) => client.getDocument(collection, slug, opts),
+    getDocument,
+    getContent: getDocument,
     listContent: (collection, opts) => client.listDocuments(collection, opts),
     searchContent: (collection, query, opts) => client.searchDocuments(collection, query, opts),
   };

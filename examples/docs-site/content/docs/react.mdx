@@ -197,7 +197,7 @@ function Snippet({ text }: { text: string }) {
 
 The hooks keep the latest result in component state, and nothing more. If you
 want shared caching, retries, or background refresh, call the client from your
-data library instead. It has the same methods: `getContent`, `listContent`, and
+data library instead. It has the same methods: `getDocument`, `listContent`, and
 `searchContent`.
 
 ```tsx
@@ -207,7 +207,7 @@ import { graft } from "./graft";
 export function usePost(slug: string) {
   return useQuery({
     queryKey: ["posts", slug],
-    queryFn: () => graft.getContent("posts", slug),
+    queryFn: () => graft.getDocument("posts", slug),
   });
 }
 ```

@@ -30,7 +30,7 @@ import { graft } from "../lib/graft.server";
 
 const getDoc = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
-  .handler(({ data: slug }) => graft.getContent("docs", slug));
+  .handler(({ data: slug }) => graft.getDocument("docs", slug));
 ```
 
 Return types come from your `defineCollection` schemas, so a renamed field is a build error rather than a runtime `undefined`.
@@ -98,7 +98,7 @@ import { graft } from "../lib/graft.server";
 const getDoc = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
-    const doc = await graft.getContent("docs", slug);
+    const doc = await graft.getDocument("docs", slug);
     return doc ? { body: prepareMdx(doc.body) } : null;
   });
 

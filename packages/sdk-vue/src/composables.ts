@@ -10,7 +10,7 @@
  * Deliberately not a cache, for the same reason as @usegraft/sdk-react's
  * hooks: every re-read reports exactly one answer for the current arguments,
  * and caching, retries and deduplication belong to the app's own data layer.
- * In Nuxt that is `useAsyncData`, which composes with `graft.getContent`
+ * In Nuxt that is `useAsyncData`, which composes with `graft.getDocument`
  * directly and is what puts the data into the server-rendered HTML.
  *
  * The composables come out of a factory so they stay typed. A composable
@@ -222,7 +222,7 @@ export function createGraftComposables<TCollections extends Record<string, AnyCo
       const handle = useGraft();
       return useRead(
         () => ({ slug: toValue(slug), branch: toValue(options)?.branch }),
-        ({ slug: value, branch }) => handle.getContent(collection, value, { branch }),
+        ({ slug: value, branch }) => handle.getDocument(collection, value, { branch }),
       );
     },
 

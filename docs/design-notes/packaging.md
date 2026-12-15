@@ -123,7 +123,7 @@ runtime, and `graft harden` covers Graft's tables only — app-owned tables
 ## Astro / SvelteKit SDKs (P7.4 — SHIPPED)
 
 `@usegraft/sdk-astro` and `@usegraft/sdk-sveltekit`: the identical
-`createGraft` → `getContent`/`listContent`/`searchContent` surface as
+`createGraft` → `getDocument`/`listContent`/`searchContent` surface as
 sdk-next (same type-inference pins), plus `graftRoute` — the handler mount,
 which is one property access because both frameworks' endpoints are already
 Web-standard (`{ request }` → the handler). Typed **structurally**, so

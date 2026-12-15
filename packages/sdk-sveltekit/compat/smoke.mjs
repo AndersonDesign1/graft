@@ -13,7 +13,7 @@
  * typed `load` functions.
  *
  * What it checks, in a production build served by adapter-node:
- * - a server `load` reads a document with `getContent`, and a missing slug is a 404
+ * - a server `load` reads a document with `getDocument`, and a missing slug is a 404
  * - the guide's `Cache-Tag` header carries the document's tags
  * - `listContent` and `searchContent` read in a `load` beside it
  * - `graftRoute` hands a handler SvelteKit's Request with method, headers and body

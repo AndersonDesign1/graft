@@ -63,7 +63,7 @@ const sdks = [
               <SvelteIcon size={16} /> SvelteKit
             </button>
           </div>
-          <pre class="code" role="tabpanel" data-panel="next" id={`${uid}-panel-next`} aria-labelledby={`${uid}-tab-next`}><code><span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, slug);
+          <pre class="code" role="tabpanel" data-panel="next" id={`${uid}-panel-next`} aria-labelledby={`${uid}-tab-next`}><code><span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getDocument</span>(<span class="tk-s">"pages"</span>, slug);
 <span class="tk-kw">if</span> (!page) <span class="tk-t">notFound</span>();
 
 <span class="tk-kw">return</span> (
@@ -76,7 +76,7 @@ const sdks = [
           <pre class="code" role="tabpanel" data-panel="astro" id={`${uid}-panel-astro`} aria-labelledby={`${uid}-tab-astro`} hidden><code><span class="tk-c">---</span>
 <span class="tk-kw">import</span> <span class="tk-p">&#123;</span> graft <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"../lib/graft"</span>;
 
-<span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
+<span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getDocument</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
 <span class="tk-c">---</span>
 
 &lt;<span class="tk-k">h1</span>&gt;<span class="tk-p">&#123;</span>page?.data.<mark tabindex="0" data-pair="title">title</mark><span class="tk-p">&#125;</span>&lt;/<span class="tk-k">h1</span>&gt;
@@ -84,7 +84,7 @@ const sdks = [
           <pre class="code" role="tabpanel" data-panel="svelte" id={`${uid}-panel-svelte`} aria-labelledby={`${uid}-tab-svelte`} hidden><code><span class="tk-kw">import</span> <span class="tk-p">&#123;</span> graft <span class="tk-p">&#125;</span> <span class="tk-kw">from</span> <span class="tk-s">"$lib/server/graft"</span>;
 
 <span class="tk-kw">export const</span> load = <span class="tk-kw">async</span> () =&gt; <span class="tk-p">&#123;</span>
-  <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getContent</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
+  <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> graft.<span class="tk-t">getDocument</span>(<span class="tk-s">"pages"</span>, <span class="tk-s">"home"</span>);
   <span class="tk-kw">return</span> <span class="tk-p">&#123;</span>
     title: page?.data.<mark tabindex="0" data-pair="title">title</mark>,
     tagline: page?.data.<mark tabindex="0" data-pair="tagline">tagline</mark>,

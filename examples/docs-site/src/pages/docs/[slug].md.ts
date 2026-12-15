@@ -24,7 +24,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 export const GET: APIRoute = async ({ params }) => {
-  const doc = params.slug ? await getGraft().getContent("docs", params.slug) : null;
+  const doc = params.slug ? await getGraft().getDocument("docs", params.slug) : null;
   if (!doc) {
     return new Response(
       `No document at /docs/${params.slug ?? ""}. See /llms.txt for the index.\n`,
