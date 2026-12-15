@@ -1,0 +1,97 @@
+---
+title: Choose your path
+description: "Match your project to one of three setups, see what each one needs, and read only the few pages it calls for."
+section: Get started
+order: 0.5
+---
+
+<p className="kicker">Find your project's setup, then read its pages in order.</p>
+
+Two settings in `graft.config.ts` separate the setups. The **storage engine**
+decides where the index (the searchable copy of your content) lives: a
+**static** SQLite file, or **Postgres**. The **content source** decides where
+your content lives: MDX files in **Git** (the default) or the **database**.
+All three use the same schema and typed reads, so you can switch later
+without starting over.
+
+| | Files or an agent | A team in hosted Studio | Content your app reads at runtime |
+| --- | --- | --- | --- |
+| Storage engine | Static | Postgres | Postgres |
+| Content source | Git | Git | Database |
+| A publish is | A commit, then a redeploy | A commit or a pull request, then a redeploy | Live at once |
+| What you run | Nothing | Postgres, a Node server, GitHub access | Postgres |
+
+A git publish is a commit, and your site redeploys to show it. A database
+publish is live at once, with no rebuild.
+
+## A blog or docs site, edited in files or by an agent
+
+<TierBadge tier="static" />
+
+Pick this if you, or an agent, edit the content and the site rebuilds when it
+changes. You need Node.js 22.16 or newer, and no database or cloud account.
+Images go in your site's `public/` folder. Agents edit through MCP, the open
+standard that lets agents use tools.
+
+1. [Getting started](/docs/getting-started)
+2. Your framework's guide, such as [Next.js](/docs/next) or [Astro](/docs/astro)
+3. [Assets](/docs/assets)
+4. [Connecting agents](/docs/connecting-agents)
+5. [Deploy](/docs/deploy#deploy-a-static-project)
+
+Skip the pages on Postgres, preview branches, approvals and hosted Studio.
+Later, `graft studio` gives you an editor on your own machine, on the static
+engine. [Moving to Postgres](/docs/tiers#moving-to-postgres) takes a database
+URL, one line of config and `graft db migrate`.
+
+## A team editing in a hosted Studio
+
+<TierBadge tier="postgres" />
+
+Pick this if people who do not edit files sign in and publish from a browser,
+and every change still lands in Git. Each editor has a role and a draft
+branch of their own. Publishing makes a commit or opens a pull request for
+review, and an admin approves actions that wait for a person.
+
+You need the Postgres engine, `GRAFT_STUDIO_SECRET` to turn on sign-in, GitHub
+access (a GitHub App or a fine-grained token), and a Node server for
+`graft serve`.
+
+1. [Getting started](/docs/getting-started)
+2. [Moving to Postgres](/docs/tiers#moving-to-postgres)
+3. [Studio](/docs/studio)
+4. [Host Studio for your team](/docs/studio-hosting)
+5. [Audit & approvals](/docs/audit-and-approvals)
+
+Later, give each agent its own token so it drafts like an editor. To drop
+GitHub, move the content into the database with `graft content import`.
+
+## Content your app reads at runtime
+
+<TierBadge tier="postgres" />
+
+Pick this if a publish must go live without a rebuild. Content lives in
+Postgres, checked by the same schema.
+
+If you only need to save what your users write, such as contact-form
+submissions, your content can stay in Git. Turn on the Postgres engine and
+declare just those collections as
+[operational data](/docs/operational-data). They are written through **typed
+functions**, which apply your access rules.
+
+You need the Postgres engine and `DATABASE_URL`, and no GitHub. For a hosted
+Studio, also set `GRAFT_STUDIO_SECRET`.
+
+1. [Getting started](/docs/getting-started)
+2. [Moving to Postgres](/docs/tiers#moving-to-postgres)
+3. [Content in the database](/docs/content-in-the-database)
+4. [Operational data](/docs/operational-data)
+5. [Functions & access](/docs/functions-and-access)
+
+Later, [keep a copy in Git](/docs/content-in-the-database#keep-a-copy-in-git),
+or edit files with `graft pull` and `graft push`.
+
+## Next steps
+
+- [How Graft works](/docs/the-model) covers compiling and the schema.
+- [Glossary](/docs/glossary) defines the terms these docs use.
