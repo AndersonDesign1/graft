@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MdxBody, prepareMdx } from "./mdx";
+import { MdxContent } from "./mdx-content";
+
+const CALLOUT = '<Callout type="tip">\n\nKept.\n\n</Callout>';
+const INLINE = "Hi <Badge>new</Badge>.";
+const Aside = ({ children }: { children?: ReactNode }) => <aside>{children}</aside>;
+
+// The other adapters render a component the body names but the site has no
+// entry for as its content alone (sdk-react's MdxContent); both Next paths match.
+describe("a component the site has no entry for", () => {
+  // MdxBody compiles for development unless NODE_ENV is production, and plain
+  // Node has no jsxDEV in react/jsx-runtime. Next supplies it; this test does not.
+  beforeEach(() => vi.stubEnv("NODE_ENV", "production"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function body(source: string, components: Record<string, typeof Aside> = {}) {
+    return renderToStaticMarkup(await MdxBody({ source, components }));
+  }
+  async function content(source: string, components: Record<string, typeof Aside> = {}) {
+    const code = await prepareMdx(source);
+    return renderToStaticMarkup(<MdxContent code={code} components={components} />);
+  }
+
+  for (const [name, render] of [
+    ["MdxBody", body],
+    ["prepareMdx and MdxContent", content],
+  ] as const) {
+    it(`${name} renders a block's content without the wrapper`, async () => {
+      expect(await render(CALLOUT)).toBe("<p>Kept.</p>");
+    });
+
+    it(`${name} renders an inline one's text without the wrapper`, async () => {
+      expect(await render(INLINE)).toBe("<p>Hi new.</p>");
+    });
+
+    it(`${name} still uses a component the site passes`, async () => {
+      expect(await render(CALLOUT, { Callout: Aside })).toBe("<aside><p>Kept.</p></aside>");
+    });
+  }
+});

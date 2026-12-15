@@ -22,6 +22,7 @@ import type { MDXComponents } from "mdx/types";
 import type { ReactElement } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
+import { COMPONENT_NAMES, withStandIns } from "./missing-components";
 
 export type MdxComponents = MDXComponents;
 
@@ -52,6 +53,62 @@ export interface MdxBodyProps {
   trust?: MdxTrust;
 }
 
+interface MdastNode {
+  type: string;
+  name?: string | null;
+  value?: string;
+  data?: { estree?: unknown };
+  children?: MdastNode[];
+}
+
+/**
+ * Records the names a body uses as components, such as `Callout`, and exports
+ * them from the compiled module as COMPONENT_NAMES. They are the names MDX
+ * checks for: a capitalized identifier, not a member like `ui.Card`.
+ */
+function remarkExportComponentNames() {
+  return (tree: MdastNode) => {
+    const names = new Set<string>();
+    const walk = (node: MdastNode): void => {
+      const jsx = node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
+      if (jsx && node.name && /^[A-Z][\w$]*$/.test(node.name)) names.add(node.name);
+      node.children?.forEach(walk);
+    };
+    walk(tree);
+    if (names.size === 0) return;
+    const elements = [...names].sort().map((value) => ({ type: "Literal", value }));
+    const exportNames: MdastNode = {
+      type: "mdxjsEsm",
+      value: "",
+      data: {
+        estree: {
+          type: "Program",
+          sourceType: "module",
+          body: [
+            {
+              type: "ExportNamedDeclaration",
+              specifiers: [],
+              source: null,
+              declaration: {
+                type: "VariableDeclaration",
+                kind: "const",
+                declarations: [
+                  {
+                    type: "VariableDeclarator",
+                    id: { type: "Identifier", name: COMPONENT_NAMES },
+                    init: { type: "ArrayExpression", elements },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    };
+    tree.children?.push(exportNames);
+  };
+}
+
 /** Check a body against its trust rule and compile it to a function body. */
 async function compileMdx(
   source: string,
@@ -65,7 +122,10 @@ async function compileMdx(
   return String(
     await compile(source, {
       outputFormat: "function-body",
-      remarkPlugins: options.forBrowser ? [remarkGfm, remarkRefuseModules] : [remarkGfm],
+      // The module check first: the names export is not one the author wrote.
+      remarkPlugins: options.forBrowser
+        ? [remarkGfm, remarkRefuseModules, remarkExportComponentNames]
+        : [remarkGfm, remarkExportComponentNames],
       rehypePlugins: restricted ? [rehypeSafeUrls] : [],
       development: options.development,
     }),
@@ -88,12 +148,13 @@ export async function MdxBody({
     trust,
     development: process.env.NODE_ENV !== "production",
   });
-  const { default: Content } = await run(compiled, {
+  const module = await run(compiled, {
     ...runtime,
     baseUrl: import.meta.url,
   });
+  const Content = module.default;
 
-  return <Content components={components ?? {}} />;
+  return <Content components={withStandIns(components, module[COMPONENT_NAMES])} />;
 }
 
 /**
