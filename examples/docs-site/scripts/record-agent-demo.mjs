@@ -11,8 +11,10 @@
  * around them is left alone.
  *
  * Approvals need Postgres, so it needs a database it may write to: a fresh,
- * throwaway one on this machine. It refuses any other host. To re-record,
- * from the repository root:
+ * throwaway one on this machine. It refuses any other host, and any database
+ * that already has tables, before it writes anything. Its commands run with
+ * no GRAFT_* variables or cloud keys, so GRAFT_URL cannot send one of them to
+ * a hosted site. To re-record, from the repository root:
  *
  *   pnpm -r --filter @usegraft/cli... run build
  *   V=.agents/skills/graft-verify/scripts
@@ -58,6 +60,55 @@ if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
 }
 
 // ---------------------------------------------------------------------------
+// Refuse before anything writes. The recording migrates the database, compiles
+// into it and files an approval, so it must start empty: a database with any
+// tables in it, Graft's or anyone else's, is not a throwaway one.
+
+{
+  const { createDb } = await import("@usegraft/db");
+  const handle = createDb(databaseUrl);
+  try {
+    const tables = (
+      await handle.sql`
+        select table_schema || '.' || table_name as name
+        from information_schema.tables
+        where table_schema not in ('pg_catalog', 'information_schema')
+        order by 1`
+    ).map((row) => row.name);
+    if (tables.length > 0) {
+      const found = [];
+      if (tables.includes("public.approvals")) {
+        const [{ count }] =
+          await handle.sql`select count(*)::int as count from approvals where status = 'pending'`;
+        found.push(`${count} pending approval(s)`);
+      }
+      if (tables.includes("public.content_index")) {
+        const [{ count }] = await handle.sql`
+          select count(*)::int as count from content_index
+          where collection in ('authors', 'posts')`;
+        found.push(`${count} authors or posts document(s) in the index`);
+      }
+      fail(
+        `record-agent-demo: the database is not empty (${tables.length} table(s), e.g. ${tables[0]}${
+          found.length > 0 ? `; ${found.join(", ")}` : ""
+        }). Nothing was written.\n` +
+          "  Use a fresh one: .agents/skills/graft-verify/scripts/pg.sh up /tmp/agent-demo-pg",
+      );
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
+// The commands run in a scrubbed environment. GRAFT_URL would send
+// `graft approvals` to a hosted site while MCP used the local database, a
+// revalidate URL would make the compile call a real app, and a saved
+// `graft login` or a cloud credential has no business in a recording. So no
+// GRAFT_* variable, no cloud keys, and a config folder with no saved logins.
+const SCRUB = /^(GRAFT_|NEON_|S3_|AWS_|R2_|GITHUB_TOKEN$|GH_TOKEN$|DATABASE_URL$)/;
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !SCRUB.test(name)));
+
+// ---------------------------------------------------------------------------
 // The throwaway project: two collections, one author, one post.
 
 const CONFIG = `import { defineCollection, field } from "@usegraft/core";
@@ -97,16 +148,18 @@ writeFileSync(
 );
 // The config imports @usegraft/core; borrow the docs site's installed copy.
 symlinkSync(join(site, "node_modules"), join(project, "node_modules"));
+mkdirSync(join(project, ".config"));
+Object.assign(env, {
+  DATABASE_URL: databaseUrl,
+  GRAFT_NO_UPDATE_CHECK: "1",
+  XDG_CONFIG_HOME: join(project, ".config"),
+});
 
-const env = { ...process.env, DATABASE_URL: databaseUrl, GRAFT_NO_UPDATE_CHECK: "1" };
 const graft = (...args) =>
   execFileSync(process.execPath, [cli, ...args], { cwd: project, env, encoding: "utf8" });
 
 graft("db", "migrate");
 graft("compile");
-if (JSON.parse(graft("approvals", "--json")).approvals.length > 0) {
-  fail("record-agent-demo: the database already has pending approvals. Use a fresh one.");
-}
 
 // ---------------------------------------------------------------------------
 // An MCP client over stdio, the way an agent's client talks to `graft mcp`.
