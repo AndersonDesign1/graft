@@ -205,6 +205,20 @@ describe("componentsToMarkdown", () => {
     );
   });
 
+  it("drops Markdown comment lines outside code fences, and keeps them inside", () => {
+    const body = [
+      '[//]: # "recorded: decide"',
+      "Text.",
+      '[//]: # "end recorded"',
+      "```md",
+      '[//]: # "shown as an example"',
+      "```",
+    ].join("\n");
+    expect(componentsToMarkdown(body)).toBe(
+      ["Text.", "```md", '[//]: # "shown as an example"', "```"].join("\n"),
+    );
+  });
+
   it("keeps a code block's note, which tells two blocks with one file name apart", () => {
     const body = ['<CodeBlock title="lib/graft.ts" note="static engine">', "</CodeBlock>"].join(
       "\n",

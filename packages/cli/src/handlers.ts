@@ -989,8 +989,10 @@ async function decide(
     `${decision}: ${row.functionName} ${JSON.stringify(row.input)} (by ${row.decidedBy})`,
   );
   if (decision === "approved") {
+    // Most callers are agents over MCP, which pass the id as an argument, not
+    // a header. Name every way to send it, so nobody relays the wrong one.
     console.log(
-      `The caller can now retry the exact same request with the header \`x-graft-approval: ${row.id}\` (one-shot).`,
+      `The caller can now retry the exact same request once with this id: the \`approval\` argument over MCP, \`--approval ${row.id}\` on the CLI, or the \`x-graft-approval: ${row.id}\` header over HTTP.`,
     );
   }
   return { data: row };
