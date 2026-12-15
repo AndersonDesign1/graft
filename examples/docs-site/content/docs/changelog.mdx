@@ -50,7 +50,7 @@ Released December 15, 2026.
 
   `cli`, `compiler`, `core`, `mcp`, `studio` · [e13c210](https://github.com/AndersonDesign1/graft/commit/e13c210)
 
-- A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start. Before, `MdxBody` and `MdxContent` threw `Expected component \`Callout\` to be defined`and the page failed.`@usegraft/mdx-safety`adds`remarkExportComponentNames`, which lists the components a compiled body uses so the renderer can stand in for missing ones.
+- A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start. Before, `MdxBody` and `MdxContent` threw "Expected component Callout to be defined" and the page failed. `@usegraft/mdx-safety` adds `remarkExportComponentNames`, which lists the components a compiled body uses so the renderer can stand in for missing ones.
 
   `mdx-safety`, `sdk-next`, `sdk-vue` · [35f9046](https://github.com/AndersonDesign1/graft/commit/35f9046)
 

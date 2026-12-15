@@ -164,8 +164,13 @@ if (framework === "astro") {
 } else {
   check(clientCode.length > 0, `the build wrote a browser bundle to ${CLIENT_DIR[framework]}`);
 }
+// What server code carries through minification: the static index's SQLite
+// import and its queries, and the Markdown parser. Not bare names such as
+// `openStaticIndex`: sdk-core's read client, which Vue and Nuxt pages run in
+// the browser over the content API, names it in an error's fix line.
+const SERVER_CODE = /node:sqlite|(?:FROM|INTO) content_index|micromark/;
 check(
-  !/node:sqlite|openStaticIndex|content_index|micromark/.test(clientCode),
+  !SERVER_CODE.test(clientCode),
   "the browser bundle carries no server code, the Markdown parser included",
 );
 
