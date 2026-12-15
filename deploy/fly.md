@@ -3,7 +3,26 @@
 Fly builds the Dockerfile into a Machine. Use Fly Postgres (or Neon) for the
 database and Tigris (Fly's S3-compatible storage) or R2 for assets.
 
-## fly.toml
+## Hosted Studio from the command line
+
+Fly has no deploy button. `fly.toml` at the repository root runs the starter
+project (`deploy/starter`, content kept in the database) with Studio on, so
+these commands give you a hosted Studio:
+
+```sh
+git clone https://github.com/AndersonDesign1/graft && cd graft
+fly launch --copy-config --no-deploy --name <your-app>
+fly mpg create
+fly mpg attach <cluster-id> -a <your-app>
+fly secrets set GRAFT_STUDIO_SECRET="$(openssl rand -base64 48)" -a <your-app>
+fly deploy -a <your-app>
+```
+
+`fly mpg attach` sets `DATABASE_URL`. Then `fly logs -a <your-app>` shows
+`Studio has no accounts yet. Open /studio and create the owner with setup code …`;
+open `https://<your-app>.fly.dev/studio` and create the owner with it.
+
+## fly.toml for your own project
 
 ```toml
 app = "my-graft"

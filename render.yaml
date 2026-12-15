@@ -1,0 +1,37 @@
+# The "Deploy to Render" button reads this file: a hosted Graft Studio on the
+# container image, with a Render Postgres database for its content and
+# accounts. Render looks for it at the repository root. See deploy/render.md.
+services:
+  - type: web
+    name: graft-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/docker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    # Render's advice for button deploys: a push to this repository must not
+    # redeploy everyone's copy.
+    autoDeployTrigger: "off"
+    envVars:
+      # The database is Render's, so the container runs only Graft.
+      - key: GRAFT_MODE
+        value: serve
+      # The starter in the image: content kept in the database, edited in Studio.
+      - key: GRAFT_PROJECT_DIR
+        value: /opt/graft/deploy/starter
+      - key: GRAFT_IMPORT_CONTENT
+        value: "1"
+      - key: GRAFT_STUDIO
+        value: "1"
+      - key: GRAFT_STUDIO_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: graft-db
+          property: connectionString
+
+databases:
+  - name: graft-db
+    plan: free
+    databaseName: graft
+    user: graft

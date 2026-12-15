@@ -87,6 +87,7 @@ database role at start and serves with it. Full recipes, including split
 
 | Host | How | Notes |
 | --- | --- | --- |
+| Render | The container | With Render Postgres. A button deploys a hosted Studio: see [Deploy with one click](/docs/one-click-deploy) |
 | Railway | The container | With managed Postgres and R2 for assets |
 | Fly.io | The container on Fly Machines | Tigris or R2 for assets |
 | A VPS | Split compose (`db`, `storage`, `graft`) | Behind your own reverse proxy |
@@ -113,3 +114,5 @@ steps. The container does it for you in all-in-one mode, and in
 - [Observability](/docs/observability) covers health checks and tracing calls.
 - [Host Studio for your team](/docs/studio-hosting) lets editors sign in and
   publish from a browser, with every change committed to GitHub.
+- [Deploy with one click](/docs/one-click-deploy) gets a hosted Studio running
+  on Render, Railway or Fly.io with no GitHub setup.
