@@ -8,6 +8,7 @@ import { compile } from "@mdx-js/mdx";
 import {
   assertSafeMdx,
   rehypeSafeUrls,
+  remarkExportComponentNames,
   remarkRefuseModules,
   type MdxTrust,
 } from "@usegraft/mdx-safety";
@@ -42,7 +43,8 @@ export async function prepareMdx(source: string, options: PrepareMdxOptions = {}
   return String(
     await compile(trimmed, {
       outputFormat: "function-body",
-      remarkPlugins: [remarkGfm, remarkRefuseModules],
+      // The module check first: the names export is not one the author wrote.
+      remarkPlugins: [remarkGfm, remarkRefuseModules, remarkExportComponentNames],
       rehypePlugins: restricted ? [rehypeSafeUrls] : [],
       development: false,
     }),

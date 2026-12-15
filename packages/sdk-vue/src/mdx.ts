@@ -13,6 +13,7 @@
  * string must come from your server, never from user input. A page served with
  * a Content-Security-Policy needs `'unsafe-eval'` in `script-src` for it.
  */
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
 import {
   createVNode,
   defineComponent,
@@ -30,6 +31,29 @@ export type MdxComponents = Record<string, Component>;
 
 interface CompiledMdx {
   default: Component;
+  [COMPONENT_NAMES_EXPORT]?: unknown;
+}
+
+/**
+ * Stands in for a component the body names and `components` lacks: it renders
+ * the content alone, as every other Graft adapter does, where MDX would throw
+ * "Expected component to be defined".
+ */
+const ContentOnly = defineComponent({
+  name: "MdxContentOnly",
+  // Its attributes, such as a Callout's `type`, have no element to land on.
+  inheritAttrs: false,
+  setup(_, { slots }) {
+    return () => slots.default?.();
+  },
+});
+
+/** The site's components, plus a stand-in for each name the body uses that it lacks. */
+function withStandIns(components: MdxComponents, names: unknown) {
+  const missing = Array.isArray(names)
+    ? names.filter((name): name is string => typeof name === "string" && !(name in components))
+    : [];
+  return { ...Object.fromEntries(missing.map((name) => [name, ContentOnly])), ...components };
 }
 
 interface JsxProps {
@@ -65,21 +89,22 @@ export const MdxContent = defineComponent({
   props: {
     /** The string prepareMdx returned. Empty renders nothing. */
     code: { type: String, required: true },
-    /** Component map: every component the body uses, by name. */
+    /** Components the body uses, by name. A name left out renders its content alone. */
     components: { type: Object as PropType<MdxComponents>, default: () => ({}) },
   },
   setup(props) {
     let compiledFor: string | undefined;
-    let Content: Component | undefined;
+    let module: CompiledMdx | undefined;
     return () => {
       if (props.code.length === 0) return null;
-      if (Content === undefined || props.code !== compiledFor) {
+      if (module === undefined || props.code !== compiledFor) {
         // A function body that takes the JSX runtime and returns the module.
-        const module: CompiledMdx = new Function(props.code)(runtime);
-        Content = module.default;
+        const compiled: CompiledMdx = new Function(props.code)(runtime);
+        module = compiled;
         compiledFor = props.code;
       }
-      return h(Content, { components: props.components });
+      const components = withStandIns(props.components, module[COMPONENT_NAMES_EXPORT]);
+      return h(module.default, { components });
     };
   },
 });

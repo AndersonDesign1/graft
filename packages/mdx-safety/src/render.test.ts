@@ -7,7 +7,13 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
-import { isSafeUrl, rehypeSafeUrls, remarkRefuseModules } from "./render";
+import {
+  isSafeUrl,
+  rehypeSafeUrls,
+  remarkExportComponentNames,
+  remarkRefuseModules,
+} from "./render";
+import { COMPONENT_NAMES_EXPORT } from "./tree";
 
 describe("isSafeUrl", () => {
   it("keeps relative URLs and the schemes that only navigate", () => {
@@ -150,5 +156,48 @@ describe("remarkRefuseModules", () => {
       check('Write `import X from "x"` at the top.\n\n```js\nimport y from "y";\n```'),
     ).not.toThrow();
     expect(() => check("export const local = 1;\n\nHi")).not.toThrow();
+  });
+});
+
+describe("remarkExportComponentNames", () => {
+  /** The names the added export lists, or null when it adds none. */
+  const exported = (source: string): string[] | null => {
+    const processor = unified()
+      .use(remarkParse)
+      .use(remarkMdx)
+      .use(remarkRefuseModules)
+      .use(remarkExportComponentNames);
+    const tree = processor.runSync(processor.parse(source));
+    // Plain data from here: the export the plugin appended, if it added one.
+    const children = JSON.parse(JSON.stringify(tree)).children ?? [];
+    const last = children.at(-1);
+    if (last?.type !== "mdxjsEsm") return null;
+    const [declarator] = last.data.estree.body[0].declaration.declarations;
+    expect(declarator.id.name).toBe(COMPONENT_NAMES_EXPORT);
+    return declarator.init.elements.map((element: { value: string }) => element.value);
+  };
+
+  it("lists each component a body uses once, block and inline, in order", () => {
+    expect(
+      exported(
+        '<Faq>\n\n<Callout type="tip">\n\nHi <Badge>new</Badge> <Badge />.\n\n</Callout>\n\n</Faq>',
+      ),
+    ).toEqual(["Badge", "Callout", "Faq"]);
+  });
+
+  it("lists every name MDX looks up as a component, Unicode and underscore included", () => {
+    expect(exported("<Büro>Kept.</Büro> <_Note /> <Ünits />")).toEqual(["Büro", "_Note", "Ünits"]);
+  });
+
+  it("adds nothing when the body already declares the name, as a full-trust body may", () => {
+    expect(exported("export const graftComponentNames = [];\n\n<Callout />")).toBeNull();
+  });
+
+  it("leaves out HTML elements and members, which MDX does not look up by that name", () => {
+    expect(exported('<div><span>x</span></div>\n\n<ui.Card title="x" />')).toBeNull();
+  });
+
+  it("adds nothing to a body with no components", () => {
+    expect(exported("# Title\n\nProse.")).toBeNull();
   });
 });

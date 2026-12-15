@@ -4,6 +4,7 @@
  * copy, so a fix to what counts as a safe URL reaches every framework at once.
  */
 import { GraftError } from "@usegraft/contracts";
+import { COMPONENT_NAMES_EXPORT } from "./tree";
 
 /*
  * Links and sources in restricted MDX can only go somewhere ordinary.
@@ -120,5 +121,82 @@ export function remarkRefuseModules() {
       fix: "Pass the components in MdxContent's components map instead of importing them in the MDX. Only a server-only render path, such as MdxBody in the Next.js App Router, can run imports.",
       details: { reason: "mdx-import" },
     });
+  };
+}
+
+/** An ECMAScript identifier, the test MDX applies through estree-util-is-identifier-name. */
+const IDENTIFIER = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u;
+
+/** Whether MDX looks a JSX name up as a component, and throws when it is missing. */
+function isComponentName(name: string): boolean {
+  return IDENTIFIER.test(name) && !/^[a-z]/.test(name);
+}
+
+/** Author ESM that already binds the export name, which a second declaration would break. */
+const DECLARES_EXPORT = new RegExp(`\\b${COMPONENT_NAMES_EXPORT}\\b`);
+
+interface MdastNode {
+  type: string;
+  name?: string | null;
+  value?: string;
+  data?: { estree?: unknown };
+  children?: MdastNode[];
+}
+
+/**
+ * Lists the components a body uses, such as `Callout`, in an export named
+ * COMPONENT_NAMES_EXPORT (from `@usegraft/mdx-safety/tree`), so a renderer
+ * can stand in for the ones its `components` lacks. Without that, the
+ * compiled body throws "Expected component `Callout` to be defined".
+ *
+ * The names are the ones MDX checks: a JavaScript identifier that does not
+ * start with a lowercase ASCII letter, such as `Callout`, `Büro` or `_Note`,
+ * and not a member such as `ui.Card`. Place it after `remarkRefuseModules`:
+ * the export it adds loads nothing, and the author did not write it. A
+ * full-trust body that declares the name itself is left as it is, since a
+ * second declaration would not compile.
+ */
+export function remarkExportComponentNames() {
+  return (tree: MdastNode) => {
+    const names = new Set<string>();
+    let declared = false;
+    const walk = (node: MdastNode): void => {
+      const jsx = node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
+      if (jsx && node.name && isComponentName(node.name)) names.add(node.name);
+      if (node.type === "mdxjsEsm" && DECLARES_EXPORT.test(node.value ?? "")) declared = true;
+      node.children?.forEach(walk);
+    };
+    walk(tree);
+    if (names.size === 0 || declared) return;
+    const elements = [...names].sort().map((value) => ({ type: "Literal", value }));
+    const exportNames: MdastNode = {
+      type: "mdxjsEsm",
+      value: "",
+      data: {
+        estree: {
+          type: "Program",
+          sourceType: "module",
+          body: [
+            {
+              type: "ExportNamedDeclaration",
+              specifiers: [],
+              source: null,
+              declaration: {
+                type: "VariableDeclaration",
+                kind: "const",
+                declarations: [
+                  {
+                    type: "VariableDeclarator",
+                    id: { type: "Identifier", name: COMPONENT_NAMES_EXPORT },
+                    init: { type: "ArrayExpression", elements },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    };
+    tree.children?.push(exportNames);
   };
 }

@@ -15,6 +15,7 @@ import { compile, run } from "@mdx-js/mdx";
 import {
   assertSafeMdx,
   rehypeSafeUrls,
+  remarkExportComponentNames,
   remarkRefuseModules,
   type MdxTrust,
 } from "@usegraft/mdx-safety";
@@ -22,6 +23,8 @@ import type { MDXComponents } from "mdx/types";
 import type { ReactElement } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import { withStandIns } from "./missing-components";
 
 export type MdxComponents = MDXComponents;
 
@@ -65,7 +68,10 @@ async function compileMdx(
   return String(
     await compile(source, {
       outputFormat: "function-body",
-      remarkPlugins: options.forBrowser ? [remarkGfm, remarkRefuseModules] : [remarkGfm],
+      // The module check first: the names export is not one the author wrote.
+      remarkPlugins: options.forBrowser
+        ? [remarkGfm, remarkRefuseModules, remarkExportComponentNames]
+        : [remarkGfm, remarkExportComponentNames],
       rehypePlugins: restricted ? [rehypeSafeUrls] : [],
       development: options.development,
     }),
@@ -88,12 +94,13 @@ export async function MdxBody({
     trust,
     development: process.env.NODE_ENV !== "production",
   });
-  const { default: Content } = await run(compiled, {
+  const module = await run(compiled, {
     ...runtime,
     baseUrl: import.meta.url,
   });
+  const Content = module.default;
 
-  return <Content components={components ?? {}} />;
+  return <Content components={withStandIns(components, module[COMPONENT_NAMES_EXPORT])} />;
 }
 
 /**

@@ -287,6 +287,11 @@ export {
   type MdxScanResult,
 } from "./scan-cache";
 
-export { isSafeUrl, rehypeSafeUrls, remarkRefuseModules } from "./render";
+export {
+  isSafeUrl,
+  rehypeSafeUrls,
+  remarkExportComponentNames,
+  remarkRefuseModules,
+} from "./render";
 
 export { markdownToMdx, type MarkdownToMdxResult } from "./markdown";

@@ -14,6 +14,8 @@
 import type { MDXComponents } from "mdx/types";
 import { useMemo, type ComponentType, type ReactElement } from "react";
 import * as runtime from "react/jsx-runtime";
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import { withStandIns } from "./missing-components";
 
 export interface MdxContentProps {
   /** The string prepareMdx returned. Empty renders nothing. */
@@ -24,16 +26,18 @@ export interface MdxContentProps {
 
 interface CompiledMdx {
   default: ComponentType<{ components: MDXComponents }>;
+  [COMPONENT_NAMES_EXPORT]?: unknown;
 }
 
 export function MdxContent({ code, components }: MdxContentProps): ReactElement | null {
-  const Content = useMemo(() => {
+  const module = useMemo((): CompiledMdx | null => {
     if (code.length === 0) return null;
     // The body was checked against the trust rule and compiled by
     // prepareMdx, on the server. What runs here is that output: a function
     // body that takes the JSX runtime and returns the MDX module.
-    const module: CompiledMdx = new Function(code)({ ...runtime });
-    return module.default;
+    return new Function(code)({ ...runtime });
   }, [code]);
-  return Content ? <Content components={components ?? {}} /> : null;
+  if (!module) return null;
+  const Content = module.default;
+  return <Content components={withStandIns(components, module[COMPONENT_NAMES_EXPORT])} />;
 }
