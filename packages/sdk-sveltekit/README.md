@@ -33,7 +33,7 @@ import { graft } from "$lib/server/graft";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params }) => {
-  const page = await graft.getContent("pages", params.slug);
+  const page = await graft.getDocument("pages", params.slug);
   if (!page) error(404);
   return { page };
 };
@@ -111,7 +111,7 @@ SvelteKit has no tag-based data cache, so the [`@usegraft/sdk-core`](https://www
 
 ```ts
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
-  const page = await graft.getContent("pages", params.slug);
+  const page = await graft.getDocument("pages", params.slug);
   setHeaders({ "Cache-Tag": tagsFor("main", "pages", params.slug).join(",") });
   return { page };
 };

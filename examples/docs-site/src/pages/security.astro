@@ -11,7 +11,7 @@ import Shot from "../components/marketing/Shot.astro";
 import Marketing from "../layouts/Marketing.astro";
 import { getGraft } from "../lib/graft";
 
-const doc = await getGraft().getContent("pages", "security");
+const doc = await getGraft().getDocument("pages", "security");
 const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 
 const pillars = [

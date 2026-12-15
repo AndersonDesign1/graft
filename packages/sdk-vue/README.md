@@ -41,7 +41,7 @@ Each composable returns `data`, `error` and `loading` as refs, plus `refresh`. A
 
 Types come from your own `graft.config.ts` at compile time, so `post.data.title` is checked and an unknown collection name is a compile error. The wire carries documents, never type information.
 
-The composables are a binding, not a cache. During server rendering they report loading. In Nuxt, call `graft.getContent` inside `useAsyncData` to put content in the first HTML.
+The composables are a binding, not a cache. During server rendering they report loading. In Nuxt, call `graft.getDocument` inside `useAsyncData` to put content in the first HTML.
 
 `provideGraft(other)` in a component's `setup`, or `app.use(graftPlugin(other))`, points the composables at another handle, such as a preview deployment's endpoint or a fake in tests.
 

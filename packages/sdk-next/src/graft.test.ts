@@ -5,7 +5,7 @@
  */
 import type { GraftError } from "@usegraft/contracts";
 import { defineCollection, field } from "@usegraft/core";
-import type { Document, SearchHit } from "@usegraft/sdk-core";
+import type { ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 const revalidateTag = vi.fn();
@@ -15,8 +15,20 @@ vi.mock("next/cache.js", () => ({
   revalidateTag: (tag: string, profile: unknown) => revalidateTag(tag, profile),
   updateTag: (tag: string) => updateTag(tag),
 }));
-// React.cache outside a render is just pass-through here.
-vi.mock("react", () => ({ cache: (fn: unknown) => fn }));
+// React.cache as it behaves during one server render: one entry per argument
+// list. Outside a render the real one caches nothing, so this stands in for the
+// request scope a Server Component runs in. Each createGraft gets its own.
+vi.mock("react", () => ({
+  cache: <A extends unknown[], R>(fn: (...args: A) => R) => {
+    const entries = new Map<string, R>();
+    return (...args: A): R => {
+      const key = JSON.stringify(args);
+      if (!entries.has(key)) entries.set(key, fn(...args));
+      // SAFETY: set on the line above whenever the key was missing.
+      return entries.get(key) as R;
+    };
+  },
+}));
 
 // Imported after the mocks are registered.
 const { createGraft, revalidateContent, updateContent } = await import("./graft");
@@ -140,10 +152,70 @@ describe("on React 18, which has no cache (the Pages Router on Next 14)", () => 
     const graft = create({ index: {} as never, collections: { pages } });
     const read = vi.fn(async () => null);
     graft.client.getDocument = read;
-    await graft.getContent("pages", "home");
-    await graft.getContent("pages", "home");
+    await graft.getDocument("pages", "home");
+    await graft.getDocument("pages", "home");
     expect(read).toHaveBeenCalledTimes(2);
     expect(read).toHaveBeenLastCalledWith("pages", "home", undefined);
+  });
+});
+
+describe("getDocument inside one server render", () => {
+  const pages = defineCollection({ name: "pages", fields: { title: field.string() } });
+
+  /** A graft for one server render, over an index that records each read. */
+  function renderScopedGraft() {
+    const reads: string[] = [];
+    const index: NonNullable<ClientOptions<{ pages: typeof pages }>["index"]> = {
+      async readContent(options) {
+        const branch = options.branch ?? "main";
+        reads.push(`${branch}/${options.collection}/${options.slug ?? "*"}`);
+        return [
+          {
+            branchId: branch,
+            collection: "pages",
+            slug: "home",
+            data: { title: `Home on ${branch}` },
+            body: "# Home",
+            contentHash: "sha256:home",
+            sourcePath: "pages/home.mdx",
+            deleted: false,
+            updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+            search: null,
+          },
+        ];
+      },
+      async searchContent() {
+        return [];
+      },
+      async close() {},
+    };
+    return { graft: createGraft({ index, collections: { pages } }), reads };
+  }
+
+  it("reads the index once for the same collection, slug and branch", async () => {
+    const { graft, reads } = renderScopedGraft();
+    const first = await graft.getDocument("pages", "home");
+    const second = await graft.getDocument("pages", "home");
+    expect(reads).toEqual(["main/pages/home"]);
+    expect(first?.data.title).toBe("Home on main");
+    expect(second).toBe(first);
+  });
+
+  it("reads again for another branch", async () => {
+    const { graft, reads } = renderScopedGraft();
+    await graft.getDocument("pages", "home");
+    const preview = await graft.getDocument("pages", "home", { branch: "preview/x" });
+    expect(preview?.data.title).toBe("Home on preview/x");
+    expect(reads).toEqual(["main/pages/home", "preview/x/pages/home"]);
+  });
+
+  it("shares the read with the deprecated getContent, which has the same type", async () => {
+    const { graft, reads } = renderScopedGraft();
+    expectTypeOf(graft.getContent).toEqualTypeOf(graft.getDocument);
+    const viaDocument = await graft.getDocument("pages", "home");
+    const viaContent = await graft.getContent("pages", "home");
+    expect(reads).toEqual(["main/pages/home"]);
+    expect(viaContent).toBe(viaDocument);
   });
 });
 
@@ -156,9 +228,9 @@ describe("createGraft type inference", () => {
     fields: { title: field.string(), order: field.number({ optional: true }) },
   });
 
-  it("getContent/listContent/searchContent keep the exact document type", () => {
+  it("getDocument/listContent/searchContent keep the exact document type", () => {
     const graft = createGraft({ db: {} as never, collections: { pages } });
-    expectTypeOf(graft.getContent<"pages">).returns.resolves.toEqualTypeOf<Document<
+    expectTypeOf(graft.getDocument<"pages">).returns.resolves.toEqualTypeOf<Document<
       typeof pages
     > | null>();
     expectTypeOf(graft.listContent<"pages">).returns.resolves.toEqualTypeOf<
@@ -168,14 +240,14 @@ describe("createGraft type inference", () => {
       SearchHit<typeof pages>[]
     >();
     // Unknown collection names are compile errors, not runtime surprises.
-    expectTypeOf(graft.getContent).parameter(0).toEqualTypeOf<"pages">();
+    expectTypeOf(graft.getDocument).parameter(0).toEqualTypeOf<"pages">();
   });
 
   it("keeps the same inference when reading a static index instead of a database", () => {
     // Zero-service projects pass a ContentIndexReader; the typed surface and
     // the no-codegen contract must not depend on which index is behind it.
     const graft = createGraft({ index: {} as never, collections: { pages } });
-    expectTypeOf(graft.getContent<"pages">).returns.resolves.toEqualTypeOf<Document<
+    expectTypeOf(graft.getDocument<"pages">).returns.resolves.toEqualTypeOf<Document<
       typeof pages
     > | null>();
     expectTypeOf(graft.searchContent<"pages">).returns.resolves.toEqualTypeOf<

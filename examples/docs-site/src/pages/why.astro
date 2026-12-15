@@ -10,7 +10,7 @@ import FaqList from "../components/marketing/FaqList.astro";
 import Marketing from "../layouts/Marketing.astro";
 import { getGraft } from "../lib/graft";
 
-const doc = await getGraft().getContent("pages", "why");
+const doc = await getGraft().getDocument("pages", "why");
 const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 
 const pillars = [

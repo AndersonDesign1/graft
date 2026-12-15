@@ -86,7 +86,7 @@ slash:
 <CodeBlock title="app/page.tsx">
 
 ```tsx
-const home = await graft.getContent("pages", "home");
+const home = await graft.getDocument("pages", "home");
 const image = home?.data.image;
 
 return image ? <img src={`/${image.key}`} alt={image.alt ?? ""} /> : null;
@@ -139,7 +139,7 @@ export async function assetUrl(key: string): Promise<string> {
 <CodeBlock title="app/page.tsx">
 
 ```tsx
-const home = await graft.getContent("pages", "home");
+const home = await graft.getDocument("pages", "home");
 const src = home?.data.image ? await assetUrl(home.data.image.key) : undefined;
 ```
 

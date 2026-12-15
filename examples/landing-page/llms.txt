@@ -278,7 +278,7 @@ for when you want cached/ISR rendering instead:
     "use cache";
     cacheTag(documentTag("main", "pages", slug)); // list reads: collectionTag(...)
     cacheLife("max");
-    return getGraft().getContent("pages", slug);
+    return getGraft().getDocument("pages", slug);
   }
   ```
   (`'use cache'` needs `cacheComponents: true` in next.config.ts.)
@@ -297,7 +297,7 @@ a preview never busts main's cache.
 - `graft.config.ts` — collections (the schema; single source of truth)
 - `content/pages/*.mdx` — the authored documents
 - `migrations/*.ts` — content/data migrations (`pnpm migrate` to inspect)
-- `lib/graft.ts` — the typed read client (`getContent`, `listContent`,
+- `lib/graft.ts` — the typed read client (`getDocument`, `listContent`,
   `searchContent`)
 - `app/page.tsx`, `app/[slug]/page.tsx` — routes that render documents
 - `app/api/revalidate/route.ts` — the cache-revalidation webhook (POST a ChangeSet)

@@ -16,11 +16,11 @@ assumes one called `graft`.
 
 ## Read one document
 
-`getContent` takes a collection and a slug, and returns the document or
+`getDocument` takes a collection and a slug, and returns the document or
 `null` if it does not exist:
 
 ```ts
-const home = await graft.getContent("pages", "home");
+const home = await graft.getDocument("pages", "home");
 
 if (home) {
   home.data.title; // string, typed from your schema
@@ -55,9 +55,9 @@ search that includes it fails as a whole. You never receive a document whose
 fields do not match its type. `graft compile` runs the same check, so this only
 happens when the index was built from files that no longer match the schema.
 
-## Why the names differ outside a framework
+## The names outside a framework
 
-The framework packages call these reads `getContent`, `listContent`, and
+The framework packages call these reads `getDocument`, `listContent`, and
 `searchContent`. Underneath, they all use `@usegraft/sdk-core`, whose methods
 are named `getDocument`, `listDocuments`, and `searchDocuments`. They take
 the same arguments and return the same types. Use the `sdk-core` names only
@@ -69,7 +69,7 @@ Pass `branch` to any read to get content from a [preview branch](/docs/branching
 instead of `main`:
 
 ```ts
-const page = await graft.getContent("pages", "pricing", { branch: "preview-pricing" });
+const page = await graft.getDocument("pages", "pricing", { branch: "preview-pricing" });
 ```
 
 Branches need the Postgres engine. On the static engine the option is accepted

@@ -6,7 +6,7 @@
 import { getGraft } from "../../lib/graft";
 import FaqList from "./FaqList.astro";
 
-const doc = await getGraft().getContent("pages", "home");
+const doc = await getGraft().getDocument("pages", "home");
 const faqs = (doc?.data.faqs ?? []).map((faq) => ({ q: faq.question, a: faq.answer }));
 ---
 

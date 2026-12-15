@@ -47,7 +47,7 @@ import { defineEventHandler, getRouterParam } from "nuxt/server";
 
 export default defineEventHandler(async (event) => {
   const graft = await useGraft();
-  const page = await graft.getContent("pages", getRouterParam(event, "slug") ?? "");
+  const page = await graft.getDocument("pages", getRouterParam(event, "slug") ?? "");
   return { title: page?.data.title ?? null };
 });
 ```

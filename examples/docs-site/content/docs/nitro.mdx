@@ -123,7 +123,7 @@ Add a server route that reads the document:
 ```ts
 export default defineEventHandler(async (event) => {
   const graft = await useGraft();
-  const page = await graft.getContent("pages", getRouterParam(event, "slug") ?? "");
+  const page = await graft.getDocument("pages", getRouterParam(event, "slug") ?? "");
   if (!page) throw createError({ statusCode: 404 });
   return page;
 });
@@ -148,7 +148,7 @@ const { data: page } = await useFetch(`/api/pages/${route.params.slug}`);
 
 </CodeBlock>
 
-`getContent` returns the type your `defineCollection` declared, so a renamed
+`getDocument` returns the type your `defineCollection` declared, so a renamed
 field is a build error in the server route rather than `undefined` at runtime.
 
 ## Serve functions and MCP from your app
@@ -272,7 +272,7 @@ import { tagsFor } from "@usegraft/sdk-nitro";
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, "slug") ?? "";
-  const page = await (await useGraft()).getContent("pages", slug);
+  const page = await (await useGraft()).getDocument("pages", slug);
   setResponseHeader(event, "Cache-Tag", tagsFor("main", "pages", slug).join(","));
   return page;
 });

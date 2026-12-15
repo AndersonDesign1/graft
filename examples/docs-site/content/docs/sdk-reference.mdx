@@ -13,9 +13,10 @@ or wire up cache tags. To learn the three reads themselves, start with
 installing and creating the client.
 
 Every package reads through `@usegraft/sdk-core`. The framework packages wrap
-it, adjust it to how each framework works, and rename the reads
-(`getDocument` becomes `getContent`, and so on). The same `graft.config.ts`
-types all of them.
+it and adjust it to how each framework works. They keep `getDocument` and
+rename the other two reads (`listDocuments` becomes `listContent`, and
+`searchDocuments` becomes `searchContent`). The same `graft.config.ts` types
+all of them.
 
 | Package | For | Notes |
 | --- | --- | --- |
@@ -40,7 +41,7 @@ supports Nuxt 4.6 and newer.
 ```ts
 const graft = createGraft({ db, collections, branch: "main" });
 
-await graft.getContent("pages", "home");
+await graft.getDocument("pages", "home");
 await graft.listContent("docs");
 await graft.searchContent("docs", "branching");
 ```
@@ -74,7 +75,7 @@ const { data, error, loading, refresh } = useContent("docs", slug);
 ```
 
 They are a binding, not a cache: no deduplication, no retries, no
-stale-while-revalidate. `graft.getContent` is a plain async function, so compose
+stale-while-revalidate. `graft.getDocument` is a plain async function, so compose
 it with TanStack Query or SWR if you want those.
 
 ## Mount Graft's routes in your app

@@ -44,7 +44,7 @@ export function useGraftContent<K extends CollectionName>(
   const graft = graftFor();
   return useAsyncData(
     () => `graft:content:${collection}:${toValue(slug)}`,
-    () => graft.getContent(collection, toValue(slug)),
+    () => graft.getDocument(collection, toValue(slug)),
   );
 }
 

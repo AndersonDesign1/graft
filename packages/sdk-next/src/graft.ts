@@ -44,7 +44,17 @@ import {
 } from "@usegraft/sdk-core";
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
-  /** Request-deduped getDocument. */
+  /**
+   * One document by slug, or `null` when there is none. Request-deduped: the
+   * same collection, slug and branch read twice in one server render reads
+   * the index once.
+   */
+  getDocument<K extends keyof TCollections & string>(
+    collection: K,
+    slug: string,
+    options?: ReadOptions,
+  ): Promise<Document<TCollections[K]> | null>;
+  /** @deprecated Use getDocument; getContent is removed in 1.0. */
   getContent<K extends keyof TCollections & string>(
     collection: K,
     slug: string,
@@ -113,10 +123,14 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
       client.searchDocuments(collection as keyof TCollections & string, query, { branch, limit }),
   );
 
+  // SAFETY: cachedGet reads `collection`, so the document has that collection's type.
+  const getDocument: Graft<TCollections>["getDocument"] = (collection, slug, opts) =>
+    cachedGet(collection, slug, opts?.branch) as ReturnType<Graft<TCollections>["getDocument"]>;
+
   return {
     client,
-    getContent: (collection, slug, opts) =>
-      cachedGet(collection, slug, opts?.branch) as ReturnType<Graft<TCollections>["getContent"]>,
+    getDocument,
+    getContent: getDocument,
     listContent: (collection, opts) =>
       cachedList(collection, opts?.branch, opts?.limit, opts?.offset) as ReturnType<
         Graft<TCollections>["listContent"]

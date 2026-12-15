@@ -5,7 +5,7 @@ import { graft } from "@/lib/graft";
 export async function getPage(slug: string) {
   "use cache";
   cacheTag(...tagsFor("main", "pages", slug));
-  return graft.getContent("pages", slug);
+  return graft.getDocument("pages", slug);
 }
 
 export async function listPages() {

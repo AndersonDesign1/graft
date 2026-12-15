@@ -95,7 +95,7 @@ The body is Markdown or MDX.
 And your app reads it with full types:
 
 ```ts
-const about = await graft.getContent("pages", "about");
+const about = await graft.getDocument("pages", "about");
 about?.data.title;   // string
 about?.data.tagline; // string | undefined
 about?.data.color;   // TypeScript error: pages has no field "color"

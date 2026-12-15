@@ -28,7 +28,7 @@ export const graft = createGraft({ db: createDb(process.env.DATABASE_URL!).db, c
 // src/pages/[slug].astro
 import { graft } from "../lib/graft";
 
-const page = await graft.getContent("pages", Astro.params.slug!);
+const page = await graft.getDocument("pages", Astro.params.slug!);
 ---
 ```
 
@@ -84,7 +84,7 @@ import { MdxContent } from "@usegraft/sdk-astro/mdx";
 import Callout from "../components/Callout.astro";
 import { graft } from "../lib/graft";
 
-const page = await graft.getContent("pages", Astro.params.slug!);
+const page = await graft.getDocument("pages", Astro.params.slug!);
 if (!page) return new Response("Not found", { status: 404 });
 ---
 

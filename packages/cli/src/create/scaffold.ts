@@ -554,7 +554,7 @@ export async function findEntry(
   collection: CollectionName,
   slug: string,
 ): Promise<(Entry & { body: ${body.type} }) | null> {
-  const doc = await graft.getContent(collection, slug);
+  const doc = await graft.getDocument(collection, slug);
   if (!doc) return null;
   const { title, line } = entry(doc);
   return { slug, title, line, body: ${body.value} };
@@ -620,7 +620,7 @@ export async function entries(collection: CollectionName): Promise<Entry[]> {
 }
 
 export async function findEntry(collection: CollectionName, slug: string): Promise<Entry | null> {
-  const doc = await graft.getContent(collection, slug);
+  const doc = await graft.getDocument(collection, slug);
   return doc ? entry(doc) : null;
 }
 
@@ -964,7 +964,7 @@ export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, "slug") ?? "";
   if (!isCollection(collection)) throw createError({ statusCode: 404 });
   const graft = await useGraft();
-  const doc = await graft.getContent(collection, slug);
+  const doc = await graft.getDocument(collection, slug);
   if (!doc) throw createError({ statusCode: 404 });
   return { code: await prepareMdx(doc.body) };
 });

@@ -16,7 +16,7 @@ npm i @usegraft/sdk-react
 
 ## Types do not cross the wire
 
-Your app imports its own `collections` from `graft.config.ts` at compile time, exactly as a server adapter does. The endpoint supplies data at runtime. Nothing is generated, nothing is fetched to be typed, and `getContent("docs", slug)` returns the document type your schema declares.
+Your app imports its own `collections` from `graft.config.ts` at compile time, exactly as a server adapter does. The endpoint supplies data at runtime. Nothing is generated, nothing is fetched to be typed, and `getDocument("docs", slug)` returns the document type your schema declares.
 
 ```ts
 // src/graft.ts
@@ -61,12 +61,12 @@ Each hook reports `{ data, error, loading, refresh }`. `data` answers the curren
 
 ## What this is not
 
-It is not a cache. There is no deduplication, no retry, no background refresh, no stale-while-revalidate — a read starts when its arguments change and reports one answer. Your app almost certainly has TanStack Query or SWR already, both of which do that properly, and `graft.getContent` is a plain async function that composes with either:
+It is not a cache. There is no deduplication, no retry, no background refresh, no stale-while-revalidate — a read starts when its arguments change and reports one answer. Your app almost certainly has TanStack Query or SWR already, both of which do that properly, and `graft.getDocument` is a plain async function that composes with either:
 
 ```ts
 useQuery({
   queryKey: ["docs", slug],
-  queryFn: () => graft.getContent("docs", slug),
+  queryFn: () => graft.getDocument("docs", slug),
 });
 ```
 
@@ -98,7 +98,7 @@ Nothing in the tree is evaluated, and the entry carries no Markdown parser. As a
 
 ## Without hooks
 
-`createGraft` is useful on its own. It returns `getContent` / `listContent` / `searchContent` and the underlying `client`, all typed the same way, for event handlers, a query client, or anywhere React is not involved.
+`createGraft` is useful on its own. It returns `getDocument` / `listContent` / `searchContent` and the underlying `client`, all typed the same way, for event handlers, a query client, or anywhere React is not involved.
 
 ## Bring your own transport
 

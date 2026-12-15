@@ -6,10 +6,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const page = await graft.getContent("pages", slug);
+  const page = await graft.getDocument("pages", slug);
   // A second read of the same document in the same render. React.cache
   // should hand back the very same object.
-  const again = await graft.getContent("pages", slug);
+  const again = await graft.getDocument("pages", slug);
   if (!page) notFound();
 
   return (

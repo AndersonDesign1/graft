@@ -307,7 +307,7 @@ Then replace each `contentlayer/generated` import with a read:
 | --- | --- |
 | `import { allPosts } from "contentlayer/generated"` | `import { graft } from "@/lib/graft"` |
 | `allPosts` | `await graft.listContent("posts")` |
-| `allPosts.find((p) => p._raw.flattenedPath === slug)` | `await graft.getContent("posts", slug)` |
+| `allPosts.find((p) => p._raw.flattenedPath === slug)` | `await graft.getDocument("posts", slug)` |
 | `post.title` | `post.data.title` |
 | `post.date` | `post.data.date` |
 | `post._raw.flattenedPath` | `post.slug` |
@@ -315,7 +315,7 @@ Then replace each `contentlayer/generated` import with a read:
 | `post.url` (a computed field) | `postUrl(post.slug)` |
 
 Each read returns a document with `slug`, `data` (your fields, typed from the
-schema), `body` (the Markdown or MDX source) and `updatedAt`. `getContent`
+schema), `body` (the Markdown or MDX source) and `updatedAt`. `getDocument`
 returns `null` for a slug that does not exist. See
 [Reading content](/docs/reading-content) for the options.
 
@@ -380,7 +380,7 @@ export async function generateStaticParams() {
 
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = await graft.getContent("posts", slug);
+  const post = await graft.getDocument("posts", slug);
   if (!post) notFound();
 
   return (
@@ -488,7 +488,7 @@ post. You should see its title and rendered body.
 ## Next steps
 
 - [Schema](/docs/schema) covers every field type, option and limit.
-- [Reading content](/docs/reading-content) covers `getContent`, `listContent`
+- [Reading content](/docs/reading-content) covers `getDocument`, `listContent`
   and search.
 - [Next.js](/docs/next) covers cache refresh, the Pages Router and serving
   MCP from your app.

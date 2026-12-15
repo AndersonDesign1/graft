@@ -7,7 +7,7 @@ import { graft } from "./graft";
 // test watches for.
 export const getHomeStamp = unstable_cache(
   async () => {
-    const page = await graft.getContent("pages", "home");
+    const page = await graft.getDocument("pages", "home");
     return { title: page?.data.title ?? null, stamp: crypto.randomUUID() };
   },
   ["graft-compat-home-stamp"],
