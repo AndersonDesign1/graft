@@ -65,6 +65,9 @@ describe("controls", () => {
       controlOf(f({ name: "a", type: "array", items: f({ name: "item", type: "reference" }) })),
     ).toBe("references");
     expect(controlOf(f({ name: "a", type: "object" }))).toBe("group");
+    expect(controlOf(f({ name: "a", type: "url" }))).toBe("url");
+    expect(controlOf(f({ name: "a", type: "email" }))).toBe("email");
+    expect(controlOf(f({ name: "a", type: "color" }))).toBe("color");
   });
 
   it("promotes the title field", () => {
@@ -87,6 +90,9 @@ describe("fields one value can be set on, for a selection", () => {
       { name: "summary", type: "text", optional: true },
       { name: "published", type: "datetime", optional: true },
       { name: "image", type: "asset", optional: true },
+      { name: "site", type: "url", optional: true },
+      { name: "contact", type: "email", optional: true },
+      { name: "accent", type: "color", optional: true },
       {
         name: "tags",
         type: "array",
@@ -101,6 +107,9 @@ describe("fields one value can be set on, for a selection", () => {
       "featured",
       "category",
       "summary",
+      "site",
+      "contact",
+      "accent",
     ]);
   });
 });
@@ -159,6 +168,38 @@ describe("validation in words", () => {
         status: 1,
       }).get("status"),
     ).toBe("Choose one of the options for status.");
+  });
+
+  // The same values core's validator takes and refuses, so Studio says so
+  // before a save fails.
+  it.each([
+    ["url", "https://example.com/a?b=1", undefined],
+    ["url", "HTTP://localhost:4321", undefined],
+    ["url", "javascript:alert(1)", "Site needs a full address, like https://example.com."],
+    ["url", "data:text/html,hi", "Site needs a full address, like https://example.com."],
+    ["url", "ftp://example.com", "Site needs a full address, like https://example.com."],
+    ["url", " https://example.com", "Site needs a full address, like https://example.com."],
+    ["url", "/about", "Site needs a full address, like https://example.com."],
+    ["url", "https://exa<mple.com", "Site needs a full address, like https://example.com."],
+    ["email", "ada@example.com", undefined],
+    ["email", "ada@example", "Site needs an email address, like ada@example.com."],
+    ["email", "ada", "Site needs an email address, like ada@example.com."],
+    ["color", "#fff", undefined],
+    ["color", "#3B82F6", undefined],
+    ["color", "fff", "Site needs a hex color, like #3b82f6."],
+    ["color", "#ffff", "Site needs a hex color, like #3b82f6."],
+    ["color", "red", "Site needs a hex color, like #3b82f6."],
+  ])("checks a %s field holding %j", (type, value, problem) => {
+    expect(problemsIn([f({ name: "site", type })], { site: value }).get("site")).toBe(problem);
+  });
+
+  it("treats an empty url, email or color as missing", () => {
+    for (const type of ["url", "email", "color"]) {
+      expect(problemsIn([f({ name: "site", type })], { site: "" }).get("site")).toBe(
+        "Site is required.",
+      );
+      expect(problemsIn([f({ name: "site", type, optional: true })], { site: "" }).size).toBe(0);
+    }
   });
 
   it("applies a pattern with the validator's flags", () => {

@@ -122,6 +122,9 @@ export function statusOf(change: DraftChange | undefined): EntryStatus {
 const CELL_TYPES = new Set([
   "string",
   "text",
+  "url",
+  "email",
+  "color",
   "number",
   "boolean",
   "datetime",

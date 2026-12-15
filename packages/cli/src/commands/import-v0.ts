@@ -28,7 +28,10 @@ import { GITIGNORE_TEMPLATE, llmsTemplate } from "./init";
 
 /** What a v0 CMS field becomes in Graft, decided once per field. */
 export type ImportedType =
-  | { kind: "string"; format?: "date" | "datetime" | "color" | "url" | "email" | "image" }
+  | { kind: "string"; format?: "date" | "datetime" | "image" }
+  | { kind: "url" }
+  | { kind: "email" }
+  | { kind: "color" }
   | { kind: "text"; markdown: boolean }
   | { kind: "number"; int: boolean }
   | { kind: "boolean" }
@@ -197,8 +200,6 @@ function metaOf(schema: ZodLike): Record<string, unknown> {
   return meta ?? {};
 }
 
-const STRING_FORMATS = new Set(["date", "datetime", "url", "email"]);
-
 /**
  * One v0 field, read structurally from Zod's `_zod.def` the way v0 CMS reads
  * it, so it works with whichever zod instance the project's config used.
@@ -243,10 +244,14 @@ export function describeZodField(schema: ZodLike, path: string, warnings: string
         type = { kind: "reference", to: meta.collection };
       } else if (widget === "markdown" || widget === "textarea") {
         type = { kind: "text", markdown: widget === "markdown" };
-      } else if (widget === "color" || widget === "image") {
-        type = { kind: "string", format: widget };
-      } else if (typeof def.format === "string" && STRING_FORMATS.has(def.format)) {
-        type = { kind: "string", format: def.format as "date" | "datetime" | "url" | "email" };
+      } else if (widget === "color") {
+        type = { kind: "color" };
+      } else if (widget === "image") {
+        type = { kind: "string", format: "image" };
+      } else if (def.format === "url" || def.format === "email") {
+        type = { kind: def.format };
+      } else if (def.format === "date" || def.format === "datetime") {
+        type = { kind: "string", format: def.format };
       } else {
         type = { kind: "string" };
       }
@@ -337,21 +342,16 @@ export const V0_DEFAULT_FIELDS: Record<string, ImportedField> = {
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/;
-const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 const FORMAT_HELP: Record<string, string> = {
   date: "A date, YYYY-MM-DD.",
   datetime: "A date and time, YYYY-MM-DDTHH:mm.",
-  color: "A hex color like #3b82f6.",
-  url: "A URL.",
-  email: "An email address.",
   image: "An image URL.",
 };
 
 const FORMAT_PATTERN: Record<string, RegExp> = {
   date: DATE_PATTERN,
   datetime: DATETIME_PATTERN,
-  color: COLOR_PATTERN,
 };
 
 interface Options {
@@ -388,6 +388,12 @@ export function toGraftField(spec: ImportedField): FieldDefinition {
   switch (type.kind) {
     case "string":
       return field.string(options);
+    case "url":
+      return field.url(base);
+    case "email":
+      return field.email(base);
+    case "color":
+      return field.color(base);
     case "text":
       return field.text(base);
     case "number":
@@ -435,6 +441,10 @@ export function fieldSource(spec: ImportedField, indent = "    "): string {
   switch (type.kind) {
     case "string":
       return `field.string(${optionsSource(options)})`;
+    case "url":
+    case "email":
+    case "color":
+      return `field.${type.kind}(${optionsSource(base)})`;
     case "text":
       return `field.text(${optionsSource(base)})`;
     case "number":

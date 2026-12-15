@@ -104,28 +104,40 @@ export async function invokeFunctionWithApproval(
 }
 
 /**
- * MCP-surface teaching for asset fields. Core's describe() is surface-neutral
- * (a CLI user uploads with `graft asset put`), so describe_schema appends the
- * value shape and the put_asset pointer here — the P6.5 live cold agent had to
- * infer both from existing documents. Recursive: asset fields nest inside
- * object/array fields.
+ * What a value of each field type looks like, for the types whose name alone
+ * does not say. Core's describe() is surface-neutral (a CLI user uploads with
+ * `graft asset put`), so describe_schema appends these here: the P6.5 live
+ * cold agent had to infer the asset shape from existing documents. Each hint
+ * states exactly what the validator accepts, so an agent's first write passes.
  */
-const ASSET_FIELD_HINT =
-  "Asset reference: the value is an object { key, alt? }. Upload the file with the put_asset tool first — its response includes the exact snippet to use here.";
+const FIELD_HINTS = new Map([
+  [
+    "asset",
+    "Asset reference: the value is an object { key, alt? }. Upload the file with the put_asset tool first — its response includes the exact snippet to use here.",
+  ],
+  [
+    "url",
+    'A full http or https address, like "https://example.com". Relative paths and other schemes are refused.',
+  ],
+  ["email", 'One email address, like "ada@example.com".'],
+  ["color", 'A hex color, "#rgb" or "#rrggbb", like "#3b82f6".'],
+]);
 
-export function teachAssetFields(fieldDescriptor: FieldDescriptor): FieldDescriptor {
+/** Append each field's value hint to its description. Recursive: fields nest in objects and arrays. */
+export function teachFieldFormats(fieldDescriptor: FieldDescriptor): FieldDescriptor {
+  const hint = FIELD_HINTS.get(fieldDescriptor.type);
   const taught: FieldDescriptor = {
     ...fieldDescriptor,
-    ...(fieldDescriptor.type === "asset"
+    ...(hint !== undefined
       ? {
           description: fieldDescriptor.description
-            ? `${fieldDescriptor.description} ${ASSET_FIELD_HINT}`
-            : ASSET_FIELD_HINT,
+            ? `${fieldDescriptor.description} ${hint}`
+            : hint,
         }
       : {}),
   };
-  if (fieldDescriptor.fields) taught.fields = fieldDescriptor.fields.map(teachAssetFields);
-  if (fieldDescriptor.items) taught.items = teachAssetFields(fieldDescriptor.items);
+  if (fieldDescriptor.fields) taught.fields = fieldDescriptor.fields.map(teachFieldFormats);
+  if (fieldDescriptor.items) taught.items = teachFieldFormats(fieldDescriptor.items);
   return taught;
 }
 

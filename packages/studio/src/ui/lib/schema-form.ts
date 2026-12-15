@@ -55,6 +55,9 @@ export interface FormField {
 const WIDGET_BY_TYPE: Record<string, WidgetKind> = {
   string: "string",
   text: "text",
+  url: "string",
+  email: "string",
+  color: "string",
   number: "number",
   boolean: "boolean",
   datetime: "datetime",

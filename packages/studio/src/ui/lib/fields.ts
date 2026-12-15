@@ -49,6 +49,9 @@ export function labelOf(field: Pick<SchemaFieldDto, "name" | "label">): string {
 export type Control =
   | "text"
   | "textarea"
+  | "url"
+  | "email"
+  | "color"
   | "number"
   | "money"
   | "toggle"
@@ -118,6 +121,12 @@ export function controlOf(field: SchemaFieldDto): Control {
       return (field.constraints?.maxLength ?? 0) > 200 && !isOneLine(field) ? "textarea" : "text";
     case "text":
       return "textarea";
+    case "url":
+      return "url";
+    case "email":
+      return "email";
+    case "color":
+      return "color";
     case "number":
       return field.format === "money" ? "money" : "number";
     case "boolean":
@@ -158,6 +167,9 @@ export function titleField(fields: readonly SchemaFieldDto[]): SchemaFieldDto | 
 const SETTABLE = new Set<Control>([
   "text",
   "textarea",
+  "url",
+  "email",
+  "color",
   "number",
   "money",
   "toggle",
@@ -224,7 +236,16 @@ export function moneyInput(minor: number | null | undefined, currency = "USD"): 
 
 /* ---- validation ---------------------------------------------------------- */
 
-const TEXTUAL = new Set(["string", "text", "datetime", "select", "reference"]);
+const TEXTUAL = new Set([
+  "string",
+  "text",
+  "url",
+  "email",
+  "color",
+  "datetime",
+  "select",
+  "reference",
+]);
 const TYPED = new Set([...TEXTUAL, "number", "boolean", "asset", "object", "array"]);
 
 /**
@@ -247,6 +268,19 @@ export function isBlank(value: unknown, type?: string): boolean {
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ASSET_KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
+/** The same checks as core's `url`, `email` and `color` fields. */
+const WEB_URL = /^https?:\/\/\S+$/i;
+const EMAIL =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+export function isWebUrl(value: string): boolean {
+  return WEB_URL.test(value) && URL.canParse(value);
+}
+
+export function isHexColor(value: string): boolean {
+  return HEX_COLOR.test(value);
+}
 
 /** Problems with one value, in words a person acts on. Empty when it is fine. */
 export function problemsWith(
@@ -278,6 +312,21 @@ export function problemsWith(
       }
       break;
     }
+    case "url":
+      if (typeof value !== "string" || !isWebUrl(value)) {
+        out.set(path, `${label} needs a full address, like https://example.com.`);
+      }
+      break;
+    case "email":
+      if (typeof value !== "string" || !EMAIL.test(value)) {
+        out.set(path, `${label} needs an email address, like ada@example.com.`);
+      }
+      break;
+    case "color":
+      if (typeof value !== "string" || !isHexColor(value)) {
+        out.set(path, `${label} needs a hex color, like #3b82f6.`);
+      }
+      break;
     case "number": {
       if (typeof value !== "number" || Number.isNaN(value)) {
         out.set(path, `${label} should be a number.`);

@@ -251,3 +251,128 @@ describe("editor metadata", () => {
     expect(parsed.label).toBe("S");
   });
 });
+
+describe("url, email and color", () => {
+  const issue = (f: { zod: z.ZodType }, value: unknown) => {
+    const result = f.zod.safeParse(value);
+    return result.success ? undefined : result.error.issues[0]?.message;
+  };
+
+  it.each([
+    "https://example.com",
+    "http://example.com",
+    "HTTPS://EXAMPLE.COM/About",
+    "https://example.com/path?q=1#top",
+    "https://sub.example.co.uk:8443/a/b",
+    "http://localhost:4321/docs",
+    "https://192.0.2.1/",
+  ])("url accepts %s", (value) => {
+    expect(field.url().zod.safeParse(value)).toEqual({ success: true, data: value });
+  });
+
+  // A site puts this value in an href, so every scheme that runs code, shows
+  // attacker-made content or leaves the web is refused, however it is cased or
+  // padded.
+  it.each([
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "javascript://example.com/%0Aalert(1)",
+    " javascript:alert(1)",
+    "\tjavascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "DATA:text/html;base64,PHNjcmlwdD4=",
+    "vbscript:msgbox(1)",
+    "file:///etc/passwd",
+    "ftp://example.com/file",
+    "mailto:ada@example.com",
+    "tel:+15550100",
+    "blob:https://example.com/uuid",
+    "ws://example.com/socket",
+    " https://example.com",
+    "https://example.com ",
+    "https://exa mple.com",
+    "https://exa<mple.com",
+    "https://[::1",
+    "https://",
+    "https:example.com",
+    "https:/example.com",
+    "//example.com",
+    "/about",
+    "about",
+    "example.com",
+    "",
+  ])("url refuses %j", (value) => {
+    expect(issue(field.url(), value)).toBe(
+      'must be a full http or https address, like "https://example.com"',
+    );
+  });
+
+  it.each(["ada@example.com", "Ada.Lovelace+notes@mail.example.org", "a_b-c@example.io"])(
+    "email accepts %s",
+    (value) => {
+      expect(field.email().zod.safeParse(value)).toEqual({ success: true, data: value });
+    },
+  );
+
+  it.each([
+    "ada",
+    "ada@",
+    "@example.com",
+    "ada@example",
+    "ada@@example.com",
+    "ada @example.com",
+    "ada@example.com, bob@example.com",
+    "mailto:ada@example.com",
+    "",
+  ])("email refuses %j", (value) => {
+    expect(issue(field.email(), value)).toBe('must be an email address, like "ada@example.com"');
+  });
+
+  it.each(["#fff", "#FFF", "#3b82f6", "#3B82F6", "#000000"])("color accepts %s", (value) => {
+    expect(field.color().zod.safeParse(value)).toEqual({ success: true, data: value });
+  });
+
+  it.each([
+    "fff",
+    "3b82f6",
+    "#ff",
+    "#ffff",
+    "#fffff",
+    "#3b82f6ff",
+    "#ggg",
+    "#3b82f",
+    "red",
+    "rgb(0, 0, 0)",
+    " #fff",
+    "",
+  ])("color refuses %j", (value) => {
+    expect(issue(field.color(), value)).toBe('must be a hex color, like "#3b82f6" or "#fff"');
+  });
+
+  it("refuses a value that is not a string", () => {
+    for (const f of [field.url(), field.email(), field.color()]) {
+      expect(f.zod.safeParse(42).success).toBe(false);
+    }
+  });
+
+  it("describes each as its own type, so an agent knows the format", () => {
+    expect(toFieldDescriptor("site", field.url({ optional: true }))).toEqual({
+      name: "site",
+      type: "url",
+      optional: true,
+      description: undefined,
+      fields: undefined,
+      items: undefined,
+    });
+    expect(toFieldDescriptor("contact", field.email()).type).toBe("email");
+    expect(toFieldDescriptor("accent", field.color()).type).toBe("color");
+  });
+
+  it("infers a plain string", () => {
+    expectTypeOf(field.url().zod).toEqualTypeOf<z.ZodString>();
+    expectTypeOf(field.email({ optional: true }).zod.parse(undefined)).toEqualTypeOf<
+      string | undefined
+    >();
+    expectTypeOf(field.color().zod.parse("#fff")).toEqualTypeOf<string>();
+  });
+});

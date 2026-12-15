@@ -5,7 +5,7 @@
  */
 import { GraftError, type SchemaDescription } from "@usegraft/contracts";
 import { z } from "zod";
-import { teachAssetFields } from "../tool-helpers";
+import { teachFieldFormats } from "../tool-helpers";
 import { guarded } from "../tool-result";
 import { READS } from "./annotations";
 import {
@@ -77,7 +77,7 @@ export const registerFunctionIntrospection: RegisterTools = (server, deps) => {
         return {
           collections: Object.values(collections).map((collection) => {
             const descriptor = collection.describe();
-            return { ...descriptor, fields: descriptor.fields.map(teachAssetFields) };
+            return { ...descriptor, fields: descriptor.fields.map(teachFieldFormats) };
           }),
           functions: [...functionsByName.values()].map((fn) => fn.describe()),
         };

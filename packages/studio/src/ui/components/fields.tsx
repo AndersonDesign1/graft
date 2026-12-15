@@ -16,7 +16,15 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import type { EntryList } from "../../editor-types";
 import type { SchemaFieldDto } from "../../types";
 import { api, qs } from "../lib/api";
-import { controlOf, emptyValue, formatMoney, labelOf, moneyInput, parseMoney } from "../lib/fields";
+import {
+  controlOf,
+  emptyValue,
+  formatMoney,
+  isHexColor,
+  labelOf,
+  moneyInput,
+  parseMoney,
+} from "../lib/fields";
 import { humanise } from "../lib/fields";
 import { singular } from "../lib/studio";
 import { IconCaretDown, IconCheck, IconClose, IconFile, IconSearch, IconWarning } from "./icons";
@@ -37,7 +45,16 @@ export interface ControlProps {
 }
 
 /** Short controls sit two to a row; long ones take the whole width. */
-const COMPACT = new Set(["number", "money", "toggle", "select", "reference", "datetime"]);
+const COMPACT = new Set([
+  "number",
+  "money",
+  "toggle",
+  "select",
+  "reference",
+  "datetime",
+  "email",
+  "color",
+]);
 
 /* ---- a labelled field ---------------------------------------------------- */
 
@@ -118,6 +135,12 @@ function Control(props: ControlProps & { inputId: string; describedBy?: string }
   switch (controlOf(props.field)) {
     case "text":
       return <TextControl {...props} />;
+    case "url":
+      return <TextControl {...props} type="url" />;
+    case "email":
+      return <TextControl {...props} type="email" />;
+    case "color":
+      return <ColorControl {...props} />;
     case "textarea":
       return <TextareaControl {...props} />;
     case "number":
@@ -174,6 +197,7 @@ function Control(props: ControlProps & { inputId: string; describedBy?: string }
 
 type InputProps = ControlProps & { inputId: string; describedBy?: string };
 
+/** One line of text. `url` and `email` use the browser's own input types. */
 function TextControl({
   field,
   value,
@@ -184,10 +208,12 @@ function TextControl({
   problems,
   path,
   autoFocus,
-}: InputProps) {
+  type,
+}: InputProps & { type?: "url" | "email" }) {
   return (
     <input
       id={inputId}
+      type={type}
       className="input"
       value={
         typeof value === "string"
@@ -200,9 +226,61 @@ function TextControl({
       disabled={disabled}
       aria-describedby={describedBy}
       aria-invalid={problems.has(path) || undefined}
-      spellCheck={field.name !== "sku"}
+      spellCheck={type === undefined && field.name !== "sku"}
+      autoComplete={type === undefined ? undefined : "off"}
       autoFocus={autoFocus}
     />
+  );
+}
+
+/** `#abc` -> `#aabbcc`: the only form a color input takes. */
+function fullHex(value: string): string {
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  const full = short
+    ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
+    : value;
+  return full.toLowerCase();
+}
+
+/**
+ * A hex color: the text box holds the value as written, and the swatch beside
+ * it is the browser's color picker. The box is the labelled control, so
+ * typing, pasting and a screen reader all work without the picker.
+ */
+function ColorControl({
+  field,
+  value,
+  onChange,
+  disabled,
+  inputId,
+  describedBy,
+  problems,
+  path,
+}: InputProps) {
+  const text = typeof value === "string" ? value : "";
+  return (
+    <div className="fc-color">
+      <input
+        type="color"
+        className="fc-color-swatch"
+        value={isHexColor(text) ? fullHex(text) : "#000000"}
+        disabled={disabled}
+        aria-label={`Pick ${labelOf(field).toLowerCase()}`}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <input
+        id={inputId}
+        className="input"
+        value={text}
+        placeholder="#000000"
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        aria-invalid={problems.has(path) || undefined}
+        spellCheck={false}
+        autoComplete="off"
+      />
+    </div>
   );
 }
 

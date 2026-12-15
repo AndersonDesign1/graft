@@ -166,6 +166,69 @@ describe("introspection", () => {
   });
 });
 
+describe("url, email and color fields", () => {
+  async function connectProfiles() {
+    const profiles = defineCollection({
+      name: "profiles",
+      fields: {
+        site: field.url({ description: "Home page." }),
+        contact: field.email({ optional: true }),
+        accent: field.color({ optional: true }),
+      },
+    });
+    const server = createGraftMcp({
+      contentDir: dir,
+      collections: { profiles },
+      db: untouchableDb,
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    client = new Client({ name: "test-agent", version: "0.0.0" });
+    await client.connect(clientTransport);
+  }
+
+  it("tells an agent the format each one takes", async () => {
+    await connectProfiles();
+    const { payload } = await callTool("describe_schema");
+    expect(SchemaDescription.parse(payload).collections[0]?.fields).toEqual([
+      {
+        name: "site",
+        type: "url",
+        optional: false,
+        description:
+          'Home page. A full http or https address, like "https://example.com". Relative paths and other schemes are refused.',
+      },
+      {
+        name: "contact",
+        type: "email",
+        optional: true,
+        description: 'One email address, like "ada@example.com".',
+      },
+      {
+        name: "accent",
+        type: "color",
+        optional: true,
+        description: 'A hex color, "#rgb" or "#rrggbb", like "#3b82f6".',
+      },
+    ]);
+  });
+
+  it("refuses a javascript: url with the fix, without writing", async () => {
+    await connectProfiles();
+    const result = await callTool("write_content", {
+      collection: "profiles",
+      slug: "ada",
+      data: { site: "javascript:alert(1)", accent: "#3b82f6" },
+    });
+    expect(result.isError).toBe(true);
+    expect(result.payload.error).toBe("SCHEMA_VALIDATION_FAILED");
+    expect(result.payload.fix).toContain(
+      'site: must be a full http or https address, like "https://example.com"',
+    );
+    expect(existsSync(join(dir, "profiles", "ada.mdx"))).toBe(false);
+  });
+});
+
 describe("content source", () => {
   it("refuses database-sourced content without a database store to write it", () => {
     expect(() =>

@@ -74,6 +74,25 @@ describe("parseDocument", () => {
     }
   });
 
+  it("says what a url, email or color must look like when a value is wrong", () => {
+    const profile = defineCollection({
+      name: "profile",
+      fields: { site: field.url(), contact: field.email(), accent: field.color() },
+    });
+    const raw = '---\nsite: "javascript:alert(1)"\ncontact: ada\naccent: #3b82f6\n---\nBody';
+    expect(() => parseDocument(raw, profile, "profiles/ada.mdx")).toThrow(
+      expect.objectContaining({
+        code: "SCHEMA_VALIDATION_FAILED",
+        fix:
+          'Update the frontmatter to satisfy the "profile" schema — ' +
+          'site: must be a full http or https address, like "https://example.com"; ' +
+          'contact: must be an email address, like "ada@example.com"; ' +
+          "accent: Invalid input: expected string, received null " +
+          '(YAML read the unquoted # as the start of a comment: put it in quotes, as "#3b82f6")',
+      }),
+    );
+  });
+
   it("rejects slugs that are not URL-safe kebab-case", () => {
     for (const bad of ["Hello World", "a/b", "UPPER", "trailing-", "-leading", "dot.mdx"]) {
       try {

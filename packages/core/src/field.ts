@@ -26,7 +26,10 @@ export type ScalarFieldType =
   | "boolean"
   | "datetime"
   | "json"
-  | "asset";
+  | "asset"
+  | "url"
+  | "email"
+  | "color";
 
 export type FieldType = ScalarFieldType | "select" | "reference" | "object" | "array";
 
@@ -57,6 +60,25 @@ export const AssetRef = z.object({
   alt: z.string().optional(),
 });
 export type AssetRef = z.infer<typeof AssetRef>;
+
+/**
+ * What a `url` field accepts: an absolute http or https address.
+ *
+ * A security boundary, not a nicety. A site renders this value into an href,
+ * and `javascript:` or `data:` there runs or shows whatever the author wrote.
+ * The scheme is checked on the text as written, before `URL` gets to trim
+ * leading spaces and control characters off it, so nothing can hide in front
+ * of the scheme.
+ */
+const WEB_URL_RE = /^https?:\/\/\S+$/i;
+
+function isWebUrl(value: string): boolean {
+  // The pattern settles the scheme; the parser settles that the rest is an address.
+  return WEB_URL_RE.test(value) && URL.canParse(value);
+}
+
+/** What a `color` field accepts: `#rgb` or `#rrggbb`, either case. */
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /** Any JSON-serializable value — what a `json` field validates and infers to. */
 export type JsonValue =
@@ -155,6 +177,9 @@ interface ScalarZodMap {
   datetime: z.ZodISODateTime;
   json: z.ZodType<JsonValue>;
   asset: typeof AssetRef;
+  url: z.ZodString;
+  email: z.ZodString;
+  color: z.ZodString;
 }
 
 const BASE_ZOD: { [T in ScalarFieldType]: () => ScalarZodMap[T] } = {
@@ -165,6 +190,11 @@ const BASE_ZOD: { [T in ScalarFieldType]: () => ScalarZodMap[T] } = {
   datetime: () => z.iso.datetime(),
   json: () => jsonValue,
   asset: () => AssetRef,
+  url: () =>
+    z.string().refine(isWebUrl, 'must be a full http or https address, like "https://example.com"'),
+  email: () =>
+    z.string().regex(z.regexes.email, 'must be an email address, like "ada@example.com"'),
+  color: () => z.string().regex(HEX_COLOR_RE, 'must be a hex color, like "#3b82f6" or "#fff"'),
 };
 
 type MaybeOptional<TZod extends z.ZodType, TOptions extends FieldOptions> = TOptions extends {
@@ -437,6 +467,12 @@ export const field = {
     defineField("datetime", o),
   json: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("json", o),
   asset: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("asset", o),
+  /** An absolute http or https address. Other schemes, and relative paths, are refused. */
+  url: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("url", o),
+  /** One email address. */
+  email: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("email", o),
+  /** A hex color, `#rgb` or `#rrggbb`, stored as written. */
+  color: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("color", o),
   select: defineSelectField,
   reference: defineReferenceField,
   // Keep the same generic signatures as defineObjectField / defineArrayField —

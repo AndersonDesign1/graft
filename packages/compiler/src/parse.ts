@@ -74,6 +74,26 @@ function dateHint(
   return undefined;
 }
 
+/**
+ * YAML reads an unquoted `#` as the start of a comment, so `accent: #3b82f6`
+ * arrives as null and the schema says only "expected string". Say why, and
+ * what to write.
+ */
+function commentHint(
+  raw: string,
+  frontmatter: unknown,
+  path: readonly PropertyKey[],
+): string | undefined {
+  if (path.length !== 1 || typeof path[0] !== "string") return undefined;
+  // SAFETY: frontmatter is the parsed YAML mapping, or null; this only reads one key.
+  if ((frontmatter as Record<string, unknown> | null)?.[path[0]] !== null) return undefined;
+  const key = path[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const written = new RegExp(`^${key}:[ \\t]*(#\\S*)`, "m").exec(raw)?.[1];
+  return written === undefined
+    ? undefined
+    : `YAML read the unquoted # as the start of a comment: put it in quotes, as "${written}"`;
+}
+
 export function parseDocument(
   raw: string,
   collection: AnyCollection,
@@ -85,7 +105,9 @@ export function parseDocument(
   if (!result.success) {
     const issues = result.error.issues
       .map((issue) => {
-        const hint = dateHint(raw, frontmatter, issue.path, issue.message);
+        const hint =
+          dateHint(raw, frontmatter, issue.path, issue.message) ??
+          commentHint(raw, frontmatter, issue.path);
         return `${issue.path.join(".") || "(root)"}: ${issue.message}${hint ? ` (${hint})` : ""}`;
       })
       .join("; ");
