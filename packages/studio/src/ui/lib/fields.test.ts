@@ -9,6 +9,7 @@ import {
   labelOf,
   moneyInput,
   parseMoney,
+  pickerHex,
   isBlank,
   problemsFromServer,
   problemsIn,
@@ -191,6 +192,14 @@ describe("validation in words", () => {
     ["color", "red", "Site needs a hex color, like #3b82f6."],
   ])("checks a %s field holding %j", (type, value, problem) => {
     expect(problemsIn([f({ name: "site", type })], { site: value }).get("site")).toBe(problem);
+  });
+
+  it("gives the color picker the six-digit form it needs", () => {
+    expect(pickerHex("#F0A")).toBe("#ff00aa");
+    expect(pickerHex("#3B82F6")).toBe("#3b82f6");
+    expect(pickerHex("#3b8")).toBe("#33bb88");
+    expect(pickerHex("red")).toBe("#000000");
+    expect(pickerHex("")).toBe("#000000");
   });
 
   it("treats an empty url, email or color as missing", () => {

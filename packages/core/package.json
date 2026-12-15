@@ -33,14 +33,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./formats": {
+      "types": "./dist/formats.d.ts",
+      "import": "./dist/formats.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts --format esm --watch",
+    "build": "tsup src/index.ts src/formats.ts --format esm --dts --clean",
+    "dev": "tsup src/index.ts src/formats.ts --format esm --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

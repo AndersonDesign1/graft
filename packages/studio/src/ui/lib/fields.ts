@@ -7,6 +7,9 @@
  * same limits), so a person learns "at most 80 characters" while typing
  * rather than from a failed save.
  */
+// The validator's own checks, so Studio and a save can't disagree. The
+// subpath has no imports: it keeps zod and the server code out of the bundle.
+import { isEmail, isHexColor, isWebUrl } from "@usegraft/core/formats";
 import type { SchemaFieldDto } from "../../types";
 
 /** Words that read as acronyms, not as words, when a key is humanised. */
@@ -268,18 +271,17 @@ export function isBlank(value: unknown, type?: string): boolean {
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ASSET_KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
-/** The same checks as core's `url`, `email` and `color` fields. */
-const WEB_URL = /^https?:\/\/\S+$/i;
-const EMAIL =
-  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
-const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-
-export function isWebUrl(value: string): boolean {
-  return WEB_URL.test(value) && URL.canParse(value);
-}
-
-export function isHexColor(value: string): boolean {
-  return HEX_COLOR.test(value);
+/**
+ * What a color picker can show for a hex value: `#abc` -> `#aabbcc`, lowercase.
+ * Black when the value is not a color yet.
+ */
+export function pickerHex(value: string): string {
+  if (!isHexColor(value)) return "#000000";
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  const full = short
+    ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
+    : value;
+  return full.toLowerCase();
 }
 
 /** Problems with one value, in words a person acts on. Empty when it is fine. */
@@ -318,7 +320,7 @@ export function problemsWith(
       }
       break;
     case "email":
-      if (typeof value !== "string" || !EMAIL.test(value)) {
+      if (typeof value !== "string" || !isEmail(value)) {
         out.set(path, `${label} needs an email address, like ada@example.com.`);
       }
       break;

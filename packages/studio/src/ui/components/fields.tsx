@@ -20,10 +20,10 @@ import {
   controlOf,
   emptyValue,
   formatMoney,
-  isHexColor,
   labelOf,
   moneyInput,
   parseMoney,
+  pickerHex,
 } from "../lib/fields";
 import { humanise } from "../lib/fields";
 import { singular } from "../lib/studio";
@@ -233,15 +233,6 @@ function TextControl({
   );
 }
 
-/** `#abc` -> `#aabbcc`: the only form a color input takes. */
-function fullHex(value: string): string {
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
-  const full = short
-    ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
-    : value;
-  return full.toLowerCase();
-}
-
 /**
  * A hex color: the text box holds the value as written, and the swatch beside
  * it is the browser's color picker. The box is the labelled control, so
@@ -263,7 +254,7 @@ function ColorControl({
       <input
         type="color"
         className="fc-color-swatch"
-        value={isHexColor(text) ? fullHex(text) : "#000000"}
+        value={pickerHex(text)}
         disabled={disabled}
         aria-label={`Pick ${labelOf(field).toLowerCase()}`}
         onChange={(e) => onChange(e.target.value)}
