@@ -80,7 +80,7 @@ and remove the `v0-cms` package.
 | `fields.textarea()`, `fields.markdown()` | `field.text()` |
 | `fields.date()` | `field.string()` that must match `YYYY-MM-DD` |
 | `fields.datetime()` | `field.string()` that must match `YYYY-MM-DDTHH:mm` |
-| `fields.url()`, `fields.email()`, `fields.color()` | `field.string()` with a description, and a pattern for colors |
+| `fields.url()`, `fields.email()`, `fields.color()` | `field.url()`, `field.email()`, `field.color()`. A URL must start with `http://` or `https://`; the import lists any that don't |
 | `fields.image()` | `field.string()` that holds the image's URL |
 | `fields.reference("authors")` | `field.reference({ to: "authors" })` |
 | `z.number()`, `z.boolean()`, `z.enum()` | `field.number()`, `field.boolean()`, `field.select()` |

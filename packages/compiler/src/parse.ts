@@ -54,12 +54,7 @@ function dateHint(
   path: readonly PropertyKey[],
   message: string,
 ): string | undefined {
-  let value = frontmatter;
-  for (const key of path) {
-    if (!value || typeof value !== "object") return undefined;
-    // SAFETY: checked to be a non-null object on the line above.
-    value = (value as Record<PropertyKey, unknown>)[key];
-  }
+  const value = valueAt(frontmatter, path);
   if (value instanceof Date && !Number.isNaN(value.getTime()) && /expected string/.test(message)) {
     const iso = value.toISOString().replace(".000Z", "Z");
     const text = writtenAs(raw, path) ?? iso;
@@ -74,6 +69,62 @@ function dateHint(
   return undefined;
 }
 
+/** What YAML parsing produces: the values frontmatter can hold. */
+type YamlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | Date
+  | YamlValue[]
+  | { [key: string]: YamlValue };
+
+/** The value at a path through parsed frontmatter, or undefined. */
+function valueAt(frontmatter: unknown, path: readonly PropertyKey[]): YamlValue | undefined {
+  let value = frontmatter;
+  for (const key of path) {
+    if (!value || typeof value !== "object") return undefined;
+    // SAFETY: checked to be a non-null object on the line above.
+    value = (value as Record<PropertyKey, unknown>)[key];
+  }
+  // SAFETY: frontmatter comes from the YAML parser, so every value in it is a YAML value.
+  return value as YamlValue | undefined;
+}
+
+/**
+ * A value that YAML would read as a comment: `#` right after `key: ` or a list
+ * dash, running to the end of the line. Group 1 is everything before it.
+ */
+const UNQUOTED_HASH =
+  /^([ \t]*(?:(?:-[ \t]+)+(?:[^\s#:'"-][^:\r\n]*:[ \t]+)?|[^\s#:'"-][^:\r\n]*:[ \t]+))(#[^\s#]+)[ \t]*$/gm;
+
+/**
+ * YAML reads an unquoted `#` as the start of a comment, so `accent: #3b82f6`
+ * (or `- #fff` in a list) arrives as null and the schema says only "expected
+ * string". To say what was written at that exact path, read the frontmatter
+ * again with each such value quoted, and look at the same path.
+ */
+function commentHint(
+  raw: string,
+  frontmatter: unknown,
+  path: readonly PropertyKey[],
+): string | undefined {
+  if (path.length === 0 || valueAt(frontmatter, path) !== null) return undefined;
+  const quoted = raw.replace(
+    UNQUOTED_HASH,
+    (_line, before: string, value: string) => `${before}${JSON.stringify(value)}`,
+  );
+  let written: unknown;
+  try {
+    written = valueAt(readFrontmatter(quoted, "").data, path);
+  } catch {
+    return undefined;
+  }
+  return typeof written === "string" && written.startsWith("#")
+    ? `YAML read the unquoted # as the start of a comment: put it in quotes, as "${written}"`
+    : undefined;
+}
+
 export function parseDocument(
   raw: string,
   collection: AnyCollection,
@@ -85,7 +136,9 @@ export function parseDocument(
   if (!result.success) {
     const issues = result.error.issues
       .map((issue) => {
-        const hint = dateHint(raw, frontmatter, issue.path, issue.message);
+        const hint =
+          dateHint(raw, frontmatter, issue.path, issue.message) ??
+          commentHint(raw, frontmatter, issue.path);
         return `${issue.path.join(".") || "(root)"}: ${issue.message}${hint ? ` (${hint})` : ""}`;
       })
       .join("; ");

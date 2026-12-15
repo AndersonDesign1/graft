@@ -7,6 +7,9 @@
  * same limits), so a person learns "at most 80 characters" while typing
  * rather than from a failed save.
  */
+// The validator's own checks, so Studio and a save can't disagree. The
+// subpath has no imports: it keeps zod and the server code out of the bundle.
+import { isEmail, isHexColor, isWebUrl } from "@usegraft/core/formats";
 import type { SchemaFieldDto } from "../../types";
 
 /** Words that read as acronyms, not as words, when a key is humanised. */
@@ -49,6 +52,9 @@ export function labelOf(field: Pick<SchemaFieldDto, "name" | "label">): string {
 export type Control =
   | "text"
   | "textarea"
+  | "url"
+  | "email"
+  | "color"
   | "number"
   | "money"
   | "toggle"
@@ -118,6 +124,12 @@ export function controlOf(field: SchemaFieldDto): Control {
       return (field.constraints?.maxLength ?? 0) > 200 && !isOneLine(field) ? "textarea" : "text";
     case "text":
       return "textarea";
+    case "url":
+      return "url";
+    case "email":
+      return "email";
+    case "color":
+      return "color";
     case "number":
       return field.format === "money" ? "money" : "number";
     case "boolean":
@@ -158,6 +170,9 @@ export function titleField(fields: readonly SchemaFieldDto[]): SchemaFieldDto | 
 const SETTABLE = new Set<Control>([
   "text",
   "textarea",
+  "url",
+  "email",
+  "color",
   "number",
   "money",
   "toggle",
@@ -224,7 +239,16 @@ export function moneyInput(minor: number | null | undefined, currency = "USD"): 
 
 /* ---- validation ---------------------------------------------------------- */
 
-const TEXTUAL = new Set(["string", "text", "datetime", "select", "reference"]);
+const TEXTUAL = new Set([
+  "string",
+  "text",
+  "url",
+  "email",
+  "color",
+  "datetime",
+  "select",
+  "reference",
+]);
 const TYPED = new Set([...TEXTUAL, "number", "boolean", "asset", "object", "array"]);
 
 /**
@@ -247,6 +271,18 @@ export function isBlank(value: unknown, type?: string): boolean {
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ASSET_KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
+/**
+ * What a color picker can show for a hex value: `#abc` -> `#aabbcc`, lowercase.
+ * Black when the value is not a color yet.
+ */
+export function pickerHex(value: string): string {
+  if (!isHexColor(value)) return "#000000";
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  const full = short
+    ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
+    : value;
+  return full.toLowerCase();
+}
 
 /** Problems with one value, in words a person acts on. Empty when it is fine. */
 export function problemsWith(
@@ -278,6 +314,21 @@ export function problemsWith(
       }
       break;
     }
+    case "url":
+      if (typeof value !== "string" || !isWebUrl(value)) {
+        out.set(path, `${label} needs a full address, like https://example.com.`);
+      }
+      break;
+    case "email":
+      if (typeof value !== "string" || !isEmail(value)) {
+        out.set(path, `${label} needs an email address, like ada@example.com.`);
+      }
+      break;
+    case "color":
+      if (typeof value !== "string" || !isHexColor(value)) {
+        out.set(path, `${label} needs a hex color, like #3b82f6.`);
+      }
+      break;
     case "number": {
       if (typeof value !== "number" || Number.isNaN(value)) {
         out.set(path, `${label} should be a number.`);

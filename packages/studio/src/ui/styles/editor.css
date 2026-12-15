@@ -1046,7 +1046,8 @@
 .fr[data-invalid] > .input,
 .fr[data-invalid] > .fc-ref .fc-ref-trigger,
 .fr[data-invalid] .fc-money,
-.fr[data-invalid] > .fc-select .input {
+.fr[data-invalid] > .fc-select .input,
+.fr[data-invalid] > .fc-color .input {
   border-color: var(--field-problem-border);
 }
 
@@ -1114,6 +1115,53 @@
 .fc-datetime .input {
   flex: 1;
   min-width: 0;
+}
+
+.fc-color {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fc-color .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The browser's picker, drawn as a plain swatch the size of the box beside it. */
+.fc-color-swatch {
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: var(--space-1);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-inner);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.fc-color-swatch:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.fc-color-swatch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fc-color-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.fc-color-swatch::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--radius-inner);
+}
+
+.fc-color-swatch::-moz-color-swatch {
+  border: 0;
+  border-radius: var(--radius-inner);
 }
 
 .fc-zone {

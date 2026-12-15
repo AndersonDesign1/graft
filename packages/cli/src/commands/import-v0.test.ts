@@ -141,6 +141,7 @@ describe("graft import v0-cms, collections from v0-cms.config.ts", () => {
 const fields = {
   markdown: () => z.string().meta({ widget: "markdown" }),
   image: () => z.string().meta({ widget: "image" }),
+  color: () => z.string().meta({ widget: "color" }),
   reference: (collection) => z.string().meta({ widget: "reference", collection }),
 };
 export default {
@@ -160,6 +161,8 @@ export default {
       schema: z.object({
         name: z.string().min(1),
         avatar: fields.image().optional(),
+        accent: fields.color().optional(),
+        contact: z.email().optional(),
         bio: fields.markdown().optional(),
         links: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
         rank: z.number().int(),
@@ -184,6 +187,9 @@ export default {
     expect(source).toContain("rank: field.number({ int: true }),");
     expect(source).toContain('description: "Authors, imported from .v0-cms/authors.",');
     expect(source).toContain("when: field.json({ optional: true }),");
+    expect(source).toContain("accent: field.color({ optional: true }),");
+    expect(source).toContain("contact: field.email({ optional: true }),");
+    expect(source).toContain("url: field.url(),");
     expect(result.warnings).toEqual([
       'authors.when: a Zod "custom" has no Graft field type, so it is imported as field.json().',
     ]);
@@ -192,6 +198,21 @@ export default {
       ["blog", true, 0],
     ]);
     expect(result.files).toContain("content/blog/.gitkeep");
+  });
+
+  it("reports a link the url field refuses, instead of carrying it over silently", async () => {
+    const dir = project({
+      "v0-cms.config.ts": config,
+      ".v0-cms/authors/ada.md":
+        "---\nname: Ada\nrank: 1\nlinks:\n  - label: Home\n    url: javascript:alert(1)\n---\n",
+    });
+
+    const result = await importV0Command({ targetDir: dir, dryRun: true });
+
+    expect(result.problems).toContainEqual({
+      file: "content/authors/ada.mdx",
+      message: 'links.0.url: must be a full http or https address, like "https://example.com"',
+    });
   });
 
   it("points a reference at an entry that was renamed", async () => {

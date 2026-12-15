@@ -23,7 +23,7 @@ import { GraftError, type SchemaDescription } from "@usegraft/contracts";
 import { readCollectionDocs, resolveContained } from "@usegraft/compiler";
 import { ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { requireCollection } from "../content-hints";
-import { teachAssetFields } from "../tool-helpers";
+import { teachFieldFormats } from "../tool-helpers";
 import { guardedResource } from "../tool-result";
 import type { RegisterTools } from "./deps";
 import { documentUri, documentUriTemplate, schemaUri } from "./resource-uri";
@@ -178,7 +178,7 @@ export const registerSchemaResource: RegisterTools = (server, deps) => {
       const description: SchemaDescription = {
         collections: Object.values(collections).map((collection) => {
           const descriptor = collection.describe();
-          return { ...descriptor, fields: descriptor.fields.map(teachAssetFields) };
+          return { ...descriptor, fields: descriptor.fields.map(teachFieldFormats) };
         }),
         functions: [...functionsByName.values()].map((fn) => fn.describe()),
       };

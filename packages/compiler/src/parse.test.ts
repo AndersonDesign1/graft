@@ -74,6 +74,61 @@ describe("parseDocument", () => {
     }
   });
 
+  it("says what a url, email or color must look like when a value is wrong", () => {
+    const profile = defineCollection({
+      name: "profile",
+      fields: { site: field.url(), contact: field.email(), accent: field.color() },
+    });
+    const raw = '---\nsite: "javascript:alert(1)"\ncontact: ada\naccent: #3b82f6\n---\nBody';
+    expect(() => parseDocument(raw, profile, "profiles/ada.mdx")).toThrow(
+      expect.objectContaining({
+        code: "SCHEMA_VALIDATION_FAILED",
+        fix:
+          'Update the frontmatter to satisfy the "profile" schema — ' +
+          'site: must be a full http or https address, like "https://example.com"; ' +
+          'contact: must be an email address, like "ada@example.com"; ' +
+          "accent: Invalid input: expected string, received null " +
+          '(YAML read the unquoted # as the start of a comment: put it in quotes, as "#3b82f6")',
+      }),
+    );
+  });
+
+  it("says to quote an unquoted color inside a group or a list", () => {
+    const brand = defineCollection({
+      name: "brand",
+      fields: {
+        theme: field.object({ fields: { accent: field.color() } }),
+        palette: field.array({ of: field.color() }),
+        swatches: field.array({ of: field.object({ fields: { fill: field.color() } }) }),
+      },
+    });
+    const raw = [
+      "---",
+      "theme:",
+      "  accent: #3b82f6",
+      "palette:",
+      '  - "#fff"',
+      "  - #f0a",
+      "swatches:",
+      "  - fill: #111",
+      "  - fill: #222",
+      "---",
+      "Body",
+    ].join("\n");
+    const quote = (value: string) =>
+      `Invalid input: expected string, received null (YAML read the unquoted # as the start of a comment: put it in quotes, as "${value}")`;
+    expect(() => parseDocument(raw, brand, "brand/main.mdx")).toThrow(
+      expect.objectContaining({
+        fix:
+          'Update the frontmatter to satisfy the "brand" schema — ' +
+          `theme.accent: ${quote("#3b82f6")}; ` +
+          `palette.1: ${quote("#f0a")}; ` +
+          `swatches.0.fill: ${quote("#111")}; ` +
+          `swatches.1.fill: ${quote("#222")}`,
+      }),
+    );
+  });
+
   it("rejects slugs that are not URL-safe kebab-case", () => {
     for (const bad of ["Hello World", "a/b", "UPPER", "trailing-", "-leading", "dot.mdx"]) {
       try {

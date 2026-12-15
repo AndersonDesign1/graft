@@ -18,6 +18,7 @@ import type {
   SelectOption,
 } from "@usegraft/contracts";
 import { z } from "zod";
+import { isEmail, isHexColor, isWebUrl } from "./formats";
 
 export type ScalarFieldType =
   | "string"
@@ -26,7 +27,10 @@ export type ScalarFieldType =
   | "boolean"
   | "datetime"
   | "json"
-  | "asset";
+  | "asset"
+  | "url"
+  | "email"
+  | "color";
 
 export type FieldType = ScalarFieldType | "select" | "reference" | "object" | "array";
 
@@ -155,6 +159,9 @@ interface ScalarZodMap {
   datetime: z.ZodISODateTime;
   json: z.ZodType<JsonValue>;
   asset: typeof AssetRef;
+  url: z.ZodString;
+  email: z.ZodString;
+  color: z.ZodString;
 }
 
 const BASE_ZOD: { [T in ScalarFieldType]: () => ScalarZodMap[T] } = {
@@ -165,6 +172,10 @@ const BASE_ZOD: { [T in ScalarFieldType]: () => ScalarZodMap[T] } = {
   datetime: () => z.iso.datetime(),
   json: () => jsonValue,
   asset: () => AssetRef,
+  url: () =>
+    z.string().refine(isWebUrl, 'must be a full http or https address, like "https://example.com"'),
+  email: () => z.string().refine(isEmail, 'must be an email address, like "ada@example.com"'),
+  color: () => z.string().refine(isHexColor, 'must be a hex color, like "#3b82f6" or "#fff"'),
 };
 
 type MaybeOptional<TZod extends z.ZodType, TOptions extends FieldOptions> = TOptions extends {
@@ -437,6 +448,12 @@ export const field = {
     defineField("datetime", o),
   json: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("json", o),
   asset: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("asset", o),
+  /** An absolute http or https address. Other schemes, and relative paths, are refused. */
+  url: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("url", o),
+  /** One email address. */
+  email: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("email", o),
+  /** A hex color, `#rgb` or `#rrggbb`, stored as written. */
+  color: <const O extends FieldOptions = Record<never, never>>(o?: O) => defineField("color", o),
   select: defineSelectField,
   reference: defineReferenceField,
   // Keep the same generic signatures as defineObjectField / defineArrayField —
