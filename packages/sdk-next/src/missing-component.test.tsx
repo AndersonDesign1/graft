@@ -40,4 +40,14 @@ describe("a component the site has no entry for", () => {
       expect(await render(CALLOUT, { Callout: Aside })).toBe("<aside><p>Kept.</p></aside>");
     });
   }
+
+  it("covers a name with a non-ASCII letter, which MDX also looks up", async () => {
+    expect(await body("<Büro>\n\nKept.\n\n</Büro>")).toBe("<p>Kept.</p>");
+  });
+
+  it("still compiles a full-trust body that declares the export name itself", async () => {
+    const source = "export const graftComponentNames = [];\n\n<Callout>\n\nKept.\n\n</Callout>";
+    const element = await MdxBody({ source, components: { Callout: Aside }, trust: "full" });
+    expect(renderToStaticMarkup(element)).toBe("<aside><p>Kept.</p></aside>");
+  });
 });

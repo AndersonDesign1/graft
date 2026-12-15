@@ -185,6 +185,14 @@ describe("remarkExportComponentNames", () => {
     ).toEqual(["Badge", "Callout", "Faq"]);
   });
 
+  it("lists every name MDX looks up as a component, Unicode and underscore included", () => {
+    expect(exported("<Büro>Kept.</Büro> <_Note /> <Ünits />")).toEqual(["Büro", "_Note", "Ünits"]);
+  });
+
+  it("adds nothing when the body already declares the name, as a full-trust body may", () => {
+    expect(exported("export const graftComponentNames = [];\n\n<Callout />")).toBeNull();
+  });
+
   it("leaves out HTML elements and members, which MDX does not look up by that name", () => {
     expect(exported('<div><span>x</span></div>\n\n<ui.Card title="x" />')).toBeNull();
   });
