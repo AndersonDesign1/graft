@@ -316,12 +316,14 @@ try {
   stop();
 }
 
-// 5. `npm run dev`: a content edit shows on the next page load.
-// The dev script is `graft dev --studio -- <server>`; the dev loop runs the server under graft dev itself.
+// 5. `npm run dev`: the site and Studio start together, and a content edit
+// shows on the next page load. The dev script is `graft dev --studio -- <server>`.
+const studio = manifest.scripts.dev.startsWith("graft dev --studio -- ");
+check(studio, "the dev script runs Studio next to the site");
 const dev = manifest.scripts.dev.replace(/^graft dev (--studio )?-- /, "").split(" ");
 const portAt = dev.indexOf("--port");
 if (portAt >= 0) dev.splice(portAt, 2);
-await checkDevLoop({
+const devLoop = {
   appDir: site,
   devServer: [...dev, "--port", String(devPort)],
   url: `http://localhost:${devPort}/posts/hello-world`,
@@ -331,7 +333,10 @@ await checkDevLoop({
   before: ">Hello, world</h1>",
   after: ">Hello, edited</h1>",
   check,
-});
+};
+// Studio on a port of its own, so it cannot collide with the site or another smoke.
+if (studio) devLoop.studioPort = port + 2;
+await checkDevLoop(devLoop);
 
 if (failures.length > 0) {
   console.error(

@@ -51,9 +51,12 @@ async function waitFor(url, text, seconds, gone = () => false) {
  * @param {string} options.before What `url` shows before the edit.
  * @param {string} options.after What it shows after.
  * @param {(ok: boolean, what: string) => void} options.check
+ * @param {number} [options.studioPort] Run `graft dev --studio` with Studio on this
+ *   port, as a generated site's dev script does, and check Studio answers next to the site.
  */
 export async function checkDevLoop(options) {
-  const { appDir, devServer, url, file, edit, before, after } = options;
+  const { appDir, devServer, url, file, edit, before, after, studioPort } = options;
+  const studioUrl = studioPort === undefined ? undefined : `http://127.0.0.1:${studioPort}`;
   if (process.platform === "win32") {
     console.log(
       "skip the dev loop check: it stops graft dev with SIGINT, which Windows cannot send",
@@ -71,13 +74,16 @@ export async function checkDevLoop(options) {
   const path = join(appDir, file);
   const original = readFileSync(path, "utf8");
   const output = [];
+  const graftArgs = studioUrl ? ["dev", "--studio"] : ["dev"];
   // As `npm run dev` would: the app's own binaries first on PATH.
-  const dev = spawn(process.execPath, [cli, "dev", "--", ...devServer], {
+  const env = {
+    ...process.env,
+    PATH: `${join(appDir, "node_modules/.bin")}${delimiter}${process.env.PATH}`,
+  };
+  if (studioUrl) env.GRAFT_STUDIO_PORT = String(studioPort);
+  const dev = spawn(process.execPath, [cli, ...graftArgs, "--", ...devServer], {
     cwd: appDir,
-    env: {
-      ...process.env,
-      PATH: `${join(appDir, "node_modules/.bin")}${delimiter}${process.env.PATH}`,
-    },
+    env,
     stdio: ["ignore", "pipe", "pipe"],
     // Its own process group, so the last-resort kill below takes the dev server too.
     detached: true,
@@ -92,8 +98,20 @@ export async function checkDevLoop(options) {
   );
   try {
     const up = await waitFor(url, before, 180, () => gone);
-    check(up, `graft dev -- ${devServer.join(" ")} serves the page`);
+    check(up, `graft ${graftArgs.join(" ")} -- ${devServer.join(" ")} serves the page`);
     if (!up) return;
+    if (studioUrl) {
+      // fetch follows Studio's redirect to /?branch=main.
+      const studio = await fetch(`${studioUrl}/`, { signal: AbortSignal.timeout(10_000) }).then(
+        (response) => response.status,
+        () => 0,
+      );
+      check(studio === 200, `Studio answers at ${studioUrl} next to the site (got ${studio})`);
+      check(
+        Buffer.concat(output).toString().includes(`Studio: ${studioUrl}/`),
+        "graft dev prints Studio's address",
+      );
+    }
     writeFileSync(path, original.replace(edit[0], edit[1]));
     const started = Date.now();
     const shown = await waitFor(url, after, 30, () => gone);
@@ -121,6 +139,13 @@ export async function checkDevLoop(options) {
     check(code === 0, `Ctrl+C stops graft dev with 0 (got ${code})`);
     if (code === "running") process.kill(-dev.pid, "SIGKILL");
     check(!(await page(url)), "and the dev server with it");
+    if (studioUrl) {
+      const stillUp = await fetch(`${studioUrl}/`).then(
+        () => true,
+        () => false,
+      );
+      check(!stillUp, "and Studio with it");
+    }
     if (failed) console.log(`graft dev printed:\n${Buffer.concat(output).toString().slice(-4000)}`);
   }
 }
