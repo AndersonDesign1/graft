@@ -349,5 +349,7 @@ if (failures.length > 0) {
   );
   process.exit(1);
 }
-rmSync(work, { recursive: true, force: true });
+// A dev server's worker can still be flushing its cache (Next's .next/dev) for a
+// moment after the server exits, so rmdir can meet ENOTEMPTY; rmSync retries it.
+rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 console.log(`\nAll checks passed for --framework ${framework}.`);
