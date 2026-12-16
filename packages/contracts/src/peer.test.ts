@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rateIdentity, setRequestPeer } from "./peer";
+import { isPrivateAddress, rateIdentity, setRequestPeer } from "./peer";
 
 function identityOf(address: string | undefined, forwarded?: string, hops = 0): string {
   const request = new Request(
@@ -37,5 +37,38 @@ describe("rateIdentity", () => {
 
   it("returns text that is not an address unchanged", () => {
     expect(identityOf("not-an-address:::")).toBe("not-an-address:::");
+  });
+});
+
+describe("isPrivateAddress", () => {
+  it.each([
+    "127.0.0.1",
+    "10.1.2.3",
+    "172.16.0.1",
+    "172.31.255.255",
+    "192.168.1.9",
+    "169.254.10.10",
+    "::1",
+    "[::1]",
+    "::ffff:10.0.0.4",
+    "fd12:3456::1",
+    "fe80::1%eth0",
+  ])("treats %s as a proxy's address", (address) => {
+    expect(isPrivateAddress(address)).toBe(true);
+  });
+
+  it.each([
+    "203.0.113.7",
+    "172.15.0.1",
+    "172.32.0.1",
+    "192.169.0.1",
+    "11.0.0.1",
+    "2001:db8::1",
+    "::ffff:203.0.113.7",
+    "999.1.1.1",
+    "not-an-address",
+    "",
+  ])("treats %s as a visitor's address", (address) => {
+    expect(isPrivateAddress(address)).toBe(false);
   });
 });

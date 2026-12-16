@@ -71,10 +71,12 @@ export interface PublishOptions {
   /**
    * The draft version the approver reviewed, by path. A path whose draft has
    * changed since is refused with CONTENT_CONFLICT and nothing is published,
-   * so a review approves the revision it showed and no later one. Paths
-   * without an entry publish the current draft.
+   * so a review approves the revision it showed and no later one. A string
+   * is the draft's version; `null` is a reviewed deletion, so a draft that
+   * has content now is refused. Paths without an entry publish the current
+   * draft.
    */
-  expected?: Record<string, string>;
+  expected?: Record<string, string | null>;
   /** Per-path resolution for conflicts reported by an earlier attempt. */
   resolve?: Record<string, "mine" | "theirs">;
 }
