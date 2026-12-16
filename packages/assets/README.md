@@ -20,6 +20,13 @@ await storage.put(key, bytes, { contentType });
 const url = await storage.url(key);
 ```
 
+To let a client upload directly, `presignPut` returns the link and the headers the PUT must send with it. They are signed into the link, so send them unchanged.
+
+```ts
+const { url, headers } = await storage.presignPut("images/cover.png");
+await fetch(url, { method: "PUT", headers, body: bytes });
+```
+
 `storageConfigFromEnv` reads `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and the optional `S3_PUBLIC_URL` and `S3_REGION` (default `auto`). Set `S3_PUBLIC_URL` for a stable public base; without it, reads come back as presigned GETs.
 
 ## Keys

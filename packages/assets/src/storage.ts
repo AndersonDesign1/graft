@@ -49,6 +49,13 @@ export class AssetKeyTakenError extends Error {
   }
 }
 
+/** An upload link and the headers the upload must send with it, unchanged. */
+export interface PresignedUpload {
+  url: string;
+  /** Exactly the headers that were signed into `url`. A PUT missing one, or sending another value, is refused. */
+  headers: Record<string, string>;
+}
+
 export interface Storage {
   put(
     key: string,
@@ -59,8 +66,11 @@ export interface Storage {
   get(key: string): Promise<Uint8Array>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
-  /** A presigned PUT URL so a client (or agent) can upload directly. */
-  presignPut(key: string, options?: PresignPutOptions): Promise<string>;
+  /**
+   * A presigned PUT so a client (or agent) can upload directly: the URL and
+   * the headers the request must send.
+   */
+  presignPut(key: string, options?: PresignPutOptions): Promise<PresignedUpload>;
   /** A presigned GET URL for reading from a private bucket. */
   presignGet(key: string, options?: PresignOptions): Promise<string>;
   /**
@@ -169,7 +179,10 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
         Math.max(1, Math.floor(options.expiresIn ?? MAX_PRESIGN_PUT_SECONDS)),
         MAX_PRESIGN_PUT_SECONDS,
       );
-      return presign(key, "PUT", { ...options, expiresIn }, headers);
+      return {
+        url: await presign(key, "PUT", { ...options, expiresIn }, headers),
+        headers,
+      };
     },
     async presignGet(key, options = {}) {
       return presign(key, "GET", options);
