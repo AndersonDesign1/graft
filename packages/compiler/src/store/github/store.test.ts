@@ -57,7 +57,10 @@ describe("GitHubStore: drafts", () => {
     const edited = shirt.replace("A shirt.", "A better shirt.");
     const base = (await store.read("products/shirt.mdx", ana))?.version;
 
-    await store.write("products/shirt.mdx", edited, { actor: ana, baseVersion: base });
+    await store.write("products/shirt.mdx", edited, {
+      actor: ana,
+      baseVersion: base,
+    });
 
     expect(fake.files()["content/products/shirt.mdx"]).toBe(shirt);
     expect(fake.files("graft-studio/drafts/ana")["content/products/shirt.mdx"]).toBe(edited);
@@ -97,9 +100,15 @@ describe("GitHubStore: drafts", () => {
   it("refuses a save made from a stale read", async () => {
     const { store } = setup();
     const opened = (await store.read("products/shirt.mdx", ana))?.version;
-    await store.write("products/shirt.mdx", `${shirt}one\n`, { actor: ana, baseVersion: opened });
+    await store.write("products/shirt.mdx", `${shirt}one\n`, {
+      actor: ana,
+      baseVersion: opened,
+    });
     const error = await caught(
-      store.write("products/shirt.mdx", `${shirt}two\n`, { actor: ana, baseVersion: opened }),
+      store.write("products/shirt.mdx", `${shirt}two\n`, {
+        actor: ana,
+        baseVersion: opened,
+      }),
     );
     expect(error.code).toBe("CONTENT_CONFLICT");
     expect((await store.read("products/shirt.mdx", ana))?.raw).toBe(`${shirt}one\n`);
@@ -144,9 +153,16 @@ describe("GitHubStore: drafts", () => {
     // landed between the two was deleted with it, after reporting success.
     const fake = createGitHubFake({
       repo: "acme/shop",
-      files: { "content/products/shirt.mdx": shirt, "content/products/hat.mdx": hat },
+      files: {
+        "content/products/shirt.mdx": shirt,
+        "content/products/hat.mdx": hat,
+      },
     });
-    const options = { repo: "acme/shop", auth: tokenAuth(fake.token), apiUrl: fake.apiUrl };
+    const options = {
+      repo: "acme/shop",
+      auth: tokenAuth(fake.token),
+      apiUrl: fake.apiUrl,
+    };
     const otherTab = new GitHubStore({ ...options, fetch: fake.fetch });
     let armed = false;
     const store = new GitHubStore({
@@ -252,9 +268,14 @@ describe("GitHubStore: publishing", () => {
 
   it("empties the draft once everything is published", async () => {
     const { fake, store } = setup();
-    await store.write("products/sock.mdx", "---\ntitle: Sock\n---\n", { actor: ana });
+    await store.write("products/sock.mdx", "---\ntitle: Sock\n---\n", {
+      actor: ana,
+    });
     await store.write("products/hat.mdx", null, { actor: ana });
-    await store.drafts.publish({ actor: ana, paths: ["products/sock.mdx", "products/hat.mdx"] });
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["products/sock.mdx", "products/hat.mdx"],
+    });
     expect(await store.drafts.changes(ana)).toEqual([]);
     expect(fake.files("graft-studio/drafts/ana")).toEqual(fake.files());
     expect(Object.keys(fake.files()).sort()).toEqual([
@@ -268,7 +289,9 @@ describe("GitHubStore: publishing", () => {
   it("never reverts what production gained after the draft began", async () => {
     const { fake, store } = setup();
     await store.write("products/shirt.mdx", `${shirt}mine\n`, { actor: ana });
-    fake.push("main", { "content/products/hat.mdx": `${hat}from a developer\n` });
+    fake.push("main", {
+      "content/products/hat.mdx": `${hat}from a developer\n`,
+    });
     await store.drafts.publish({ actor: ana, paths: ["products/shirt.mdx"] });
     expect(fake.files()["content/products/hat.mdx"]).toBe(`${hat}from a developer\n`);
     expect(fake.files()["content/products/shirt.mdx"]).toBe(`${shirt}mine\n`);
@@ -292,11 +315,15 @@ describe("GitHubStore: publishing", () => {
     expect((await store.drafts.changes(ana))[0]?.conflict).toBe(true);
     const error = await caught(store.drafts.publish({ actor: ana, paths: ["products/shirt.mdx"] }));
     expect(error.code).toBe("CONTENT_CONFLICT");
-    expect(error.details).toEqual({ conflicts: [{ path: "products/shirt.mdx" }] });
+    expect(error.details).toEqual({
+      conflicts: [{ path: "products/shirt.mdx" }],
+    });
     expect(fake.files()["content/products/shirt.mdx"]).toBe(`${shirt}theirs\n`);
 
     // A save while conflicted must not quietly merge production in.
-    await store.write("products/shirt.mdx", `${shirt}mine again\n`, { actor: ana });
+    await store.write("products/shirt.mdx", `${shirt}mine again\n`, {
+      actor: ana,
+    });
     expect((await store.drafts.changes(ana))[0]?.conflict).toBe(true);
 
     await store.drafts.publish({
@@ -347,7 +374,9 @@ describe("GitHubStore: publishing", () => {
 
   it("opens a pull request in review mode and keeps production untouched", async () => {
     const { fake, store } = setup(undefined, { publishMode: "review" });
-    await store.write("products/shirt.mdx", `${shirt}reviewed\n`, { actor: ana });
+    await store.write("products/shirt.mdx", `${shirt}reviewed\n`, {
+      actor: ana,
+    });
     await store.write("products/hat.mdx", `${hat}later\n`, { actor: ana });
 
     const result = await store.drafts.publish({
@@ -393,7 +422,10 @@ describe("GitHubStore: layout and listing", () => {
   });
 
   it("overlays what changed since the deployed commit", async () => {
-    const fake = createGitHubFake({ repo: "acme/shop", files: { "content/a.mdx": "a" } });
+    const fake = createGitHubFake({
+      repo: "acme/shop",
+      files: { "content/a.mdx": "a" },
+    });
     const deployed = fake.head() as string;
     fake.push("main", { "content/b.mdx": "b", "content/a.mdx": null });
     const store = new GitHubStore({
@@ -517,7 +549,9 @@ describe("GitHubClient", () => {
 });
 
 describe("GitHub App credentials", () => {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
   const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
 
   it("signs an RS256 JWT GitHub can verify", () => {
@@ -576,7 +610,10 @@ describe("githubStoreFromEnv", () => {
 
   it("needs a credential once a repository is named", () => {
     expect(() =>
-      githubStoreFromEnv({ contentDir: "/srv/content", env: { GRAFT_GITHUB_REPO: "a/b" } }),
+      githubStoreFromEnv({
+        contentDir: "/srv/content",
+        env: { GRAFT_GITHUB_REPO: "a/b" },
+      }),
     ).toThrow(/no credential/);
   });
 
@@ -601,7 +638,10 @@ describe("githubStoreFromEnv", () => {
   });
 
   it("uses the repository root when the content directory is the project root", async () => {
-    const fake = createGitHubFake({ repo: "acme/shop", files: { "pages/home.mdx": hat } });
+    const fake = createGitHubFake({
+      repo: "acme/shop",
+      files: { "pages/home.mdx": hat },
+    });
     const store = githubStoreFromEnv({
       contentDir: "/srv/site",
       projectRoot: "/srv/site",
@@ -612,14 +652,20 @@ describe("githubStoreFromEnv", () => {
         GRAFT_GITHUB_API_URL: fake.apiUrl,
       },
     });
-    expect(await store?.read("pages/home.mdx", ana)).toMatchObject({ raw: hat });
+    expect(await store?.read("pages/home.mdx", ana)).toMatchObject({
+      raw: hat,
+    });
   });
 
   it("rejects an unknown publish mode", () => {
     expect(() =>
       githubStoreFromEnv({
         contentDir: "/c",
-        env: { GRAFT_GITHUB_REPO: "a/b", GRAFT_GITHUB_TOKEN: "t", GRAFT_STUDIO_PUBLISH: "yolo" },
+        env: {
+          GRAFT_GITHUB_REPO: "a/b",
+          GRAFT_GITHUB_TOKEN: "t",
+          GRAFT_STUDIO_PUBLISH: "yolo",
+        },
       }),
     ).toThrow(/GRAFT_STUDIO_PUBLISH/);
   });
@@ -649,7 +695,10 @@ describe("GitHubStore: the review rule", () => {
     await store.write("products/shirt.mdx", shirt.replace("A shirt.", "A fine shirt."), {
       actor: ana,
     });
-    const result = await store.drafts.publish({ actor: ana, paths: ["products/shirt.mdx"] });
+    const result = await store.drafts.publish({
+      actor: ana,
+      paths: ["products/shirt.mdx"],
+    });
     expect(result.mode).toBe("direct");
     expect(result.reviewReasons).toBeUndefined();
     expect(fake.pulls()).toHaveLength(0);
@@ -658,7 +707,10 @@ describe("GitHubStore: the review rule", () => {
   it("sends a deletion to a pull request, saying why", async () => {
     const { fake, store } = setup(undefined, { reviewRule: rule });
     await store.write("products/hat.mdx", null, { actor: ana });
-    const result = await store.drafts.publish({ actor: ana, paths: ["products/hat.mdx"] });
+    const result = await store.drafts.publish({
+      actor: ana,
+      paths: ["products/hat.mdx"],
+    });
     expect(result.mode).toBe("review");
     expect(result.reviewReasons).toEqual(["products/hat.mdx is deleted"]);
     expect(fake.files()["content/products/hat.mdx"]).toBe(hat);
@@ -676,9 +728,16 @@ describe("GitHubStore: the review rule", () => {
     const long = `${shirt}${Array.from({ length: 10 }, (_, i) => `Line ${i}`).join("\n")}\n`;
     await store.write("products/shirt.mdx", long, { actor: ana });
     expect(
-      (await store.drafts.publish({ actor: ana, paths: ["products/shirt.mdx"] })).reviewReasons,
+      (
+        await store.drafts.publish({
+          actor: ana,
+          paths: ["products/shirt.mdx"],
+        })
+      ).reviewReasons,
     ).toEqual(["products/shirt.mdx changes 10 lines (over 5)"]);
-    await store.write("legal/terms.mdx", "---\ntitle: Terms of sale\n---\n", { actor: ana });
+    await store.write("legal/terms.mdx", "---\ntitle: Terms of sale\n---\n", {
+      actor: ana,
+    });
     expect(
       (await store.drafts.publish({ actor: ana, paths: ["legal/terms.mdx"] })).reviewReasons,
     ).toEqual(["legal changes are always reviewed"]);
@@ -706,6 +765,66 @@ describe("GitHubStore: commitFiles", () => {
       message: "content: mirror",
     });
     expect(again).toEqual({ commit: null, merged: true });
+  });
+});
+
+describe("GitHubStore: pull requests from other repositories", () => {
+  const forkBranch = "graft-studio/mirror/old";
+
+  it("ignores a fork pull request that uses a mirror branch name when mirroring", async () => {
+    const { fake, store } = setup();
+    // A stale mirror branch of the same name exists in this repository.
+    const main = fake.head("main") as string;
+    const client = new GitHubClient({
+      repo: "acme/shop",
+      auth: tokenAuth(fake.token),
+      apiUrl: fake.apiUrl,
+      fetch: fake.fetch,
+    });
+    await client.createRef(forkBranch, main);
+    const forkNumber = fake.openForkPull({
+      head: forkBranch,
+      headRepo: "mallory/shop",
+    });
+
+    const result = await store.commitFiles(
+      [{ path: "products/scarf.mdx", raw: "---\ntitle: Scarf\n---\n" }],
+      {
+        message: "content: mirror",
+        via: "pull-request",
+      },
+    );
+
+    expect(result.merged).toBe(true);
+    expect(result.review?.number).not.toBe(forkNumber);
+    expect(fake.head(forkBranch)).toBe(main);
+    expect(fake.merges.map((merge) => merge.number)).toEqual([result.review?.number]);
+    expect(fake.pulls().find((pull) => pull.number === forkNumber)).toMatchObject({
+      state: "open",
+      merged: false,
+    });
+  });
+
+  it("merges only the commit it made", async () => {
+    const { fake, store } = setup();
+    const result = await store.commitFiles(
+      [{ path: "products/scarf.mdx", raw: "---\ntitle: Scarf\n---\n" }],
+      {
+        message: "content: mirror",
+        via: "pull-request",
+      },
+    );
+    expect(result.commit).not.toBeNull();
+    expect(fake.merges).toEqual([{ number: 1, sha: result.commit?.sha }]);
+  });
+
+  it("does not list a fork pull request as the editor's review", async () => {
+    const { fake, store } = setup();
+    fake.openForkPull({
+      head: `graft-studio/review/${actorKey(ana)}-1`,
+      headRepo: "mallory/shop",
+    });
+    expect(await store.drafts.reviews(ana)).toEqual([]);
   });
 });
 

@@ -196,7 +196,13 @@ export class DatabaseStore implements ContentStore {
       await revisions()
     ).publishDrafts(this.db, {
       branchId: this.branchId,
-      drafts: heads.map((head) => ({ path: head.path, version: head.draft?.version ?? null })),
+      // A reviewed path publishes the version the reviewer saw. The
+      // revisions layer compares it with the current draft once the head is
+      // locked, so a draft rewritten after approval is refused.
+      drafts: heads.map((head) => ({
+        path: head.path,
+        version: options.expected?.[head.path] ?? head.draft?.version ?? null,
+      })),
       actor: revisionActor(options.actor),
       // Checked against the documents live once the content lock is held, so
       // two publishes at once can't each pass against the state before the

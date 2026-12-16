@@ -192,6 +192,33 @@ describe.skipIf(!runIntegration)("DatabaseStore (integration)", () => {
     expect((await store.drafts.reviews(ana)).map((r) => r.title)).toEqual(["Spring sale"]);
   });
 
+  it("publishes the reviewed draft, and refuses one rewritten after approval", async () => {
+    const jo = { id: "jo", name: "Jo", kind: "agent" as const };
+    await store.write("posts/sale.mdx", post("Sale"), { actor: jo });
+    const reviewed = (await store.drafts.changes(ana)).find((c) => c.path === "posts/sale.mdx");
+    await store.drafts.publish({ actor: jo, paths: ["posts/sale.mdx"], mode: "review" });
+    // The draft changes after the reviewer loaded it.
+    await store.write("posts/sale.mdx", post("Sale", "Not reviewed."), { actor: jo });
+
+    await expect(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["posts/sale.mdx"],
+        expected: { "posts/sale.mdx": reviewed?.version as string },
+      }),
+    ).rejects.toMatchObject({ code: "CONTENT_CONFLICT", details: { stale: ["posts/sale.mdx"] } });
+    expect(await liveSlugs()).toEqual([]);
+
+    // A fresh look at the new draft publishes it.
+    const latest = (await store.drafts.changes(ana)).find((c) => c.path === "posts/sale.mdx");
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["posts/sale.mdx"],
+      expected: { "posts/sale.mdx": latest?.version as string },
+    });
+    expect(await liveSlugs()).toEqual(["sale"]);
+  });
+
   it("keeps every published version of a document, and reads any of them", async () => {
     const jo = { id: "jo", name: "Jo", kind: "agent" as const };
     await store.write("posts/h.mdx", post("One"), { actor: ana });

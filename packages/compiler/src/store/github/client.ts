@@ -63,7 +63,8 @@ export interface PullRequest {
   html_url: string;
   title: string;
   created_at: string;
-  head: { ref: string };
+  /** `repo` is null when the head repository was deleted. */
+  head: { ref: string; repo?: { full_name: string } | null };
 }
 
 /** A request that GitHub answered with an expected refusal, not a fault. */
@@ -166,7 +167,12 @@ export class GitHubClient {
       code: "REMOTE_STORE_FAILED",
       message: `GitHub refused ${route} (${response.status}): ${message}`,
       fix: hintFor(response.status, this.repo),
-      details: { status: response.status, message, method, path: path.split("?")[0] },
+      details: {
+        status: response.status,
+        message,
+        method,
+        path: path.split("?")[0],
+      },
     });
   }
 
@@ -308,13 +314,18 @@ export class GitHubClient {
   /**
    * Merge a pull request. False when GitHub won't (405: required checks or
    * reviews still pending, or a conflict), which leaves it open for a person.
+   * `sha` is the head commit the caller expects; GitHub refuses any other.
    */
-  async mergePull(number: number, method: "merge" | "squash" = "squash"): Promise<boolean> {
+  async mergePull(
+    number: number,
+    sha: string,
+    method: "merge" | "squash" = "squash",
+  ): Promise<boolean> {
     try {
       await this.request(
         "PUT",
         this.repoPath(`/pulls/${number}/merge`),
-        { merge_method: method },
+        { merge_method: method, sha },
         [405, 409],
       );
       return true;
@@ -326,15 +337,22 @@ export class GitHubClient {
 
   /** Commits on a branch, newest first, optionally only those touching a path. */
   listCommits(branch: string, options: { path?: string; perPage?: number } = {}) {
-    const query = new URLSearchParams({ sha: branch, per_page: String(options.perPage ?? 30) });
+    const query = new URLSearchParams({
+      sha: branch,
+      per_page: String(options.perPage ?? 30),
+    });
     if (options.path) query.set("path", options.path);
     return this.request<ListedCommit[]>("GET", this.repoPath(`/commits?${query}`));
   }
 
-  listOpenPulls(base: string) {
-    return this.request<PullRequest[]>(
+  /** Open pull requests into `base` whose head branch lives in this repository. */
+  async listOpenPulls(base: string): Promise<PullRequest[]> {
+    const pulls = await this.request<PullRequest[]>(
       "GET",
       this.repoPath(`/pulls?state=open&base=${encodeURIComponent(base)}&per_page=100`),
+    );
+    return pulls.filter(
+      (pull) => pull.head.repo?.full_name.toLowerCase() === this.repo.toLowerCase(),
     );
   }
 
@@ -348,7 +366,10 @@ export class GitHubClient {
    */
   async permissionOf(login: string): Promise<string> {
     try {
-      const result = await this.request<{ permission: string; role_name?: string }>(
+      const result = await this.request<{
+        permission: string;
+        role_name?: string;
+      }>(
         "GET",
         this.repoPath(`/collaborators/${encodeURIComponent(login)}/permission`),
         undefined,

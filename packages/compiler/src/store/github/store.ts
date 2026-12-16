@@ -293,13 +293,20 @@ export class GitHubStore implements ContentStore {
    */
   async commitFiles(
     files: Array<{ path: string; raw: string | null }>,
-    options: { message: string; author?: StoreActor; via?: "commit" | "pull-request" },
+    options: {
+      message: string;
+      author?: StoreActor;
+      via?: "commit" | "pull-request";
+    },
   ): Promise<{
     commit: { sha: string; url: string } | null;
     review?: ReviewRequest;
     merged: boolean;
   }> {
-    const entries = files.map((file) => ({ path: normalisePath(file.path), raw: file.raw }));
+    const entries = files.map((file) => ({
+      path: normalisePath(file.path),
+      raw: file.raw,
+    }));
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const main = await this.requireMain();
       const mainFiles = await this.contentFiles(main);
@@ -344,7 +351,7 @@ export class GitHubStore implements ContentStore {
           body: options.message,
         });
       }
-      const merged = await this.client.mergePull(pull.number);
+      const merged = await this.client.mergePull(pull.number, commit);
       return {
         commit: { sha: commit, url: this.client.webUrl(`/commit/${commit}`) },
         merged,
@@ -512,7 +519,10 @@ export class GitHubStore implements ContentStore {
       const commit = await this.commitOnto(
         state.draft,
         state.draftFiles,
-        dropping.map((path) => ({ path, sha: state.baseFiles.get(path) ?? null })),
+        dropping.map((path) => ({
+          path,
+          sha: state.baseFiles.get(path) ?? null,
+        })),
         {
           parents: [state.draft],
           message: `Draft: discard ${dropping.join(", ")}`,
@@ -564,8 +574,14 @@ export class GitHubStore implements ContentStore {
     }
 
     const entries: TreeChange[] = [
-      ...plan.submitted.map((path) => ({ path, sha: before.baseFiles.get(path) ?? null })),
-      ...plan.adopt.map((path) => ({ path, sha: before.mainFiles.get(path) ?? null })),
+      ...plan.submitted.map((path) => ({
+        path,
+        sha: before.baseFiles.get(path) ?? null,
+      })),
+      ...plan.adopt.map((path) => ({
+        path,
+        sha: before.mainFiles.get(path) ?? null,
+      })),
     ];
     if (entries.length === 0) return;
     const commit = await this.commitOnto(draft, before.draftFiles, entries, {
@@ -665,7 +681,16 @@ export class GitHubStore implements ContentStore {
       if ((mainFiles.get(path) ?? null) === sha) continue;
       mine.set(path, sha);
     }
-    return { main, draft, base, mainFiles, baseFiles, draftFiles, mine, theirs };
+    return {
+      main,
+      draft,
+      base,
+      mainFiles,
+      baseFiles,
+      draftFiles,
+      mine,
+      theirs,
+    };
   }
 
   private hasConflict(state: DraftState): boolean {
@@ -679,7 +704,10 @@ export class GitHubStore implements ContentStore {
     const known = this.commits.get(sha);
     if (known) return known;
     const commit = await this.client.getCommit(sha);
-    const value = { tree: commit.tree.sha, parents: commit.parents.map((p) => p.sha) };
+    const value = {
+      tree: commit.tree.sha,
+      parents: commit.parents.map((p) => p.sha),
+    };
     this.commits.set(sha, value);
     return value;
   }
@@ -760,18 +788,38 @@ export class GitHubStore implements ContentStore {
         if (change.raw === null) {
           if (!files.has(path)) continue;
           files.delete(path);
-          entries.push({ path: repoPath, mode: "100644", type: "blob", sha: null });
+          entries.push({
+            path: repoPath,
+            mode: "100644",
+            type: "blob",
+            sha: null,
+          });
         } else {
           files.set(path, gitBlobSha(change.raw));
-          entries.push({ path: repoPath, mode: "100644", type: "blob", content: change.raw });
+          entries.push({
+            path: repoPath,
+            mode: "100644",
+            type: "blob",
+            content: change.raw,
+          });
         }
       } else if (change.sha === null) {
         if (!files.has(path)) continue;
         files.delete(path);
-        entries.push({ path: repoPath, mode: "100644", type: "blob", sha: null });
+        entries.push({
+          path: repoPath,
+          mode: "100644",
+          type: "blob",
+          sha: null,
+        });
       } else {
         files.set(path, change.sha);
-        entries.push({ path: repoPath, mode: "100644", type: "blob", sha: change.sha });
+        entries.push({
+          path: repoPath,
+          mode: "100644",
+          type: "blob",
+          sha: change.sha,
+        });
       }
     }
     const baseTree = (await this.commit(treeOf)).tree;

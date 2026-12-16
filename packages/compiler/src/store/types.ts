@@ -68,6 +68,13 @@ export interface PublishOptions {
   message?: string;
   /** `review` opens a pull request instead of moving the production branch. */
   mode?: PublishMode;
+  /**
+   * The draft version the approver reviewed, by path. A path whose draft has
+   * changed since is refused with CONTENT_CONFLICT and nothing is published,
+   * so a review approves the revision it showed and no later one. Paths
+   * without an entry publish the current draft.
+   */
+  expected?: Record<string, string>;
   /** Per-path resolution for conflicts reported by an earlier attempt. */
   resolve?: Record<string, "mine" | "theirs">;
 }

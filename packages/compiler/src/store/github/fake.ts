@@ -36,6 +36,8 @@ interface Pull {
   title: string;
   body: string;
   head: string;
+  /** The repository the head branch lives in. */
+  headRepo: string;
   base: string;
   state: "open" | "closed";
   merged: boolean;
@@ -70,6 +72,10 @@ export interface GitHubFake {
   head(branch?: string): string | undefined;
   log(branch?: string): (Commit & { sha: string })[];
   pulls(): Pull[];
+  /** Every merge request served: the pull number and the head sha it expected. */
+  readonly merges: { number: number; sha: string | undefined }[];
+  /** Open a pull request from a branch in another repository, as a fork would. */
+  openForkPull(input: { head: string; headRepo: string; base?: string; title?: string }): number;
   /** Commit straight to a branch, as a developer's push would. */
   push(
     branch: string,
@@ -109,6 +115,7 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
   const commits = new Map<string, Commit>();
   const refs = new Map<string, string>();
   const pulls: Pull[] = [];
+  const merges: { number: number; sha: string | undefined }[] = [];
   const requests: { method: string; path: string }[] = [];
   const failures: {
     method: string;
@@ -141,7 +148,12 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
       }
     }
     for (const [dir, sub] of children) {
-      direct.push({ path: dir, mode: "040000", type: "tree", sha: buildTree(sub) });
+      direct.push({
+        path: dir,
+        mode: "040000",
+        type: "tree",
+        sha: buildTree(sub),
+      });
     }
     direct.sort((a, b) => a.path.localeCompare(b.path));
     const sha = sha1(`tree:${JSON.stringify(direct)}`);
@@ -242,7 +254,12 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
       if (content === null) flat.delete(path);
       else flat.set(path, putBlob(content));
     }
-    const sha = makeCommit({ tree: buildTree(flat), parents: [head], message, author });
+    const sha = makeCommit({
+      tree: buildTree(flat),
+      parents: [head],
+      message,
+      author,
+    });
     refs.set(branch, sha);
     return sha;
   }
@@ -302,7 +319,10 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
           return json(422, { message: "Update is not a fast forward" });
         }
         refs.set(branch, next);
-        return json(200, { ref: `refs/heads/${branch}`, object: { sha: next } });
+        return json(200, {
+          ref: `refs/heads/${branch}`,
+          object: { sha: next },
+        });
       }
     }
     if (method === "GET" && (match = /^\/git\/commits\/([0-9a-f]+)$/.exec(rest))) {
@@ -388,7 +408,11 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
             sha,
             commit: {
               message: commit.message,
-              author: { name: commit.author.name, email: commit.author.email, date },
+              author: {
+                name: commit.author.name,
+                email: commit.author.email,
+                date,
+              },
               committer: { date },
             },
             author: null,
@@ -404,6 +428,7 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
         title: String(body.title),
         body: String(body.body ?? ""),
         head: String(body.head),
+        headRepo: repo,
         base: String(body.base),
         state: "open",
         merged: false,
@@ -423,10 +448,20 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
     }
     if (method === "PUT" && (match = /^\/pulls\/(\d+)\/merge$/.exec(rest))) {
       try {
-        const sha = fake.mergePull(Number(match[1]));
+        const number = Number(match[1]);
+        const expected = typeof body.sha === "string" ? body.sha : undefined;
+        merges.push({ number, sha: expected });
+        const pull = pulls.find((candidate) => candidate.number === number);
+        if (expected && pull && refs.get(pull.head) !== expected)
+          return json(409, {
+            message: "Head branch was modified. Review and try the merge again.",
+          });
+        const sha = fake.mergePull(number);
         return json(200, { sha, merged: true });
       } catch (error) {
-        return json(405, { message: error instanceof Error ? error.message : String(error) });
+        return json(405, {
+          message: error instanceof Error ? error.message : String(error),
+        });
       }
     }
     if (method === "GET" && (match = /^\/collaborators\/([^/]+)\/permission$/.exec(rest))) {
@@ -449,7 +484,7 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
       merged: pull.merged,
       html_url: `https://github.test/${repo}/pull/${pull.number}`,
       created_at: pull.createdAt,
-      head: { ref: pull.head },
+      head: { ref: pull.head, repo: { full_name: pull.headRepo } },
       base: { ref: pull.base },
     };
   }
@@ -484,6 +519,22 @@ export function createGitHubFake(options: GitHubFakeOptions = {}): GitHubFake {
         sha = commit.parents[0];
       }
       return out;
+    },
+    merges,
+    openForkPull(input) {
+      const pull: Pull = {
+        number: pulls.length + 1,
+        title: input.title ?? "Fork change",
+        body: "",
+        head: input.head,
+        headRepo: input.headRepo,
+        base: input.base ?? defaultBranch,
+        state: "open",
+        merged: false,
+        createdAt: new Date(clock).toISOString(),
+      };
+      pulls.push(pull);
+      return pull.number;
     },
     pulls: () => pulls.map((pull) => ({ ...pull })),
     push: (branch, changes, message = "Developer push", author) =>
