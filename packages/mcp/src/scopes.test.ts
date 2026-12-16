@@ -184,3 +184,53 @@ describe("discarding drafts that other callers share", () => {
     expect(discarded).toEqual([["pages/home.mdx"]]);
   });
 });
+
+describe("who a draft belongs to", () => {
+  const jwt = (claims: Record<string, string>) => {
+    const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return `${part({ alg: "none" })}.${part(claims)}.sig`;
+  };
+
+  async function draftOwner(bearer: string, id: string): Promise<string | undefined> {
+    let owner: string | undefined;
+    const store: ContentStore = {
+      ...databaseStore,
+      write: async (_path, _raw, options) => {
+        owner = options.actor.id;
+        return { version: null };
+      },
+    };
+    const server = createGraftMcp({
+      contentDir: dir,
+      collections: { pages },
+      db: emptyDb,
+      audit: false,
+      source: "database",
+      store,
+      defaultAuthorization: `Bearer ${bearer}`,
+      actor: () => ({ kind: "agent", id, scopes: ["content:write"] }),
+      connectionActor: { kind: "agent", id, scopes: ["content:write"] },
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: "owner", version: "0.0.0" });
+    await client.connect(clientTransport);
+    await client.callTool({ name: "write_content", arguments: write });
+    return owner;
+  }
+
+  it("keeps an issuer's subject apart from a person with the same name", async () => {
+    const owner = await draftOwner(jwt({ iss: "https://idp.example", sub: "octocat" }), "octocat");
+    expect(owner).toBe("https://idp.example#octocat");
+  });
+
+  it("keeps two issuers' identical subjects apart", async () => {
+    const one = await draftOwner(jwt({ iss: "https://a.example", sub: "bot" }), "bot");
+    const two = await draftOwner(jwt({ iss: "https://b.example", sub: "bot" }), "bot");
+    expect(one).not.toBe(two);
+  });
+
+  it("leaves a Studio agent token's own id alone", async () => {
+    expect(await draftOwner("graft_at_abc", "token:1234")).toBe("token:1234");
+  });
+});

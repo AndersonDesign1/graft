@@ -33,6 +33,7 @@ import {
 } from "@usegraft/core";
 import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
 import { openStaticIndex } from "@usegraft/db/static";
+import { decodeJwt } from "jose";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { documentNotFound, findDoc, findStoredPath, requireCollection } from "./content-hints";
 import type { ProjectedContent, RegisterTools, ToolDeps } from "./tools/deps";
@@ -374,6 +375,21 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
   // Each caller drafts on a branch named for its identity, so a remote write
   // without one is refused: a shared fallback would let anonymous callers read,
   // overwrite and publish each other's drafts.
+  //
+  // A subject is only unique within its issuer, so a token from an issuer is
+  // keyed by both: another issuer's subject, or a person who signs in to
+  // Studio under the same text, never lands on this caller's branch.
+  const draftIdentity = (id: string): string => {
+    const bearer = options.defaultAuthorization?.replace(/^Bearer\s+/i, "");
+    if (!bearer) return id;
+    try {
+      const claims = decodeJwt(bearer);
+      return claims.sub === id && claims.iss ? `${claims.iss}#${id}` : id;
+    } catch {
+      // Not a JWT: a Studio agent token, whose id already names the token.
+      return id;
+    }
+  };
   const storeActor = () => {
     const id = options.connectionActor?.id;
     if (!id) {
@@ -384,7 +400,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         fix: "Connect with a bearer token (its subject names your draft branch), or give the MCP handler a connectionActor with an id.",
       });
     }
-    return { id, name: id };
+    return { id: draftIdentity(id), name: id };
   };
 
   const deleteContentFn = defineFunction({

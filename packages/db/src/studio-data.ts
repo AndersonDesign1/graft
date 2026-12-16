@@ -112,8 +112,8 @@ export function mintAgentToken(): { token: string; tokenHash: string; prefix: st
 }
 
 /**
- * Who a bearer token is, when it is a live one Studio minted: an agent named
- * after the token, with its scopes. Null for anything else, so the caller
+ * Who a bearer token is, when it is a live one Studio minted: an agent
+ * identified by the token's own id (two tokens may share a name), with its scopes. Null for anything else, so the caller
  * can try the next kind of credential.
  */
 export async function actorForAgentToken(
@@ -122,7 +122,7 @@ export async function actorForAgentToken(
 ): Promise<{ kind: "agent"; id: string; scopes: string[] } | null> {
   if (!token.startsWith(AGENT_TOKEN_PREFIX)) return null;
   const row = await agentForToken(db, hashAgentToken(token));
-  return row ? { kind: "agent", id: `token:${row.name}`, scopes: row.scopes } : null;
+  return row ? { kind: "agent", id: `token:${row.id}`, scopes: row.scopes } : null;
 }
 
 export interface AgentTokenInput {
