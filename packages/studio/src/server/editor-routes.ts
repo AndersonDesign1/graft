@@ -397,10 +397,18 @@ export const EDITOR_ROUTES: readonly Route[] = [
           if (choice === "mine" || choice === "theirs") resolve[path] = choice;
         }
       }
+      // The draft version of each path the person reviewed.
+      const expected: Record<string, string> = {};
+      if (payload.expected && typeof payload.expected === "object") {
+        for (const [path, version] of Object.entries(payload.expected)) {
+          if (typeof version === "string" && version !== "") expected[path] = version;
+        }
+      }
       return Response.json(
         await service(ctx).publish(
           {
             paths: stringList(payload.paths),
+            ...(Object.keys(expected).length > 0 ? { expected } : {}),
             ...(typeof payload.message === "string" ? { message: payload.message } : {}),
             ...(Object.keys(resolve).length > 0 ? { resolve } : {}),
           },

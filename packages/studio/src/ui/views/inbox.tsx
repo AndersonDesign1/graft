@@ -10,7 +10,7 @@ import type { DraftChangeDto, PublishResultDto, ReviewRequest } from "../../edit
 import type { ApprovalList, PendingApprovalDto } from "../../types";
 import { IconCheck, IconDatabase, IconExternal, IconWaiting } from "../components/icons";
 import { useConfirm } from "../components/ui/confirm";
-import { api, plainError } from "../lib/api";
+import { api, ApiError, plainError } from "../lib/api";
 import { describeRequest, inputSummary } from "../lib/approvals";
 import { absoluteTime, plural, relativeTime } from "../lib/format";
 import { RetryNotice } from "../components/primitives";
@@ -176,14 +176,29 @@ function ReviewRow({
     try {
       const result = await api<PublishResultDto>("/drafts/publish", {
         method: "POST",
-        body: JSON.stringify({ paths: review.paths ?? [], message: review.title }),
+        body: JSON.stringify({
+          paths: review.paths ?? [],
+          message: review.title,
+          // The draft versions this row showed: a draft rewritten since is refused.
+          expected: Object.fromEntries(
+            covered.flatMap((item) =>
+              "version" in item && item.version ? [[item.path, item.version]] : [],
+            ),
+          ),
+        }),
       });
       toast.success(
         result.published.length === 0 ? "Already published" : `Published ${review.title}`,
       );
       onPublished();
     } catch (error) {
-      toast.error(plainError(error));
+      toast.error(
+        error instanceof ApiError && error.code === "CONTENT_CONFLICT"
+          ? error.message
+          : plainError(error),
+      );
+      // The drafts changed: reload the list so the next look shows the new versions.
+      if (error instanceof ApiError && error.code === "CONTENT_CONFLICT") onPublished();
     } finally {
       setBusy(false);
     }

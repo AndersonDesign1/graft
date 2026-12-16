@@ -116,9 +116,15 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
           .record(z.string(), z.enum(["mine", "theirs"]))
           .optional()
           .describe("Per-path conflict resolution from an earlier CONTENT_CONFLICT"),
+        expected: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe(
+            "The draft version of each path you reviewed (the version from list_drafts). A path whose draft changed since is refused with CONTENT_CONFLICT and nothing is published.",
+          ),
       },
     },
-    ({ paths, message, resolve }) =>
+    ({ paths, message, resolve, expected }) =>
       guarded(async () => {
         deps.requireScope("publish_drafts", "content:write");
         const direct = canPublishDirectly() && store.info().publishMode !== "review";
@@ -127,6 +133,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
           paths,
           ...(message ? { message } : {}),
           ...(resolve ? { resolve } : {}),
+          ...(expected ? { expected } : {}),
           mode: direct ? "direct" : "review",
         });
         // A commit to the production branch is a publish the site rebuilds
