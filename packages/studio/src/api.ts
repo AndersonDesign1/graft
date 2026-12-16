@@ -14,6 +14,7 @@ import {
 import type { AnyCollection } from "@usegraft/core";
 import type { MdxTrust } from "@usegraft/mdx-safety";
 import {
+  canDecideApprovals,
   decideApproval,
   type ApprovalDecider,
   listBranches,
@@ -47,6 +48,7 @@ import { projectRootOf } from "./server/project-root";
 import { assetStoreOf, urlOf, WORKSPACE_ROUTES } from "./server/workspace-routes";
 import type {
   ApprovalList,
+  DecideBlock,
   BranchList,
   CommitResultDto,
   CompilationList,
@@ -302,6 +304,7 @@ export function statusFor(error: GraftError): number {
     case "METHOD_NOT_ALLOWED":
       return 405;
     case "APPROVAL_SELF_DECISION":
+    case "APPROVAL_NEEDS_OPERATOR":
       return 403;
     // Neither is a malformed request nor a server fault: the repository is in
     // a state that cannot satisfy it, which is what 409 is for.
@@ -628,6 +631,20 @@ function buildSchema(collections: Record<string, AnyCollection>): SchemaList {
 }
 
 /**
+ * Why `principal` could not decide approvals on this Studio, in the order a
+ * decision checks: who is asking, their role, then the database login.
+ */
+async function decideBlock(
+  db: Parameters<typeof canDecideApprovals>[0],
+  principal: StudioPrincipal | undefined,
+): Promise<DecideBlock | null> {
+  if (!principal) return "not-signed-in";
+  if (principal.kind === "agent") return "no-permission";
+  if (!(principal.scopes ?? []).includes("approvals:decide")) return "no-permission";
+  return (await canDecideApprovals(db)) ? null : "database-login";
+}
+
+/**
  * Who a decision is attributed to: the signed-in caller. A mount with no
  * sign-in has no caller to attribute to, and a fixed mount identity would let
  * any local process, the agent that filed the request included, decide it.
@@ -932,11 +949,15 @@ const ROUTES: readonly Route[] = [
     path: `${V1}/approvals`,
     scope: "studio:read",
     handle: async ({ options, principal }) => {
-      const rows = await listPendingApprovals(requireDatabase(options, "Approvals"));
+      const db = requireDatabase(options, "Approvals");
+      const rows = await listPendingApprovals(db);
       // What a request carries is for the people who can decide it. A reader
       // still sees that something is waiting, and who asked.
       const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
       const body: ApprovalList = {
+        // The inbox shows buttons only when a decision would go through, and
+        // otherwise says how to decide.
+        cannotDecide: await decideBlock(db, principal),
         approvals: rows.map((row) => ({
           id: row.id,
           branchId: row.branchId,

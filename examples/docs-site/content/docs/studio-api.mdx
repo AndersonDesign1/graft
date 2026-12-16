@@ -222,6 +222,13 @@ someone else as the decider and approve their own request.
 
 Deciding a row that is not pending answers `APPROVAL_INVALID`.
 
+When Studio's database login has no right to update approvals, as on a
+[hardened](/docs/hardening) deployment, the answer is `APPROVAL_NEEDS_OPERATOR`
+and its `fix` names `graft approve <id>`. `GET /approvals` carries
+`cannotDecide`: `"database-login"` in that case, `"not-signed-in"` with no
+signed-in person, `"no-permission"` without `approvals:decide`, and `null`
+when a decision would go through. A client shows its buttons only on `null`.
+
 ## Commit changes
 
 ```sh
@@ -246,7 +253,7 @@ GraftErrors throughout, mapped to status codes.
 | --- | --- |
 | 400 | `INPUT_VALIDATION_FAILED`, `SCHEMA_VALIDATION_FAILED`, `INVALID_SLUG`, `AUTHORITY_MISMATCH` |
 | 401 | `UNAUTHORIZED`, `TOKEN_INVALID` |
-| 403 | `APPROVAL_SELF_DECISION` |
+| 403 | `APPROVAL_SELF_DECISION`, `APPROVAL_NEEDS_OPERATOR` |
 | 404 | `DOCUMENT_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `APPROVAL_INVALID`, `ROUTE_NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 409 | `GIT_UNAVAILABLE`, `COMMIT_FAILED` |
