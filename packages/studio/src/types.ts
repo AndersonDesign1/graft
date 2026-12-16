@@ -225,6 +225,8 @@ export interface PendingApprovalDto {
 }
 
 export interface ApprovalList {
+  /** Whether this Studio's database login may decide. The runtime login may not. */
+  canDecide: boolean;
   approvals: PendingApprovalDto[];
 }
 

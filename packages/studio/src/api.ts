@@ -14,6 +14,7 @@ import {
 import type { AnyCollection } from "@usegraft/core";
 import type { MdxTrust } from "@usegraft/mdx-safety";
 import {
+  canDecideApprovals,
   decideApproval,
   type ApprovalDecider,
   listBranches,
@@ -302,6 +303,7 @@ export function statusFor(error: GraftError): number {
     case "METHOD_NOT_ALLOWED":
       return 405;
     case "APPROVAL_SELF_DECISION":
+    case "APPROVAL_NEEDS_OPERATOR":
       return 403;
     // Neither is a malformed request nor a server fault: the repository is in
     // a state that cannot satisfy it, which is what 409 is for.
@@ -932,11 +934,15 @@ const ROUTES: readonly Route[] = [
     path: `${V1}/approvals`,
     scope: "studio:read",
     handle: async ({ options, principal }) => {
-      const rows = await listPendingApprovals(requireDatabase(options, "Approvals"));
+      const db = requireDatabase(options, "Approvals");
+      const rows = await listPendingApprovals(db);
       // What a request carries is for the people who can decide it. A reader
       // still sees that something is waiting, and who asked.
       const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
       const body: ApprovalList = {
+        // False under the runtime login, which cannot decide: the inbox then
+        // says to use `graft approve` instead of offering buttons that fail.
+        canDecide: await canDecideApprovals(db),
         approvals: rows.map((row) => ({
           id: row.id,
           branchId: row.branchId,

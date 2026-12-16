@@ -91,6 +91,7 @@ export function InboxView({ onDecided }: { onDecided?: () => void }) {
               <ApprovalRow
                 key={request.id}
                 request={request}
+                canDecide={approvals.data?.canDecide !== false}
                 onDecided={() => {
                   approvals.refresh();
                   onDecided?.();
@@ -145,6 +146,7 @@ export function ApprovalQueue({ onDecided }: { onDecided?: () => void }) {
         <ApprovalRow
           key={request.id}
           request={request}
+          canDecide={approvals.data.canDecide !== false}
           onDecided={() => {
             approvals.refresh();
             onDecided?.();
@@ -264,9 +266,12 @@ function ReviewRow({
 
 function ApprovalRow({
   request,
+  canDecide,
   onDecided,
 }: {
   request: PendingApprovalDto;
+  /** False when this Studio's database login may not decide: the operator does. */
+  canDecide: boolean;
   onDecided: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -339,28 +344,36 @@ function ApprovalRow({
           <summary>Everything it would send</summary>
           <pre className="well">{JSON.stringify(request.input, null, 2)}</pre>
         </details>
+        {canDecide ? null : (
+          <p className="inbox-note">
+            This Studio can't decide. Run <code>graft approve {request.id}</code> with the
+            operator's database URL.
+          </p>
+        )}
       </div>
-      <div className="inbox-actions">
-        <button
-          type="button"
-          className="btn"
-          data-size="sm"
-          disabled={busy}
-          onClick={() => void decide("denied")}
-        >
-          Deny
-        </button>
-        <button
-          type="button"
-          className="btn"
-          data-variant="primary"
-          data-size="sm"
-          disabled={busy}
-          onClick={() => void decide("approved")}
-        >
-          Approve
-        </button>
-      </div>
+      {canDecide ? (
+        <div className="inbox-actions">
+          <button
+            type="button"
+            className="btn"
+            data-size="sm"
+            disabled={busy}
+            onClick={() => void decide("denied")}
+          >
+            Deny
+          </button>
+          <button
+            type="button"
+            className="btn"
+            data-variant="primary"
+            data-size="sm"
+            disabled={busy}
+            onClick={() => void decide("approved")}
+          >
+            Approve
+          </button>
+        </div>
+      ) : null}
     </li>
   );
 }
