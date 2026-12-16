@@ -241,7 +241,8 @@ Everything else is ungated at this layer, and `run_function` defers to the
 function.
 
 A token without the scope gets `UNAUTHORIZED`, naming the scope required and
-the scopes it has. A server that allows anonymous callers checks no scopes at
+the scopes it has. A token from a trusted issuer that carries no `scope` claim
+holds the read scopes only, so the fix is to add the claim at the provider. A server that allows anonymous callers checks no scopes at
 all, which is why anonymous MCP is only allowed on your own machine by default.
 
 A server given an identity resolver but no `connectionActor` refuses to start

@@ -497,11 +497,7 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       }
       const overwrite = payload.overwrite === true;
       if (overwrite) {
-        assertCanOverwrite(
-          key,
-          ctx.principal ? (ctx.principal.scopes ?? []) : null,
-          "studio:publish",
-        );
+        assertCanOverwrite(key, ctx.principal ? ctx.principal.scopes : null, "studio:publish");
       }
       // The library row is the upload's record, so with no database nothing
       // reaches the bucket: a file there with no row could not be found again.
@@ -661,7 +657,7 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
     path: `${V1}/site`,
     scope: "studio:read",
     handle: async (ctx) => {
-      const canManage = !ctx.principal || (ctx.principal.scopes ?? []).includes("studio:settings");
+      const canManage = !ctx.principal || ctx.principal.scopes.includes("studio:settings");
       const [settings, hooks] = await Promise.all([
         readSiteSettings(db(ctx, "Site settings")),
         canManage ? listDeployHooks(db(ctx, "Site settings")) : Promise.resolve([]),

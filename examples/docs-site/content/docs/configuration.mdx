@@ -30,7 +30,7 @@ what operational data, typed functions, and copy-on-write branches need.
 | Variable | Purpose |
 | --- | --- |
 | `GRAFT_DEV_TOKEN` | Static bearer for local / bootstrap actors |
-| `GRAFT_DEV_SCOPES` | Comma-separated scopes for the dev token |
+| `GRAFT_DEV_SCOPES` | Comma-separated scopes added to the dev token, which already holds every operator scope |
 | `GRAFT_TRUSTED_ISSUERS` | Comma-separated OIDC issuer URLs (discovery). `graft serve` parses these into `issuers`; an embedded resolver must be passed `issuers` itself |
 | `GRAFT_TRUSTED_AUDIENCE` | Comma-separated token audiences `graft serve` accepts from every trusted issuer. Required with `GRAFT_TRUSTED_ISSUERS` unless `GRAFT_MCP_PUBLIC_URL` is set: `graft serve` refuses to start without an audience to check |
 | `GRAFT_TRUSTED_ACTOR_KIND` | `agent` (default) or `human`: what `graft serve` records trusted-issuer callers as |

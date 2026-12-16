@@ -217,7 +217,7 @@ describe("createFunctionsHandler", () => {
       functions,
       db: fakeDb,
       audit: false,
-      actor: () => ({ kind: "agent", id: "agent-1" }),
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["content:write"] }),
     });
     const res = await authed(post("secret", {}));
     expect(res.status).toBe(200);
@@ -289,7 +289,7 @@ describe("secure mutation default (P3.3)", () => {
     functions,
     db: fakeDb,
     audit: false,
-    actor: () => ({ kind: "agent", id: "agent-1" }),
+    actor: () => ({ kind: "agent", id: "agent-1", scopes: ["content:write"] }),
   });
 
   it("rejects anonymous callers of a mutation with 401 and a self-teaching fix", async () => {
@@ -318,6 +318,20 @@ describe("secure mutation default (P3.3)", () => {
     const body = await json(res);
     expect(body.error).toBe("UNAUTHORIZED");
     expect(body.fix).toContain("content:write");
+  });
+
+  it("treats an actor with no scopes list as holding none, not all", async () => {
+    const unscoped = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      // Callers outside the type system can still hand over a bare actor.
+      actor: () => ({ kind: "agent", id: "agent-1" }) as never,
+    });
+    const res = await unscoped(post("guardedMutation", {}));
+    expect(res.status).toBe(401);
+    expect((await json(res)).error).toBe("UNAUTHORIZED");
+    expect((await unscoped(post("whoami"))).status).toBe(200);
   });
 
   it("allows a token with a write scope to run a mutation with no access rule", async () => {
@@ -486,7 +500,7 @@ function p34handler(
     db: fakeDb,
     audit: stores.audit,
     approvals: stores.approvals,
-    actor: () => ({ kind: "agent", id: "agent-1" }),
+    actor: () => ({ kind: "agent", id: "agent-1", scopes: ["content:write"] }),
     gitSha: "sha-test",
     ...overrides,
   });
@@ -523,7 +537,7 @@ describe("audit log (P3.4)", () => {
 
   it("records failures with the error code as status (denied mutation, bad input)", async () => {
     const stores = memoryStores();
-    const anonymous = p34handler(stores, { actor: () => ({ kind: "anonymous" }) });
+    const anonymous = p34handler(stores, { actor: () => ({ kind: "anonymous", scopes: [] }) });
     await anonymous(post("guardedMutation", {}));
     await anonymous(post("echo", { message: 7 }));
     expect(stores.auditRows.map((e) => e.status)).toEqual([
@@ -537,7 +551,7 @@ describe("audit log (P3.4)", () => {
     // which is whatever the original client wrote. Rotating the header minted a
     // fresh rate bucket per request, defeating every limit in the product.
     const stores = memoryStores();
-    const anonymous = p34handler(stores, { actor: () => ({ kind: "anonymous" }) });
+    const anonymous = p34handler(stores, { actor: () => ({ kind: "anonymous", scopes: [] }) });
 
     await anonymous(postWith("echo", { message: "x" }, { "x-forwarded-for": "1.2.3.4" }));
     await anonymous(postWith("echo", { message: "x" }, { "x-forwarded-for": "5.6.7.8" }));
@@ -554,7 +568,7 @@ describe("audit log (P3.4)", () => {
     // could send the header and pick its own bucket. The peer is now registered
     // against the Request object in-process, which nothing over the wire can do.
     const stores = memoryStores();
-    const handler = p34handler(stores, { actor: () => ({ kind: "anonymous" }) });
+    const handler = p34handler(stores, { actor: () => ({ kind: "anonymous", scopes: [] }) });
 
     await handler(postWith("echo", { message: "x" }, { "x-graft-peer": "1.2.3.4" }));
     await handler(postWith("echo", { message: "x" }, { "x-graft-peer": "5.6.7.8" }));
@@ -564,7 +578,7 @@ describe("audit log (P3.4)", () => {
 
   it("uses a peer an adapter registered", async () => {
     const stores = memoryStores();
-    const handler = p34handler(stores, { actor: () => ({ kind: "anonymous" }) });
+    const handler = p34handler(stores, { actor: () => ({ kind: "anonymous", scopes: [] }) });
 
     const request = post("echo", { message: "x" });
     setRequestPeer(request, "203.0.113.7");
@@ -576,7 +590,7 @@ describe("audit log (P3.4)", () => {
   it("reads the trusted hop from the right when proxies are declared", async () => {
     const stores = memoryStores();
     const behindProxy = p34handler(stores, {
-      actor: () => ({ kind: "anonymous" }),
+      actor: () => ({ kind: "anonymous", scopes: [] }),
       trustedProxyHops: 1,
     });
 
@@ -591,7 +605,7 @@ describe("audit log (P3.4)", () => {
   it("admits exactly the limit when calls arrive in order", async () => {
     const stores = memoryStores();
     const handler = p34handler(stores, {
-      actor: () => ({ kind: "anonymous" }),
+      actor: () => ({ kind: "anonymous", scopes: [] }),
       rateLimit: { limit: 2, windowSeconds: 60 },
     });
 
@@ -609,7 +623,7 @@ describe("audit log (P3.4)", () => {
     // callers retry, and nothing gets through that should not have.
     const stores = memoryStores();
     const handler = p34handler(stores, {
-      actor: () => ({ kind: "anonymous" }),
+      actor: () => ({ kind: "anonymous", scopes: [] }),
       rateLimit: { limit: 2, windowSeconds: 60 },
     });
 
@@ -704,7 +718,9 @@ describe("rate limits (P3.4)", () => {
   it("limits are per caller: another actor has its own budget", async () => {
     const stores = memoryStores();
     const a = p34handler(stores);
-    const b = p34handler(stores, { actor: () => ({ kind: "agent", id: "agent-2" }) });
+    const b = p34handler(stores, {
+      actor: () => ({ kind: "agent", id: "agent-2", scopes: ["content:write"] }),
+    });
     await a(post("limited"));
     await a(post("limited"));
     expect((await a(post("limited"))).status).toBe(429);
@@ -846,7 +862,7 @@ describe("destructive-op human gate (P3.4)", () => {
 
     const otherCaller = p34handler(stores, {
       branch: "preview",
-      actor: () => ({ kind: "agent", id: "agent-2" }),
+      actor: () => ({ kind: "agent", id: "agent-2", scopes: ["content:write"] }),
     });
     expect(await json(await otherCaller(postWith("nuke", { target: "x" }, headers)))).toMatchObject(
       {
@@ -875,7 +891,9 @@ describe("destructive-op human gate (P3.4)", () => {
     const stores = memoryStores();
     // A trusted issuer can mint a token with no `sub`, and an unauthenticated
     // mount resolves anonymous — both reach here with no id.
-    const handler = p34handler(stores, { actor: () => ({ kind: "agent" }) });
+    const handler = p34handler(stores, {
+      actor: () => ({ kind: "agent", scopes: ["content:write"] }),
+    });
 
     const res = await handler(post("nuke", { target: "row-1" }));
 

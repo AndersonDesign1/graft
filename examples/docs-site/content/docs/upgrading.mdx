@@ -165,6 +165,17 @@ const { url, headers } = await storage.presignPut("images/cover.png");
 await fetch(url, { method: "PUT", headers, body });
 ```
 
+**A token with no scope claim can read, not write.** A token from a trusted
+issuer that carries no `scope`, `scopes` or `permissions` claim now holds
+`content:read` and `studio:read` only. Before, a mutation with no `access`
+rule accepted such a token. `FunctionActor.scopes` is now a required list,
+and `[]` holds nothing. The `graft serve` dev token holds the full operator
+set.
+
+**What to do:** if your provider issues tokens with no scope claim, add one
+for what each client does, such as `content:write`. A custom `actor` resolver
+or `devTokens` entry must set `scopes`.
+
 **Next.js `MdxContent` takes a tree, not code.** `prepareMdx` from
 `@usegraft/sdk-next` now returns a tree of plain data, synchronously, and
 `MdxContent` from `@usegraft/sdk-next/mdx` renders it from a `tree` prop

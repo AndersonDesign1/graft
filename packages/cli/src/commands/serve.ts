@@ -35,7 +35,12 @@
  */
 import { execFileSync } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { createActorResolver, trustedIssuersFrom, type TrustedIssuer } from "@usegraft/auth";
+import {
+  createActorResolver,
+  OPERATOR_SCOPES,
+  trustedIssuersFrom,
+  type TrustedIssuer,
+} from "@usegraft/auth";
 import { fireDeployHooks, githubStoreFromEnv, revalidateWebhookFromEnv } from "@usegraft/compiler";
 import {
   bodyLimit,
@@ -511,7 +516,9 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
   const writeBranch = scopeWriteBranch(branch.scope);
 
   const devToken = process.env.GRAFT_DEV_TOKEN;
-  const scopes = listFromEnv(process.env.GRAFT_DEV_SCOPES);
+  // The operator's own token holds the full operator set; GRAFT_DEV_SCOPES
+  // adds scope names a function's own access rule asks for.
+  const scopes = [...new Set([...OPERATOR_SCOPES, ...listFromEnv(process.env.GRAFT_DEV_SCOPES)])];
   const resolveActor = createActorResolver({
     issuers,
     devTokens: devToken ? { [devToken]: { kind: "agent", id: "graft-serve", scopes } } : undefined,
@@ -732,7 +739,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     const authenticateCallers = async (request: Request) => {
       const actor = await resolveActor(request);
       if (actor.kind === "anonymous" || !actor.id) return null;
-      return { kind: actor.kind, id: actor.id, scopes: actor.scopes ?? [] };
+      return { kind: actor.kind, id: actor.id, scopes: actor.scopes };
     };
     // People sign in when GRAFT_STUDIO_SECRET is set. GitHub sign-in admits
     // whoever can push to the content repository unless GRAFT_STUDIO_EDITORS

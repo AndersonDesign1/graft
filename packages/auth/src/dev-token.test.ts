@@ -14,7 +14,7 @@ const bearer = (token: string) =>
 describe("dev token comparison", () => {
   it("compares in constant time, and still tells a right token from a wrong one", async () => {
     const resolve = createActorResolver({
-      devTokens: { "dev-secret": { kind: "human", id: "owner" } },
+      devTokens: { "dev-secret": { kind: "human", id: "owner", scopes: [] } },
     });
     vi.mocked(crypto.timingSafeEqual).mockClear();
     await expect(resolve(bearer("dev-secret"))).resolves.toMatchObject({ id: "owner" });

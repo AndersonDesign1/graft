@@ -186,7 +186,10 @@ export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcp
     let actor: FunctionActor | undefined;
     if (resolveActor) {
       try {
-        actor = await resolveActor(request);
+        const resolved = await resolveActor(request);
+        // A resolver written in plain JavaScript can omit the list; that holds
+        // no scopes, it does not hold them all.
+        actor = { ...resolved, scopes: resolved.scopes ?? [] };
       } catch (err) {
         // A bad credential is an error to fix, never a downgrade to anonymous.
         const message =
