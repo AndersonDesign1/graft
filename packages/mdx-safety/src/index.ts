@@ -12,7 +12,7 @@
  * infrastructure that reaches other tenants.
  *
  * **Scope.** This refuses constructs that EXECUTE. It is not an HTML sanitiser:
- * it does not filter `javascript:` URLs, `style` attributes, `srcdoc`, or the
+ * it does not filter `javascript:` URLs, `srcdoc`, or the
  * long tail of markup that can be abused without running script inline. If you
  * render content from people you do not trust at all, put a sanitiser
  * (rehype-sanitize) in the pipeline as well — this closes the MDX-specific hole
@@ -30,6 +30,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
+import { BLOCKED_ELEMENTS } from "./tree";
 
 /** One executable construct found in a body, with where it was. */
 export interface ExecutableNode {
@@ -53,27 +54,11 @@ const KIND_LABEL: Record<ExecutableNode["kind"], string> = {
   "import-or-export": "an `import` or `export`",
   "attribute-expression": "an attribute whose value is a `{…}` expression",
   "attribute-spread": "a `{...spread}` attribute",
-  "scripting-element": "an element that can load or run code",
+  "scripting-element":
+    "an element that can run code, redirect the page, load styles or post a form",
   "event-handler": "an inline event-handler attribute",
   "raw-html-attribute": "an attribute that writes raw HTML",
 };
-
-/**
- * Elements that execute or fetch on their own, with no `{}` in sight.
- *
- * `<script>alert(1)</script>` contains no expression, so the expression checks
- * above never see it — and MDX renders an unknown lowercase tag straight
- * through to HTML. Same for the elements that pull in a document or plugin.
- */
-const SCRIPTING_ELEMENTS = new Set([
-  "script",
-  "iframe",
-  "object",
-  "embed",
-  "frame",
-  "frameset",
-  "base",
-]);
 
 /** `onerror`, `onload`, `onclick`, … — a string value still runs in a browser. */
 const EVENT_HANDLER_RE = /^on[a-z]/i;
@@ -151,7 +136,7 @@ export function findExecutableMdx(source: string): ExecutableNode[] {
     }
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       const tag = (node as { name?: unknown }).name;
-      if (typeof tag === "string" && SCRIPTING_ELEMENTS.has(tag.toLowerCase())) {
+      if (typeof tag === "string" && BLOCKED_ELEMENTS.has(tag.toLowerCase())) {
         found.push({ kind: "scripting-element", line: at(node), snippet: `<${tag}>` });
       }
       for (const attribute of (node.attributes ?? []) as Array<{
@@ -273,7 +258,7 @@ export function assertSafeMdx(source: string, options: AssertSafeMdxOptions = {}
   throw new GraftError({
     code: "INPUT_VALIDATION_FAILED",
     message: `Executable MDX is not accepted${where} — found ${listed}${more}.`,
-    fix: "Write prose, Markdown and components with literal attributes. `{…}` expressions, `import`, `export` and spread attributes are refused because rendering evaluates them as JavaScript on the server. `<script>`-like elements, `on…` handlers and `innerHTML`, `outerHTML` or `dangerouslySetInnerHTML` are refused even with a literal value, because the browser runs them: put the markup in the body as Markdown or a component instead. If this content is operator-authored and needs full MDX, commit it to the repository instead, where code review is the control.",
+    fix: "Write prose, Markdown and components with literal attributes. `{…}` expressions, `import`, `export` and spread attributes are refused because rendering evaluates them as JavaScript on the server. `<script>`-like elements, `<meta>`, `<link>`, `<form>`, `<style>`, SVG `<animate>` and `<set>`, `on…` handlers and `innerHTML`, `outerHTML` or `dangerouslySetInnerHTML` are refused even with a literal value, because the browser runs them: put the markup in the body as Markdown or a component instead. If this content is operator-authored and needs full MDX, commit it to the repository instead, where code review is the control.",
     details: { found: found.length, nodes: found.slice(0, 20) },
   });
 }
@@ -286,6 +271,8 @@ export {
   type MdxScanCache,
   type MdxScanResult,
 } from "./scan-cache";
+
+export { BLOCKED_ELEMENTS } from "./tree";
 
 export {
   isSafeUrl,

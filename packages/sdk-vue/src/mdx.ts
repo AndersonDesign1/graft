@@ -53,7 +53,11 @@ function withStandIns(components: MdxComponents, names: unknown) {
   const missing = Array.isArray(names)
     ? names.filter((name): name is string => typeof name === "string" && !(name in components))
     : [];
-  return { ...Object.fromEntries(missing.map((name) => [name, ContentOnly])), ...components };
+  return Object.assign(
+    Object.create(null),
+    Object.fromEntries(missing.map((name) => [name, ContentOnly])),
+    components,
+  );
 }
 
 interface JsxProps {
@@ -103,7 +107,13 @@ export const MdxContent = defineComponent({
         module = compiled;
         compiledFor = props.code;
       }
-      const components = withStandIns(props.components, module[COMPONENT_NAMES_EXPORT]);
+      // Own entries only, with no prototype: the compiled body destructures
+      // names straight off this object, so a plain `{}` would let
+      // `<constructor.constructor />` find `Object` and `Function`.
+      const components = withStandIns(
+        Object.assign(Object.create(null), props.components),
+        module[COMPONENT_NAMES_EXPORT],
+      );
       return h(module.default, { components });
     };
   },

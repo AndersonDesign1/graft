@@ -40,8 +40,29 @@ export type MdxTree = readonly MdxNode[];
  * a renderer drops them, so MdxContent never puts a script on the page.
  */
 
-/** Elements that can load or run code. They render as nothing. */
-const SCRIPTING = new Set(["script", "iframe", "object", "embed", "frame", "frameset", "base"]);
+/**
+ * Elements a body may not use: ones that load or run code, redirect the page,
+ * pull in outside styles, post a form, rewrite relative URLs, or animate a
+ * link's target. Lowercase, compared case-insensitively. The one list for the
+ * checker at write time and every renderer at render time.
+ */
+export const BLOCKED_ELEMENTS: ReadonlySet<string> = new Set([
+  "script",
+  "iframe",
+  "object",
+  "embed",
+  "frame",
+  "frameset",
+  "base",
+  "meta",
+  "link",
+  "form",
+  "style",
+  "animate",
+  "set",
+  "animatemotion",
+  "animatetransform",
+]);
 
 /** `on…` handlers, and attributes a renderer may treat as raw HTML. */
 const UNSAFE_ATTRIBUTE = /^(on[a-z]|innerhtml$|outerhtml$|dangerouslysetinnerhtml$)/i;
@@ -49,9 +70,9 @@ const UNSAFE_ATTRIBUTE = /^(on[a-z]|innerhtml$|outerhtml$|dangerouslysetinnerhtm
 /** An HTML or custom element name. Anything else (`script `, `a b`) is refused. */
 const ELEMENT_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/i;
 
-/** Whether an element may render at all: a plain element name that cannot run code. */
+/** Whether an element may render at all: a plain element name that is not blocked. */
 export function renderable(tag: string): boolean {
-  return ELEMENT_NAME.test(tag) && !SCRIPTING.has(tag.toLowerCase());
+  return ELEMENT_NAME.test(tag) && !BLOCKED_ELEMENTS.has(tag.toLowerCase());
 }
 
 /** An attribute name with nothing a renderer could write as markup around it. */

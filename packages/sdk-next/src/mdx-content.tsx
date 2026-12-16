@@ -29,6 +29,11 @@ interface CompiledMdx {
   [COMPONENT_NAMES_EXPORT]?: unknown;
 }
 
+/** Own entries only, with no prototype: see `ownComponents` in `./mdx`. */
+function ownComponents(components: MDXComponents | undefined): MDXComponents {
+  return Object.assign(Object.create(null), components);
+}
+
 export function MdxContent({ code, components }: MdxContentProps): ReactElement | null {
   const module = useMemo((): CompiledMdx | null => {
     if (code.length === 0) return null;
@@ -39,5 +44,7 @@ export function MdxContent({ code, components }: MdxContentProps): ReactElement 
   }, [code]);
   if (!module) return null;
   const Content = module.default;
-  return <Content components={withStandIns(components, module[COMPONENT_NAMES_EXPORT])} />;
+  return (
+    <Content components={withStandIns(ownComponents(components), module[COMPONENT_NAMES_EXPORT])} />
+  );
 }

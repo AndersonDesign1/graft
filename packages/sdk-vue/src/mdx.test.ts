@@ -22,6 +22,14 @@ async function render(source: string, components: MdxComponents = { Callout }, t
 
 afterEach(() => vi.restoreAllMocks());
 
+describe("MdxContent component lookup", () => {
+  it("does not resolve built-in names through the component map's prototype", async () => {
+    for (const source of ["<constructor.constructor />", "<toString.call />"]) {
+      await expect(render(source), source).rejects.toThrow(/to be defined/);
+    }
+  });
+});
+
 describe("prepareMdx + MdxContent", () => {
   it("renders Markdown, GFM tables and components with their content as a slot, without a Vue warning", async () => {
     const warn = vi.spyOn(console, "warn");

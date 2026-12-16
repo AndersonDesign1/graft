@@ -34,6 +34,9 @@ const URL_ATTRIBUTES = new Set([
   "xlinkhref",
 ]);
 
+/** Attributes dropped under restricted trust: inline styles can cover the page. */
+const DROPPED_ATTRIBUTES = new Set(["style"]);
+
 /** Whether a URL is relative or uses a scheme that only navigates. */
 export function isSafeUrl(value: string): boolean {
   // Browsers ignore whitespace and control characters inside a URL's scheme,
@@ -65,6 +68,10 @@ function clean(node: Node): void {
   if (node.type === "element" && node.properties) {
     for (const [name, value] of Object.entries(node.properties)) {
       const key = urlName(name);
+      if (DROPPED_ATTRIBUTES.has(key)) {
+        delete node.properties[name];
+        continue;
+      }
       if (!URL_ATTRIBUTES.has(key)) continue;
       const text = Array.isArray(value) ? value.join(key === "srcset" ? ", " : " ") : value;
       if (typeof text === "string" && !safeValue(key, text)) delete node.properties[name];
@@ -74,6 +81,7 @@ function clean(node: Node): void {
     node.attributes = node.attributes.filter((attribute) => {
       if (attribute.type !== "mdxJsxAttribute" || !attribute.name) return true;
       const key = urlName(attribute.name);
+      if (DROPPED_ATTRIBUTES.has(key)) return false;
       if (!URL_ATTRIBUTES.has(key) || typeof attribute.value !== "string") return true;
       return safeValue(key, attribute.value);
     });
@@ -81,7 +89,7 @@ function clean(node: Node): void {
   for (const child of node.children ?? []) clean(child);
 }
 
-/** The rehype plugin: drops every URL attribute that isn't safe. */
+/** The rehype plugin: drops every URL attribute that isn't safe, and every `style` attribute. */
 export function rehypeSafeUrls() {
   return (tree: Node) => clean(tree);
 }

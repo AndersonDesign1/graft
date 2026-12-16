@@ -28,6 +28,15 @@ import { withStandIns } from "./missing-components";
 
 export type MdxComponents = MDXComponents;
 
+/**
+ * The component map as the compiled body reads it: own entries only, with no
+ * prototype. The body destructures names straight off this object, so a plain
+ * `{}` would let `<constructor.constructor />` find `Object` and `Function`.
+ */
+export function ownComponents(components: MdxComponents | undefined): MdxComponents {
+  return Object.assign(Object.create(null), components);
+}
+
 export type { MdxTrust };
 
 export interface MdxBodyProps {
@@ -100,7 +109,9 @@ export async function MdxBody({
   });
   const Content = module.default;
 
-  return <Content components={withStandIns(components, module[COMPONENT_NAMES_EXPORT])} />;
+  return (
+    <Content components={withStandIns(ownComponents(components), module[COMPONENT_NAMES_EXPORT])} />
+  );
 }
 
 /**

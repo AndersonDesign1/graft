@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertSafeMdx, findExecutableMdx, UncheckableMdxError } from "./index";
+import { assertSafeMdx, BLOCKED_ELEMENTS, findExecutableMdx, UncheckableMdxError } from "./index";
 
 describe("findExecutableMdx", () => {
   it("accepts prose, Markdown and components with literal attributes", () => {
@@ -27,6 +27,35 @@ describe("findExecutableMdx", () => {
       "attribute-expression",
     );
     expect(findExecutableMdx("<Callout {...props} />")[0]?.kind).toBe("attribute-spread");
+  });
+});
+
+describe("blocked elements", () => {
+  const blocked = [
+    '<meta http-equiv="refresh" content="0;url=https://example.com" />',
+    '<link rel="stylesheet" href="https://example.com/a.css" />',
+    '<form action="https://example.com"><button>Go</button></form>',
+    "<style>body</style>",
+    '<base href="https://example.com/" />',
+    '<svg><a><animate attributeName="href" values="javascript:alert(1)" /></a></svg>',
+    '<svg><a><set attributeName="href" to="javascript:alert(1)" /></a></svg>',
+    "<svg><animateMotion /></svg>",
+    "<svg><animateTransform /></svg>",
+  ];
+
+  it("refuses elements that redirect, restyle, post or animate a link", () => {
+    for (const source of blocked) {
+      expect(findExecutableMdx(source)[0]?.kind, source).toBe("scripting-element");
+      expect(() => assertSafeMdx(source), source).toThrowError(
+        expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }),
+      );
+    }
+  });
+
+  it("is one list shared with the tree renderer", () => {
+    for (const tag of BLOCKED_ELEMENTS) {
+      expect(findExecutableMdx(`<${tag} />`)[0]?.kind, tag).toBe("scripting-element");
+    }
   });
 });
 

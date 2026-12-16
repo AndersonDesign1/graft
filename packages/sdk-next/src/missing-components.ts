@@ -23,5 +23,10 @@ export function withStandIns(components: MDXComponents | undefined, names: unkno
   const missing = Array.isArray(names)
     ? names.filter((name): name is string => typeof name === "string" && !(name in given))
     : [];
-  return { ...Object.fromEntries(missing.map((name) => [name, ContentOnly])), ...given };
+  // No prototype: the compiled body reads names straight off this object.
+  return Object.assign(
+    Object.create(null),
+    Object.fromEntries(missing.map((name) => [name, ContentOnly])),
+    given,
+  );
 }
