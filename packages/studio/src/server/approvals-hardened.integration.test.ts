@@ -8,7 +8,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   createDb,
   createDbApprovalStore,
@@ -19,6 +20,13 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ApprovalList } from "../types";
 import { createStudioApiHandler } from "../api";
+
+try {
+  const here = fileURLToPath(new URL(".", import.meta.url));
+  process.loadEnvFile(resolve(here, "../../../../.env"));
+} catch {
+  /* no .env present */
+}
 
 const runIntegration = process.env.RUN_INTEGRATION === "1" && Boolean(process.env.DATABASE_URL);
 const TIMEOUT = 60_000;

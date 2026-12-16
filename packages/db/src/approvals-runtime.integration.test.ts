@@ -78,7 +78,7 @@ describe.skipIf(!runIntegration)("deciding approvals through the runtime login (
     });
     // The operator's login still decides it.
     const row = await decideApproval(scratch.handle.db, id, "approved", OPERATOR);
-    expect(row.status).toBe("approved");
+    expect(row?.status).toBe("approved");
   });
 
   it("says the runtime login cannot decide and the operator's can", async (ctx) => {
