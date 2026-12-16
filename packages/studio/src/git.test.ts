@@ -27,7 +27,9 @@ import {
   safeContentPath,
   statusOf,
   toContentRelative,
+  gitRaw,
 } from "./git";
+import { localHistory } from "./server/local-history";
 
 /* ---- pure parsers -------------------------------------------------------- */
 
@@ -347,6 +349,29 @@ describe("against a real repository", { timeout: 60_000 }, () => {
 
     const after = await readChanges(content);
     expect(after.files.map((f) => f.path)).toEqual(["docs/brand-new.mdx"]);
+  });
+
+  it("reads pathspec magic as a literal file name, never as the repository root", async () => {
+    const before = readFileSync(join(repo, "source.ts"), "utf8");
+    writeFileSync(join(repo, "source.ts"), "export const untouched = 'edited outside';\n");
+
+    // Git itself, called the way every Studio caller does.
+    const raw = await gitRaw(content, ["diff", "HEAD", "--", ":(top)source.ts"]);
+    expect(raw).toBe("");
+
+    const history = await localHistory(content)
+      .history(":(top)source.ts")
+      .catch(() => []);
+    expect(history).toEqual([]);
+
+    writeFileSync(join(repo, "source.ts"), before);
+  });
+
+  it("refuses a diff path that starts with a colon", async () => {
+    await expect(readFileDiff(content, ":(top)source.ts")).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+    });
+    expect(() => safeContentPath(content, ":(top)source.ts")).toThrow(GraftError);
   });
 
   it("leaves the operator's unrelated source edit in the working tree", () => {
