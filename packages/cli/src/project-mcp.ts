@@ -118,7 +118,7 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
 
     const store =
       branch !== undefined
-        ? await databaseStoreFor(config, branch.db, scopeWriteBranch(branch.scope))
+        ? await databaseStoreFor(config, branch.db, scopeWriteBranch(branch.scope), branch.db, true)
         : undefined;
     const server = createGraftMcp({
       name: "graft",

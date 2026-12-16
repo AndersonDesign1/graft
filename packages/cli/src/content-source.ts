@@ -17,6 +17,12 @@ export async function databaseStoreFor(
   branchId: string,
   /** Where the deploy hooks are kept: the project's own database, not a branch's. */
   workspaceDb: Database = db,
+  /**
+   * Whether a deploy hook may call this machine (localhost). Only for a
+   * process that runs on the operator's own machine: a loopback bind, or the
+   * stdio MCP server. Anywhere else a hook is held to public addresses.
+   */
+  allowLoopbackHooks = false,
 ): Promise<ContentStore | undefined> {
   if (config.content.source !== "database") return undefined;
   const { DatabaseStore, fireDeployHooks } = await import("@usegraft/compiler");
@@ -31,7 +37,11 @@ export async function databaseStoreFor(
     // deploy hooks, so a site that caches pages hears that they changed.
     onPublished: async (paths) => {
       await mirror?.();
-      await fireDeployHooks(workspaceDb, { event: "publish", branch: branchId, paths });
+      await fireDeployHooks(
+        workspaceDb,
+        { event: "publish", branch: branchId, paths },
+        { allowLoopback: allowLoopbackHooks },
+      );
     },
   });
 }

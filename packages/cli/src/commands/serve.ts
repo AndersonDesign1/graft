@@ -550,7 +550,13 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
   // GRAFT_GITHUB_REPO is set, which is what lets a read-only deployment write.
   // A database-sourced project writes to Postgres, wherever it runs, so the
   // GitHub store never takes its writes; it still answers who may sign in.
-  const databaseStore = await databaseStoreFor(config, branch.db, writeBranch, control.db);
+  const databaseStore = await databaseStoreFor(
+    config,
+    branch.db,
+    writeBranch,
+    control.db,
+    loopback,
+  );
   const repository = githubStoreFromEnv({
     contentDir: config.contentDir,
     projectRoot: config.projectDir,
@@ -585,7 +591,11 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
       // A database store calls them itself.
       onPublished: async (published) => {
         if (databaseStore) return;
-        await fireDeployHooks(control.db, { event: "publish", ...published });
+        await fireDeployHooks(
+          control.db,
+          { event: "publish", ...published },
+          { allowLoopback: loopback },
+        );
       },
     });
 

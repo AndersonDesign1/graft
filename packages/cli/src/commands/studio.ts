@@ -205,7 +205,13 @@ export async function startStudio(options: StudioCommandOptions): Promise<Runnin
     branch = await resolveBranchHandle(control.db, branchName, { databaseUrl: url });
     const opened = branch;
     const writeBranch = scopeWriteBranch(opened.scope);
-    const store = await databaseStoreFor(config, opened.db, writeBranch);
+    const store = await databaseStoreFor(
+      config,
+      opened.db,
+      writeBranch,
+      opened.db,
+      isLoopback(options.host ?? process.env.HOST ?? "127.0.0.1"),
+    );
     const server = await listenStudio(options, (authenticate) =>
       createStudioHandler({
         ...base,
