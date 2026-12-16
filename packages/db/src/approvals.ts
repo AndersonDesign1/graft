@@ -231,24 +231,32 @@ export async function decideApproval(
       details: { id, deciderKind: decider.kind, decision },
     });
   }
-  const [row] = await db
-    .update(approvals)
-    .set({
-      status: decision,
-      expiresAt: decision === "approved" ? new Date(Date.now() + APPROVAL_TTL_MS) : null,
-      decidedBy: decider.id,
-      decidedByKind: decider.kind,
-      decidedRole: sql`current_user`,
-      decidedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(approvals.id, id),
-        eq(approvals.status, "pending"),
-        ne(approvals.requestedById, decider.id),
-      ),
-    )
-    .returning();
+  let row: ApprovalRow | undefined;
+  try {
+    [row] = await db
+      .update(approvals)
+      .set({
+        status: decision,
+        expiresAt: decision === "approved" ? new Date(Date.now() + APPROVAL_TTL_MS) : null,
+        decidedBy: decider.id,
+        decidedByKind: decider.kind,
+        decidedRole: sql`current_user`,
+        decidedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(approvals.id, id),
+          eq(approvals.status, "pending"),
+          ne(approvals.requestedById, decider.id),
+        ),
+      )
+      .returning();
+  } catch (error) {
+    // 42501 is insufficient_privilege: the runtime role has no UPDATE on the
+    // table, by design. Say who decides instead of passing the driver's text on.
+    if (sqlState(error) === "42501") throw needsOperator(id, decision);
+    throw error;
+  }
   if (row) return row;
 
   // Nothing updated. If a pending row exists, the WHERE clause is what blocked
@@ -275,4 +283,48 @@ export async function decideApproval(
     fix: "Have a DIFFERENT operator review it: `graft approve <id>` (or `graft deny <id>`) under their own identity. Separation of duties is deliberate; do not retry as the requester.",
     details: { id, requestedBy: pending.requestedById, decision },
   });
+}
+
+/** The Postgres error code under a driver or ORM wrapper, if there is one. */
+function sqlState(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; current && typeof current === "object" && depth < 5; depth += 1) {
+    const { code, cause } = current as { code?: unknown; cause?: unknown };
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = cause;
+  }
+  return undefined;
+}
+
+function needsOperator(id: string, decision: "approved" | "denied"): GraftError {
+  return new GraftError({
+    code: "APPROVAL_NEEDS_OPERATOR",
+    message: `This server's database login can file and spend approvals but not decide them, so "${id}" was not ${decision}.`,
+    fix: `Run \`graft ${decision === "approved" ? "approve" : "deny"} ${id}\` with the operator's database URL as DATABASE_URL, the login that runs migrations. The runtime login is meant to be unable to decide.`,
+    details: { id, decision },
+  });
+}
+
+/** Per connection, so the privilege is looked up once. */
+const decideAbility = new WeakMap<Database, Promise<boolean>>();
+
+/**
+ * Whether the login behind `db` may decide approvals, which is whether it may
+ * UPDATE `approvals`. A hardened runtime role may not. Asked once per
+ * connection and kept: the answer only changes if someone re-grants the role,
+ * and then a restart picks it up.
+ */
+export function canDecideApprovals(db: Database): Promise<boolean> {
+  let known = decideAbility.get(db);
+  if (!known) {
+    known = db
+      .execute<{ allowed: boolean }>(
+        sql`select has_table_privilege(current_user, 'approvals', 'UPDATE') as allowed`,
+      )
+      .then((rows) => rows[0]?.allowed === true);
+    decideAbility.set(db, known);
+    // A failed lookup is not an answer to keep.
+    known.catch(() => decideAbility.delete(db));
+  }
+  return known;
 }
