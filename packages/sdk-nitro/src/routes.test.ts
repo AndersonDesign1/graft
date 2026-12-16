@@ -218,6 +218,46 @@ describe("graftHandler on h3 1 (Nuxt 4, nitropack 2)", () => {
     expect(seen[0]?.url).toBe("http://localhost/api/mcp");
   });
 
+  it.each(["x/api/fn/other?", "site.test/api/fn/other#", "user@site.test", "site.test\\x"])(
+    "keeps the request target when the Host header is %j",
+    async (host) => {
+      const { handler, seen } = recorder();
+      const req = {
+        method: "GET",
+        url: "/api/fn/public",
+        headers: { host },
+        socket: null,
+        on: () => req,
+      };
+      // SAFETY: the stand-in carries every field h3's createEvent reads.
+      await graftHandler(handler)(h3v1.createEvent(req as never, {} as never));
+
+      const url = new URL(seen[0]?.url ?? "");
+      expect(url.pathname).toBe("/api/fn/public");
+      expect(url.search).toBe("");
+      expect(url.host).toBe("localhost");
+    },
+  );
+
+  it("keeps a host with a port and a bracketed IPv6 host", async () => {
+    for (const [host, expected] of [
+      ["site.test:3000", "http://site.test:3000/api/mcp"],
+      ["[::1]:3000", "http://[::1]:3000/api/mcp"],
+    ] as const) {
+      const { handler, seen } = recorder();
+      const req = {
+        method: "GET",
+        url: "/api/mcp",
+        headers: { host },
+        socket: null,
+        on: () => req,
+      };
+      // SAFETY: the stand-in carries every field h3's createEvent reads.
+      await graftHandler(handler)(h3v1.createEvent(req as never, {} as never));
+      expect(seen[0]?.url).toBe(expected);
+    }
+  });
+
   it("sends no body for a GET, so the handler can answer 405", async () => {
     const { handler, seen } = recorder();
     const app = h3v1.createApp().use("/api/fn", h3v1.eventHandler(graftHandler(handler)));
