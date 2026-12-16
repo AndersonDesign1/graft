@@ -105,3 +105,26 @@ describe("MdxContent for React", () => {
     expect(render([])).toBe("");
   });
 });
+
+describe("MdxContent element overrides", () => {
+  const Link = ({ href, children }: { href?: string; children?: ReactNode }) => (
+    <a href={href} data-link="">
+      {children}
+    </a>
+  );
+  const Heading = ({ children }: { children?: ReactNode }) => <h1 id="top">{children}</h1>;
+
+  it("renders Markdown elements through an entry for their tag, as compiled MDX did", () => {
+    expect(render(prepareMdx("# Hi\n\n[docs](/docs)"), { a: Link, h1: Heading })).toBe(
+      '<h1 id="top">Hi</h1>\n<p><a href="/docs" data-link="">docs</a></p>',
+    );
+  });
+
+  it("never renders a dropped element through an entry for its tag", () => {
+    const Script = () => <b>ran</b>;
+    const tree: MdxTree = [
+      { type: "element", tag: "script", props: {}, children: [{ type: "text", value: "x()" }] },
+    ];
+    expect(render(tree, { script: Script })).toBe("");
+  });
+});

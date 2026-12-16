@@ -64,6 +64,14 @@ function attributes(props: Readonly<Record<string, MdxPropValue>>, key: number) 
   return { ...out, key };
 }
 
+/**
+ * A component takes its content as its default slot. With no content it gets
+ * no slot, so `slots.default` stays unset and its own fallback shows.
+ */
+function slotsOf(children: VNodeArrayChildren | undefined) {
+  return children && children.length > 0 ? { default: () => children } : null;
+}
+
 function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): VNodeArrayChildren {
   return nodes.flatMap((node, key): (VNode | string)[] => {
     if (node.type === "text") return [node.value];
@@ -73,18 +81,17 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): VNod
       // A tag in capitals (`BR`) is an HTML name; mixed case is SVG and stays as written.
       const tag = node.tag === node.tag.toUpperCase() ? node.tag.toLowerCase() : node.tag;
       const children = VOID.has(tag) ? undefined : renderNodes(node.children, components);
+      // An entry for the tag (`a`, `h1`) replaces the element, as it does in
+      // compiled MDX. Own entries only, and the props are the checked ones.
+      const Override = Object.hasOwn(components, tag) ? components[tag] : undefined;
+      if (Override) return [createVNode(Override, attributes(node.props, key), slotsOf(children))];
       return [createVNode(tag, attributes(node.props, key), children)];
     }
     const children = renderNodes(node.children, components);
     // Own entries only: a name such as `constructor` is not a component.
     const Custom = Object.hasOwn(components, node.name) ? components[node.name] : undefined;
     if (!Custom) return [createVNode(Fragment, { key }, children)];
-    // A component takes its content as its default slot.
-    return [
-      createVNode(Custom, attributes(node.props, key), {
-        default: () => children,
-      }),
-    ];
+    return [createVNode(Custom, attributes(node.props, key), slotsOf(children))];
   });
 }
 
