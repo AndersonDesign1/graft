@@ -35,6 +35,102 @@ error's `fix` says what to change.
   anything it reports.
 </AgentPrompt>
 
+## 1.0.0-beta.13
+
+**Trusted issuers need an audience.** With `GRAFT_TRUSTED_ISSUERS` set, a
+token is now accepted only when its audience matches. The server refuses to
+start when no audience is configured. An issuer on plain `http://` is refused
+unless its host is `localhost` or `127.0.0.1`.
+
+**What to do:** set `GRAFT_TRUSTED_AUDIENCE`, or `GRAFT_MCP_PUBLIC_URL`, which
+counts as an audience. On Nuxt, set `NUXT_GRAFT_TRUSTED_AUDIENCE`. Serve your
+identity provider over `https://`. See [Authentication](/docs/auth).
+
+**A loopback server treats proxied requests as remote.** `graft serve` and
+`graft studio` on `127.0.0.1` used to skip sign-in for every request. A
+request that carries `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`,
+`X-Forwarded-Proto` or `X-Real-IP` now has to sign in, as on any other
+address. Creating the Studio owner through a proxy needs the setup code.
+
+**What to do:** if a reverse proxy on the same machine sends traffic to
+Graft, set `GRAFT_STUDIO_SECRET` and give agents a token made in Studio, or
+set `GRAFT_DEV_TOKEN`. Requests made directly on the machine work as before.
+
+**Studio decides approvals only for a signed-in person.** A request with no
+signed-in person, including `graft studio` on loopback with no sign-in, can
+no longer approve or deny.
+
+**What to do:** sign in to Studio to decide, or run `graft approve <id>` or
+`graft deny <id>`. Those commands trust whoever holds the database
+credential.
+
+**Approvals expire and belong to whoever asked.** A granted approval now
+lasts 24 hours. Only the caller that asked for it can spend it, on the branch
+it asked on. Agents cannot decide approvals, whatever scopes they hold. One
+caller can have at most 20 requests waiting.
+
+**What to do:** run `graft db migrate` before you start the new server.
+Approve a request close to when it will run. Clear old pending requests if a
+caller reaches 20.
+
+**Agent tools need the scope that matches what they do.** The MCP read tools
+and document resources now need a read scope: `studio:read`, `content:read`,
+`content:write` or `content:publish`. Tokens made in Studio carry one at every
+level. On a project with no GitHub or database store, `write_content` goes
+live at once, so it needs `content:publish`. On a database store,
+`discard_drafts` needs `content:publish`.
+
+**What to do:** give an agent that publishes on a local project a token with
+the Publish level, or connect GitHub or a database so its writes wait for
+review. `graft mcp` grants `content:publish` to your own local agent.
+
+**A function that changes data needs a write scope by default.** A mutation
+with no `access` rule now refuses a token whose scopes include neither
+`content:write` nor `studio:write`.
+
+**What to do:** add an `access` rule to each function that changes data, so
+the rule says who may call it.
+
+**On a Studio that saves to local files, changing content needs publish
+rights.** Saving, creating, duplicating, deleting and bulk-editing entries go
+live at once there, so they need the `studio:publish` scope. A contributor is
+refused. On GitHub or a database store, a contributor still saves a draft for
+review.
+
+**What to do:** make the people who edit a local Studio editors under
+Settings, People, or connect GitHub or a database.
+
+**Uploads take their type from the file name.** `put_asset` stores a file
+with the content type of its key's extension, as Studio does. A `contentType`
+that disagrees is refused, and so is a key with an extension Graft has no type
+for. `overwrite: true` needs the `content:publish` scope.
+
+**What to do:** remove `contentType` from `put_asset` calls, and name keys
+with the right extension. To replace a file, use a token with the Publish
+level, or upload under a new key.
+
+**Deploy hooks call public addresses only.** A hook whose host resolves to a
+private, loopback, link-local or shared network address is refused when it
+is saved and again when it is called. A hook on `localhost` works only from a
+process on your own machine: `graft serve` or `graft studio` on loopback with
+no sign-in, or `graft mcp`.
+
+**What to do:** point each hook at the public address of the site.
+
+**Restricted MDX refuses more elements.** Under the default
+`mdxTrust = "restricted"`, a body can no longer use `<meta>`, `<link>`,
+`<form>`, `<style>`, or the SVG elements `<animate>`, `<set>`,
+`<animateMotion>` and `<animateTransform>`.
+
+**What to do:** run `graft compile`. If it names a document, remove the
+element. See [MDX safety](/docs/mdx-safety#what-is-refused).
+
+**Restricted MDX drops `style` attributes.** Under restricted trust, `style`
+is removed from HTML elements and components when the body renders.
+
+**What to do:** move styling into your components or stylesheet. Projects
+that set `mdxTrust = "full"` keep `style`.
+
 ## 1.0.0-beta.10
 
 **Restricted trust refuses `innerHTML`, `outerHTML` and
