@@ -19,6 +19,24 @@ const base = {
 const get = (handler: ReturnType<typeof createStudioHandler>, path: string) =>
   handler(new Request(`http://localhost${path}`, { redirect: "manual" }));
 
+describe("response headers", () => {
+  it.each(["/", "/styles/studio.css", "/api/studio/v1/openapi.json", "/nothing-here"])(
+    "refuses sniffing and framing on %s",
+    async (path) => {
+      const res = await get(createStudioHandler(base), path);
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("x-frame-options")).toBe("DENY");
+      expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    },
+  );
+
+  it("sets them on the branch redirect too", async () => {
+    const res = await get(createStudioHandler({ ...base, defaultBranch: "main" }), "/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+  });
+});
+
 describe("static UI serving", () => {
   it("serves the shell at / when mounted at the root", async () => {
     const handler = createStudioHandler(base);

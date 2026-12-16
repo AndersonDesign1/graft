@@ -344,7 +344,10 @@ function titleOf(data: Record<string, unknown>): string | undefined {
 }
 
 /** Conventional ordering frontmatter, when the collection uses it. */
-function placementOf(data: Record<string, unknown>): { section?: string; order?: number } {
+function placementOf(data: Record<string, unknown>): {
+  section?: string;
+  order?: number;
+} {
   return {
     ...(typeof data.section === "string" ? { section: data.section } : {}),
     ...(typeof data.order === "number" ? { order: data.order } : {}),
@@ -928,14 +931,17 @@ const ROUTES: readonly Route[] = [
     method: "GET",
     path: `${V1}/approvals`,
     scope: "studio:read",
-    handle: async ({ options }) => {
+    handle: async ({ options, principal }) => {
       const rows = await listPendingApprovals(requireDatabase(options, "Approvals"));
+      // What a request carries is for the people who can decide it. A reader
+      // still sees that something is waiting, and who asked.
+      const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
       const body: ApprovalList = {
         approvals: rows.map((row) => ({
           id: row.id,
           branchId: row.branchId,
           functionName: row.functionName,
-          input: row.input,
+          input: showInput ? row.input : {},
           requestedByKind: row.requestedByKind,
           requestedById: row.requestedById,
           correlationId: row.correlationId,
@@ -1160,7 +1166,10 @@ export function createStudioApiHandler(options: StudioApiOptions): StudioFetchHa
       }
       if (sqlState(error) === "42P01") {
         // undefined_table: the database is older than this Studio.
-        const where = { pathname: new URL(request.url).pathname, method: request.method };
+        const where = {
+          pathname: new URL(request.url).pathname,
+          method: request.method,
+        };
         const missing = new GraftError({
           code: "MIGRATION_REQUIRED",
           message: `${where.method} ${where.pathname} needs a table this database doesn't have yet.`,

@@ -41,6 +41,12 @@ const CONTENT_TYPES: Record<string, string> = {
   ".map": "application/json; charset=utf-8",
 };
 
+const HARDENING_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "content-security-policy": "frame-ancestors 'none'",
+} as const;
+
 function contentType(path: string): string {
   const dot = path.lastIndexOf(".");
   return (dot === -1 ? undefined : CONTENT_TYPES[path.slice(dot)]) ?? "text/html; charset=utf-8";
@@ -156,7 +162,7 @@ export function createStudioHandler(options: StudioHandlerOptions): StudioFetchH
       : options,
   );
 
-  return async (request) => {
+  const respond: StudioFetchHandler = async (request) => {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -210,5 +216,18 @@ export function createStudioHandler(options: StudioHandlerOptions): StudioFetchH
       ),
       { status: 404, headers: { "content-type": "application/json" } },
     );
+  };
+
+  // Every answer, UI, sign-in page and API alike, refuses to be sniffed into
+  // another type or shown inside another site's frame.
+  return async (request) => {
+    const answer = await respond(request);
+    const headers = new Headers(answer.headers);
+    for (const [name, value] of Object.entries(HARDENING_HEADERS)) headers.set(name, value);
+    return new Response(answer.body, {
+      status: answer.status,
+      statusText: answer.statusText,
+      headers,
+    });
   };
 }
