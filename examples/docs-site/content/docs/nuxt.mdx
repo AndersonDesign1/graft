@@ -214,7 +214,8 @@ const { data: mdx } = await useFetch(() => `/api/mdx/${route.params.slug}`);
 `<GraftMdx>` renders the tree on the server and again when the page hydrates,
 without evaluating anything. Pass the components a body uses as
 `:components="{ Callout }"`. A component receives the content between its tags
-as its default slot. `prepareMdx` refuses the same constructs the
+as its default slot. `prepareMdx` takes its default `trust` from `mdxTrust` in `graft.config.ts`, and
+a `trust` on the call wins. It refuses the same constructs the
 [Vue guide](/docs/vue#render-mdx-with-vue-components) lists, under every trust
 level, and a page needs no `'unsafe-eval'` in its Content-Security-Policy. See
 [MDX safety](/docs/mdx-safety).

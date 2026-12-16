@@ -8,8 +8,9 @@ import { trustedIssuersFrom, type TrustedIssuer } from "@usegraft/auth";
 import { GraftError } from "@usegraft/contracts";
 import type { RuntimeSettings } from "./runtime-config";
 
+export { mdxTrustFor, type MdxTrust } from "./mdx-trust";
+
 export type ApprovalPolicy = "none" | "human" | "unattended";
-export type MdxTrust = "restricted" | "full";
 
 /** The optional `approvalPolicy` export; `"none"` when omitted. */
 export function approvalPolicyFor(value: unknown): ApprovalPolicy {
@@ -20,18 +21,6 @@ export function approvalPolicyFor(value: unknown): ApprovalPolicy {
     message: `graft.config.ts exports \`approvalPolicy\` as ${JSON.stringify(value)}, which is not "none", "human" or "unattended".`,
     fix: 'Export `approvalPolicy = "none"` (the default: only `destructive` functions are gated), `"human"` (every mutation is gated), or `"unattended"` (nothing is gated, for a caller with no human behind it). Omit the export to keep the default.',
     details: { approvalPolicy: value },
-  });
-}
-
-/** The optional `mdxTrust` export; `"restricted"` when omitted. */
-export function mdxTrustFor(value: unknown): MdxTrust {
-  if (value === undefined) return "restricted";
-  if (value === "restricted" || value === "full") return value;
-  throw new GraftError({
-    code: "CONFIG_INVALID",
-    message: `graft.config.ts exports \`mdxTrust\` as ${JSON.stringify(value)}, which is not "restricted" or "full".`,
-    fix: 'Export `mdxTrust = "restricted"` (the default) or `mdxTrust = "full"` (every author has commit access, so code review is the control). Omit the export to keep the default.',
-    details: { mdxTrust: value },
   });
 }
 

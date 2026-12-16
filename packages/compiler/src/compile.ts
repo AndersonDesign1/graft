@@ -242,7 +242,7 @@ export function validateDocuments(
     throw new GraftError({
       code: "INPUT_VALIDATION_FAILED",
       message: `Executable MDX in ${executable.length} document(s): ${listed}${more}.`,
-      fix: 'Rendering evaluates `{…}` and `import` as JavaScript on the server, and MdxBody refuses them by default, so these documents would fail per-request rather than here. Write prose, Markdown and components with literal attributes. If every author of this repository has commit access, set `export const mdxTrust = "full"` in graft.config.ts and pass trust="full" to MdxBody. Code review is the control in that case, which is what ADR 0004 assumes.',
+      fix: 'Rendering evaluates `{…}` and `import` as JavaScript on the server, and MdxBody refuses them by default, so these documents would fail per-request rather than here. Write prose, Markdown and components with literal attributes. If every author of this repository has commit access, set `export const mdxTrust = "full"` in graft.config.ts and pass it on with `createGraft({ collections, mdxTrust })`, so `graft.MdxBody` and `graft.prepareMdx` use it. Code review is the control in that case, which is what ADR 0004 assumes.',
       details: { documents: executable.length, offenders: executable.slice(0, 20) },
     });
   }

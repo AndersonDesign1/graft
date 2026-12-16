@@ -103,3 +103,40 @@ describe("the Astro, React Router and TanStack Start sites", () => {
     expect(readers.sort()).toEqual(["app/lib/content.server.ts", "app/lib/graft.server.ts"]);
   });
 });
+
+describe("the project's mdxTrust", () => {
+  const readers = [
+    ["next", "lib/graft.ts"],
+    ["sveltekit", "src/lib/server/graft.ts"],
+    ["react-router", "app/lib/graft.server.ts"],
+    ["tanstack-start", "src/lib/graft.server.ts"],
+  ] as const;
+
+  it("is exported by graft.config.ts and passed to createGraft on either index", () => {
+    for (const [framework, reader] of readers) {
+      for (const options of [
+        { ...base, framework },
+        { ...base, framework, source: "database", index: "postgres" },
+      ] as const) {
+        const files = scaffoldFiles(options);
+        expect(files["graft.config.ts"], framework).toContain(
+          'export const mdxTrust = "restricted"',
+        );
+        expect(files[reader], framework).toMatch(/import \{ collections, mdxTrust \} from/);
+        expect(files[reader], framework).toMatch(/createGraft\(\{[^}]*mdxTrust/s);
+      }
+    }
+  });
+
+  it("renders through the instance, so the body is read the way graft compile checked it", () => {
+    const next = scaffoldFiles({ ...base, framework: "next" });
+    expect(next["app/page.tsx"]).toContain("<graft.MdxBody");
+    expect(next["app/page.tsx"]).not.toContain('from "@usegraft/sdk-next"');
+    const svelte = scaffoldFiles({ ...base, framework: "sveltekit" });
+    expect(svelte["src/lib/server/site.ts"]).toContain("graft.prepareMdx(doc.body");
+    const router = scaffoldFiles({ ...base, framework: "react-router" });
+    expect(router["app/lib/content.server.ts"]).toContain("graft.prepareMdx(doc.body");
+    const start = scaffoldFiles({ ...base, framework: "tanstack-start" });
+    expect(start["src/lib/content.server.ts"]).toContain("graft.prepareMdx(doc.body");
+  });
+});

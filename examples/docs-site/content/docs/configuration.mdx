@@ -187,9 +187,11 @@ export const mdxTrust = "full";
 
 </CodeBlock>
 
-`MdxBody` has its own `trust` prop with the same default, and the two have to
-agree: set `mdxTrust` here and pass `trust="full"` at the render site. Compile
-says so in the error when it refuses a document.
+The renderers have their own `trust` option with the same default, and the two
+have to agree: pass `mdxTrust` to `createGraft({ collections, mdxTrust })`, and
+`graft.prepareMdx` and Next.js's `graft.MdxBody` use it. Nuxt's `prepareMdx`
+reads it from this file. Compile says so in the error when it refuses a
+document. See [MDX safety](/docs/mdx-safety#allowing-full-mdx-for-content-you-trust).
 
 ## Operator vs runtime
 
