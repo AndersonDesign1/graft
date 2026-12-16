@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStorage } from "./storage";
+import { createStorage, MAX_PRESIGN_PUT_SECONDS } from "./storage";
 
 const baseConfig = {
   endpoint: "https://accountid.r2.cloudflarestorage.com",
@@ -49,6 +49,36 @@ describe("storage.url", () => {
     const storage = createStorage(baseConfig);
     const put = new URL(await storage.presignPut("reel.mp4"));
     expect(put.searchParams.has("response-cache-control")).toBe(false);
+  });
+
+  it("binds the content type, no-overwrite and a capped lifetime into an upload link", async () => {
+    const storage = createStorage(baseConfig);
+    const put = new URL(await storage.presignPut("a/b.png", { expiresIn: 86_400 }));
+    const signed = (put.searchParams.get("X-Amz-SignedHeaders") ?? "").split(";");
+    expect(signed).toContain("content-type");
+    expect(signed).toContain("if-none-match");
+    expect(put.searchParams.get("X-Amz-Expires")).toBe(String(MAX_PRESIGN_PUT_SECONDS));
+    expect(MAX_PRESIGN_PUT_SECONDS).toBe(900);
+    const defaulted = new URL(await storage.presignPut("a/b.png"));
+    expect(defaulted.searchParams.get("X-Amz-Expires")).toBe("900");
+  });
+
+  it("leaves if-none-match unsigned when the caller overwrites", async () => {
+    const storage = createStorage(baseConfig);
+    const put = new URL(await storage.presignPut("a/b.png", { overwrite: true }));
+    const signed = (put.searchParams.get("X-Amz-SignedHeaders") ?? "").split(";");
+    expect(signed).toContain("content-type");
+    expect(signed).not.toContain("if-none-match");
+  });
+
+  it("types the upload from the key and refuses a key with no known type", async () => {
+    const storage = createStorage(baseConfig);
+    await expect(storage.presignPut("a/b.html")).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+    });
+    await expect(storage.presignPut("a/b.png", { contentType: "text/html" })).rejects.toMatchObject(
+      { code: "INPUT_VALIDATION_FAILED" },
+    );
   });
 
   it("presignGet and presignPut sign for different methods", async () => {

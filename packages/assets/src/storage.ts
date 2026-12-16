@@ -6,9 +6,20 @@
  */
 import { AwsClient } from "aws4fetch";
 import { storageConfigFromEnv, type StorageConfig } from "./config";
+import { resolveUploadType } from "./keys";
 
 export interface PresignOptions {
   expiresIn?: number;
+}
+
+/** The longest an upload link lives, and how long it lives when none is asked for. */
+export const MAX_PRESIGN_PUT_SECONDS = 900;
+
+export interface PresignPutOptions extends PresignOptions {
+  /** Must match the type the key's extension gives. It is signed into the link. */
+  contentType?: string;
+  /** Allow the link to replace an object that already exists. Off by default. */
+  overwrite?: boolean;
 }
 
 export interface PutOptions {
@@ -48,7 +59,7 @@ export interface Storage {
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   /** A presigned PUT URL so a client (or agent) can upload directly. */
-  presignPut(key: string, options?: PresignOptions): Promise<string>;
+  presignPut(key: string, options?: PresignPutOptions): Promise<string>;
   /** A presigned GET URL for reading from a private bucket. */
   presignGet(key: string, options?: PresignOptions): Promise<string>;
   /**
@@ -76,7 +87,12 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
   const base = `${withoutTrailingSlashes(config.endpoint)}/${config.bucket}`;
   const urlFor = (key: string) => `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
 
-  const presign = async (key: string, method: "GET" | "PUT", options: PresignOptions) => {
+  const presign = async (
+    key: string,
+    method: "GET" | "PUT",
+    options: PresignOptions,
+    headers: Record<string, string> = {},
+  ) => {
     const url = new URL(urlFor(key));
     const expiresIn = options.expiresIn ?? 900;
     url.searchParams.set("X-Amz-Expires", String(expiresIn));
@@ -86,7 +102,11 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     if (method === "GET") {
       url.searchParams.set("response-cache-control", `private, max-age=${expiresIn}`);
     }
-    const signed = await aws.sign(url.toString(), { method, aws: { signQuery: true } });
+    const signed = await aws.sign(url.toString(), {
+      method,
+      headers,
+      aws: { signQuery: true, allHeaders: true },
+    });
     return signed.url;
   };
 
@@ -114,7 +134,18 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
       return res.ok;
     },
     async presignPut(key, options = {}) {
-      return presign(key, "PUT", options);
+      // The link signs the content type the key's extension gives and, unless
+      // the caller replaces, `If-None-Match: *`, so a holder cannot store
+      // another type or overwrite a file. It lives no longer than 15 minutes.
+      const headers: Record<string, string> = {
+        "content-type": resolveUploadType(key, options.contentType),
+      };
+      if (options.overwrite !== true) headers["if-none-match"] = "*";
+      const expiresIn = Math.min(
+        Math.max(1, Math.floor(options.expiresIn ?? MAX_PRESIGN_PUT_SECONDS)),
+        MAX_PRESIGN_PUT_SECONDS,
+      );
+      return presign(key, "PUT", { ...options, expiresIn }, headers);
     },
     async presignGet(key, options = {}) {
       return presign(key, "GET", options);
