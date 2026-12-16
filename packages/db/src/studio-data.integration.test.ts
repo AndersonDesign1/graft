@@ -116,7 +116,7 @@ describe.skipIf(!runIntegration)("Studio media, agents and settings (live)", () 
     });
     expect(await actorForAgentToken(db, minted.token)).toEqual({
       kind: "agent",
-      id: `token:${row.id}`,
+      id: `token:Shop agent#${row.id}`,
       scopes: ["studio:read", "content:write"],
     });
     // A second token with the same name is a different identity.
@@ -127,7 +127,7 @@ describe.skipIf(!runIntegration)("Studio media, agents and settings (live)", () 
       prefix: twin.prefix,
       scopes: ["studio:read"],
     });
-    expect((await actorForAgentToken(db, twin.token))?.id).toBe(`token:${twinRow.id}`);
+    expect((await actorForAgentToken(db, twin.token))?.id).toBe(`token:Shop agent#${twinRow.id}`);
     expect(twinRow.id).not.toBe(row.id);
     expect(await actorForAgentToken(db, "graft_at_nope")).toBeNull();
     expect(await actorForAgentToken(db, "a.jwt.token")).toBeNull();
