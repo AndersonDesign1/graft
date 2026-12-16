@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { DraftChangeDto, DraftsDto, PublishResultDto, WorkspaceDto } from "../../editor-types";
 import { ApiError, api, plainError } from "../lib/api";
+import { reviewedVersions } from "../lib/reviewed";
 import { commitMessageFor } from "../../commit-message";
 import {
   actionWord,
@@ -96,6 +97,8 @@ export function PublishSheet({
           paths: chosen.map((change) => change.path),
           message,
           resolve,
+          // What the sheet listed: a draft rewritten since is refused.
+          expected: reviewedVersions(chosen),
         }),
       });
       setDone(result);

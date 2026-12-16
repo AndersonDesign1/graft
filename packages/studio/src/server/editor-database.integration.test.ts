@@ -271,6 +271,30 @@ describe.skipIf(!runIntegration)("editor API on the database store (integration)
     expect(await live()).toEqual([{ slug: "approved", title: "Rewritten" }]);
   });
 
+  it("refuses a reviewed deletion that has content again, and publishes nothing", async () => {
+    const handler = handlerFor(["studio:read", "studio:write", "studio:publish"]);
+    await call(handler, "POST", "/entry", { collection: "posts", data: { title: "Gone" } });
+    await call(handler, "POST", "/drafts/publish", { paths: ["posts/gone.mdx"] });
+    await call(handler, "DELETE", "/entry", { collection: "posts", slug: "gone" });
+    const seen = await call<DraftsDto>(handler, "GET", "/drafts");
+    const deleted = seen.json.changes.find((change) => change.path === "posts/gone.mdx");
+    expect(deleted).toMatchObject({ kind: "deleted", version: null });
+
+    // Someone writes new content over the deletion after it was reviewed.
+    await call(handler, "PUT", "/entry", {
+      collection: "posts",
+      slug: "gone",
+      raw: "---\ntitle: Back\n---\n",
+    });
+
+    const refused = await call<{ error: string }>(handler, "POST", "/drafts/publish", {
+      paths: ["posts/gone.mdx"],
+      expected: { "posts/gone.mdx": null },
+    });
+    expect([refused.status, refused.json.error]).toEqual([409, "CONTENT_CONFLICT"]);
+    expect(await live()).toEqual([{ slug: "gone", title: "Gone" }]);
+  });
+
   it("compiles the live index from the revisions", async () => {
     const handler = handlerFor(["studio:read", "studio:write", "studio:publish"]);
     await call(handler, "POST", "/entry", { collection: "posts", data: { title: "One" } });

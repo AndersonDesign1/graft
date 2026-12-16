@@ -433,6 +433,23 @@ export class GitHubStore implements ContentStore {
         }
       }
 
+      // A draft rewritten since the approver looked is refused before
+      // anything is committed, on every attempt: a retry re-reads the draft.
+      const changed = requested.filter(
+        (path) =>
+          options.expected !== undefined &&
+          Object.hasOwn(options.expected, path) &&
+          (options.expected[path] ?? null) !== (state.mine.get(path) ?? null),
+      );
+      if (changed.length > 0) {
+        throw new GraftError({
+          code: "CONTENT_CONFLICT",
+          message: `${changed.map((p) => `"${p}"`).join(", ")} changed while publishing. Nothing was published.`,
+          fix: "Review the latest version of those documents, then publish again.",
+          details: { stale: changed },
+        });
+      }
+
       const conflicts = requested.filter(
         (path) => isConflict(state, path) && resolve[path] === undefined,
       );

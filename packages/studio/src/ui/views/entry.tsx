@@ -335,7 +335,12 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
       await autosave.flush();
       const result = await api<PublishResultDto>("/drafts/publish", {
         method: "POST",
-        body: JSON.stringify({ paths: [entry.path] }),
+        body: JSON.stringify({
+          paths: [entry.path],
+          // The draft version the editor holds after the flush: a draft
+          // rewritten by someone else since is refused.
+          ...(saved.current?.version ? { expected: { [entry.path]: saved.current.version } } : {}),
+        }),
       });
       toast.success(
         result.action === "review"

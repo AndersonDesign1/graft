@@ -398,10 +398,13 @@ export const EDITOR_ROUTES: readonly Route[] = [
         }
       }
       // The draft version of each path the person reviewed.
-      const expected: Record<string, string> = {};
+      // A string is a version; null is a reviewed deletion.
+      const expected: Record<string, string | null> = {};
       if (payload.expected && typeof payload.expected === "object") {
         for (const [path, version] of Object.entries(payload.expected)) {
-          if (typeof version === "string" && version !== "") expected[path] = version;
+          if (version === null || (typeof version === "string" && version !== "")) {
+            expected[path] = version;
+          }
         }
       }
       return Response.json(

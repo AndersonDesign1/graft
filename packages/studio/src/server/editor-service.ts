@@ -828,7 +828,7 @@ export class EditorService {
       paths: string[];
       message?: string;
       resolve?: Record<string, "mine" | "theirs">;
-      expected?: Record<string, string>;
+      expected?: Record<string, string | null>;
     },
     actor: StoreActor,
     canPublishDirectly: boolean,

@@ -27,6 +27,7 @@ import { Menu, MenuContent, MenuItem, MenuSection, MenuTrigger } from "../compon
 import { api, plainError, qs } from "../lib/api";
 import { humanise, labelOf, settableFields, titleField } from "../lib/fields";
 import { relativeTime } from "../lib/format";
+import { reviewedVersions } from "../lib/reviewed";
 import { isTyping, moveRowFocus } from "../lib/row-focus";
 import { listStateFromHash, replaceListState } from "../lib/route";
 import { useChangesAfterFirst } from "../lib/use-resource";
@@ -307,7 +308,13 @@ export function CollectionView({ collection }: { collection: string }) {
             description: "The selected entries have no drafts.",
           });
         } else {
-          await api("/drafts/publish", { method: "POST", body: JSON.stringify({ paths }) });
+          const listed = (drafts.data?.changes ?? []).filter((change) =>
+            paths.includes(change.path),
+          );
+          await api("/drafts/publish", {
+            method: "POST",
+            body: JSON.stringify({ paths, expected: reviewedVersions(listed) }),
+          });
           toast.success(
             `${publishVerb(drafts.data?.publish)}: ${paths.length === 1 ? "1 entry" : `${paths.length} entries`}`,
           );
