@@ -11,6 +11,7 @@
  * that fails verification is TOKEN_INVALID (401) — a bad credential is an
  * error to fix, never a silent downgrade to anonymous.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { GraftError } from "@usegraft/contracts";
 import type { FunctionActor } from "@usegraft/core";
 import { createOidcVerifier, type TrustedIssuer } from "./oidc";
@@ -35,9 +36,16 @@ export type ActorResolver = (request: Request) => Promise<FunctionActor>;
 
 const ANONYMOUS: FunctionActor = { kind: "anonymous" };
 
+const digest = (value: string): Buffer => createHash("sha256").update(value).digest();
+
+/** Compare two secrets in constant time, whatever their lengths. */
+export function secretsMatch(given: string, expected: string): boolean {
+  return timingSafeEqual(digest(given), digest(expected));
+}
+
 export function createActorResolver(options: ActorResolverOptions = {}): ActorResolver {
-  const devTokens = new Map(Object.entries(options.devTokens ?? {}));
-  devTokens.delete(""); // an unset env var must never become a valid credential
+  // An unset env var must never become a valid credential.
+  const devTokens = Object.entries(options.devTokens ?? {}).filter(([token]) => token !== "");
   const verifyJwt = options.issuers?.length ? createOidcVerifier(options.issuers) : undefined;
 
   return async (request: Request): Promise<FunctionActor> => {
@@ -47,7 +55,11 @@ export function createActorResolver(options: ActorResolverOptions = {}): ActorRe
     if (!match) return ANONYMOUS; // some other auth scheme — not ours to judge
     const token = match[1].trim();
 
-    const dev = devTokens.get(token);
+    // Every entry is compared, so the time taken doesn't say which one matched.
+    let dev: FunctionActor | undefined;
+    for (const [expected, actor] of devTokens) {
+      if (secretsMatch(token, expected)) dev = actor;
+    }
     if (dev) return dev;
 
     const issued = options.tokens ? await options.tokens(token) : null;

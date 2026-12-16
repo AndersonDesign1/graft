@@ -8,7 +8,14 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, runMigrations, type DbHandle } from "@usegraft/db";
+import {
+  acceptInvite,
+  createDb,
+  createInvite,
+  disableAccount,
+  runMigrations,
+  type DbHandle,
+} from "@usegraft/db";
 import { SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupCode } from "../accounts";
@@ -150,6 +157,10 @@ describe.skipIf(!runIntegration)("Studio accounts over HTTP (integration)", () =
       body: { email: "ANA@shop.test", password: "correct horse battery" },
     });
     expect(ok.status).toBe(200);
+    const wrongAnswer = await call("POST", "/api/studio/v1/auth/sign-in", {
+      body: { email: "ana@shop.test", password: "wrong password!" },
+    });
+    expect(wrongAnswer.status).toBe(401);
     const unknown = await call("POST", "/api/studio/v1/auth/sign-in", {
       body: { email: "nobody@shop.test", password: "correct horse battery" },
     });
@@ -163,8 +174,43 @@ describe.skipIf(!runIntegration)("Studio accounts over HTTP (integration)", () =
     const locked = await call("POST", "/api/studio/v1/auth/sign-in", {
       body: { email: "ana@shop.test", password: "correct horse battery" },
     });
-    expect(locked.status).toBe(429);
+    // A locked account answers exactly like a wrong password.
+    expect(locked.status).toBe(401);
+    expect(locked.json).toEqual(wrongAnswer.json);
     await handle.sql`update studio_users set locked_until = null`;
+  });
+
+  it("stops answering a client address that keeps getting the password wrong", async (ctx) => {
+    if (!handle) return ctx.skip();
+    const own = createStudioHandler({
+      db: handle.db,
+      collections: {},
+      contentDir: "/tmp/graft-none",
+      uiBasePath: "/studio",
+      editors: { secret, accounts: { db: handle.db } },
+    });
+    const attempt = async (email: string, password: string) => {
+      const response = await own(
+        new Request(`${ORIGIN}/api/studio/v1/auth/sign-in`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: ORIGIN },
+          body: JSON.stringify({ email, password }),
+        }),
+      );
+      return { status: response.status, json: await response.json() };
+    };
+    let last = { status: 0, json: null as unknown };
+    for (let i = 0; i < 20; i += 1) last = await attempt(`nobody${i}@shop.test`, "wrong password!");
+    expect(last.status).toBe(401);
+    // Past the limit, even the right password is refused, in the same words.
+    const refused = await attempt("ana@shop.test", "correct horse battery");
+    expect(refused.status).toBe(401);
+    expect(refused.json).toEqual(last.json);
+    // Another client address is unaffected.
+    const other = await call("POST", "/api/studio/v1/auth/sign-in", {
+      body: { email: "ana@shop.test", password: "correct horse battery" },
+    });
+    expect(other.status).toBe(200);
   });
 
   it("invites someone from People, who chooses a password and is signed in", async (ctx) => {
@@ -485,6 +531,62 @@ describe.skipIf(!runIntegration)("Studio accounts over HTTP (integration)", () =
     const open = team.invites.map((i) => i.email);
     expect(open).not.toContain("frank@shop.test");
     expect(open).toContain("gil@shop.test");
+  });
+
+  it("keeps a removed person out of GitHub sign-in that falls back to repository access", async (ctx) => {
+    if (!handle) return ctx.skip();
+    await createInvite(handle.db, {
+      email: "zed@shop.test",
+      role: "editor",
+      tokenHash: "zed-invite",
+      invitedById: null,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    const zed = await acceptInvite(handle.db, { tokenHash: "zed-invite", passwordHash: "none" });
+    if (!zed.ok) throw new Error("expected Zed's account");
+    expect(await disableAccount(handle.db, zed.account.id)).toEqual({ ok: true });
+
+    const github = (login: string, email: string) =>
+      (async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.endsWith("/login/oauth/access_token")) return Response.json({ access_token: "t" });
+        if (url.endsWith("/user")) return Response.json({ login });
+        if (url.endsWith("/user/emails")) {
+          return Response.json([
+            { email: "other@home.test", primary: true, verified: true },
+            { email, primary: false, verified: true },
+          ]);
+        }
+        return new Response("no", { status: 404 });
+      }) as typeof fetch;
+    async function signIn(login: string, email: string): Promise<string> {
+      const viaGitHub = createStudioHandler({
+        db: handle!.db,
+        collections: {},
+        contentDir: "/tmp/graft-none",
+        uiBasePath: "/studio",
+        editors: {
+          secret,
+          accounts: { db: handle!.db },
+          github: { clientId: "id", clientSecret: "cs", fetch: github(login, email) },
+          permissionOf: async () => "admin",
+        },
+      });
+      const start = await viaGitHub(
+        new Request(`${ORIGIN}/api/studio/v1/auth/github`, { redirect: "manual" }),
+      );
+      const state = new URL(start.headers.get("location") ?? "").searchParams.get("state");
+      const cookie = start.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+      const done = await viaGitHub(
+        new Request(`${ORIGIN}/api/studio/v1/auth/github/callback?code=c&state=${state}`, {
+          redirect: "manual",
+          headers: { cookie },
+        }),
+      );
+      return done.headers.get("location") ?? "";
+    }
+    expect(await signIn("zed-codes", "Zed@Shop.test")).toBe("/studio/?signin=not_allowed");
+    expect(await signIn("new-dev", "newdev@shop.test")).toBe("/studio/");
   });
 
   it("lets a domain join on its own, as accounts People can change or remove", async (ctx) => {

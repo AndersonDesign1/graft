@@ -386,9 +386,23 @@ describe("Sign in with GitHub", () => {
         github: { clientId: "id", clientSecret: "cs", fetch: stub },
       },
     });
-    for (const target of ["https://evil.test/", "//evil.test", "/\\evil.test"]) {
+    for (const target of [
+      "https://evil.test/",
+      "//evil.test",
+      "/\\evil.test",
+      "/%09/evil.test",
+      "/%0a/evil.test",
+      "/%0d/evil.test",
+      "/\t/evil.test",
+      "/%5cevil.test",
+      "/%2f/evil.test",
+    ]) {
       const done = await flow(handler, target);
-      expect(done.headers.get("location")).toBe("/studio/");
+      expect(done.headers.get("location"), target).toBe("/studio/");
+    }
+    for (const target of ["/content/posts", "/studio/?branch=a%20b#/collections/products"]) {
+      const done = await flow(handler, target);
+      expect(done.headers.get("location"), target).toBe(target);
     }
   });
 
