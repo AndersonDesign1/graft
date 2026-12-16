@@ -826,6 +826,50 @@ describe("editor API on GitHub (hosted)", () => {
     return { fake, handler, contentDir };
   }
 
+  it("reads history and diffs only inside the collections when the content folder is the repository root", async () => {
+    const config = '{"secret":"deploy-token"}\n';
+    const fake = createGitHubFake({
+      repo: "acme/shop",
+      files: {
+        "products/wool-hat.mdx": product("Wool Hat", 2500, "active", "hats"),
+        "graft.config.json": config,
+        "src/server.ts": "export const key = 'x';\n",
+      },
+    });
+    const handler = createStudioApiHandler({
+      db: {} as never,
+      collections,
+      contentDir: mkdtempSync(join(tmpdir(), "graft-root-")),
+      store: new GitHubStore({
+        repo: "acme/shop",
+        auth: tokenAuth(fake.token),
+        apiUrl: fake.apiUrl,
+        fetch: fake.fetch,
+        contentPath: "",
+        deployedSha: fake.head(),
+      }),
+      authenticate: () => ({ kind: "human", id: "ana", name: "Ana", scopes: ["studio:read"] }),
+    });
+    const sha = fake.head();
+    for (const path of ["graft.config.json", "src/server.ts", "products/../graft.config.json"]) {
+      for (const url of [
+        `/entry/history?path=${path}`,
+        `/entry/version?path=${path}&id=${sha}`,
+        `/drafts/diff?path=${path}`,
+      ]) {
+        const response = await call<{ error?: string; raw?: string }>(handler, "GET", url);
+        expect(response.status, url).toBe(400);
+        expect(JSON.stringify(response.json), url).not.toContain("deploy-token");
+      }
+    }
+    const inside = await call<VersionListDto>(
+      handler,
+      "GET",
+      "/entry/history?path=products/wool-hat.mdx",
+    );
+    expect(inside.status).toBe(200);
+  });
+
   it("keeps an entry deleted in the draft listed, readable and restorable", async () => {
     await deletionStaysListed(hosted().handler);
   });
