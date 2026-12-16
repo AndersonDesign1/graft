@@ -146,6 +146,25 @@ is removed from HTML elements and components when the body renders.
 **What to do:** move styling into your components or stylesheet. Projects
 that set `mdxTrust = "full"` keep `style`.
 
+**`presignPut` returns the headers to send.** It used to return only a URL.
+The link now signs the content type and, unless you pass `overwrite: true`,
+`If-None-Match: *`, so an upload that leaves those headers out is refused.
+`presignPut` returns `{ url, headers }`, where `headers` are exactly the ones
+the upload must send.
+
+**What to do:** where you called `presignPut`, read `url` from the result and
+send `headers` with the PUT.
+
+```ts title="Before and after"
+// Before
+const url = await storage.presignPut("images/cover.png");
+await fetch(url, { method: "PUT", body });
+
+// After
+const { url, headers } = await storage.presignPut("images/cover.png");
+await fetch(url, { method: "PUT", headers, body });
+```
+
 ## 1.0.0-beta.10
 
 **Restricted trust refuses `innerHTML`, `outerHTML` and

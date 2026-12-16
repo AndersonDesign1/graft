@@ -46,6 +46,7 @@ what operational data, typed functions, and copy-on-write branches need.
 | `GRAFT_HARDEN` | Container: create + harden the runtime role at boot, then serve under it. Default `1` in all-in-one, `0` in `GRAFT_MODE=serve` |
 | `GRAFT_RUNTIME_PASSWORD` | The hardened role's password; setting it also turns hardening on. Generated per boot when unset |
 | `GRAFT_MODE` | Container compose: `serve` against external db/storage |
+| `GRAFT_TRUSTED_PROXY_HOPS` | How many reverse proxies in front of `graft serve` are yours, as a whole number. Default `0`: `x-forwarded-for` is never read. Set it to `1` behind one nginx or one CDN. Anonymous function and content API limits, and Studio's wrong-password limit, then count each visitor separately. Anything else stops `graft serve` at start. See [Rate limits](/docs/rate-limits#if-your-app-is-behind-a-proxy-or-cdn) |
 | `GRAFT_REVALIDATE_URL` | Your app's revalidate route. `graft serve`, `graft studio`, `graft mcp`, `graft merge` and `graft migrate` POST `{ branch, gitSha, changes }` to it after each write that changes content. https only, except on loopback (`localhost`, `127.0.0.1`, `[::1]`). See [Refresh pages when content changes](/docs/next#refresh-pages-when-content-changes) |
 | `GRAFT_WEBHOOK_SECRET` | Sent as `Authorization: Bearer …` to `GRAFT_REVALIDATE_URL`. Required when the URL is set. The app's route checks the same value |
 

@@ -16,7 +16,14 @@
  * principal with scopes.
  */
 import { withoutTrailingSlashes } from "@usegraft/compiler";
-import { bodyLimit, DEFAULT_MAX_BODY_BYTES, GraftError, rateIdentity } from "@usegraft/contracts";
+import {
+  bodyLimit,
+  DEFAULT_MAX_BODY_BYTES,
+  getRequestPeer,
+  GraftError,
+  isPrivateAddress,
+  rateIdentity,
+} from "@usegraft/contracts";
 import {
   acceptInvite,
   acceptInviteForEmail,
@@ -91,7 +98,9 @@ export interface EditorAuthOptions {
   /**
    * How many proxies in front of Studio are yours. Zero (the default) never
    * reads `x-forwarded-for`; the sign-in limit then counts the address an
-   * adapter registered for the connection. Same rule as the functions handler.
+   * adapter registered for the connection, unless that address is loopback or
+   * private (a proxy), which gets no address limit. Same rule as the functions
+   * handler for the header.
    */
   trustedProxyHops?: number;
   /** Where the UI is mounted ("" or "/studio"); sign-in lands there. */
@@ -186,11 +195,17 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
   // Wrong passwords per client address, kept in memory for one window.
   const failuresByClient = new Map<string, { count: number; resetAt: number }>();
   function clientFailures(request: Request) {
-    const key = rateIdentity(request, options.trustedProxyHops ?? 0);
+    const hops = options.trustedProxyHops ?? 0;
+    const key = rateIdentity(request, hops);
     // With no known address every caller would share one bucket, and one
     // person's wrong passwords would pause sign-in for everyone. The
     // per-account lock still applies.
     if (key === "unknown") return { key: null, count: 0 };
+    // Without a declared proxy depth, a loopback or private peer is the proxy
+    // in front of Studio, not a visitor: every visitor would share its bucket.
+    if (hops === 0 && isPrivateAddress(getRequestPeer(request) ?? "")) {
+      return { key: null, count: 0 };
+    }
     const entry = failuresByClient.get(key);
     if (!entry || entry.resetAt <= Date.now()) return { key, count: 0 };
     return { key, count: entry.count };

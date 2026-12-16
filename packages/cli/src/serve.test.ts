@@ -20,6 +20,7 @@ import {
   createNodeListener,
   createServeRouter,
   maxBodyBytesFrom,
+  trustedProxyHopsFrom,
   protectedResourceFromEnv,
   trustedIssuersFromEnv,
   type FetchHandler,
@@ -225,6 +226,26 @@ describe("maxBodyBytesFrom", () => {
     for (const raw of ["lots", "Infinity", "-1", "1.5"]) {
       expect(() => maxBodyBytesFrom(undefined, { GRAFT_MAX_BODY_BYTES: raw }), raw).toThrow(
         expect.objectContaining({ code: "CONFIG_INVALID" }),
+      );
+    }
+  });
+});
+
+describe("trustedProxyHopsFrom", () => {
+  it("reads GRAFT_TRUSTED_PROXY_HOPS and defaults to no trusted proxy", () => {
+    expect(trustedProxyHopsFrom({})).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: " " })).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: "0" })).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: " 2 " })).toBe(2);
+  });
+
+  it("refuses anything but a whole number, with a fix", () => {
+    for (const raw of ["one", "-1", "1.5", "1e2", "Infinity"]) {
+      expect(() => trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: raw }), raw).toThrow(
+        expect.objectContaining({
+          code: "CONFIG_INVALID",
+          fix: expect.stringMatching(/GRAFT_TRUSTED_PROXY_HOPS/),
+        }),
       );
     }
   });

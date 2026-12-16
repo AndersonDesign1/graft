@@ -90,6 +90,11 @@ that header too, so Graft ignores it unless you say how many proxies you run:
 createFunctionsHandler({ functions, db, trustedProxyHops: 1 });
 ```
 
+`graft serve` and the container read it from `GRAFT_TRUSTED_PROXY_HOPS` and apply
+it to functions, the content API and Studio's sign-in limit. Without it, a
+Studio sign-in from a loopback or private address, which is your proxy and not
+a visitor, has no address limit, and only the per-account lock applies.
+
 Set it to the number of proxies in front of your app. Behind one nginx or one
 CDN, that is `1`. Graft then reads that many entries from the right of the
 header, the end your proxies write to, and uses the address your outermost

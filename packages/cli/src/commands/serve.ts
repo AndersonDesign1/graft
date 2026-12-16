@@ -241,6 +241,25 @@ export function maxBodyBytesFrom(
   return value === undefined ? undefined : bodyLimit(value, value);
 }
 
+/**
+ * GRAFT_TRUSTED_PROXY_HOPS: how many reverse proxies in front of this server
+ * are yours. Zero (unset) never reads `x-forwarded-for`.
+ */
+export function trustedProxyHopsFrom(env: NodeJS.ProcessEnv): number {
+  const raw = env.GRAFT_TRUSTED_PROXY_HOPS?.trim();
+  if (raw === undefined || raw === "") return 0;
+  const value = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isSafeInteger(value)) {
+    throw new GraftError({
+      code: "CONFIG_INVALID",
+      message: `GRAFT_TRUSTED_PROXY_HOPS is "${raw}", which is not a whole number of proxies, 0 or more.`,
+      fix: "Set GRAFT_TRUSTED_PROXY_HOPS to how many reverse proxies sit in front of graft serve, such as 1 behind one nginx or one CDN, or leave it unset for 0.",
+      details: { variable: "GRAFT_TRUSTED_PROXY_HOPS", value: raw },
+    });
+  }
+  return value;
+}
+
 export function createNodeListener(handler: FetchHandler, options: NodeListenerOptions = {}) {
   const allowed = options.allowedHosts?.map(hostname);
   const limit = bodyLimit(options.maxBodyBytes, DEFAULT_MAX_MCP_BODY_BYTES);
@@ -453,6 +472,7 @@ export interface RunningGraftServer {
 export async function startServe(options: ServeCommandOptions): Promise<RunningGraftServer> {
   loadProjectEnv(options.cwd);
   const maxBodyBytes = maxBodyBytesFrom(options.maxBodyBytes, process.env);
+  const trustedProxyHops = trustedProxyHopsFrom(process.env);
   const config = await loadConfig(findConfig(options.cwd));
   const url = requireDatabaseUrl();
   // Built before any connection opens, so a bad GRAFT_REVALIDATE_URL stops the
@@ -543,6 +563,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     rateLimit: { limit: 60, windowSeconds: 60 },
     gitSha,
     maxBodyBytes,
+    trustedProxyHops,
   });
 
   // One store for every writing surface, so a hosted agent's write_content
@@ -631,6 +652,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     // busy indefinitely — and `graft serve` is the mount most likely to face
     // the open internet.
     rateLimit: { limit: 60, windowSeconds: 60 },
+    trustedProxyHops,
   });
 
   const health: FetchHandler = async () => {
@@ -744,6 +766,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
                 // People also sign in with Studio accounts, kept in the project's
                 // own database (not a branch's): the first visit creates the owner.
                 accounts: { db: control.db, setupWithoutCode: direct },
+                trustedProxyHops,
               },
             }
           : {}),
