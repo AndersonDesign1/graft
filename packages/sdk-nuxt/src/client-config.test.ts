@@ -14,11 +14,18 @@ function project(withCollections: boolean) {
   return { configPath, collectionsPath };
 }
 
+/** The part of a Vite plugin context the guard reads. */
+interface PluginContext {
+  resolve: () => Promise<{ id: string }>;
+  environment?: { config: { consumer: string } };
+}
+
 describe("the browser build's collections", () => {
-  const resolvesTo = (id: string, consumer?: string) => ({
-    resolve: async () => ({ id }),
-    ...(consumer ? { environment: { config: { consumer } } } : {}),
-  });
+  const resolvesTo = (id: string, consumer?: string) => {
+    const context: PluginContext = { resolve: async () => ({ id }) };
+    if (consumer) context.environment = { config: { consumer } };
+    return context;
+  };
   const runtime = "/app/node_modules/@usegraft/sdk-nuxt/dist/runtime/app/composables.js";
 
   it("sends Graft's runtime to graft.collections.ts once the alias names graft.config.ts", async () => {
