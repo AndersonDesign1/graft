@@ -145,6 +145,22 @@ describe("resolveTarget", () => {
     });
   });
 
+  it("keeps GRAFT_TOKEN for the site GRAFT_URL names", () => {
+    saveLogin("https://saved.example.com");
+    const target = resolveTarget(
+      { remote: true, local: false },
+      { GRAFT_TOKEN: "other-site" },
+      file(),
+    );
+    expect(target).toMatchObject({ origin: "https://saved.example.com", token: TOKEN });
+    const named = resolveTarget(
+      { remote: true, local: false },
+      { GRAFT_URL: "https://cms.example.com", GRAFT_TOKEN: "other-site" },
+      file(),
+    );
+    expect(named).toMatchObject({ origin: "https://cms.example.com", token: "other-site" });
+  });
+
   it("refuses plain http to anything but this machine", () => {
     expect(() =>
       resolveTarget(
@@ -295,6 +311,7 @@ describe("graft api", () => {
 
   it("exits 4 when the site refuses the token, with its error on stderr", async () => {
     saveLogin();
+    vi.stubEnv("GRAFT_URL", origin);
     vi.stubEnv("GRAFT_TOKEN", "graft_at_wrong");
     expect(await run(["api", "workspace"])).toBe(4);
     expect(errors[0]).toBe("error UNAUTHORIZED: Who are you?");
