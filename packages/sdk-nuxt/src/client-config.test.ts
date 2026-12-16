@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GraftError } from "@usegraft/contracts";
-import { aliasClientCollections, clientConfigGuard } from "./client-config";
+import { clientConfigGuard } from "./client-config";
 
 function project(withCollections: boolean) {
   const dir = mkdtempSync(join(tmpdir(), "graft-nuxt-client-"));
@@ -14,39 +14,44 @@ function project(withCollections: boolean) {
   return { configPath, collectionsPath };
 }
 
-describe("the client alias for #graft/config", () => {
-  it("points at graft.collections.ts, not graft.config.ts", () => {
+describe("the browser build's collections", () => {
+  const resolvesTo = (id: string, consumer?: string) => ({
+    resolve: async () => ({ id }),
+    ...(consumer ? { environment: { config: { consumer } } } : {}),
+  });
+  const runtime = "/app/node_modules/@usegraft/sdk-nuxt/dist/runtime/app/composables.js";
+
+  it("sends Graft's runtime to graft.collections.ts once the alias names graft.config.ts", async () => {
     const { configPath, collectionsPath } = project(true);
-    const config = {
-      resolve: { alias: { "#graft/config": configPath, "~": "/app" } },
-    };
-    aliasClientCollections(config, configPath);
-    expect(config.resolve.alias).toEqual({
-      "#graft/config": collectionsPath,
-      "~": "/app",
-    });
+    const plugin = clientConfigGuard(configPath);
+    // Vite's alias has already turned #graft/config into the config's path.
+    expect(
+      await plugin.resolveId.call(resolvesTo(configPath), configPath, runtime, { ssr: false }),
+    ).toBe(collectionsPath);
+    expect(await plugin.resolveId.call(resolvesTo(configPath), "#graft/config", runtime)).toBe(
+      collectionsPath,
+    );
   });
 
-  it("replaces the entry when the alias is a list", () => {
+  it("reads the build from Vite's environment when there is one", async () => {
     const { configPath, collectionsPath } = project(true);
-    const config = {
-      resolve: {
-        alias: [{ find: "#graft/config", replacement: configPath }] as const,
-      },
-    };
-    aliasClientCollections(config, configPath);
-    expect(config.resolve.alias).toEqual([{ find: "#graft/config", replacement: collectionsPath }]);
+    const plugin = clientConfigGuard(configPath);
+    expect(await plugin.resolveId.call(resolvesTo(configPath, "client"), configPath, runtime)).toBe(
+      collectionsPath,
+    );
+    expect(
+      await plugin.resolveId.call(resolvesTo(configPath, "server"), configPath, runtime),
+    ).toBeUndefined();
   });
 
   it("never leads to graft.config.ts when graft.collections.ts is missing", async () => {
     const { configPath } = project(false);
-    const config = { resolve: { alias: Object.fromEntries([["~", "/app"]]) } };
-    aliasClientCollections(config, configPath);
-    const target = config.resolve.alias["#graft/config"] ?? "";
-    expect(target).not.toBe(configPath);
     const plugin = clientConfigGuard(configPath);
-    expect(() => plugin.load(target)).toThrow(GraftError);
-    expect(() => plugin.load(target)).toThrow(/graft\.collections\.ts/);
+    const target = await plugin.resolveId.call(resolvesTo(configPath), configPath, runtime, {
+      ssr: false,
+    });
+    expect(target).not.toBe(configPath);
+    expect(() => plugin.load(String(target))).toThrow(/graft\.collections\.ts/);
   });
 });
 

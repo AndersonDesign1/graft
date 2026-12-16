@@ -165,6 +165,18 @@ const { url, headers } = await storage.presignPut("images/cover.png");
 await fetch(url, { method: "PUT", headers, body });
 ```
 
+**Nuxt reads browser collections from `graft.collections.ts`.** The page
+composables run in the browser and re-check documents against your
+collections. They imported `graft.config.ts` to get them, which put the rest
+of that file, functions included, into the client JavaScript. The browser
+build now reads `collections` from `graft.collections.ts` next to the config,
+and a browser import of `graft.config.ts` fails the build with a fix.
+
+**What to do:** on a Nuxt site that uses `useGraftContent`, `useGraftList` or
+`useGraftSearch`, move your `defineCollection` calls into
+`graft.collections.ts`, export `collections` from it, and import it in
+`graft.config.ts`.
+
 ## 1.0.0-beta.10
 
 **Restricted trust refuses `innerHTML`, `outerHTML` and

@@ -34,46 +34,37 @@ function moveCollectionsError(configPath: string, importer?: string): GraftError
   });
 }
 
-interface AliasConfig {
-  resolve?: {
-    alias?: Record<string, string> | readonly { find: string | RegExp; replacement: string }[];
-  };
-}
-
-/**
- * Point the config alias at the collections file in the client build. Both
- * shapes of Vite's `resolve.alias` are handled. With no collections file the
- * alias leads to a module that fails to load, so a build that never imports
- * the config in the browser still works.
- */
-export function aliasClientCollections(config: AliasConfig, configPath: string): void {
-  const collectionsPath = collectionsPathFor(configPath);
-  const target = existsSync(collectionsPath) ? collectionsPath : MISSING_COLLECTIONS;
-  const resolve = (config.resolve ??= {});
-  const alias = resolve.alias;
-  if (Array.isArray(alias)) {
-    resolve.alias = [
-      { find: CONFIG_ALIAS, replacement: target },
-      ...alias.filter((entry) => entry.find !== CONFIG_ALIAS),
-    ];
-  } else {
-    resolve.alias = { ...alias, [CONFIG_ALIAS]: target };
-  }
-}
-
 interface ResolveContext {
   resolve(
     id: string,
     importer: string | undefined,
     options: { skipSelf: boolean },
   ): Promise<{ id: string } | null>;
+  /** Set by Vite's environment API (Nuxt 5); absent on older builds. */
+  environment?: { config: { consumer?: string } };
+}
+
+/** Graft's own runtime files, which import the collections through the alias. */
+const GRAFT_RUNTIME = /[\\/]sdk-nuxt[\\/]dist[\\/]runtime[\\/]/;
+
+/** Whether this resolution is for the browser build, on either Vite API. */
+function forBrowser(context: ResolveContext, options?: { ssr?: boolean }): boolean {
+  const consumer = context.environment?.config.consumer;
+  if (consumer !== undefined) return consumer === "client";
+  return options?.ssr !== true;
 }
 
 /**
- * A Vite plugin for the client build only: it fails the build when anything
- * resolves to `graft.config.ts`, however it is imported.
+ * A Vite plugin for the browser build. Graft's own runtime reads the
+ * collections through `#graft/config`, which Vite's alias has already turned
+ * into the path of `graft.config.ts` by the time a plugin sees it, so an
+ * import from that runtime is sent to `graft.collections.ts` instead. Any
+ * other browser import that resolves to `graft.config.ts` fails the build.
+ * The server build is left alone.
  */
 export function clientConfigGuard(configPath: string) {
+  const collectionsPath = collectionsPathFor(configPath);
+  const collections = () => (existsSync(collectionsPath) ? collectionsPath : MISSING_COLLECTIONS);
   return {
     name: "graft:no-config-in-the-browser",
     enforce: "pre" as const,
@@ -83,12 +74,14 @@ export function clientConfigGuard(configPath: string) {
       importer: string | undefined,
       options?: { ssr?: boolean },
     ) {
-      if (options?.ssr === true) return undefined;
+      if (!forBrowser(this, options)) return undefined;
       if (id === MISSING_COLLECTIONS) return id;
+      if (id === CONFIG_ALIAS) return collections();
       if (!CONFIG_NAME.test(id)) return undefined;
       const resolved = await this.resolve(id, importer, { skipSelf: true });
-      if (resolved?.id === configPath) throw moveCollectionsError(configPath, importer);
-      return undefined;
+      if (resolved?.id !== configPath) return undefined;
+      if (importer && GRAFT_RUNTIME.test(importer)) return collections();
+      throw moveCollectionsError(configPath, importer);
     },
     load(id: string) {
       if (id !== MISSING_COLLECTIONS) return undefined;

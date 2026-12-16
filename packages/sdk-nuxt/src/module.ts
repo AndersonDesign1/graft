@@ -28,7 +28,7 @@ import {
 } from "@nuxt/kit";
 import type { NuxtModule } from "@nuxt/schema";
 import { GraftError } from "@usegraft/contracts";
-import { aliasClientCollections, CONFIG_ALIAS, clientConfigGuard } from "./client-config";
+import { CONFIG_ALIAS, clientConfigGuard } from "./client-config";
 
 export interface ModuleOptions {
   /**
@@ -110,9 +110,6 @@ const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     // build gets graft.collections.ts instead: graft.config.ts also holds the
     // functions, and their source must not reach a visitor.
     nuxt.options.alias[CONFIG_ALIAS] = configPath;
-    nuxt.hook("vite:extendConfig", (config, { isClient }) => {
-      if (isClient) aliasClientCollections(config, configPath);
-    });
     addVitePlugin(clientConfigGuard(configPath), { server: false });
 
     const defaults: GraftRuntimeConfig = {
