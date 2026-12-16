@@ -1,6 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Database, DeployHookRow } from "@usegraft/db";
-import { deployHookHostProblem, isInternalAddress, sendDeployHook } from "./deploy-hooks";
+import {
+  type DeployHookEvent,
+  deployHookHostProblem,
+  isInternalAddress,
+  sendDeployHook,
+} from "./deploy-hooks";
 
 // The empty database stand-in makes recording the result fail; delivery only warns.
 vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -141,5 +148,81 @@ describe("delivery", () => {
     );
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ status: 204, error: null });
+  });
+
+  const event: DeployHookEvent = { event: "test", branch: "main", paths: [] };
+
+  it("connects to the address it checked, not to a second lookup", async () => {
+    let lookups = 0;
+    const lookup = async () =>
+      lookups++ === 0 ? [{ address: "93.184.216.34" }] : [{ address: "10.0.0.5" }];
+    const transport = vi.fn(async () => new Response(null, { status: 204 }));
+    const result = await sendDeployHook(
+      {} as Database,
+      hook("https://hooks.example.com/x"),
+      event,
+      { transport, lookup },
+    );
+    expect(lookups).toBe(1);
+    expect(transport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: "93.184.216.34",
+        url: new URL("https://hooks.example.com/x"),
+      }),
+    );
+    expect(result).toMatchObject({ status: 204, error: null });
+  });
+
+  describe("against a local server", () => {
+    const servers: http.Server[] = [];
+    afterEach(() => {
+      for (const server of servers.splice(0)) server.close();
+    });
+    const listen = async (
+      handler: http.RequestListener,
+    ): Promise<{ origin: string; hits: string[] }> => {
+      const hits: string[] = [];
+      const server = http.createServer((req, res) => {
+        hits.push(`${req.method} ${req.url} host=${req.headers.host}`);
+        handler(req, res);
+      });
+      servers.push(server);
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      return {
+        origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+        hits,
+      };
+    };
+
+    it("still fires a loopback hook when asked to take this machine", async () => {
+      const { origin, hits } = await listen((req, res) => {
+        expect(req.headers.authorization).toBe("Bearer s3cret");
+        res.writeHead(200).end("ok");
+      });
+      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event, {
+        allowLoopback: true,
+      });
+      expect(result).toMatchObject({ status: 200, error: null });
+      expect(hits).toEqual([`POST /rebuild host=${origin.slice(7)}`]);
+    });
+
+    it("does not fire a loopback hook otherwise", async () => {
+      const { origin, hits } = await listen((_req, res) => res.writeHead(200).end());
+      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event);
+      expect(hits).toEqual([]);
+      expect(result.status).toBeNull();
+    });
+
+    it("takes a redirect as the hook's answer and does not follow it", async () => {
+      const target = await listen((_req, res) => res.writeHead(200).end());
+      const { origin } = await listen((_req, res) =>
+        res.writeHead(302, { location: `${target.origin}/elsewhere` }).end(),
+      );
+      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event, {
+        allowLoopback: true,
+      });
+      expect(result.status).toBe(302);
+      expect(target.hits).toEqual([]);
+    });
   });
 });

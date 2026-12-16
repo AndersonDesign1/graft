@@ -8,7 +8,10 @@
  * way, and the record says what went wrong.
  */
 import { lookup as dnsLookup } from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
 import { isIP } from "node:net";
+import { Readable } from "node:stream";
 import { GraftError } from "@usegraft/contracts";
 import type { Database, DeployHookRow } from "@usegraft/db";
 import { isLoopbackHost } from "./notify";
@@ -79,25 +82,46 @@ export async function deployHookHostProblem(
   raw: string,
   options: DeployHookUrlOptions = {},
 ): Promise<string | null> {
+  const target = await resolveHookTarget(raw, options);
+  return "problem" in target ? target.problem : null;
+}
+
+/**
+ * Resolve a hook's host once and judge every address it resolves to. The
+ * address returned is one that passed, so a request can connect to exactly
+ * what was checked. No address means "connect as usual": a literal address,
+ * or this machine when `allowLoopback` takes it.
+ */
+async function resolveHookTarget(
+  raw: string,
+  options: DeployHookUrlOptions,
+): Promise<{ problem: string } | { address: string | null }> {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    return "That isn't a URL. Paste the hook's full address, starting with https://.";
+    return {
+      problem: "That isn't a URL. Paste the hook's full address, starting with https://.",
+    };
   }
-  if (options.allowLoopback && isLoopbackHost(url.hostname)) return null;
+  if (options.allowLoopback && isLoopbackHost(url.hostname)) return { address: null };
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const internal =
     "That address points inside a private network. Use the public address of the site.";
-  if (isIP(host)) return isInternalAddress(host) ? internal : null;
+  if (isIP(host)) return isInternalAddress(host) ? { problem: internal } : { address: null };
+  const unresolved = {
+    problem: `The host "${host}" didn't resolve. Check the address.`,
+  };
   let addresses: readonly { address: string }[];
   try {
     addresses = await (options.lookup ?? ((name) => dnsLookup(name, { all: true })))(host);
   } catch {
-    return `The host "${host}" didn't resolve. Check the address.`;
+    return unresolved;
   }
-  if (addresses.length === 0) return `The host "${host}" didn't resolve. Check the address.`;
-  return addresses.some(({ address }) => isInternalAddress(address)) ? internal : null;
+  const first = addresses[0];
+  if (!first) return unresolved;
+  if (addresses.some(({ address }) => isInternalAddress(address))) return { problem: internal };
+  return { address: first.address };
 }
 
 /** Whether an IP address is one a public site would never have. */
@@ -179,8 +203,21 @@ function expandV6(address: string): number[] | null {
   return groups.length === 8 && groups.every((g) => Number.isInteger(g)) ? groups : null;
 }
 
+/** One call to a hook, already judged: connect to `address`, not to whatever the name says now. */
+export interface PinnedRequest {
+  url: URL;
+  /** The checked address to connect to; null connects as usual (literal address, or this machine). */
+  address: string | null;
+  headers: Record<string, string>;
+  body: string;
+  signal: AbortSignal;
+}
+
 type DeliveryOptions = DeployHookUrlOptions & {
+  /** Replaces the whole call, address pinning included. For tests. */
   fetch?: typeof fetch;
+  /** Replaces the connection only; receives the checked address. For tests. */
+  transport?: (request: PinnedRequest) => Promise<Response>;
   timeoutMs?: number;
 };
 
@@ -235,9 +272,10 @@ async function call(
 ): Promise<{ status: number | null; error: string | null }> {
   // Judged again here, not only when the hook was saved: a name can come to
   // point somewhere else, and a hook can be stored by other means.
-  const problem =
-    deployHookUrlProblem(hook.url, options) ?? (await deployHookHostProblem(hook.url, options));
-  if (problem) return { status: null, error: problem };
+  const urlProblem = deployHookUrlProblem(hook.url, options);
+  if (urlProblem) return { status: null, error: urlProblem };
+  const target = await resolveHookTarget(hook.url, options);
+  if ("problem" in target) return { status: null, error: target.problem };
   const url = new URL(hook.url);
   // Errors name origin and path only: a hook URL often carries its token in
   // the query, and errors reach logs and Studio.
@@ -253,14 +291,23 @@ async function call(
   };
   if (hook.secret) headers.authorization = `Bearer ${hook.secret}`;
   try {
-    const response = await (options.fetch ?? fetch)(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ ...event, at: new Date().toISOString() }),
-      signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
-      // A redirect would resend the secret to wherever the hook points it.
-      redirect: "error",
-    });
+    const body = JSON.stringify({ ...event, at: new Date().toISOString() });
+    const signal = AbortSignal.timeout(options.timeoutMs ?? 10_000);
+    const response = options.fetch
+      ? await options.fetch(url, {
+          method: "POST",
+          headers,
+          body,
+          signal,
+          redirect: "error",
+        })
+      : await (options.transport ?? pinnedRequest)({
+          url,
+          address: target.address,
+          headers,
+          body,
+          signal,
+        });
     if (response.ok) {
       await response.body?.cancel().catch(() => {});
       return { status: response.status, error: null };
@@ -273,6 +320,53 @@ async function call(
   } catch (error) {
     return { status: null, error: redact(errorText(error)) };
   }
+}
+
+/**
+ * POST over node:http(s), connecting to the checked address while the Host
+ * header and the TLS server name stay the hook's own. A redirect is not
+ * followed: the 3xx is the hook's answer, so its secret goes nowhere else.
+ */
+function pinnedRequest({ url, address, headers, body, signal }: PinnedRequest): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const transport = url.protocol === "https:" ? https : http;
+    const request = transport.request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          ...headers,
+          "content-length": String(Buffer.byteLength(body)),
+        },
+        lookup: address
+          ? (_name, lookupOptions, callback) => {
+              const family = isIP(address);
+              if (lookupOptions.all) callback(null, [{ address, family }]);
+              else callback(null, address, family);
+            }
+          : undefined,
+      },
+      (incoming) => {
+        const status = incoming.statusCode ?? 0;
+        const empty = status === 204 || status === 205 || status === 304;
+        // SAFETY: Readable.toWeb of an IncomingMessage yields byte chunks.
+        resolve(
+          new Response(empty ? null : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>), {
+            status,
+            statusText: incoming.statusMessage ?? "",
+          }),
+        );
+      },
+    );
+    const abort = (): void => {
+      request.destroy();
+      reject(signal.reason);
+    };
+    if (signal.aborted) return abort();
+    signal.addEventListener("abort", abort, { once: true });
+    request.on("error", reject);
+    request.end(body);
+  });
 }
 
 function errorText(error: unknown): string {
