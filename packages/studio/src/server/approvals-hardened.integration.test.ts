@@ -126,10 +126,10 @@ describe.skipIf(!runIntegration)("deciding approvals under the runtime role (int
       if (!runtime || !owner) return ctx.skip();
       await fileRequest();
       const hardened = await call<ApprovalList>(asRuntime, "GET", "/approvals");
-      expect(hardened.json.canDecide).toBe(false);
+      expect(hardened.json.cannotDecide).toBe("database-login");
       expect(hardened.json.approvals.length).toBeGreaterThan(0);
       const operator = await call<ApprovalList>(asOwner, "GET", "/approvals");
-      expect(operator.json.canDecide).toBe(true);
+      expect(operator.json.cannotDecide).toBeNull();
     },
     TIMEOUT,
   );

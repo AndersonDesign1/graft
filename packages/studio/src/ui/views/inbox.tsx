@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { DraftChangeDto, PublishResultDto, ReviewRequest } from "../../editor-types";
-import type { ApprovalList, PendingApprovalDto } from "../../types";
+import type { ApprovalList, DecideBlock, PendingApprovalDto } from "../../types";
 import { IconCheck, IconDatabase, IconExternal, IconWaiting } from "../components/icons";
 import { useConfirm } from "../components/ui/confirm";
 import { api, ApiError, plainError } from "../lib/api";
@@ -91,7 +91,7 @@ export function InboxView({ onDecided }: { onDecided?: () => void }) {
               <ApprovalRow
                 key={request.id}
                 request={request}
-                canDecide={approvals.data?.canDecide !== false}
+                cannotDecide={approvals.data?.cannotDecide ?? null}
                 onDecided={() => {
                   approvals.refresh();
                   onDecided?.();
@@ -146,7 +146,7 @@ export function ApprovalQueue({ onDecided }: { onDecided?: () => void }) {
         <ApprovalRow
           key={request.id}
           request={request}
-          canDecide={approvals.data.canDecide !== false}
+          cannotDecide={approvals.data?.cannotDecide ?? null}
           onDecided={() => {
             approvals.refresh();
             onDecided?.();
@@ -266,12 +266,12 @@ function ReviewRow({
 
 function ApprovalRow({
   request,
-  canDecide,
+  cannotDecide,
   onDecided,
 }: {
   request: PendingApprovalDto;
-  /** False when this Studio's database login may not decide: the operator does. */
-  canDecide: boolean;
+  /** Why the viewer cannot decide here, or null when they can. */
+  cannotDecide: DecideBlock | null;
   onDecided: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -344,14 +344,9 @@ function ApprovalRow({
           <summary>Everything it would send</summary>
           <pre className="well">{JSON.stringify(request.input, null, 2)}</pre>
         </details>
-        {canDecide ? null : (
-          <p className="inbox-note">
-            This Studio can't decide. Run <code>graft approve {request.id}</code> with the
-            operator's database URL.
-          </p>
-        )}
+        {cannotDecide ? <DecideNote reason={cannotDecide} id={request.id} /> : null}
       </div>
-      {canDecide ? (
+      {cannotDecide ? null : (
         <div className="inbox-actions">
           <button
             type="button"
@@ -373,7 +368,27 @@ function ApprovalRow({
             Approve
           </button>
         </div>
-      ) : null}
+      )}
     </li>
+  );
+}
+
+/** One line on how this request gets decided when the viewer cannot decide it here. */
+function DecideNote({ reason, id }: { reason: DecideBlock; id: string }) {
+  if (reason === "not-signed-in") {
+    return (
+      <p className="inbox-note">
+        Sign in to decide this, or run <code>graft approve {id}</code>.
+      </p>
+    );
+  }
+  if (reason === "no-permission") {
+    return <p className="inbox-note">An admin decides this.</p>;
+  }
+  return (
+    <p className="inbox-note">
+      This Studio's database login can't decide. Run <code>graft approve {id}</code> with the
+      operator's database URL.
+    </p>
   );
 }

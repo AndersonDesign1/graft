@@ -48,6 +48,7 @@ import { projectRootOf } from "./server/project-root";
 import { assetStoreOf, urlOf, WORKSPACE_ROUTES } from "./server/workspace-routes";
 import type {
   ApprovalList,
+  DecideBlock,
   BranchList,
   CommitResultDto,
   CompilationList,
@@ -630,6 +631,20 @@ function buildSchema(collections: Record<string, AnyCollection>): SchemaList {
 }
 
 /**
+ * Why `principal` could not decide approvals on this Studio, in the order a
+ * decision checks: who is asking, their role, then the database login.
+ */
+async function decideBlock(
+  db: Parameters<typeof canDecideApprovals>[0],
+  principal: StudioPrincipal | undefined,
+): Promise<DecideBlock | null> {
+  if (!principal) return "not-signed-in";
+  if (principal.kind === "agent") return "no-permission";
+  if (!(principal.scopes ?? []).includes("approvals:decide")) return "no-permission";
+  return (await canDecideApprovals(db)) ? null : "database-login";
+}
+
+/**
  * Who a decision is attributed to: the signed-in caller. A mount with no
  * sign-in has no caller to attribute to, and a fixed mount identity would let
  * any local process, the agent that filed the request included, decide it.
@@ -940,9 +955,9 @@ const ROUTES: readonly Route[] = [
       // still sees that something is waiting, and who asked.
       const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
       const body: ApprovalList = {
-        // False under the runtime login, which cannot decide: the inbox then
-        // says to use `graft approve` instead of offering buttons that fail.
-        canDecide: await canDecideApprovals(db),
+        // The inbox shows buttons only when a decision would go through, and
+        // otherwise says how to decide.
+        cannotDecide: await decideBlock(db, principal),
         approvals: rows.map((row) => ({
           id: row.id,
           branchId: row.branchId,
