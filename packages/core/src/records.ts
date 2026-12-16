@@ -7,7 +7,7 @@
  * against its Zod schema (the same one Zod layer collections already carry), and
  * stamp actor + correlationId — the pre-audit-log breadcrumb trail.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError, MAX_RECORD_LIMIT } from "@usegraft/contracts";
 import type { DataRecordRow } from "@usegraft/db";
 import type { AnyCollection, DocumentData } from "./collection";
 import type { FunctionContext } from "./function";
@@ -26,8 +26,8 @@ export interface DataRecord<TData> {
   createdAt: Date;
 }
 
-/** Hard ceiling on rows any single read may scan. */
-export const MAX_RECORD_LIMIT = 500;
+/** Hard ceiling on rows any single read or search may return. */
+export { MAX_RECORD_LIMIT };
 
 export interface ListRecordsOptions {
   /**
@@ -157,7 +157,7 @@ function parseStoredRow<TCollection extends AnyCollection>(
 }
 
 export interface SearchRecordsOptions {
-  /** Max hits, best-ranked first. Defaults to 20. */
+  /** Max hits, best-ranked first. Defaults to 20, clamped to {@link MAX_RECORD_LIMIT}. */
   limit?: number;
 }
 

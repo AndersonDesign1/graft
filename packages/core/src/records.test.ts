@@ -3,7 +3,14 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { defineCollection } from "./collection";
 import { field } from "./field";
 import type { DataRecord, DataRecordHit, RecordContext } from "./records";
-import { deleteRecord, insertRecord, listRecords, searchRecords, updateRecord } from "./records";
+import {
+  deleteRecord,
+  insertRecord,
+  listRecords,
+  MAX_RECORD_LIMIT,
+  searchRecords,
+  updateRecord,
+} from "./records";
 
 const submissions = defineCollection({
   name: "submissions",
@@ -201,6 +208,32 @@ describe("searchRecords", () => {
     expect(hits).toHaveLength(1);
     expect(hits[0]).toMatchObject({ id: "r1", rank: 0.61 });
     expect(hits[0]?.data).toEqual({ email: "x@y.z", message: "call me" });
+  });
+
+  it("clamps a caller-supplied limit instead of passing it to Postgres", async () => {
+    const limits: number[] = [];
+    // SAFETY: the stub offers only the select chain searchData calls.
+    const db = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            orderBy: () => ({
+              limit: async (n: number) => {
+                limits.push(n);
+                return [];
+              },
+            }),
+          }),
+        }),
+      }),
+    } as unknown as Database;
+
+    await searchRecords(ctx(db), submissions, "call", { limit: 1_000_000_000 });
+    await searchRecords(ctx(db), submissions, "call", { limit: -1 });
+    await searchRecords(ctx(db), submissions, "call", { limit: Number.NaN });
+    await searchRecords(ctx(db), submissions, "call");
+
+    expect(limits).toEqual([MAX_RECORD_LIMIT, 1, 20, 20]);
   });
 
   it("rejects an empty query before touching the db", async () => {
