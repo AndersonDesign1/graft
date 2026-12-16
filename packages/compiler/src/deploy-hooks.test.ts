@@ -1,5 +1,5 @@
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Database, DeployHookRow } from "@usegraft/db";
 import {
@@ -85,6 +85,13 @@ describe("deployHookHostProblem", () => {
   });
 });
 
+/** The port a server listening on a TCP address took. */
+function portOf(server: { address(): AddressInfo | string | null }): number {
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("not listening on TCP");
+  return address.port;
+}
+
 describe("isInternalAddress", () => {
   it("reads IPv6 spellings of an IPv4 address", () => {
     expect(isInternalAddress("::ffff:7f00:1")).toBe(true);
@@ -102,13 +109,16 @@ describe("isInternalAddress", () => {
 });
 
 describe("delivery", () => {
+  // SAFETY: sendDeployHook only reads the database to record an outcome, and
+  // these tests check the returned outcome, never the record.
+  const noDatabase = {} as Database;
   const hook = (url: string): DeployHookRow =>
     ({ id: "h1", name: "Rebuild", url, secret: "s3cret" }) as DeployHookRow;
 
   it("does not call a hook whose host is internal, and says why", async () => {
     const fetch = vi.fn();
     const result = await sendDeployHook(
-      {} as Database,
+      noDatabase,
       hook("https://169.254.169.254/latest"),
       { event: "test", branch: "main", paths: [] },
       { fetch: fetch as never },
@@ -123,7 +133,7 @@ describe("delivery", () => {
   it("looks the name up again at delivery", async () => {
     const fetch = vi.fn();
     const result = await sendDeployHook(
-      {} as Database,
+      noDatabase,
       hook("https://hooks.example.com/x"),
       { event: "test", branch: "main", paths: [] },
       {
@@ -138,7 +148,7 @@ describe("delivery", () => {
   it("calls a hook at a public address", async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
     const result = await sendDeployHook(
-      {} as Database,
+      noDatabase,
       hook("https://hooks.example.com/x"),
       { event: "test", branch: "main", paths: [] },
       {
@@ -157,12 +167,10 @@ describe("delivery", () => {
     const lookup = async () =>
       lookups++ === 0 ? [{ address: "93.184.216.34" }] : [{ address: "10.0.0.5" }];
     const transport = vi.fn(async () => new Response(null, { status: 204 }));
-    const result = await sendDeployHook(
-      {} as Database,
-      hook("https://hooks.example.com/x"),
-      event,
-      { transport, lookup },
-    );
+    const result = await sendDeployHook(noDatabase, hook("https://hooks.example.com/x"), event, {
+      transport,
+      lookup,
+    });
     expect(lookups).toBe(1);
     expect(transport).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -189,7 +197,7 @@ describe("delivery", () => {
       servers.push(server);
       await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
       return {
-        origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+        origin: `http://127.0.0.1:${portOf(server)}`,
         hits,
       };
     };
@@ -199,7 +207,7 @@ describe("delivery", () => {
         expect(req.headers.authorization).toBe("Bearer s3cret");
         res.writeHead(200).end("ok");
       });
-      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event, {
+      const result = await sendDeployHook(noDatabase, hook(`${origin}/rebuild`), event, {
         allowLoopback: true,
       });
       expect(result).toMatchObject({ status: 200, error: null });
@@ -208,7 +216,7 @@ describe("delivery", () => {
 
     it("does not fire a loopback hook otherwise", async () => {
       const { origin, hits } = await listen((_req, res) => res.writeHead(200).end());
-      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event);
+      const result = await sendDeployHook(noDatabase, hook(`${origin}/rebuild`), event);
       expect(hits).toEqual([]);
       expect(result.status).toBeNull();
     });
@@ -218,11 +226,30 @@ describe("delivery", () => {
       const { origin } = await listen((_req, res) =>
         res.writeHead(302, { location: `${target.origin}/elsewhere` }).end(),
       );
-      const result = await sendDeployHook({} as Database, hook(`${origin}/rebuild`), event, {
+      const result = await sendDeployHook(noDatabase, hook(`${origin}/rebuild`), event, {
         allowLoopback: true,
       });
       expect(result.status).toBe(302);
       expect(target.hits).toEqual([]);
+    });
+
+    it("records a status outside 200 to 599 as a failed call", async () => {
+      const server = createNetServer((socket) => {
+        socket.once("data", () => socket.end("HTTP/1.1 600 Odd\r\ncontent-length: 0\r\n\r\n"));
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const port = portOf(server);
+      try {
+        const result = await sendDeployHook(
+          noDatabase,
+          hook(`http://127.0.0.1:${port}/rebuild`),
+          event,
+          { allowLoopback: true },
+        );
+        expect(result).toMatchObject({ status: null, error: expect.stringContaining("600") });
+      } finally {
+        server.close();
+      }
     });
   });
 });

@@ -349,6 +349,13 @@ function pinnedRequest({ url, address, headers, body, signal }: PinnedRequest): 
       (incoming) => {
         const status = incoming.statusCode ?? 0;
         const empty = status === 204 || status === 205 || status === 304;
+        // Response refuses a status outside 200 to 599, and a throw here
+        // would escape the promise, so such an answer is a failed call.
+        if (status < 200 || status > 599) {
+          incoming.destroy();
+          reject(new Error(`the hook answered with status ${status}`));
+          return;
+        }
         // SAFETY: Readable.toWeb of an IncomingMessage yields byte chunks.
         resolve(
           new Response(empty ? null : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>), {
