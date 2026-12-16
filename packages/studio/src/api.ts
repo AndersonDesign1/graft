@@ -175,8 +175,8 @@ export interface StudioPrincipal {
   /** For commit attribution when a save lands in git on this person's behalf. */
   name?: string;
   email?: string;
-  /** Scopes the credential carries. Absent means none — not "all". */
-  scopes?: readonly string[];
+  /** Scopes the credential carries. An empty list means none, never "all". */
+  scopes: readonly string[];
 }
 
 /**
@@ -935,7 +935,7 @@ const ROUTES: readonly Route[] = [
       const rows = await listPendingApprovals(requireDatabase(options, "Approvals"));
       // What a request carries is for the people who can decide it. A reader
       // still sees that something is waiting, and who asked.
-      const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
+      const showInput = !principal || principal.scopes.includes("approvals:decide");
       const body: ApprovalList = {
         approvals: rows.map((row) => ({
           id: row.id,
@@ -1125,7 +1125,7 @@ export function createStudioApiHandler(options: StudioApiOptions): StudioFetchHa
         }
         principal = resolved;
 
-        if (!(resolved.scopes ?? []).includes(matched.route.scope)) {
+        if (!resolved.scopes.includes(matched.route.scope)) {
           throw new GraftError({
             code: "UNAUTHORIZED",
             ...scopeRefusal(resolved, matched.route.scope),
@@ -1133,7 +1133,7 @@ export function createStudioApiHandler(options: StudioApiOptions): StudioFetchHa
               pathname,
               method,
               required: matched.route.scope,
-              held: resolved.scopes ?? [],
+              held: resolved.scopes,
             },
           });
         }

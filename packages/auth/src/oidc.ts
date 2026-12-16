@@ -6,10 +6,11 @@
  * Connect/Passport, …) and every bearer JWT must verify against one of them:
  * signature via the issuer's JWKS, `iss` match, `exp`, and (when configured)
  * `aud`. Verified claims become a FunctionActor: `sub` → id, scopes claim →
- * scopes.
+ * scopes. A token with no scopes claim holds the read scopes only.
  */
 import { GraftError } from "@usegraft/contracts";
 import type { FunctionActor } from "@usegraft/core";
+import { READ_SCOPES } from "./scopes";
 import {
   createLocalJWKSet,
   createRemoteJWKSet,
@@ -35,7 +36,8 @@ export interface TrustedIssuer {
   actorKind?: "agent" | "human";
   /**
    * Claim carrying scopes. Defaults to trying `scope` (space-separated string,
-   * the OAuth2 convention), then `scopes`, then `permissions` (arrays).
+   * the OAuth2 convention), then `scopes`, then `permissions` (arrays). A token
+   * with none of them holds the read scopes only.
    */
   scopesClaim?: string;
 }
@@ -49,14 +51,18 @@ function tokenInvalid(reason: string, details?: Record<string, unknown>): GraftE
   });
 }
 
-function readScopes(payload: JWTPayload, scopesClaim?: string): readonly string[] | undefined {
+/**
+ * The scopes a token claims. A token with no scope claim holds the read scopes
+ * only; the provider adds a `scope` claim to grant more.
+ */
+function readScopes(payload: JWTPayload, scopesClaim?: string): readonly string[] {
   const claims = scopesClaim ? [scopesClaim] : ["scope", "scopes", "permissions"];
   for (const claim of claims) {
     const value = payload[claim];
     if (typeof value === "string") return value.split(" ").filter(Boolean);
     if (Array.isArray(value) && value.every((v) => typeof v === "string")) return value;
   }
-  return undefined;
+  return READ_SCOPES;
 }
 
 /** One trusted issuer, with its key source resolved lazily and memoized. */

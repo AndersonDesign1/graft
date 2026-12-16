@@ -22,7 +22,8 @@ export interface ActorResolverOptions {
   /**
    * Static bearer tokens → actors, for development and self-host bootstrap.
    * Keep these out of production: no expiry, no scoping ceremony, one shared
-   * secret. Example: `{ [process.env.DEV_TOKEN!]: { kind: "human", id: "owner" } }`.
+   * secret. Every actor lists its scopes; `OPERATOR_SCOPES` is the full set.
+   * Example: `{ [process.env.DEV_TOKEN!]: { kind: "human", id: "owner", scopes: [...OPERATOR_SCOPES] } }`.
    */
   devTokens?: Record<string, FunctionActor>;
   /**
@@ -34,7 +35,7 @@ export interface ActorResolverOptions {
 
 export type ActorResolver = (request: Request) => Promise<FunctionActor>;
 
-const ANONYMOUS: FunctionActor = { kind: "anonymous" };
+const ANONYMOUS: FunctionActor = { kind: "anonymous", scopes: [] };
 
 const digest = (value: string): Buffer => createHash("sha256").update(value).digest();
 

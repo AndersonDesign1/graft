@@ -65,7 +65,7 @@ async function connect(store: ContentStore) {
     audit: false,
     source: "database",
     store,
-    actor: () => ({ kind: "agent", id: "agent-1" }),
+    actor: () => ({ kind: "agent", id: "agent-1", scopes: [] }),
     connectionActor: { kind: "agent", id: "agent-1", scopes: ["content:read", "content:write"] },
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

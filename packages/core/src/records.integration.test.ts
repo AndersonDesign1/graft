@@ -35,7 +35,7 @@ describe.skipIf(!runIntegration)("records -> data_records (integration)", () => 
     ctx = {
       db: handle.db,
       branch: BRANCH,
-      actor: { kind: "agent", id: "it-agent" },
+      actor: { kind: "agent", id: "it-agent", scopes: ["content:write"] },
       correlationId: "it-corr-1",
     };
   });

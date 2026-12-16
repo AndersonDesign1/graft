@@ -34,7 +34,11 @@ export interface FunctionActor {
   kind: "anonymous" | "agent" | "human";
   /** Stable identity (token subject, user id) — absent for anonymous. */
   id?: string;
-  scopes?: readonly string[];
+  /**
+   * What this actor may do. Always a list: an empty one means nothing, never
+   * everything. Anonymous actors carry `[]`.
+   */
+  scopes: readonly string[];
 }
 
 /** The standard context every function handler receives. */

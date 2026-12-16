@@ -37,7 +37,7 @@ export interface FunctionsHandlerOptions {
   branch?: string;
   /**
    * Resolve the caller from the request — the seam where @usegraft/auth plugs in.
-   * Defaults to `{ kind: "anonymous" }`.
+   * Defaults to `{ kind: "anonymous", scopes: [] }`.
    */
   actor?: (request: Request) => FunctionActor | Promise<FunctionActor>;
   /**
@@ -113,9 +113,9 @@ export type GraftFunctionsHandler = (request: Request) => Promise<Response>;
 /** Header carrying a consumed-on-use approval id for gated invocations. */
 export const APPROVAL_HEADER = "x-graft-approval";
 
-const ANONYMOUS: FunctionActor = { kind: "anonymous" };
+const ANONYMOUS: FunctionActor = { kind: "anonymous", scopes: [] };
 
-/** A mutation with no access rule needs one of these, when the token lists scopes. */
+/** A mutation with no access rule needs one of these in the actor's scopes. */
 const WRITE_SCOPES: readonly string[] = ["content:write", "studio:write"];
 
 /** HTTP status for a GraftError code; anything unmapped is a 400. */
@@ -271,7 +271,10 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
     const invoke = async (): Promise<{ status: string; response: Response }> => {
       const db = await getDb();
       const stores = await getStores();
-      actor = options.actor ? await options.actor(request) : ANONYMOUS;
+      // A resolver written in plain JavaScript can still omit the list; that
+      // holds no scopes, it does not hold them all.
+      const resolved = options.actor ? await options.actor(request) : ANONYMOUS;
+      actor = { ...resolved, scopes: resolved.scopes ?? [] };
 
       // Reserve before anything can refuse the call. Every attempt counts,
       // including denied and malformed ones — that is what makes the limit an
@@ -368,8 +371,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
 
       // Access policy: a custom rule is the whole policy; otherwise the
       // secure default applies — mutations deny anonymous actors unless the
-      // function opts out with `public: true`, and a caller whose token lists
-      // its scopes needs a write scope in them. Queries default to open (their
+      // function opts out with `public: true`, and every other caller needs
+      // a write scope in its scopes. Queries default to open (their
       // data is already reachable through the read SDK).
       if (fn.access) {
         if (!(await fn.access(ctx))) {
@@ -394,14 +397,13 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
       } else if (
         fn.kind === "mutation" &&
         fn.public !== true &&
-        actor.scopes !== undefined &&
         !actor.scopes.some((scope) => WRITE_SCOPES.includes(scope))
       ) {
         return fail(
           new GraftError({
             code: "UNAUTHORIZED",
             message: `"${name}" is a mutation and this token's scopes do not include a write scope.`,
-            fix: `Use a token that carries "content:write" or "studio:write", or give "${name}" an \`access\` rule that accepts this caller.`,
+            fix: `Use a token that carries "content:write" or "studio:write", or give "${name}" an \`access\` rule that accepts this caller. A token from a trusted issuer that carries no scope claim holds read scopes only: add a \`scope\` claim at the provider.`,
             details: { function: name, actor: actor.kind, held: actor.scopes },
           }),
         );
