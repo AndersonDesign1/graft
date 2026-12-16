@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { ErrorCodes, GraftError, type ErrorCode } from "@usegraft/contracts";
 import { UsageError } from "../args";
-import { formatJson } from "../output";
+import { formatJson, terminalSafe } from "../output";
 import { siteFetch } from "../remote/site-http";
 
 const STUDIO = "/api/studio/v1";
@@ -269,14 +269,14 @@ export async function apiCommand(options: ApiOptions): Promise<ApiOutcome> {
     const response = await siteFetch(request);
     const parsed = parseBody(await response.text());
     if (options.include) {
-      console.log(`HTTP ${response.status} ${response.statusText}`);
-      for (const [name, value] of response.headers) console.log(`${name}: ${value}`);
+      console.log(terminalSafe(`HTTP ${response.status} ${response.statusText}`));
+      for (const [name, value] of response.headers) console.log(terminalSafe(`${name}: ${value}`));
       console.log("");
     }
     // With --slurp the pages print together at the end; a failed answer
     // still prints at once, since it is the reason the command stops.
     if (!options.slurp || !response.ok) {
-      console.log(typeof parsed === "string" ? parsed : formatJson(parsed));
+      console.log(terminalSafe(typeof parsed === "string" ? parsed : formatJson(parsed)));
     }
     pages.push(parsed);
     if (!response.ok) {
@@ -301,7 +301,7 @@ export async function apiCommand(options: ApiOptions): Promise<ApiOutcome> {
     url = new URL(url);
     url.searchParams.set("cursor", next);
   }
-  if (options.slurp) console.log(formatJson(pages));
+  if (options.slurp) console.log(terminalSafe(formatJson(pages)));
   return { pages, status: 200 };
 }
 

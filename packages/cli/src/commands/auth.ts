@@ -9,6 +9,7 @@
  */
 import { GraftError } from "@usegraft/contracts";
 import { UsageError } from "../args";
+import { terminalSafe } from "../output";
 import {
   hostsFile,
   readableByOthers,
@@ -87,7 +88,7 @@ export function formatLogin(result: LoginResult): string[] {
     );
   }
   lines.push("Run commands against it with --remote, such as graft content list --remote.");
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 export interface LogoutResult {
@@ -200,7 +201,7 @@ export function formatAuthStatus(status: AuthStatus): string[] {
   if (status.exposed) {
     lines.push("", `${status.file} can be read by other users. Run: chmod 600 ${status.file}`);
   }
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 /** The token for a site, raw, for piping into another tool. */

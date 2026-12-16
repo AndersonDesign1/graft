@@ -27,6 +27,16 @@ describe("announce", () => {
   });
 });
 
+describe("announce with a publisher's name", () => {
+  it("prints no escape sequence from the name or the path", () => {
+    const lines = announce([
+      { path: "posts/a\x1b[2J.mdx", version: "a", publishedBy: "Eve\x1b]8;;http://x\x07" },
+    ]);
+    expect(lines.join("\n")).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+    expect(lines[0]).toContain("Eve");
+  });
+});
+
 // Each runs a real compile, file watchers and a child process: give them room.
 describe("graft dev -- <command>", { timeout: 30_000 }, () => {
   const here = fileURLToPath(new URL(".", import.meta.url));

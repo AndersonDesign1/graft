@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { exitCodeFor, formatJson, redact, reportError } from "./output";
+import { exitCodeFor, formatJson, redact, reportError, terminalSafe } from "./output";
 
 describe("formatJson", () => {
   it("indents for a terminal and keeps a pipe to one line", () => {
@@ -11,6 +11,21 @@ describe("formatJson", () => {
 describe("redact", () => {
   it("hides a Studio agent token but keeps its recognizable start", () => {
     expect(redact("Bearer graft_at_abc123DEF_-xyz failed")).toBe("Bearer graft_at_abc1… failed");
+  });
+});
+
+describe("terminalSafe", () => {
+  it("replaces escape sequences and other control characters", () => {
+    expect(terminalSafe("a\x1b]8;;http://x\x07b")).toBe("a\uFFFD]8;;http://x\uFFFDb");
+    expect(terminalSafe("\x1b[2Jgone")).toBe("\uFFFD[2Jgone");
+    expect(terminalSafe("c1\u009b31m del\x7f")).toBe("c1\uFFFD31m del\uFFFD");
+    expect(terminalSafe("lone\rreturn")).toBe("lone\uFFFDreturn");
+  });
+
+  it("keeps newlines, tabs, CRLF line ends and ordinary text", () => {
+    expect(terminalSafe("one\ntwo\tthree\r\nfour é 日本 🙂")).toBe(
+      "one\ntwo\tthree\nfour é 日本 🙂",
+    );
   });
 });
 
@@ -53,6 +68,12 @@ describe("reportError", () => {
       "  fix: Run graft init.",
       '  details: {"cwd":"/tmp"}',
     ]);
+  });
+
+  it("prints a site's message and fix without its escape sequences", () => {
+    reportError({ ...error, message: "ok\x1b[2J", fix: "run \x1b]0;x\x07it" }, false);
+    expect(errors.join("\n")).not.toContain("\x1b");
+    expect(errors.join("\n")).not.toContain("\x07");
   });
 
   it("prints one JSON line for a script", () => {
