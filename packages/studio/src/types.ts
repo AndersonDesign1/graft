@@ -224,7 +224,16 @@ export interface PendingApprovalDto {
   createdAt: string;
 }
 
+/**
+ * Why the caller cannot decide approvals in this Studio: the database login
+ * may not (a hardened runtime role), nobody is signed in, or the person's
+ * role has no `approvals:decide`.
+ */
+export type DecideBlock = "database-login" | "not-signed-in" | "no-permission";
+
 export interface ApprovalList {
+  /** Why the caller cannot decide here, or null when they can. */
+  cannotDecide: DecideBlock | null;
   approvals: PendingApprovalDto[];
 }
 

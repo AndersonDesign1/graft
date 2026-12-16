@@ -3,7 +3,7 @@
 # Source: ERROR_KNOWLEDGE in packages/mcp/src/explain.ts
 # Regenerate: node scripts/gen-error-docs.mjs
 title: Error reference
-description: "Every Graft error code, what it means, and how to recover. 51 codes."
+description: "Every Graft error code, what it means, and how to recover. 52 codes."
 section: Reference
 order: 5
 ---
@@ -18,7 +18,7 @@ you can tell whether the fix applies or something else is wrong.
 Agents can read the same entries without leaving their tools: the
 `explain_error` MCP tool returns them for any code.
 
-There are 51 codes, listed alphabetically.
+There are 52 codes, listed alphabetically.
 
 ## Codes
 
@@ -49,6 +49,19 @@ An approval id was supplied (the `approval` argument over MCP, the x-graft-appro
 **How to recover**
 
 pending → wait for the human decision; denied → do not retry, ask the operator; already_consumed or not_found → call again without the approval id to file a fresh request; mismatch → retry with exactly the approved input.
+
+### APPROVAL_NEEDS_OPERATOR
+
+The database login this server runs with is the runtime role, which can file and spend approvals but has no right to decide one. Deciding is the operator's job.
+
+**Usually because**
+
+- Approve or Deny in Studio on a hardened deployment, such as the container's default setup
+- decide_approval over MCP against a database the server reaches as the runtime role
+
+**How to recover**
+
+Run `graft approve <id>` (or `graft deny <id>`) with the operator's database URL as DATABASE_URL. Do not give the runtime role UPDATE on approvals: that split is what keeps a stolen runtime login from approving its own request.
 
 ### APPROVAL_SELF_DECISION
 
