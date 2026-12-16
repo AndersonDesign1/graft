@@ -109,6 +109,14 @@ for. `overwrite: true` needs the `content:publish` scope.
 with the right extension. To replace a file, use a token with the Publish
 level, or upload under a new key.
 
+**The local asset folder stores passive files only.** With no bucket
+configured, uploads go to the site's `public/` or `static/` folder. That
+folder now takes PNG, JPEG, WebP, AVIF, GIF, PDF and video files, and refuses
+SVG. Files already there are untouched.
+
+**What to do:** convert SVG uploads to PNG or WebP, or set the `S3_*`
+variables to use a bucket store, which serves SVG from its own address.
+
 **Deploy hooks call public addresses only.** A hook whose host resolves to a
 private, loopback, link-local or shared network address is refused when it
 is saved and again when it is called. A hook on `localhost` works only from a
