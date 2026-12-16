@@ -157,6 +157,22 @@ describe.skipIf(!runIntegration)("MCP on a database-sourced project (integration
     expect(await live()).toEqual([]);
   });
 
+  it("treats a null in expected as a reviewed deletion", async () => {
+    const publisher = await connect(["content:write", "content:publish"]);
+    await publisher.call("write_content", {
+      collection: "pages",
+      slug: "old",
+      data: { title: "Replaced" },
+    });
+    const refused = await publisher.call("publish_drafts", {
+      paths: ["pages/old.mdx"],
+      expected: { "pages/old.mdx": null },
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.payload.error).toBe("CONTENT_CONFLICT");
+    expect(await live()).toEqual([]);
+  });
+
   it("refuses to read a document that only exists as a stale file", async () => {
     const { call, contentDir } = await connect(["content:write"]);
     writeFileSync(join(contentDir, "pages", "ghost.mdx"), "---\ntitle: Ghost\n---\n");

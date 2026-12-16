@@ -117,10 +117,10 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
           .optional()
           .describe("Per-path conflict resolution from an earlier CONTENT_CONFLICT"),
         expected: z
-          .record(z.string(), z.string())
+          .record(z.string(), z.string().nullable())
           .optional()
           .describe(
-            "The draft version of each path you reviewed (the version from list_drafts). A path whose draft changed since is refused with CONTENT_CONFLICT and nothing is published.",
+            "The draft version of each path you reviewed (the version from list_drafts; null when you reviewed a deletion). A path whose draft changed since is refused with CONTENT_CONFLICT and nothing is published.",
           ),
       },
     },

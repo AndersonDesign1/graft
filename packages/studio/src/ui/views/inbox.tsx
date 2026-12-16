@@ -15,6 +15,7 @@ import { describeRequest, inputSummary } from "../lib/approvals";
 import { absoluteTime, plural, relativeTime } from "../lib/format";
 import { RetryNotice } from "../components/primitives";
 import { useDatabase, useStudio, useWorkspaceError } from "../lib/studio";
+import { reviewedVersions } from "../lib/reviewed";
 import { useResource } from "../lib/use-resource";
 
 export function InboxView({ onDecided }: { onDecided?: () => void }) {
@@ -180,11 +181,7 @@ function ReviewRow({
           paths: review.paths ?? [],
           message: review.title,
           // The draft versions this row showed: a draft rewritten since is refused.
-          expected: Object.fromEntries(
-            covered.flatMap((item) =>
-              "version" in item && item.version ? [[item.path, item.version]] : [],
-            ),
-          ),
+          expected: reviewedVersions(covered.filter((item) => "version" in item)),
         }),
       });
       toast.success(

@@ -201,7 +201,10 @@ export class DatabaseStore implements ContentStore {
       // locked, so a draft rewritten after approval is refused.
       drafts: heads.map((head) => ({
         path: head.path,
-        version: options.expected?.[head.path] ?? head.draft?.version ?? null,
+        version:
+          options.expected && Object.hasOwn(options.expected, head.path)
+            ? (options.expected[head.path] ?? null)
+            : (head.draft?.version ?? null),
       })),
       actor: revisionActor(options.actor),
       // Checked against the documents live once the content lock is held, so

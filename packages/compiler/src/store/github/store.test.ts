@@ -334,6 +334,82 @@ describe("GitHubStore: publishing", () => {
     expect(fake.files()["content/products/shirt.mdx"]).toBe(`${shirt}mine again\n`);
   });
 
+  it("refuses a draft rewritten since it was reviewed, and commits nothing", async () => {
+    const { fake, store } = setup();
+    await store.write("products/shirt.mdx", `${shirt}reviewed\n`, { actor: ana });
+    const reviewed = (await store.drafts.changes(ana))[0]?.version as string;
+    await store.write("products/shirt.mdx", `${shirt}rewritten\n`, { actor: ana });
+    const before = fake.files();
+
+    const error = await caught(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["products/shirt.mdx"],
+        expected: { "products/shirt.mdx": reviewed },
+      }),
+    );
+    expect(error.code).toBe("CONTENT_CONFLICT");
+    expect(error.details).toEqual({ stale: ["products/shirt.mdx"] });
+    expect(fake.files()).toEqual(before);
+
+    const latest = (await store.drafts.changes(ana))[0]?.version as string;
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["products/shirt.mdx"],
+      expected: { "products/shirt.mdx": latest },
+    });
+    expect(fake.files()["content/products/shirt.mdx"]).toBe(`${shirt}rewritten\n`);
+  });
+
+  it("checks the reviewed version again when the publish retries", async () => {
+    const { fake, store } = setup();
+    await store.write("products/shirt.mdx", `${shirt}reviewed\n`, { actor: ana });
+    const reviewed = (await store.drafts.changes(ana))[0]?.version as string;
+    // Production moves during the publish, and the draft changes with it.
+    fake.failNext("PATCH", "/repos/acme/shop/git/refs/heads/main", 422, 1, () => {
+      fake.push("graft-studio/drafts/ana", {
+        "content/products/shirt.mdx": `${shirt}rewritten\n`,
+      });
+    });
+    const error = await caught(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["products/shirt.mdx"],
+        expected: { "products/shirt.mdx": reviewed },
+      }),
+    );
+    expect(error.code).toBe("CONTENT_CONFLICT");
+    expect(fake.files()["content/products/shirt.mdx"]).toBe(shirt);
+  });
+
+  it("refuses a reviewed deletion once the draft has content again", async () => {
+    const { fake, store } = setup();
+    await store.write("products/shirt.mdx", null, { actor: ana });
+    expect((await store.drafts.changes(ana))[0]).toMatchObject({ kind: "deleted", version: null });
+    await store.write("products/shirt.mdx", `${shirt}new\n`, { actor: ana });
+
+    const error = await caught(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["products/shirt.mdx"],
+        expected: { "products/shirt.mdx": null },
+      }),
+    );
+    expect(error.code).toBe("CONTENT_CONFLICT");
+    expect(fake.files()["content/products/shirt.mdx"]).toBe(shirt);
+  });
+
+  it("publishes a reviewed deletion that is still a deletion", async () => {
+    const { fake, store } = setup();
+    await store.write("products/shirt.mdx", null, { actor: ana });
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["products/shirt.mdx"],
+      expected: { "products/shirt.mdx": null },
+    });
+    expect(fake.files()["content/products/shirt.mdx"]).toBeUndefined();
+  });
+
   it("can keep the published version and drop the draft instead", async () => {
     const { fake, store } = setup();
     await store.write("products/shirt.mdx", `${shirt}mine\n`, { actor: ana });
