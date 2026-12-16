@@ -458,13 +458,35 @@ describe("trustedIssuersFromEnv", () => {
     expect(trustedIssuersFromEnv({ GRAFT_TRUSTED_AUDIENCE: "api" })).toEqual([]);
   });
 
-  it("defaults to agent callers with the audience unchecked", () => {
+  it("defaults to agent callers", () => {
     expect(
-      trustedIssuersFromEnv({ GRAFT_TRUSTED_ISSUERS: "https://a.example, https://b.example" }),
+      trustedIssuersFromEnv({
+        GRAFT_TRUSTED_ISSUERS: "https://a.example, https://b.example",
+        GRAFT_TRUSTED_AUDIENCE: "api",
+      }),
     ).toEqual([
-      { issuer: "https://a.example", actorKind: "agent" },
-      { issuer: "https://b.example", actorKind: "agent" },
+      { issuer: "https://a.example", actorKind: "agent", audience: ["api"] },
+      { issuer: "https://b.example", actorKind: "agent", audience: ["api"] },
     ]);
+  });
+
+  it("refuses issuers with no audience, naming both variables that can supply one", () => {
+    expect(() => trustedIssuersFromEnv({ GRAFT_TRUSTED_ISSUERS: "https://a.example" })).toThrow(
+      expect.objectContaining({
+        code: "INPUT_VALIDATION_FAILED",
+        fix: expect.stringMatching(/GRAFT_TRUSTED_AUDIENCE.*GRAFT_MCP_PUBLIC_URL/),
+      }),
+    );
+  });
+
+  it("refuses a plain http issuer that is not on this machine", () => {
+    const env = { GRAFT_TRUSTED_AUDIENCE: "api" };
+    expect(() =>
+      trustedIssuersFromEnv({ ...env, GRAFT_TRUSTED_ISSUERS: "http://id.example.com" }),
+    ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));
+    expect(
+      trustedIssuersFromEnv({ ...env, GRAFT_TRUSTED_ISSUERS: "http://127.0.0.1:8080" }),
+    ).toHaveLength(1);
   });
 
   it("applies the audience and actor kind to every issuer", () => {
@@ -501,6 +523,7 @@ describe("trustedIssuersFromEnv", () => {
     expect(() =>
       trustedIssuersFromEnv({
         GRAFT_TRUSTED_ISSUERS: "https://a.example",
+        GRAFT_TRUSTED_AUDIENCE: "api",
         GRAFT_TRUSTED_ACTOR_KIND: "humans",
       }),
     ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));

@@ -65,17 +65,26 @@ describe("actorOptions", () => {
     });
   });
 
+  it("refuses trusted issuers with no audience when the routes build their resolver", () => {
+    // The Nuxt module builds its resolver on the first request, so that is
+    // where the refusal lands.
+    expect(() => actorOptions({ trustedIssuers: "https://a.test" })).toThrow(
+      expect.objectContaining({ code: "CONFIG_INVALID" }),
+    );
+  });
+
   it("splits trusted issuers on commas and spaces", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(
       actorOptions({
         trustedIssuers: "https://a.test, https://b.test  https://c.test",
+        trustedAudience: "api",
       }),
     ).toEqual({
       issuers: [
-        { issuer: "https://a.test", actorKind: "agent" },
-        { issuer: "https://b.test", actorKind: "agent" },
-        { issuer: "https://c.test", actorKind: "agent" },
+        { issuer: "https://a.test", actorKind: "agent", audience: ["api"] },
+        { issuer: "https://b.test", actorKind: "agent", audience: ["api"] },
+        { issuer: "https://c.test", actorKind: "agent", audience: ["api"] },
       ],
       devTokens: undefined,
     });

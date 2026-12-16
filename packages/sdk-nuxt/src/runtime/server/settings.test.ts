@@ -79,10 +79,21 @@ describe("trustedIssuersFor", () => {
     ]);
   });
 
-  it("leaves the audience unchecked when it is unset, and records token holders as agents", () => {
-    expect(trustedIssuersFor(runtimeSettings({ trustedIssuers: "https://a.test" }))).toEqual([
-      { issuer: "https://a.test", actorKind: "agent" },
-    ]);
+  it("refuses issuers with no audience, naming the variable that sets one", () => {
+    expect(() => trustedIssuersFor(runtimeSettings({ trustedIssuers: "https://a.test" }))).toThrow(
+      expect.objectContaining({
+        code: "CONFIG_INVALID",
+        fix: expect.stringMatching(/NUXT_GRAFT_TRUSTED_AUDIENCE/),
+      }),
+    );
+  });
+
+  it("records token holders as agents unless told otherwise", () => {
+    expect(
+      trustedIssuersFor(
+        runtimeSettings({ trustedIssuers: "https://a.test", trustedAudience: "api" }),
+      ),
+    ).toEqual([{ issuer: "https://a.test", actorKind: "agent", audience: ["api"] }]);
   });
 
   it("refuses an audience made only of separators, which would turn the check off", () => {
@@ -106,6 +117,7 @@ describe("trustedIssuersFor", () => {
       trustedIssuersFor(
         runtimeSettings({
           trustedIssuers: "https://a.test",
+          trustedAudience: "api",
           trustedActorKind: "robot",
         }),
       ),

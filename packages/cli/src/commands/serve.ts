@@ -321,8 +321,9 @@ function listFromEnv(raw: string | undefined): string[] {
  * GRAFT_TRUSTED_ISSUERS plus the two settings an embedded resolver gets per
  * issuer, applied to every issuer listed:
  *   GRAFT_TRUSTED_AUDIENCE   — accepted `aud` values (comma/space-separated).
- *                              Unset leaves the audience unchecked, which serve
- *                              warns about at boot.
+ *                              Required with GRAFT_TRUSTED_ISSUERS unless
+ *                              GRAFT_MCP_PUBLIC_URL is set: serve refuses to
+ *                              start with no audience to check.
  *   GRAFT_TRUSTED_ACTOR_KIND — "agent" (default) or "human": what the audit log
  *                              records these callers as.
  * Issuers that need different settings each belong in an embedded resolver.
@@ -341,7 +342,11 @@ export function trustedIssuersFromEnv(
     },
     {
       code: "INPUT_VALIDATION_FAILED",
-      variables: { audience: "GRAFT_TRUSTED_AUDIENCE", actorKind: "GRAFT_TRUSTED_ACTOR_KIND" },
+      variables: {
+        audience: "GRAFT_TRUSTED_AUDIENCE",
+        actorKind: "GRAFT_TRUSTED_ACTOR_KIND",
+        resource: "GRAFT_MCP_PUBLIC_URL",
+      },
     },
   );
 }
@@ -635,14 +640,6 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
         "and refuses anonymous ones. GRAFT_DEV_TOKEN and GRAFT_TRUSTED_ISSUERS add other ways in.",
     );
   }
-  if (issuers.length > 0 && issuers.every((issuer) => issuer.audience === undefined)) {
-    console.warn(
-      "[graft serve] WARNING: GRAFT_TRUSTED_ISSUERS is set without GRAFT_TRUSTED_AUDIENCE — " +
-        "any token those issuers sign is accepted, including one minted for another of your apps. " +
-        "Set GRAFT_TRUSTED_AUDIENCE to the audience your provider puts in tokens for this API.",
-    );
-  }
-
   // Every boot, not once at deploy time. This is the setting that turns off the
   // gate on irreversible work, and the log is where a mistake is actually
   // noticed — a reviewer who missed the config line still sees this.

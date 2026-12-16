@@ -11,6 +11,13 @@ const baseOpts = {
   contentDir: "/tmp/graft-content",
 };
 
+// Someone signed in who may decide approvals.
+const signedIn = () => ({
+  kind: "human" as const,
+  id: "person-1",
+  scopes: ["studio:read", "approvals:decide"],
+});
+
 describe("createStudioApiHandler", () => {
   it("serves the OpenAPI document", async () => {
     const handler = createStudioApiHandler(baseOpts);
@@ -42,6 +49,27 @@ describe("createStudioApiHandler", () => {
     expect(await res.json()).toMatchObject({ details: { required: "studio:publish" } });
   });
 
+  it("refuses an approval decision when no one is signed in, and says where to decide", async () => {
+    // A mount with no sign-in used to record every decision as one fixed
+    // identity, so any local process could approve what it had asked for.
+    const handler = createStudioApiHandler({
+      ...baseOpts,
+      decider: { kind: "agent", id: "studio-serve" },
+    });
+    const res = await handler(
+      new Request("http://localhost/api/studio/v1/approvals/abc/decide", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decision: "approved" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({
+      error: "UNAUTHORIZED",
+      fix: expect.stringMatching(/Sign in to Studio.*graft approve/),
+    });
+  });
+
   it("separates deciding approvals from writing content", async () => {
     // A credential that may commit content still may not decide the human gate.
     const handler = createStudioApiHandler({
@@ -66,6 +94,7 @@ describe("createStudioApiHandler", () => {
   it("refuses a JSON body over 1 MiB with 413 PAYLOAD_TOO_LARGE, before touching the database", async () => {
     const handler = createStudioApiHandler({
       ...baseOpts,
+      authenticate: signedIn,
       db: new Proxy(
         {},
         {
@@ -116,7 +145,11 @@ describe("createStudioApiHandler", () => {
   });
 
   it("raises the JSON limit to maxBodyBytes, and refuses one that is not a byte count", async () => {
-    const handler = createStudioApiHandler({ ...baseOpts, maxBodyBytes: 4 * 1024 * 1024 });
+    const handler = createStudioApiHandler({
+      ...baseOpts,
+      authenticate: signedIn,
+      maxBodyBytes: 4 * 1024 * 1024,
+    });
     const res = await handler(
       new Request("http://localhost/api/studio/v1/approvals/abc/decide", {
         method: "POST",
@@ -149,7 +182,7 @@ describe("createStudioApiHandler", () => {
     // whole-origin comparison saw https:// from the browser and rejected every
     // save, compile, commit and approval decision in that topology. Caught by
     // an independent review, not by me.
-    const handler = createStudioApiHandler(baseOpts);
+    const handler = createStudioApiHandler({ ...baseOpts, authenticate: signedIn });
     const res = await handler(
       new Request("http://studio.example.com/api/studio/v1/approvals/abc/decide", {
         method: "POST",
@@ -246,7 +279,7 @@ describe("createStudioApiHandler", () => {
   });
 
   it("validates decide body", async () => {
-    const handler = createStudioApiHandler(baseOpts);
+    const handler = createStudioApiHandler({ ...baseOpts, authenticate: signedIn });
     const res = await handler(
       new Request("http://localhost/api/studio/v1/approvals/abc/decide", {
         method: "POST",
