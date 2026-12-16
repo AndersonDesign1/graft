@@ -85,6 +85,13 @@ describe("isInternalAddress", () => {
     expect(isInternalAddress("::ffff:808:808")).toBe(false);
     expect(isInternalAddress("2002:7f00:1::")).toBe(true);
   });
+
+  it("reads a dotted IPv4 tail on an IPv6 address", () => {
+    expect(isInternalAddress("::ffff:127.0.0.1")).toBe(true);
+    expect(isInternalAddress("::ffff:10.1.2.3")).toBe(true);
+    expect(isInternalAddress("64:ff9b::192.168.0.1")).toBe(true);
+    expect(isInternalAddress("::ffff:8.8.8.8")).toBe(false);
+  });
 });
 
 describe("delivery", () => {

@@ -160,10 +160,12 @@ function isInternalV4([a, b, c]: readonly [number, number, number, number]): boo
 /** Eight 16-bit groups of an IPv6 address, or null if it doesn't parse. */
 function expandV6(address: string): number[] | null {
   let text = address.split("%")[0] ?? "";
-  const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
+  // A dotted IPv4 tail can only be the last group, so match that group alone.
+  const lastGroup = text.lastIndexOf(":") + 1;
+  const tail = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text.slice(lastGroup));
   if (tail) {
     const [, a, b, c, d] = tail.map(Number) as [number, number, number, number, number];
-    text = `${text.slice(0, tail.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+    text = `${text.slice(0, lastGroup)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
   }
   const halves = text.split("::");
   if (halves.length > 2) return null;
