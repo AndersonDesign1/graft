@@ -45,6 +45,39 @@ export function getRequestPeer(request: Request): string | undefined {
  * anything it likes and never reach that far.
  */
 export function rateIdentity(request: Request, trustedProxyHops: number): string {
+  const address = rawIdentity(request, trustedProxyHops);
+  return address === "unknown" ? address : groupAddress(address);
+}
+
+/**
+ * One caller per IPv6 /64, which is what a single subscriber is routinely
+ * given: counting each address separately would hand them a fresh budget per
+ * request. IPv4 and IPv4-mapped addresses stay whole, and anything that does
+ * not parse as IPv6 is returned as it came.
+ */
+function groupAddress(address: string): string {
+  let text = address.trim();
+  if (text.startsWith("[") && text.endsWith("]")) text = text.slice(1, -1);
+  const zone = text.indexOf("%");
+  if (zone !== -1) text = text.slice(0, zone);
+  if (!text.includes(":")) return address;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(text);
+  if (mapped?.[1]) return mapped[1];
+
+  const halves = text.split("::");
+  if (halves.length > 2) return address;
+  const head = halves[0] === "" ? [] : (halves[0] ?? "").split(":");
+  const tail = halves.length === 2 && halves[1] !== "" ? (halves[1] ?? "").split(":") : [];
+  const groups = [...head, ...tail];
+  const fill = 8 - groups.length;
+  if (halves.length === 2 ? fill < 1 : fill !== 0) return address;
+  const full = [...head, ...Array<string>(halves.length === 2 ? fill : 0).fill("0"), ...tail];
+  if (full.length !== 8 || !full.every((group) => /^[0-9a-f]{1,4}$/i.test(group))) return address;
+  const prefix = full.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16));
+  return `${prefix.join(":")}::/64`;
+}
+
+function rawIdentity(request: Request, trustedProxyHops: number): string {
   if (trustedProxyHops > 0) {
     const forwarded = request.headers.get("x-forwarded-for");
     if (forwarded) {

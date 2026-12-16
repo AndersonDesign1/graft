@@ -1,7 +1,7 @@
 import { GraftError, setRequestPeer } from "@usegraft/contracts";
 import { AUDIT_IN_FLIGHT } from "@usegraft/db";
 import type { ApprovalStore, AuditEntry, AuditStore, Database } from "@usegraft/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { field } from "./field";
 import { defineFunction, type FunctionContext } from "./function";
 import {
@@ -231,11 +231,15 @@ describe("createFunctionsHandler", () => {
   });
 
   it("wraps unexpected throws as 500 FUNCTION_EXECUTION_FAILED with correlationId", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await handler(post("boom", {}));
     expect(res.status).toBe(500);
+    expect(logged.mock.calls[0]?.[1]).toMatchObject({ message: "kaboom" });
+    logged.mockRestore();
     const body = await json(res);
     expect(body.error).toBe("FUNCTION_EXECUTION_FAILED");
-    expect(body.message).toContain("kaboom");
+    expect(body.message).not.toContain("kaboom");
+    expect(JSON.stringify(body)).not.toContain("kaboom");
     expect(body.details.correlationId).toBe(res.headers.get("x-graft-correlation-id"));
   });
 
@@ -377,7 +381,16 @@ const limited = defineFunction({
   handler: () => ({ ok: true }),
 });
 
-const p34functions = { echo, whoami, guardedMutation, publicMutation, nuke, limited };
+const guessed = defineFunction({
+  name: "guessed",
+  kind: "query",
+  rateLimit: { limit: 2, windowSeconds: 60 },
+  input: { code: field.string() },
+  access: ({ input }) => input.code === "right",
+  handler: () => ({ ok: true }),
+});
+
+const p34functions = { echo, whoami, guardedMutation, publicMutation, nuke, limited, guessed };
 
 interface MemoryAuditEntry extends AuditEntry {
   id: string;
@@ -665,6 +678,27 @@ describe("rate limits (P3.4)", () => {
     // 2 ok + 2 rate-limited, all audited
     expect(stores.auditRows.filter((e) => e.status === "ok")).toHaveLength(2);
     expect(stores.auditRows.filter((e) => e.status === "RATE_LIMITED")).toHaveLength(2);
+  });
+
+  it("refuses a caller over the limit before the access rule runs", async () => {
+    const stores = memoryStores();
+    const handler = p34handler(stores);
+    const statuses: number[] = [];
+    for (const code of ["a", "b", "c", "d"]) {
+      statuses.push((await handler(post("guessed", { code }))).status);
+    }
+    // Two denied attempts use the budget, then the limit applies even to a
+    // caller who would now send the right answer.
+    expect(statuses).toEqual([401, 401, 429, 429]);
+    expect((await handler(post("guessed", { code: "right" }))).status).toBe(429);
+  });
+
+  it("refuses a caller over the limit before input validation", async () => {
+    const stores = memoryStores();
+    const handler = p34handler(stores);
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) statuses.push((await handler(post("guessed", {}))).status);
+    expect(statuses).toEqual([400, 400, 429, 429]);
   });
 
   it("limits are per caller: another actor has its own budget", async () => {

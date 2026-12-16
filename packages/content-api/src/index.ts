@@ -346,11 +346,11 @@ function assertNoBranchOverride(url: URL): void {
  * a deployment that needs an exact global limit puts it in the proxy that is
  * already terminating TLS.
  *
- * The map is bounded by the distinct identities seen inside one window, which
- * is bounded by real traffic rather than by anything a caller controls: with
- * `trustedProxyHops` at its default, `rateIdentity` never reads
- * `x-forwarded-for`, so an attacker cannot mint identities to grow it. The
- * sweep keeps that true across windows.
+ * The map is bounded by the distinct identities seen inside one window. A
+ * caller is an IPv6 /64 or an IPv4 address (`rateIdentity`), so rotating
+ * addresses inside one allocation does not mint buckets. The sweep runs at
+ * most once per window, and a hard cap drops the oldest bucket first, so
+ * neither memory nor the per-request cost grows with the number of callers.
  */
 function createRateLimiter(
   limit: number,
@@ -358,13 +358,12 @@ function createRateLimiter(
 ): (identity: string, now: number) => number | undefined {
   const windowMs = windowSeconds * 1000;
   const buckets = new Map<string, { count: number; resetAt: number }>();
-  // Sweeping every request would make each read O(identities). Sweeping only
-  // once the map is larger than a busy window plausibly needs keeps the common
-  // path O(1) and still collects everything expired.
-  const SWEEP_THRESHOLD = 4096;
+  const MAX_BUCKETS = 10_000;
+  let nextSweepAt = 0;
 
   return (identity, now) => {
-    if (buckets.size >= SWEEP_THRESHOLD) {
+    if (now >= nextSweepAt) {
+      nextSweepAt = now + windowMs;
       for (const [key, bucket] of buckets) {
         if (bucket.resetAt <= now) buckets.delete(key);
       }
@@ -372,6 +371,11 @@ function createRateLimiter(
 
     const bucket = buckets.get(identity);
     if (bucket === undefined || bucket.resetAt <= now) {
+      buckets.delete(identity);
+      if (buckets.size >= MAX_BUCKETS) {
+        const oldest = buckets.keys().next();
+        if (!oldest.done) buckets.delete(oldest.value);
+      }
       buckets.set(identity, { count: 1, resetAt: now + windowMs });
       return undefined;
     }
@@ -531,12 +535,17 @@ export function createContentApiHandler(options: ContentApiHandlerOptions): Cont
         cors,
       );
     } catch (error) {
+      if (!(error instanceof GraftError)) {
+        console.error("graft content api failed to read its index:", error);
+      }
       const graftError =
         error instanceof GraftError
           ? error
-          : protocolError(
-              `Content API failed to read its index: ${error instanceof Error ? error.message : String(error)}`,
-            );
+          : new GraftError({
+              code: "FUNCTION_EXECUTION_FAILED",
+              message: "Content API failed to read its index.",
+              fix: "Retry in a moment. If it keeps failing, ask the site operator to check the server log.",
+            });
       // Errors carry them too: without the header the browser hides the body,
       // and a caller debugging a 400 sees an opaque network failure instead of
       // the `fix` this API went to the trouble of sending.

@@ -294,6 +294,40 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
         }
       }
 
+      // Rate limit — a count of this caller's recent audit rows for this
+      // function (every attempt counts, including failed ones). It runs right
+      // after the reservation, before the body is read, validated or checked
+      // against the access rule, so a malformed or denied attempt is refused
+      // once the caller is over the limit instead of only being counted.
+      //
+      // This attempt's own row already exists — it was reserved as soon as the
+      // caller was known — so the count includes it and the comparison is
+      // strict. Counting first and recording last left a window spanning the
+      // entire invocation: N concurrent requests all read the same count, all
+      // saw room, and all ran.
+      const rateLimit = fn.rateLimit ?? options.rateLimit;
+      if (rateLimit && stores.audit) {
+        const since = new Date(Date.now() - rateLimit.windowSeconds * 1000);
+        const used = await stores.audit.countSince(rateKey(), name, since);
+        // `used` includes this attempt's own reserved row, so the comparison is
+        // strict: at the limit, the row we just inserted is the one over it.
+        if (used > rateLimit.limit) {
+          return fail(
+            new GraftError({
+              code: "RATE_LIMITED",
+              message: `"${name}" allows ${rateLimit.limit} calls per ${rateLimit.windowSeconds}s per caller; this caller has made ${used}.`,
+              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries — every attempt, including rejected ones, counts against the limit.`,
+              details: {
+                function: name,
+                limit: rateLimit.limit,
+                windowSeconds: rateLimit.windowSeconds,
+              },
+            }),
+            { "retry-after": String(rateLimit.windowSeconds) },
+          );
+        }
+      }
+
       let raw: unknown;
       try {
         const text = await readBodyText(request, maxBodyBytes);
@@ -371,37 +405,6 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             details: { function: name, actor: actor.kind, held: actor.scopes },
           }),
         );
-      }
-
-      // Rate limit — a count of this caller's recent audit rows for this
-      // function (every attempt counts, including failed ones).
-      //
-      // This attempt's own row already exists — it was reserved as soon as the
-      // caller was known — so the count includes it and the comparison is
-      // strict. Counting first and recording last left a window spanning the
-      // entire invocation: N concurrent requests all read the same count, all
-      // saw room, and all ran.
-      const rateLimit = fn.rateLimit ?? options.rateLimit;
-      if (rateLimit && stores.audit) {
-        const since = new Date(Date.now() - rateLimit.windowSeconds * 1000);
-        const used = await stores.audit.countSince(rateKey(), name, since);
-        // `used` includes this attempt's own reserved row, so the comparison is
-        // strict: at the limit, the row we just inserted is the one over it.
-        if (used > rateLimit.limit) {
-          return fail(
-            new GraftError({
-              code: "RATE_LIMITED",
-              message: `"${name}" allows ${rateLimit.limit} calls per ${rateLimit.windowSeconds}s per caller; this caller has made ${used}.`,
-              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries — every attempt, including rejected ones, counts against the limit.`,
-              details: {
-                function: name,
-                limit: rateLimit.limit,
-                windowSeconds: rateLimit.windowSeconds,
-              },
-            }),
-            { "retry-after": String(rateLimit.windowSeconds) },
-          );
-        }
       }
 
       // Human gate — destructive ops always; every mutation under the "human"
@@ -510,11 +513,12 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
       if (err instanceof GraftError) {
         outcome = fail(err);
       } else {
-        const message = err instanceof Error ? err.message : String(err);
+        // The detail belongs in the server log. The caller gets the id to quote.
+        console.error(`graft function "${name}" failed (correlationId ${correlationId}):`, err);
         outcome = fail(
           new GraftError({
             code: "FUNCTION_EXECUTION_FAILED",
-            message: `"${name}" threw while executing: ${message}`,
+            message: `"${name}" failed while executing; correlationId ${correlationId}.`,
             fix: "This is a bug in the function's handler (or its environment), not in your input. Check the server logs for this correlationId; fix the handler code and retry.",
             details: { function: name, correlationId },
           }),
