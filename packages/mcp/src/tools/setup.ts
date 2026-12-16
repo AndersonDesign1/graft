@@ -39,8 +39,9 @@ export const registerSetupTools: RegisterTools = (server, deps) => {
       inputSchema: {},
     },
     () =>
-      guarded(() =>
-        setupStatus({
+      guarded(() => {
+        deps.requireRead("setup_status");
+        return setupStatus({
           projectDir,
           contentDir: deps.contentDir,
           index: deps.options.db ? "postgres" : "static",
@@ -49,7 +50,7 @@ export const registerSetupTools: RegisterTools = (server, deps) => {
             ? { staticIndexPath: deps.options.staticIndexPath }
             : {}),
           ...(deps.options.db ? { db: deps.options.db } : {}),
-        }),
-      ),
+        });
+      }),
   );
 };

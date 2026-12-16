@@ -35,7 +35,11 @@ export interface ToolDeps {
   /** The Postgres handle, or a NEEDS_DATABASE naming the tool that wanted it. */
   requireDb: (feature: string, insteadDo: string) => Database;
   /** Refuse a tool the connection's credential is not scoped for. */
-  requireScope: (tool: string, scope: string) => void;
+  requireScope: (tool: string, scope: string, refusal?: { message: string; fix: string }) => void;
+  /** Refuse a read tool the connection's credential has no read access for. */
+  requireRead: (tool: string) => void;
+  /** Refuse a write that goes live at once unless the credential may publish. */
+  requireLiveWrite: (tool: string) => void;
   /** The verified identity a decision is attributed to, or a refusal. */
   requireDecider: () => { kind: string; id: string };
 

@@ -57,7 +57,8 @@ function assertSlugShape(slug: string, collection: string): void {
 }
 
 export const registerContentReadTools: RegisterTools = (server, deps) => {
-  const { branchId, collections, contentDir, getScope, searchIndex, staticIndexPath } = deps;
+  const { branchId, collections, contentDir, getScope, requireRead, searchIndex, staticIndexPath } =
+    deps;
 
   /**
    * A collection's documents as this caller sees them. Hosted, that is the
@@ -116,6 +117,7 @@ export const registerContentReadTools: RegisterTools = (server, deps) => {
     ({ collection: name }) =>
       guarded(
         async () => {
+          requireRead("list_content");
           const collection = requireCollection(collections, name);
           const { docs } = await currentDocs(name, collection);
           return {
@@ -147,6 +149,7 @@ export const registerContentReadTools: RegisterTools = (server, deps) => {
     ({ collection: name, slug }) =>
       guarded(
         async () => {
+          requireRead("get_content");
           const collection = requireCollection(collections, name);
           const current =
             deps.remoteStore?.overlay || deps.remoteStore?.entries
@@ -198,6 +201,7 @@ export const registerContentReadTools: RegisterTools = (server, deps) => {
     ({ query, collection: name, limit }) =>
       guarded(
         async () => {
+          requireRead("search_content");
           if (name !== undefined) requireCollection(collections, name);
           // Cheap input gates first — an invalid query never pays scope resolution.
           assertSearchQuery(query);
@@ -242,6 +246,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
     options,
     projectContent,
     remoteStore,
+    requireLiveWrite,
     requireScope,
     storeActor,
   } = deps;
@@ -347,6 +352,8 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
             };
           }
 
+          // No draft store: this write compiles into the live index at once.
+          requireLiveWrite("write_content");
           const existingRaw = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
           const raw = composeDocument(existingRaw, data as Record<string, unknown>, body ?? "");
           // Validate before touching disk: schema + slug shape, same path compile uses.

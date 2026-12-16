@@ -40,7 +40,7 @@ const asString = (value: unknown): string | undefined =>
  * not the schema resource below, which carries the function surface.
  */
 export const registerDocumentResources: RegisterTools = (server, deps) => {
-  const { branchId, collections, contentDir } = deps;
+  const { branchId, collections, contentDir, requireRead } = deps;
 
   const fileCollections = (): string[] =>
     Object.values(collections)
@@ -79,15 +79,18 @@ export const registerDocumentResources: RegisterTools = (server, deps) => {
   server.registerResource(
     "document",
     new ResourceTemplate(documentUriTemplate(branchId), {
-      list: () => ({
-        resources: allDocuments().map((doc) => ({
-          uri: documentUri(branchId, doc.collection, doc.slug),
-          name: `${doc.collection}/${doc.slug}`,
-          title: doc.title ?? doc.slug,
-          description: doc.description ?? `Authored MDX at ${doc.sourcePath}`,
-          mimeType: "text/markdown",
-        })),
-      }),
+      list: () => {
+        requireRead("list resources");
+        return {
+          resources: allDocuments().map((doc) => ({
+            uri: documentUri(branchId, doc.collection, doc.slug),
+            name: `${doc.collection}/${doc.slug}`,
+            title: doc.title ?? doc.slug,
+            description: doc.description ?? `Authored MDX at ${doc.sourcePath}`,
+            mimeType: "text/markdown",
+          })),
+        };
+      },
       // The URI variables autocomplete from what actually exists, and the slug
       // list narrows to the collection already chosen — the context carries the
       // variables filled in so far.
@@ -110,6 +113,7 @@ export const registerDocumentResources: RegisterTools = (server, deps) => {
     },
     (uri, variables) =>
       guardedResource(() => {
+        requireRead("read resource");
         const collectionName = String(variables.collection);
         const slug = String(variables.slug);
         const collection = requireCollection(collections, collectionName);

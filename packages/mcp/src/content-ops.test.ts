@@ -237,6 +237,8 @@ describe("path containment", () => {
   });
 
   it("still writes an ordinary slug where it belongs", async () => {
+    // No draft store here, so the write goes live and takes the publish scope.
+    heldScopes.push("content:publish");
     const { isError } = await callTool("write_content", {
       collection: "pages",
       slug: "about",

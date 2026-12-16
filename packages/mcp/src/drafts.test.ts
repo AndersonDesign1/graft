@@ -45,7 +45,8 @@ async function connect(
     collections,
     db: {} as never,
     audit: false,
-    actor: () => ({ kind: "agent", id: "writer-bot" }),
+    // No identity at all is an anonymous mount: no resolver, no connection actor.
+    ...(id ? { actor: () => ({ kind: "agent" as const, id: "writer-bot" }) } : {}),
     ...(id ? { connectionActor: { kind: "agent" as const, id, scopes } } : {}),
     store: new GitHubStore({
       repo: "acme/site",
