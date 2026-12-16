@@ -115,6 +115,9 @@ export const APPROVAL_HEADER = "x-graft-approval";
 
 const ANONYMOUS: FunctionActor = { kind: "anonymous" };
 
+/** A mutation with no access rule needs one of these, when the token lists scopes. */
+const WRITE_SCOPES: readonly string[] = ["content:write", "studio:write"];
+
 /** HTTP status for a GraftError code; anything unmapped is a 400. */
 const ERROR_STATUS: Partial<Record<ErrorCode, number>> = {
   FUNCTION_NOT_FOUND: 404,
@@ -331,7 +334,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
 
       // Access policy: a custom rule is the whole policy; otherwise the
       // secure default applies — mutations deny anonymous actors unless the
-      // function opts out with `public: true`. Queries default to open (their
+      // function opts out with `public: true`, and a caller whose token lists
+      // its scopes needs a write scope in them. Queries default to open (their
       // data is already reachable through the read SDK).
       if (fn.access) {
         if (!(await fn.access(ctx))) {
@@ -351,6 +355,20 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             message: `"${name}" is a mutation and rejects anonymous callers by default.`,
             fix: "Send `Authorization: Bearer <token>` for a trusted actor. If anonymous calls are intended (e.g. a public form), set `public: true` in the defineFunction config.",
             details: { function: name, actor: actor.kind },
+          }),
+        );
+      } else if (
+        fn.kind === "mutation" &&
+        fn.public !== true &&
+        actor.scopes !== undefined &&
+        !actor.scopes.some((scope) => WRITE_SCOPES.includes(scope))
+      ) {
+        return fail(
+          new GraftError({
+            code: "UNAUTHORIZED",
+            message: `"${name}" is a mutation and this token's scopes do not include a write scope.`,
+            fix: `Use a token that carries "content:write" or "studio:write", or give "${name}" an \`access\` rule that accepts this caller.`,
+            details: { function: name, actor: actor.kind, held: actor.scopes },
           }),
         );
       }

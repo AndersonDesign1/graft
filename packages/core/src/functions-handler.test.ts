@@ -302,6 +302,40 @@ describe("secure mutation default (P3.3)", () => {
     expect(await json(res)).toEqual({ data: { ok: true } });
   });
 
+  it("rejects a mutation with no access rule for a token whose scopes are read-only", async () => {
+    const reader = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read"] }),
+    });
+    const res = await reader(post("guardedMutation", {}));
+    expect(res.status).toBe(401);
+    const body = await json(res);
+    expect(body.error).toBe("UNAUTHORIZED");
+    expect(body.fix).toContain("content:write");
+  });
+
+  it("allows a token with a write scope to run a mutation with no access rule", async () => {
+    const writer = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read", "studio:write"] }),
+    });
+    expect((await writer(post("guardedMutation", {}))).status).toBe(200);
+  });
+
+  it("keeps queries open to a read-only token", async () => {
+    const reader = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read"] }),
+    });
+    expect((await reader(post("whoami"))).status).toBe(200);
+  });
+
   it("public: true opts a mutation back into anonymous access", async () => {
     const res = await anonymous(post("publicMutation", {}));
     expect(res.status).toBe(200);
