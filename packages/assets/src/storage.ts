@@ -4,6 +4,7 @@
  * Path-style addressing (`<endpoint>/<bucket>/<key>`) keeps R2 and MinIO happy.
  * This is the binary store; asset *metadata* is indexed in Postgres by the compiler.
  */
+import { GraftError } from "@usegraft/contracts";
 import { AwsClient } from "aws4fetch";
 import { storageConfigFromEnv, type StorageConfig } from "./config";
 import { resolveUploadType } from "./keys";
@@ -77,6 +78,26 @@ function withoutTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
+/**
+ * Refuse a key that URL normalization could move out of the bucket: an empty,
+ * `.` or `..` segment, a leading slash or a backslash.
+ */
+function assertSafeKey(key: string): void {
+  const segments = key.split("/");
+  if (
+    key === "" ||
+    key.includes("\\") ||
+    segments.some((part) => part === "" || part === "." || part === "..")
+  ) {
+    throw new GraftError({
+      code: "INPUT_VALIDATION_FAILED",
+      message: `"${key}" is not a storage key.`,
+      fix: 'Use a path with "/" between named parts and no empty, "." or ".." part, such as "images/cover.jpg".',
+      details: { key },
+    });
+  }
+}
+
 export function createStorage(config: StorageConfig = storageConfigFromEnv()): Storage {
   const aws = new AwsClient({
     accessKeyId: config.accessKeyId,
@@ -85,7 +106,10 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     service: "s3",
   });
   const base = `${withoutTrailingSlashes(config.endpoint)}/${config.bucket}`;
-  const urlFor = (key: string) => `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  const urlFor = (key: string) => {
+    assertSafeKey(key);
+    return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  };
 
   const presign = async (
     key: string,
@@ -151,6 +175,7 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
       return presign(key, "GET", options);
     },
     async url(key, options = {}) {
+      assertSafeKey(key);
       if (config.publicBaseUrl) {
         const publicBase = withoutTrailingSlashes(config.publicBaseUrl);
         return `${publicBase}/${key.split("/").map(encodeURIComponent).join("/")}`;
