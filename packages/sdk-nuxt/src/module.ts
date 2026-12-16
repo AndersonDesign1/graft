@@ -28,6 +28,7 @@ import {
 } from "@nuxt/kit";
 import type { NuxtModule } from "@nuxt/schema";
 import { GraftError } from "@usegraft/contracts";
+import { aliasClientCollections, CONFIG_ALIAS, clientConfigGuard } from "./client-config";
 
 export interface ModuleOptions {
   /**
@@ -65,7 +66,6 @@ export interface GraftRuntimeConfig {
   trustedActorKind: string;
 }
 
-const CONFIG_ALIAS = "#graft/config";
 const GRAFT_PACKAGES = /@usegraft\//;
 const EMPTY_DB = "\0graft:empty-db";
 
@@ -106,8 +106,14 @@ const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     }
 
     // One alias for the app, the server and the generated tsconfig, so every
-    // runtime file imports the project's own collections, typed.
+    // runtime file imports the project's own collections, typed. The browser
+    // build gets graft.collections.ts instead: graft.config.ts also holds the
+    // functions, and their source must not reach a visitor.
     nuxt.options.alias[CONFIG_ALIAS] = configPath;
+    nuxt.hook("vite:extendConfig", (config, { isClient }) => {
+      if (isClient) aliasClientCollections(config, configPath);
+    });
+    addVitePlugin(clientConfigGuard(configPath), { server: false });
 
     const defaults: GraftRuntimeConfig = {
       databaseUrl: "",

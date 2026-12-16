@@ -16,8 +16,9 @@
  * argument becomes part of the key, so the read follows the route.
  *
  * Documents are re-validated against your collections, as every Graft client
- * does, so the collections ship to the browser. Keep graft.config.ts free of
- * server-only imports.
+ * does, so the collections ship to the browser. In the browser build
+ * `#graft/config` resolves to graft.collections.ts, never to graft.config.ts,
+ * which also holds the functions (see ../../client-config.ts).
  */
 import { collections } from "#graft/config";
 import { useAsyncData, useRequestFetch, useRequestURL } from "#imports";

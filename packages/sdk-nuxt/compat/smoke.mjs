@@ -76,7 +76,7 @@ for (const name of ["sdk-nuxt"]) {
 }
 
 // 2. The app: shared source and a fresh index.
-for (const entry of ["app", "server", "content", "graft.config.ts"]) {
+for (const entry of ["app", "server", "content", "graft.config.ts", "graft.collections.ts"]) {
   rmSync(join(appDir, entry), { recursive: true, force: true });
   cpSync(join(compatDir, "app-src", entry), join(appDir, entry), { recursive: true });
 }

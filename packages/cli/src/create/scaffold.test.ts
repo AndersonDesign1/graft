@@ -103,3 +103,22 @@ describe("the Astro, React Router and TanStack Start sites", () => {
     expect(readers.sort()).toEqual(["app/lib/content.server.ts", "app/lib/graft.server.ts"]);
   });
 });
+
+describe("the Nuxt site", () => {
+  const files = scaffoldFiles({ ...base, framework: "nuxt" });
+
+  it("keeps the collections in a file the browser build can read", () => {
+    expect(files["graft.collections.ts"]).toContain("export const collections");
+    expect(files["graft.collections.ts"]).not.toContain("mergePrimitives");
+    expect(files["graft.config.ts"]).toContain('from "./graft.collections"');
+    expect(files["graft.config.ts"]).toContain("mergePrimitives");
+  });
+
+  it("imports no page code from graft.config.ts", () => {
+    const pageCode = Object.entries(files).filter(
+      ([path]) => path.startsWith("app/") && !path.startsWith("app/server/"),
+    );
+    expect(pageCode.length).toBeGreaterThan(0);
+    for (const [, source] of pageCode) expect(source).not.toMatch(/graft\.config/);
+  });
+});
