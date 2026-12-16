@@ -117,6 +117,13 @@ SVG. Files already there are untouched.
 **What to do:** convert SVG uploads to PNG or WebP, or set the `S3_*`
 variables to use a bucket store, which serves SVG from its own address.
 
+**`GRAFT_TOKEN` goes only to the site `GRAFT_URL` names.** With `--remote`
+and no `GRAFT_URL`, the CLI now sends the token saved by `graft login` for the
+default site, not `GRAFT_TOKEN`.
+
+**What to do:** in CI, set `GRAFT_URL` next to `GRAFT_TOKEN`. On your own
+machine, run `graft login <url>` again if a command is refused.
+
 **Deploy hooks call public addresses only.** A hook whose host resolves to a
 private, loopback, link-local or shared network address is refused when it
 is saved and again when it is called. A hook on `localhost` works only from a
