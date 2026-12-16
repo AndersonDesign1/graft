@@ -94,8 +94,8 @@ describe("actor gate", () => {
   /** The @usegraft/auth resolver shape, faked: dev-token semantics + TOKEN_INVALID throw. */
   const resolver = (request: Request) => {
     const header = request.headers.get("authorization");
-    if (!header) return { kind: "anonymous" } as const;
-    if (header === "Bearer s3cret") return { kind: "agent", id: "agent-1" } as const;
+    if (!header) return { kind: "anonymous", scopes: [] } as const;
+    if (header === "Bearer s3cret") return { kind: "agent", id: "agent-1", scopes: [] } as const;
     throw new GraftError({
       code: "TOKEN_INVALID",
       message: "The bearer token could not be verified.",
@@ -378,8 +378,8 @@ describe("tools over HTTP", () => {
       audit: false,
       actor: (request) =>
         request.headers.get("authorization") === "Bearer s3cret"
-          ? ({ kind: "agent", id: "agent-1" } as const)
-          : ({ kind: "anonymous" } as const),
+          ? ({ kind: "agent", id: "agent-1", scopes: ["content:write"] } as const)
+          : ({ kind: "anonymous", scopes: [] } as const),
     });
 
     const call = async (headers?: Record<string, string>) => {

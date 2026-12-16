@@ -71,7 +71,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
   const canPublishDirectly = (): boolean => {
     const actor = deps.options.connectionActor;
     if (actor === undefined) return deps.options.actor === undefined;
-    return (actor.scopes ?? []).includes("content:publish");
+    return actor.scopes.includes("content:publish");
   };
 
   server.registerTool(

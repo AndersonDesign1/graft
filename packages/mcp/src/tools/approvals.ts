@@ -32,7 +32,7 @@ export const registerApprovalTools: RegisterTools = (server, deps) => {
         const showInput =
           actor === undefined ||
           actor.kind === "anonymous" ||
-          (actor.scopes ?? []).includes("approvals:decide");
+          actor.scopes.includes("approvals:decide");
         return {
           approvals: (
             await (

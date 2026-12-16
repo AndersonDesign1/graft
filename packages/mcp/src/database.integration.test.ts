@@ -66,7 +66,7 @@ describe.skipIf(!runIntegration)("MCP on a database-sourced project (integration
       db: handle.db,
       branchId: BRANCH,
       audit: false,
-      actor: () => ({ kind: "agent", id: "writer-bot" }),
+      actor: () => ({ kind: "agent", id: "writer-bot", scopes: [] }),
       connectionActor: { kind: "agent", id: "writer-bot", scopes },
       store: new DatabaseStore({ db: handle.db, collections, branchId: BRANCH }),
       source: "database",

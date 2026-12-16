@@ -104,7 +104,7 @@ function ctx(db: Database): RecordContext {
   return {
     db,
     branch: "main",
-    actor: { kind: "agent", id: "agent-1" },
+    actor: { kind: "agent", id: "agent-1", scopes: ["content:write"] },
     correlationId: "corr-1",
   };
 }

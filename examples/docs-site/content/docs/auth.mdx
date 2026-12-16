@@ -27,8 +27,8 @@ Each request falls into one of four cases:
 
 | The request carries | Graft treats the caller as |
 | --- | --- |
-| A valid token from an identity provider you trust | The token's subject, with the scopes the token lists. It is recorded as an agent unless the issuer is set with `actorKind: "human"` (`GRAFT_TRUSTED_ACTOR_KIND=human` for `graft serve`) |
-| Your local development token (`GRAFT_DEV_TOKEN`) | You, with the scopes you set |
+| A valid token from an identity provider you trust | The token's subject, with the scopes the token lists. A token that lists none holds the read scopes only (`content:read` and `studio:read`). It is recorded as an agent unless the issuer is set with `actorKind: "human"` (`GRAFT_TRUSTED_ACTOR_KIND=human` for `graft serve`) |
+| Your local development token (`GRAFT_DEV_TOKEN`) | You, with every operator scope, plus any you add in `GRAFT_DEV_SCOPES` |
 | No token | Anonymous |
 | A token that is expired, forged, or from an issuer you do not trust | Refused with `TOKEN_INVALID` (401) |
 
@@ -38,7 +38,8 @@ reach public functions.
 
 ## Try it locally with a development token
 
-Set a token and the scopes it should carry in your `.env`:
+Set a token in your `.env`. It carries every operator scope. Add the scope names
+your own functions check for in `GRAFT_DEV_SCOPES`:
 
 <CodeBlock title=".env">
 
@@ -50,7 +51,7 @@ GRAFT_DEV_SCOPES=submissions:read,submissions:admin
 </CodeBlock>
 
 Requests that send `Authorization: Bearer dev-secret` now act as you, with
-those scopes. Use this only on your machine, never in a deployment.
+the operator scopes and those. Use this only on your machine, never in a deployment.
 
 ## Connect your identity provider
 
@@ -74,6 +75,12 @@ GRAFT_TRUSTED_ACTOR_KIND=human
 Graft looks up each provider's public keys and checks every token's signature,
 issuer, and expiry. Scopes are read from the token's `scope`, `scopes`, or
 `permissions` claim.
+
+A token with none of those claims can read, and nothing else: it is refused
+every write and every mutation without an `access` rule, with a `fix` that says
+to add a `scope` claim. Add the scopes your provider should grant, such as
+`content:write`, to the token at the provider. Graft never treats a missing
+claim as permission to do everything.
 
 Two settings apply to every issuer in the list:
 

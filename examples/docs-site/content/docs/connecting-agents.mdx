@@ -89,8 +89,8 @@ graft mcp --elicit-approvals
 Then the agent's client asks you to confirm right there, and approving finishes
 the call. See [Audit & approvals](/docs/audit-and-approvals#asking-in-band-opt-in).
 
-To let the agent run functions that require scopes, add them to
-`GRAFT_DEV_SCOPES` in `.env`. If `GRAFT_DEV_TOKEN` is set, the server uses it as
+The agent holds the operator scopes except deciding approvals. To let it run
+functions that require other scopes, add them to `GRAFT_DEV_SCOPES` in `.env`. If `GRAFT_DEV_TOKEN` is set, the server uses it as
 the agent's identity for those calls, and the token itself never appears in the
 agent's conversation.
 
