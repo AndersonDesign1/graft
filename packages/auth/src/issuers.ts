@@ -11,15 +11,14 @@ import type { TrustedIssuer } from "./oidc";
 export interface TrustedIssuerSettings {
   /** Issuer URLs, comma or space separated. */
   readonly issuers?: string;
-  /** Accepted `aud` values, comma or space separated. Unset leaves `aud` unchecked. */
+  /** Accepted `aud` values, comma or space separated. Required when `issuers` is set, unless `resource` is. */
   readonly audience?: string;
   /** `"agent"` (the default) or `"human"`: what the audit log records token holders as. */
   readonly actorKind?: string;
   /**
    * This server's resource identifier (its MCP endpoint's public URL), when it
    * publishes OAuth protected resource metadata. Always accepted as an
-   * audience, and the only one when `audience` is unset, so turning on sign-in
-   * for MCP clients can never leave the audience unchecked.
+   * audience, and the only one when `audience` is unset.
    */
   readonly resource?: string;
 }
@@ -28,7 +27,12 @@ export interface TrustedIssuerSettingsSource {
   /** The code a bad value is refused with. */
   readonly code: ErrorCode;
   /** The variable each setting is read from, for the error message. */
-  readonly variables: { readonly audience: string; readonly actorKind: string };
+  readonly variables: {
+    readonly audience: string;
+    readonly actorKind: string;
+    /** The variable that sets `resource`, when the surface has one. */
+    readonly resource?: string;
+  };
 }
 
 /** A comma- or space-separated setting as a list, with empty entries dropped. */
@@ -36,10 +40,14 @@ function listSetting(raw: string | undefined): string[] {
   return (raw ?? "").split(/[,\s]+/).filter(Boolean);
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /**
  * The issuers to trust, each with the audience and actor kind applied. A
  * value that names nothing, or an actor kind that is not known, is refused
- * rather than read as unset, which would turn a check off.
+ * rather than read as unset, which would turn a check off. So is an issuer
+ * list with no audience to check, and a plain http issuer that is not on this
+ * machine.
  */
 export function trustedIssuersFrom(
   settings: TrustedIssuerSettings,
@@ -65,7 +73,37 @@ export function trustedIssuersFrom(
     });
   }
   if (settings.resource && !audience.includes(settings.resource)) audience.push(settings.resource);
-  return listSetting(settings.issuers).map((issuer) => {
+  const issuers = listSetting(settings.issuers);
+  if (issuers.length > 0 && audience.length === 0) {
+    throw new GraftError({
+      code,
+      message: `Trusted issuers are set with no audience, so a token an issuer signed for another service would be accepted.`,
+      fix: variables.resource
+        ? `Set ${variables.audience} to the audience your provider puts in tokens for this server (comma-separated for several), or set ${variables.resource} to this server's public MCP URL.`
+        : `Set ${variables.audience} to the audience your provider puts in tokens for this server (comma-separated for several).`,
+      details: { variable: variables.audience, issuers },
+    });
+  }
+  for (const issuer of issuers) {
+    let url: URL | undefined;
+    try {
+      url = new URL(issuer);
+    } catch {
+      // Refused below.
+    }
+    if (
+      !url ||
+      (url.protocol !== "https:" && !(url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname)))
+    ) {
+      throw new GraftError({
+        code,
+        message: `Trusted issuer "${issuer}" is not an https URL.`,
+        fix: "List the issuer's https URL. Plain http is allowed only for localhost and 127.0.0.1.",
+        details: { issuer },
+      });
+    }
+  }
+  return issuers.map((issuer) => {
     const trusted: TrustedIssuer = { issuer, actorKind: kind };
     if (audience.length > 0) trusted.audience = [...audience];
     return trusted;

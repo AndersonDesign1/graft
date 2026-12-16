@@ -10,7 +10,7 @@ import { listBranchesOutput, listCompilationsOutput } from "./outputs";
 import type { RegisterTools } from "./deps";
 
 export const registerBranchTools: RegisterTools = (server, deps) => {
-  const { branchId, requireDb } = deps;
+  const { branchId, requireDb, requireRead } = deps;
 
   server.registerTool(
     "list_branches",
@@ -23,25 +23,28 @@ export const registerBranchTools: RegisterTools = (server, deps) => {
       inputSchema: {},
     },
     () =>
-      guarded(async () => ({
-        branches: (
-          await (
-            await import("@usegraft/db")
-          ).listBranches(
-            requireDb(
-              "list_branches",
-              "Copy-on-write preview branches are a database feature; in a static project a branch is simply a git branch, and each checkout compiles its own artifact.",
-            ),
-          )
-        ).map((row) => ({
-          name: row.name,
-          parent: row.parent,
-          backend: row.backend,
-          status: row.status,
-          createdAt: row.createdAt.toISOString(),
-          endpointHost: row.endpointHost,
-        })),
-      })),
+      guarded(async () => {
+        requireRead("list_branches");
+        return {
+          branches: (
+            await (
+              await import("@usegraft/db")
+            ).listBranches(
+              requireDb(
+                "list_branches",
+                "Copy-on-write preview branches are a database feature; in a static project a branch is simply a git branch, and each checkout compiles its own artifact.",
+              ),
+            )
+          ).map((row) => ({
+            name: row.name,
+            parent: row.parent,
+            backend: row.backend,
+            status: row.status,
+            createdAt: row.createdAt.toISOString(),
+            endpointHost: row.endpointHost,
+          })),
+        };
+      }),
   );
 
   server.registerTool(
@@ -58,30 +61,33 @@ export const registerBranchTools: RegisterTools = (server, deps) => {
       },
     },
     ({ branch, limit }) =>
-      guarded(async () => ({
-        compilations: (
-          await (
-            await import("@usegraft/db")
-          ).listCompilations(
-            requireDb(
-              "list_compilations",
-              "The Postgres index keeps the full projection trail; a static artifact carries only the runs that built it.",
-            ),
-            {
-              branchId: branch,
-              limit,
-            },
-          )
-        ).map((row) => ({
-          id: row.id,
-          branchId: row.branchId,
-          gitSha: row.gitSha,
-          docCount: row.docCount,
-          added: row.added,
-          changed: row.changed,
-          removed: row.removed,
-          createdAt: row.createdAt.toISOString(),
-        })),
-      })),
+      guarded(async () => {
+        requireRead("list_compilations");
+        return {
+          compilations: (
+            await (
+              await import("@usegraft/db")
+            ).listCompilations(
+              requireDb(
+                "list_compilations",
+                "The Postgres index keeps the full projection trail; a static artifact carries only the runs that built it.",
+              ),
+              {
+                branchId: branch,
+                limit,
+              },
+            )
+          ).map((row) => ({
+            id: row.id,
+            branchId: row.branchId,
+            gitSha: row.gitSha,
+            docCount: row.docCount,
+            added: row.added,
+            changed: row.changed,
+            removed: row.removed,
+            createdAt: row.createdAt.toISOString(),
+          })),
+        };
+      }),
   );
 };

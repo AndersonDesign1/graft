@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import {
   AssetKeyTakenError,
   cacheControlFor,
-  contentTypeFor,
   defaultKeyFor,
+  resolveUploadType,
 } from "@usegraft/assets";
 import { AssetRef } from "@usegraft/core";
 import { resolveContained } from "@usegraft/compiler";
@@ -34,7 +34,7 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
         (uploadRoot
           ? "Upload a binary to the asset store and get the frontmatter reference for an `asset` field. Pass `path` (a file inside this project) OR `base64` + `key`. "
           : "Upload a binary to the asset store and get the frontmatter reference for an `asset` field. Pass `base64` + `key` — this server reads no files from its own disk. ") +
-        "Refuses to overwrite an existing key unless overwrite: true — the store keeps no version history. Then reference the returned key from an asset field via write_content.",
+        "Stores images and PDFs only, typed by the key's extension. Refuses to overwrite an existing key unless overwrite: true, which needs the content:publish scope — the store keeps no version history. Then reference the returned key from an asset field via write_content.",
       inputSchema: {
         key: z
           .string()
@@ -57,7 +57,9 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
         contentType: z
           .string()
           .optional()
-          .describe("MIME type. Defaults to an inference from the key/path extension."),
+          .describe(
+            "Optional. The type always follows the key's extension; a different value is refused.",
+          ),
         overwrite: z
           .boolean()
           .optional()
@@ -67,6 +69,8 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
     ({ key: keyArg, path, base64, contentType, overwrite }) =>
       guarded(async () => {
         requireScope("put_asset", "content:write");
+        // Replacing a stored file goes live at once, so it takes what publishing takes.
+        if (overwrite === true) requireScope("put_asset", "content:publish");
         if ((path === undefined) === (base64 === undefined)) {
           throw new GraftError({
             code: "INPUT_VALIDATION_FAILED",
@@ -132,6 +136,7 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
           });
         }
 
+        const type = resolveUploadType(key, contentType);
         const storage = await getStorage();
         // exists() answers early. The put carries If-None-Match too, so the store
         // refuses a key a concurrent upload took, or one this credential cannot HEAD.
@@ -144,7 +149,6 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
           });
         if (overwrite !== true && (await storage.exists(key))) throw keyTaken();
 
-        const type = contentType ?? contentTypeFor(key);
         try {
           await storage.put(key, bytes, type, {
             ifAbsent: overwrite !== true,

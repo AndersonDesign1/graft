@@ -98,6 +98,43 @@ describe("parseInline", () => {
     expect(parseInline("a ** dangling")).toEqual([{ kind: "text", value: "a ** dangling" }]);
   });
 
+  it.each([
+    ["[", "[".repeat(50_000)],
+    ["**", "**a ".repeat(15_000)],
+    ["`", "`a`".repeat(1) + "``".repeat(25_000)],
+    ["]( with a distant close", "[".repeat(50_000) + "](x"],
+  ])("stays fast on a long run of %s openers", (_name, input) => {
+    const started = performance.now();
+    parseInline(input);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it("matches the pattern it replaced on mixed input", () => {
+    const old = /\*\*(.+?)\*\*|`([^`]+?)`|\[(.+?)\]\([^)]*\)/g;
+    const reference = (text: string) => {
+      const out: unknown[] = [];
+      let at = 0;
+      const push = (kind: string, value: string) => value && out.push({ kind, value });
+      for (const m of text.matchAll(old)) {
+        push("text", text.slice(at, m.index));
+        if (m[1] !== undefined) push("strong", m[1]);
+        else if (m[2] !== undefined) push("code", m[2]);
+        else push("text", m[3] ?? "");
+        at = (m.index ?? 0) + m[0].length;
+      }
+      push("text", text.slice(at));
+      return out;
+    };
+    const parts = ["**", "`", "[", "](", ")", "a", " ", "\n", "]", "(", "*"];
+    let seed = 7;
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648);
+    for (let n = 0; n < 3000; n += 1) {
+      let input = "";
+      for (let k = next() % 14; k > 0; k -= 1) input += parts[next() % parts.length];
+      expect(parseInline(input), JSON.stringify(input)).toEqual(reference(input));
+    }
+  });
+
   it("emits nothing for empty input", () => {
     expect(parseInline("")).toEqual([]);
   });

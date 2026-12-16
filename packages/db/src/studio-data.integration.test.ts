@@ -108,7 +108,7 @@ describe.skipIf(!runIntegration)("Studio media, agents and settings (live)", () 
     if (!scratch) return ctx.skip();
     const minted = mintAgentToken();
     expect(minted.token).toMatch(/^graft_at_[A-Za-z0-9_-]{43}$/);
-    await createAgentToken(db, {
+    const row = await createAgentToken(db, {
       name: "Shop agent",
       tokenHash: minted.tokenHash,
       prefix: minted.prefix,
@@ -116,9 +116,19 @@ describe.skipIf(!runIntegration)("Studio media, agents and settings (live)", () 
     });
     expect(await actorForAgentToken(db, minted.token)).toEqual({
       kind: "agent",
-      id: "token:Shop agent",
+      id: `token:Shop agent#${row.id}`,
       scopes: ["studio:read", "content:write"],
     });
+    // A second token with the same name is a different identity.
+    const twin = mintAgentToken();
+    const twinRow = await createAgentToken(db, {
+      name: "Shop agent",
+      tokenHash: twin.tokenHash,
+      prefix: twin.prefix,
+      scopes: ["studio:read"],
+    });
+    expect((await actorForAgentToken(db, twin.token))?.id).toBe(`token:Shop agent#${twinRow.id}`);
+    expect(twinRow.id).not.toBe(row.id);
     expect(await actorForAgentToken(db, "graft_at_nope")).toBeNull();
     expect(await actorForAgentToken(db, "a.jwt.token")).toBeNull();
   });

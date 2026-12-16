@@ -80,6 +80,33 @@ describe("rehypeSafeUrls", () => {
     });
   });
 
+  it("drops style attributes on elements and JSX, and keeps other attributes", () => {
+    const tree = run({
+      type: "root",
+      children: [
+        {
+          type: "element",
+          tagName: "div",
+          properties: { style: "position:fixed", title: "t" },
+          children: [],
+        },
+        {
+          type: "mdxJsxFlowElement",
+          name: "div",
+          attributes: [
+            { type: "mdxJsxAttribute", name: "style", value: "position:fixed" },
+            { type: "mdxJsxAttribute", name: "title", value: "t" },
+          ],
+          children: [],
+        },
+      ],
+    });
+    expect(tree.children?.[0]?.properties).toEqual({ title: "t" });
+    expect(tree.children?.[1]?.attributes).toEqual([
+      { type: "mdxJsxAttribute", name: "title", value: "t" },
+    ]);
+  });
+
   it("drops unsafe URL attributes on JSX components, nested anywhere", () => {
     const tree = run({
       type: "root",

@@ -150,6 +150,9 @@ describe("prepareMdx", () => {
       "<Card title={name} />",
       "<script>alert(1)</script>",
       '<a onClick="steal()">a</a>',
+      '<meta http-equiv="refresh" content="0;url=https://example.com" />',
+      '<form action="https://example.com">x</form>',
+      '<svg><a><animate attributeName="href" values="javascript:alert(1)" /></a></svg>',
     ]) {
       for (const trust of ["restricted", "full"] as const) {
         expect(() => prepareMdx(source, { trust, label: "pages/home" }), source).toThrowError(
@@ -161,6 +164,19 @@ describe("prepareMdx", () => {
         );
       }
     }
+  });
+
+  it("drops style attributes under restricted trust, and keeps them under full", () => {
+    const source = '<div style="position:fixed" title="t">\n\nx\n\n</div>';
+    const props = (tree: MdxTree) => {
+      const [node] = blocks(tree);
+      return node?.type === "element" ? node.props : undefined;
+    };
+    expect(props(prepareMdx(source))).toEqual({ title: "t" });
+    expect(props(prepareMdx(source, { trust: "full" }))).toEqual({
+      style: "position:fixed",
+      title: "t",
+    });
   });
 
   it("is JSON all the way down, so it survives any framework's page data", () => {

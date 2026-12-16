@@ -140,10 +140,12 @@ export function resolveTarget(
     throw new GraftError({
       code: "ENV_VAR_MISSING",
       message: "--remote has no site to talk to.",
-      fix: "Run `graft login <url>` once, or set GRAFT_URL (and GRAFT_TOKEN) in the environment.",
+      fix: "Run `graft login <url>` once, or set GRAFT_URL and GRAFT_TOKEN in the environment.",
     });
   }
-  const token = env.GRAFT_TOKEN || saved.hosts[origin]?.token;
+  // GRAFT_TOKEN belongs to the site GRAFT_URL names. A saved default site gets
+  // the token saved for it, never one issued for another site.
+  const token = (url && env.GRAFT_TOKEN) || saved.hosts[origin]?.token;
   if (!token) {
     throw new GraftError({
       code: "UNAUTHORIZED",

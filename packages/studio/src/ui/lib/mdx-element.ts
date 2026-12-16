@@ -239,21 +239,80 @@ export interface InlineToken {
  * "graft_add then graft_compile" into one italic run with the underscores
  * eaten. Missing an italic costs nothing; mangling an identifier misleads.
  */
-const INLINE = /\*\*(.+?)\*\*|`([^`]+?)`|\[(.+?)\]\([^)]*\)/g;
+// `.` in the forms above stops at these, so `**a\nb**` is not one run.
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
 
+/**
+ * Finds the forms by scanning once, left to right. A closer that is missing
+ * from the rest of the text is missing for every later opener too, so each
+ * search is remembered and the whole pass stays linear however many openers
+ * a line holds. A pattern with a lazy `.+?` would rescan to the end of the
+ * line from every opener.
+ */
 export function parseInline(text: string): InlineToken[] {
   const tokens: InlineToken[] = [];
   let last = 0;
   const push = (kind: InlineToken["kind"], value: string): void => {
     if (value) tokens.push({ kind, value });
   };
-  for (const match of text.matchAll(INLINE)) {
-    push("text", text.slice(last, match.index));
-    const [, strong, code, link] = match;
-    if (strong !== undefined) push("strong", strong);
-    else if (code !== undefined) push("code", code);
-    else if (link !== undefined) push("text", link);
-    last = match.index + match[0].length;
+
+  // The index of the first line break at or after each position.
+  const lineBreakFrom = new Int32Array(text.length + 1);
+  lineBreakFrom[text.length] = -1;
+  for (let at = text.length - 1; at >= 0; at -= 1) {
+    lineBreakFrom[at] = LINE_BREAK.test(text.charAt(at)) ? at : (lineBreakFrom[at + 1] ?? -1);
+  }
+  const breakBetween = (from: number, to: number): boolean => {
+    const at = lineBreakFrom[from] ?? -1;
+    return at !== -1 && at < to;
+  };
+
+  const searches = new Map<string, { from: number; found: number }>();
+  const find = (needle: string, from: number): number => {
+    const seen = searches.get(needle);
+    if (seen && from >= seen.from && (seen.found === -1 || seen.found >= from)) return seen.found;
+    const found = text.indexOf(needle, from);
+    searches.set(needle, { from, found });
+    return found;
+  };
+
+  let i = 0;
+  while (i < text.length) {
+    let end = -1;
+    let kind: InlineToken["kind"] = "text";
+    let value = "";
+    if (text.startsWith("**", i)) {
+      const close = find("**", i + 3);
+      if (close !== -1 && !breakBetween(i + 2, close)) {
+        end = close + 2;
+        kind = "strong";
+        value = text.slice(i + 2, close);
+      }
+    } else if (text[i] === "`") {
+      const close = find("`", i + 1);
+      if (close > i + 1) {
+        end = close + 1;
+        kind = "code";
+        value = text.slice(i + 1, close);
+      }
+    } else if (text[i] === "[") {
+      const mid = find("](", i + 2);
+      if (mid !== -1 && !breakBetween(i + 1, mid)) {
+        const close = find(")", mid + 2);
+        if (close !== -1) {
+          end = close + 1;
+          value = text.slice(i + 1, mid);
+        }
+      }
+    }
+    if (end === -1) {
+      i += 1;
+      continue;
+    }
+    push("text", text.slice(last, i));
+    push(kind, value);
+    last = end;
+    i = end;
   }
   push("text", text.slice(last));
   return tokens;

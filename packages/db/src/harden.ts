@@ -42,6 +42,10 @@ function assertRoleName(role: string): void {
   }
 }
 
+/** Every table the runtime role is given any right on. */
+const GRAFT_TABLES =
+  "content_index, compilations, data_records, audit_log, approvals, migrations_applied, branches, content_revisions, content_heads, content_reviews, content_mirror, studio_users, studio_sessions, studio_invites, assets, agent_tokens, site_settings, deploy_hooks";
+
 /**
  * The grant statements that make `role` a runtime credential: serve content,
  * run functions, project authored content, write operational data, audit
@@ -53,10 +57,14 @@ function assertRoleName(role: string): void {
 export function runtimeRoleGrantsSql(role: string): string[] {
   assertRoleName(role);
   return [
+    // Start from nothing. The statements below only ever add, so a role that
+    // already held wider rights (UPDATE on approvals, say) would keep them.
+    // Revoking a table's rights also revokes its column rights.
+    `REVOKE ALL ON TABLE ${GRAFT_TABLES} FROM ${role}`,
     `GRANT USAGE ON SCHEMA public TO ${role}`,
     // Reads: every Graft table is readable (content, scope resolution, rate
     // counting, approval diagnostics, ledgers).
-    `GRANT SELECT ON TABLE content_index, compilations, data_records, audit_log, approvals, migrations_applied, branches, content_revisions, content_heads, content_reviews, content_mirror, studio_users, studio_sessions, studio_invites, assets, agent_tokens, site_settings, deploy_hooks TO ${role}`,
+    `GRANT SELECT ON TABLE ${GRAFT_TABLES} TO ${role}`,
     // Operational data is the runtime's to mutate (typed functions).
     `GRANT INSERT, UPDATE, DELETE ON TABLE data_records TO ${role}`,
     // Content projection. `write_content` writes the MDX file and then
@@ -129,7 +137,7 @@ export function runtimeRoleGrantsSql(role: string): string[] {
     // id, status and created_at take their defaults, and the decided_* columns
     // stay null until an operator decides.
     `GRANT INSERT (branch_id, function_name, input, input_canonical, requested_by_kind, requested_by_id, correlation_id) ON TABLE approvals TO ${role}`,
-    `GRANT EXECUTE ON FUNCTION graft_consume_approval(uuid, text, text) TO ${role}`,
+    `GRANT EXECUTE ON FUNCTION graft_consume_approval(uuid, text, text, text, text) TO ${role}`,
   ];
 }
 
@@ -139,8 +147,12 @@ export function runtimeRoleGrantsSql(role: string): string[] {
  */
 export async function hardenRuntimeRole(db: Database, role: string): Promise<string[]> {
   const statements = runtimeRoleGrantsSql(role);
-  for (const statement of statements) {
-    await db.execute(sql.raw(statement));
-  }
+  // One transaction, so the revoke at the front is never left standing without
+  // the grants that follow it.
+  await db.transaction(async (tx) => {
+    for (const statement of statements) {
+      await tx.execute(sql.raw(statement));
+    }
+  });
   return statements;
 }

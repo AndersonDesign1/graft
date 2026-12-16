@@ -5,13 +5,14 @@
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { userInfo } from "node:os";
+import { secretsMatch } from "@usegraft/auth";
 import { revalidateWebhookFromEnv } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { parseSiteOrigin } from "../site";
 import { databaseStoreFor } from "../content-source";
 import { assertNoStaticBranch } from "./compile";
-import { allowedHostsFor, createNodeListener } from "./serve";
+import { allowedHostsFor, byLocality, createNodeListener } from "./serve";
 
 export interface StudioCommandOptions {
   cwd: string;
@@ -204,7 +205,13 @@ export async function startStudio(options: StudioCommandOptions): Promise<Runnin
     branch = await resolveBranchHandle(control.db, branchName, { databaseUrl: url });
     const opened = branch;
     const writeBranch = scopeWriteBranch(opened.scope);
-    const store = await databaseStoreFor(config, opened.db, writeBranch);
+    const store = await databaseStoreFor(
+      config,
+      opened.db,
+      writeBranch,
+      opened.db,
+      isLoopback(options.host ?? process.env.HOST ?? "127.0.0.1"),
+    );
     const server = await listenStudio(options, (authenticate) =>
       createStudioHandler({
         ...base,
@@ -252,7 +259,7 @@ export function operatorAuthenticate(
   if (!devToken) return () => null;
   return (request: Request) => {
     const header = request.headers.get("authorization") ?? "";
-    if (header !== `Bearer ${devToken}`) return null;
+    if (!secretsMatch(header, `Bearer ${devToken}`)) return null;
     return { ...operatorIdentity(), scopes: [...scopes] };
   };
 }
@@ -284,7 +291,15 @@ async function listenStudio(
   }
 
   const { ROLE_SCOPES } = await import("@usegraft/studio");
-  const handler = handlerFor(operatorAuthenticate(loopback, devToken, ROLE_SCOPES.admin));
+  const scopes = ROLE_SCOPES.admin;
+  // A request through a proxy on this host is not the operator at the
+  // terminal, so it is held to the token like one on a network bind.
+  const handler = loopback
+    ? byLocality(
+        handlerFor(operatorAuthenticate(true, devToken, scopes)),
+        handlerFor(operatorAuthenticate(false, devToken, scopes)),
+      )
+    : handlerFor(operatorAuthenticate(false, devToken, scopes));
   const server: Server = createServer(
     createNodeListener(handler, { allowedHosts: allowedHostsFor(host) }),
   );

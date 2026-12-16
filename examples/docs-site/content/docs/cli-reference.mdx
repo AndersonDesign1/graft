@@ -780,7 +780,7 @@ Needs `DATABASE_URL`. Prints its answer as JSON with `--json`.
 
 ### `graft approve`
 
-Approve an action; the caller then repeats its call with the id.
+Approve a pending action. This trusts whoever holds the database credential: anyone who can run it can approve, so keep that credential off agents.
 
 ```text
 graft approve <approval-id> [--json]

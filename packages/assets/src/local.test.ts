@@ -34,6 +34,27 @@ describe("createLocalStorage", () => {
     expect(await store.url("pages/home/hero.png")).toBe("/pages/home/hero.png");
   });
 
+  it("stores only passive file types, so nothing active is served from the site origin", async () => {
+    const store = createLocalStorage({ dir: join(root, "public") });
+    for (const key of ["a/logo.svg", "a/page.html", "a/run.js", "a/data.xml", "a/noext"]) {
+      await expect(store.put(key, "<svg onload=alert(1)/>", "image/svg+xml")).rejects.toMatchObject(
+        { code: "INPUT_VALIDATION_FAILED" },
+      );
+      expect(existsSync(join(root, "public", ...key.split("/")))).toBe(false);
+    }
+    for (const key of ["a.png", "a.jpg", "a.webp", "a.avif", "a.gif", "a.pdf", "a.mp4", "a.webm"]) {
+      await store.put(key, new Uint8Array([1]), "application/octet-stream");
+      expect(await store.exists(key)).toBe(true);
+    }
+  });
+
+  it("tells the caller to use a bucket or convert when it refuses an SVG", async () => {
+    const store = createLocalStorage({ dir: join(root, "public") });
+    await expect(store.put("logo.svg", "<svg/>", "image/svg+xml")).rejects.toMatchObject({
+      fix: expect.stringMatching(/bucket.*SVG|SVG.*bucket/s),
+    });
+  });
+
   it("puts a base path before the key", async () => {
     const store = createLocalStorage({ dir: join(root, "public"), baseUrl: "/docs" });
     expect(await store.url("a.png")).toBe("/docs/a.png");

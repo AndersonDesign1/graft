@@ -1,5 +1,45 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MdxBody, prepareMdx } from "./mdx";
+
+describe("MdxBody component lookup", () => {
+  /** Run the compiled body the way React does: call its component with its props. */
+  // The dev JSX runtime is not part of `react/jsx-runtime`, so compile for production.
+  beforeEach(() => vi.stubEnv("NODE_ENV", "production"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function renderBody(source: string) {
+    const el = await MdxBody({ source });
+    const Content = el?.type as (props: unknown) => unknown;
+    return Content(el?.props);
+  }
+
+  it("does not resolve built-in names through the component map's prototype", async () => {
+    for (const source of [
+      "<constructor.constructor />",
+      "<toString.call />",
+      "<hasOwnProperty.call />",
+    ]) {
+      await expect(renderBody(source), source).rejects.toThrow(/to be defined/);
+    }
+  });
+
+  it("renders a lowercase built-in name as a plain element, and a missing component as its content", async () => {
+    for (const source of ["<constructor />", "<toString />"]) {
+      const rendered = (await renderBody(source)) as { type: unknown };
+      expect(typeof rendered.type, source).toBe("string");
+    }
+    const rendered = (await renderBody("<Constructor />")) as { type: unknown };
+    expect(rendered.type).not.toBe(Function);
+    expect(rendered.type).not.toBe(Object);
+  });
+
+  it("still resolves the components it was given", async () => {
+    const Callout = () => null;
+    const el = await MdxBody({ source: "<Callout />", components: { Callout } });
+    const rendered = (el?.type as (props: unknown) => { type: unknown })(el?.props);
+    expect(rendered.type).toBe(Callout);
+  });
+});
 
 describe("MdxBody trust", () => {
   it("renders ordinary authored content", async () => {

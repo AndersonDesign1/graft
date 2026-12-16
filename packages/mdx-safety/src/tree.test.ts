@@ -12,6 +12,14 @@ describe("MdxContent's render-time guard", () => {
       "frame",
       "frameset",
       "base",
+      "meta",
+      "link",
+      "form",
+      "style",
+      "animate",
+      "set",
+      "animateMotion",
+      "animateTransform",
     ]) {
       expect(renderable(tag), tag).toBe(false);
     }

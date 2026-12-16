@@ -9,6 +9,7 @@ import { GraftError } from "@usegraft/contracts";
 import type { ToolClient, ToolObject, ToolValue } from "@usegraft/mcp";
 import { readFrontmatter, writeFrontmatter } from "@usegraft/mdx-safety/frontmatter";
 import { UsageError } from "../args";
+import { terminalSafe } from "../output";
 import { shellQuote } from "../shell-quote";
 
 /* ---- reading arguments --------------------------------------------------- */
@@ -174,7 +175,7 @@ export function formatContentListing(listing: ContentListing): string[] {
   }
   const count = lines.length;
   if (count === 0) return ["No documents."];
-  return [`${count} document(s):`, "", ...lines];
+  return [`${count} document(s):`, "", ...lines].map(terminalSafe);
 }
 
 /** A document as the file it is: frontmatter, then the body. */
@@ -182,7 +183,7 @@ export function formatDocument(doc: ToolObject): string {
   const data = isObject(doc.data) ? doc.data : {};
   // A blank line after the frontmatter, as authored files have it; reading
   // the file back drops it again.
-  return writeFrontmatter(`\n${text(doc.body) ?? ""}`, data).trimEnd();
+  return terminalSafe(writeFrontmatter(`\n${text(doc.body) ?? ""}`, data).trimEnd());
 }
 
 export function formatSearch(answer: ToolObject): string[] {
@@ -201,7 +202,7 @@ export function formatSearch(answer: ToolObject): string[] {
       .trim();
     if (snippet) lines.push(`    ${snippet}`);
   }
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 export interface WriteInput {
@@ -254,7 +255,7 @@ export function formatWrite(answer: ToolObject): string[] {
         ? "."
         : `: +${count("added")} added, ~${count("changed")} changed, -${count("removed")} removed.`),
     ...formatRefresh(answer.refresh),
-  ];
+  ].map(terminalSafe);
 }
 
 /** The write landed, but the app was not told: say so, and that a retry is wrong. */
@@ -327,7 +328,7 @@ export function formatSet(result: SetResult): string[] {
     lines.push(`  ${result.collection}/${failure.slug}: ${failure.error}: ${failure.message}`);
     if (failure.fix) lines.push(`    fix: ${failure.fix}`);
   }
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 /* ---- schema, drafts, functions, tools ----------------------------------- */
@@ -354,7 +355,7 @@ export function formatSchema(answer: ToolObject, only: string | undefined): stri
       details: { collection: only },
     });
   }
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 /** The schema answer narrowed to one collection, for `graft schema <collection> --json`. */
@@ -383,21 +384,26 @@ export function formatDrafts(answer: ToolObject): string[] {
       lines.push(`  ${String(review.title)}${text(review.url) ? `  ${String(review.url)}` : ""}`);
     }
   }
-  return lines;
+  return lines.map(terminalSafe);
 }
 
 export function formatFunctions(answer: ToolObject): string[] {
   const fns = objects(answer.functions);
   if (fns.length === 0) return ["No functions. Export them from graft.config.ts."];
-  return fns.map((fn) => {
-    const flags = [fn.public === true ? "public" : "", fn.destructive === true ? "destructive" : ""]
-      .filter(Boolean)
-      .join(", ");
-    const about = text(fn.description);
-    return `${String(fn.name).padEnd(24)} ${String(fn.kind).padEnd(9)}${flags ? ` [${flags}]` : ""}${about ? `  ${about}` : ""}`;
-  });
+  return fns
+    .map((fn) => {
+      const flags = [
+        fn.public === true ? "public" : "",
+        fn.destructive === true ? "destructive" : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      const about = text(fn.description);
+      return `${String(fn.name).padEnd(24)} ${String(fn.kind).padEnd(9)}${flags ? ` [${flags}]` : ""}${about ? `  ${about}` : ""}`;
+    })
+    .map(terminalSafe);
 }
 
 export function formatTools(tools: readonly { name: string; title?: string }[]): string[] {
-  return tools.map((tool) => `${tool.name.padEnd(20)} ${tool.title ?? ""}`.trimEnd());
+  return tools.map((tool) => terminalSafe(`${tool.name.padEnd(20)} ${tool.title ?? ""}`.trimEnd()));
 }

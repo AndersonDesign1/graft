@@ -8,7 +8,13 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { GraftError } from "@usegraft/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { decideApproval, createDbApprovalStore, listPendingApprovals } from "./approvals";
+import {
+  APPROVAL_TTL_MS,
+  MAX_OPEN_APPROVALS_PER_REQUESTER,
+  decideApproval,
+  createDbApprovalStore,
+  listPendingApprovals,
+} from "./approvals";
 import { createDbAuditStore } from "./audit";
 import { createDb, type DbHandle } from "./client";
 import { hardenRuntimeRole } from "./harden";
@@ -94,7 +100,12 @@ describe.skipIf(!runIntegration)("db-backed audit + approval stores (live)", () 
     "runs the approval lifecycle: request → pending → approve → consume once",
     async () => {
       const store = createDbApprovalStore(handle.db);
-      const match = { functionName: "itFn", inputCanonical: '{"id":"row-1"}' };
+      const match = {
+        functionName: "itFn",
+        inputCanonical: '{"id":"row-1"}',
+        requestedById: "it-agent",
+        branch: BRANCH,
+      };
       const id = await store.request({
         branch: BRANCH,
         functionName: "itFn",
@@ -145,10 +156,10 @@ describe.skipIf(!runIntegration)("db-backed audit + approval stores (live)", () 
 
       // Separation of duties: the requesting identity cannot decide.
       await expect(
-        decideApproval(handle.db, id, "approved", { kind: "agent", id: "it-agent" }),
+        decideApproval(handle.db, id, "approved", { kind: "human", id: "it-agent" }),
       ).rejects.toMatchObject({ code: "APPROVAL_SELF_DECISION" });
       await expect(
-        decideApproval(handle.db, id, "denied", { kind: "agent", id: "it-agent" }),
+        decideApproval(handle.db, id, "denied", { kind: "human", id: "it-agent" }),
       ).rejects.toBeInstanceOf(GraftError);
 
       // The refusal filed nothing: the row is still pending for a real reviewer.
@@ -210,7 +221,12 @@ describe.skipIf(!runIntegration)("db-backed audit + approval stores (live)", () 
       await hardenRuntimeRole(handle.db, role);
 
       const store = createDbApprovalStore(handle.db);
-      const match = { functionName: "itFn", inputCanonical: '{"id":"row-hardened"}' };
+      const match = {
+        functionName: "itFn",
+        inputCanonical: '{"id":"row-hardened"}',
+        requestedById: "it-agent",
+        branch: BRANCH,
+      };
       const id = await store.request({
         branch: BRANCH,
         functionName: "itFn",
@@ -301,7 +317,7 @@ describe.skipIf(!runIntegration)("db-backed audit + approval stores (live)", () 
         const consumed = await handle.sql.begin(async (tx) => {
           await tx.unsafe(`set local role ${role}`);
           const [row] =
-            await tx`select graft_consume_approval(${id}::uuid, ${match.functionName}, ${match.inputCanonical}) as reason`;
+            await tx`select graft_consume_approval(${id}::uuid, ${match.functionName}, ${match.inputCanonical}, ${match.requestedById}, ${match.branch}) as reason`;
           return row?.reason;
         });
         expect(consumed).toBe("ok");
@@ -443,4 +459,163 @@ describe.skipIf(!runIntegration)("db-backed audit + approval stores (live)", () 
     },
     TEST_TIMEOUT,
   );
+
+  describe("approval spending and the request queue", () => {
+    const base = {
+      branch: BRANCH,
+      functionName: "itFn",
+      requestedByKind: "agent",
+      requestedById: "it-spender",
+    };
+    const fileOne = async (canonical: string, over: Record<string, unknown> = {}) => {
+      const store = createDbApprovalStore(handle.db);
+      const id = await store.request({
+        ...base,
+        input: JSON.parse(canonical),
+        inputCanonical: canonical,
+        correlationId: "it-corr-spend",
+        ...over,
+      });
+      return { store, id };
+    };
+    const spend = { functionName: "itFn", requestedById: "it-spender", branch: BRANCH };
+
+    it(
+      "stamps an expiry when granted and refuses to spend it after that",
+      async () => {
+        const { store, id } = await fileOne('{"n":1}');
+        const decided = await decideApproval(handle.db, id, "approved", OPERATOR);
+        const grantedAt = decided?.decidedAt?.getTime() ?? 0;
+        expect(decided?.expiresAt?.getTime()).toBe(grantedAt + APPROVAL_TTL_MS);
+
+        await handle.sql`update approvals set expires_at = now() - interval '1 second' where id = ${id}::uuid`;
+        expect(await store.consume(id, { ...spend, inputCanonical: '{"n":1}' })).toEqual({
+          ok: false,
+          reason: "expired",
+        });
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "counts a grant that has no expiry from when it was decided",
+      async () => {
+        const { store, id } = await fileOne('{"n":2}');
+        await decideApproval(handle.db, id, "approved", OPERATOR);
+        await handle.sql`update approvals set expires_at = null, decided_at = now() - interval '25 hours' where id = ${id}::uuid`;
+        expect(await store.consume(id, { ...spend, inputCanonical: '{"n":2}' })).toEqual({
+          ok: false,
+          reason: "expired",
+        });
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "spends only for the caller that asked, on the branch it was asked on",
+      async () => {
+        const { store, id } = await fileOne('{"n":3}');
+        await decideApproval(handle.db, id, "approved", OPERATOR);
+        const input = { ...spend, inputCanonical: '{"n":3}' };
+        expect(await store.consume(id, { ...input, requestedById: "someone-else" })).toEqual({
+          ok: false,
+          reason: "mismatch",
+        });
+        expect(await store.consume(id, { ...input, branch: "main" })).toEqual({
+          ok: false,
+          reason: "mismatch",
+        });
+        expect(await store.consume(id, input)).toEqual({ ok: true });
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "refuses a decision from an agent, whatever scopes it holds",
+      async () => {
+        const { id } = await fileOne('{"n":4}');
+        await expect(
+          decideApproval(handle.db, id, "approved", { kind: "agent", id: "another-agent" }),
+        ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+        const [row] = await handle.sql`select status from approvals where id = ${id}::uuid`;
+        expect(row?.status).toBe("pending");
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "caps the open requests one caller can hold, and frees a slot when one is decided",
+      async () => {
+        const requester = "it-flooder";
+        const ids: string[] = [];
+        for (let i = 0; i < MAX_OPEN_APPROVALS_PER_REQUESTER; i += 1) {
+          ids.push((await fileOne(`{"flood":${i}}`, { requestedById: requester })).id);
+        }
+        await expect(
+          fileOne('{"flood":"over"}', { requestedById: requester }),
+        ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+        // Someone else is not held back by it.
+        await fileOne('{"flood":"other"}', { requestedById: "it-not-flooder" });
+
+        await decideApproval(handle.db, ids[0] as string, "denied", OPERATOR);
+        await fileOne('{"flood":"again"}', { requestedById: requester });
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "pages the pending list past the first page",
+      async () => {
+        const first = await listPendingApprovals(handle.db, { limit: 2 });
+        const second = await listPendingApprovals(handle.db, { limit: 2, offset: 2 });
+        expect(first).toHaveLength(2);
+        expect(second.length).toBeGreaterThan(0);
+        expect(second.map((r) => r.id)).not.toContain(first[0]?.id);
+        expect(second.map((r) => r.id)).not.toContain(first[1]?.id);
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "hardening takes back rights a role already had",
+      async () => {
+        const role = "graft_it_wide";
+        await handle.sql.unsafe(
+          `do $$ begin if not exists (select from pg_roles where rolname = '${role}') then create role ${role} nologin; end if; end $$;`,
+        );
+        await handle.sql.unsafe(`grant ${role} to current_user`);
+        await handle.sql.unsafe(`grant usage on schema public to ${role}`);
+        await handle.sql.unsafe(`grant select, insert, update, delete on approvals to ${role}`);
+        try {
+          const { id } = await fileOne('{"n":5}');
+          await handle.sql.begin(async (tx) => {
+            await tx.unsafe(`set local role ${role}`);
+            await tx`update approvals set status = 'approved' where id = ${id}::uuid`;
+          });
+          await handle.sql`update approvals set status = 'pending', decided_by = null where id = ${id}::uuid`;
+
+          await hardenRuntimeRole(handle.db, role);
+
+          await expect(
+            handle.sql.begin(async (tx) => {
+              await tx.unsafe(`set local role ${role}`);
+              await tx`update approvals set status = 'approved' where id = ${id}::uuid`;
+            }),
+          ).rejects.toThrow(/permission denied for table approvals/i);
+          await expect(
+            handle.sql.begin(async (tx) => {
+              await tx.unsafe(`set local role ${role}`);
+              await tx`delete from approvals where id = ${id}::uuid`;
+            }),
+          ).rejects.toThrow(/permission denied/i);
+        } finally {
+          await handle.sql.unsafe(`revoke all on all tables in schema public from ${role}`);
+          await handle.sql.unsafe(`revoke all on all functions in schema public from ${role}`);
+          await handle.sql.unsafe(`revoke all on schema public from ${role}`);
+          await handle.sql.unsafe(`drop role if exists ${role}`);
+        }
+      },
+      TEST_TIMEOUT,
+    );
+  });
 });

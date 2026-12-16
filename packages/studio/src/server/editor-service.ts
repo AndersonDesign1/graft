@@ -93,6 +93,8 @@ export interface EditorServiceOptions {
   onContentChange?: ContentChangeListener;
   /** Where the deploy hooks are kept: the project's own database. Defaults to `db`. */
   workspaceDb?: Database;
+  /** Deploy hooks may call this machine: Studio runs here, with nobody to sign in. */
+  allowLoopbackHooks?: boolean;
 }
 
 /** The most entries one bulk edit sets a field on: the list's largest page. */
@@ -670,6 +672,7 @@ export class EditorService {
         title: entry ? titleOf(entry) : slug,
         kind: change.kind,
         conflict: change.conflict,
+        version: change.version,
       });
     }
     return {
@@ -681,6 +684,7 @@ export class EditorService {
   }
 
   async diff(path: string, actor: StoreActor): Promise<DraftDiffDto> {
+    this.requireContentPath(path);
     const [before, after] = await Promise.all([
       this.drafts.readPublished(path),
       this.store.read(path, actor),
@@ -710,8 +714,31 @@ export class EditorService {
     return available ? null : (reason ?? "There is no history here yet.");
   }
 
+  /**
+   * A path history and diffs may read: inside one of the collections' folders.
+   * A store whose content folder is the repository root would otherwise hand
+   * back any file in it.
+   */
+  private requireContentPath(path: string): void {
+    const segments = path.split("/");
+    const first = segments[0] ?? "";
+    if (
+      segments.length < 2 ||
+      segments.some((s) => s === "" || s === "." || s === "..") ||
+      !Object.hasOwn(this.options.collections, first)
+    ) {
+      throw new GraftError({
+        code: "INPUT_VALIDATION_FAILED",
+        message: `"${path}" is not a document in a collection.`,
+        fix: `Use a path inside a collection's folder, such as "${Object.keys(this.options.collections)[0] ?? "posts"}/example.mdx".`,
+        details: { path },
+      });
+    }
+  }
+
   /** What was published for one document, newest first. */
   async versions(path: string): Promise<VersionListDto> {
+    this.requireContentPath(path);
     const reason = await this.noHistory();
     const source = this.historySource;
     if (reason !== null || !source) {
@@ -733,6 +760,7 @@ export class EditorService {
 
   /** One version's bytes, and how what the editor has now differs from it. */
   async version(path: string, id: string, actor: StoreActor): Promise<VersionDetailDto> {
+    this.requireContentPath(path);
     const source = this.historySource;
     if (!source) {
       throw new GraftError({
@@ -796,7 +824,12 @@ export class EditorService {
   }
 
   async publish(
-    input: { paths: string[]; message?: string; resolve?: Record<string, "mine" | "theirs"> },
+    input: {
+      paths: string[];
+      message?: string;
+      resolve?: Record<string, "mine" | "theirs">;
+      expected?: Record<string, string | null>;
+    },
     actor: StoreActor,
     canPublishDirectly: boolean,
   ): Promise<PublishResultDto> {
@@ -829,6 +862,7 @@ export class EditorService {
       paths: input.paths,
       message,
       ...(input.resolve ? { resolve: input.resolve } : {}),
+      ...(input.expected ? { expected: input.expected } : {}),
       ...(this.remote ? { mode: action === "publish" ? "direct" : "review" } : {}),
     });
     const refresh = result.changes ? await this.liveChanged(result.changes) : undefined;
@@ -838,11 +872,11 @@ export class EditorService {
     // A Studio with no database has no hooks to call.
     const hooksDb = this.options.workspaceDb ?? this.options.db;
     if (hooksDb && this.storage === "github" && result.mode === "direct" && result.commit) {
-      await fireDeployHooks(hooksDb, {
-        event: "publish",
-        branch: this.options.branchId,
-        paths: result.published,
-      });
+      await fireDeployHooks(
+        hooksDb,
+        { event: "publish", branch: this.options.branchId, paths: result.published },
+        { allowLoopback: Boolean(this.options.allowLoopbackHooks) },
+      );
     }
     return {
       // The project's review rule can turn a direct publish into a review.

@@ -4,11 +4,23 @@
  * Path-style addressing (`<endpoint>/<bucket>/<key>`) keeps R2 and MinIO happy.
  * This is the binary store; asset *metadata* is indexed in Postgres by the compiler.
  */
+import { GraftError } from "@usegraft/contracts";
 import { AwsClient } from "aws4fetch";
 import { storageConfigFromEnv, type StorageConfig } from "./config";
+import { resolveUploadType } from "./keys";
 
 export interface PresignOptions {
   expiresIn?: number;
+}
+
+/** The longest an upload link lives, and how long it lives when none is asked for. */
+export const MAX_PRESIGN_PUT_SECONDS = 900;
+
+export interface PresignPutOptions extends PresignOptions {
+  /** Must match the type the key's extension gives. It is signed into the link. */
+  contentType?: string;
+  /** Allow the link to replace an object that already exists. Off by default. */
+  overwrite?: boolean;
 }
 
 export interface PutOptions {
@@ -37,6 +49,13 @@ export class AssetKeyTakenError extends Error {
   }
 }
 
+/** An upload link and the headers the upload must send with it, unchanged. */
+export interface PresignedUpload {
+  url: string;
+  /** Exactly the headers that were signed into `url`. A PUT missing one, or sending another value, is refused. */
+  headers: Record<string, string>;
+}
+
 export interface Storage {
   put(
     key: string,
@@ -47,8 +66,11 @@ export interface Storage {
   get(key: string): Promise<Uint8Array>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
-  /** A presigned PUT URL so a client (or agent) can upload directly. */
-  presignPut(key: string, options?: PresignOptions): Promise<string>;
+  /**
+   * A presigned PUT so a client (or agent) can upload directly: the URL and
+   * the headers the request must send.
+   */
+  presignPut(key: string, options?: PresignPutOptions): Promise<PresignedUpload>;
   /** A presigned GET URL for reading from a private bucket. */
   presignGet(key: string, options?: PresignOptions): Promise<string>;
   /**
@@ -66,6 +88,26 @@ function withoutTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
+/**
+ * Refuse a key that URL normalization could move out of the bucket: an empty,
+ * `.` or `..` segment, a leading slash or a backslash.
+ */
+function assertSafeKey(key: string): void {
+  const segments = key.split("/");
+  if (
+    key === "" ||
+    key.includes("\\") ||
+    segments.some((part) => part === "" || part === "." || part === "..")
+  ) {
+    throw new GraftError({
+      code: "INPUT_VALIDATION_FAILED",
+      message: `"${key}" is not a storage key.`,
+      fix: 'Use a path with "/" between named parts and no empty, "." or ".." part, such as "images/cover.jpg".',
+      details: { key },
+    });
+  }
+}
+
 export function createStorage(config: StorageConfig = storageConfigFromEnv()): Storage {
   const aws = new AwsClient({
     accessKeyId: config.accessKeyId,
@@ -74,9 +116,17 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     service: "s3",
   });
   const base = `${withoutTrailingSlashes(config.endpoint)}/${config.bucket}`;
-  const urlFor = (key: string) => `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  const urlFor = (key: string) => {
+    assertSafeKey(key);
+    return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  };
 
-  const presign = async (key: string, method: "GET" | "PUT", options: PresignOptions) => {
+  const presign = async (
+    key: string,
+    method: "GET" | "PUT",
+    options: PresignOptions,
+    headers: Record<string, string> = {},
+  ) => {
     const url = new URL(urlFor(key));
     const expiresIn = options.expiresIn ?? 900;
     url.searchParams.set("X-Amz-Expires", String(expiresIn));
@@ -86,7 +136,11 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
     if (method === "GET") {
       url.searchParams.set("response-cache-control", `private, max-age=${expiresIn}`);
     }
-    const signed = await aws.sign(url.toString(), { method, aws: { signQuery: true } });
+    const signed = await aws.sign(url.toString(), {
+      method,
+      headers,
+      aws: { signQuery: true, allHeaders: true },
+    });
     return signed.url;
   };
 
@@ -114,12 +168,27 @@ export function createStorage(config: StorageConfig = storageConfigFromEnv()): S
       return res.ok;
     },
     async presignPut(key, options = {}) {
-      return presign(key, "PUT", options);
+      // The link signs the content type the key's extension gives and, unless
+      // the caller replaces, `If-None-Match: *`, so a holder cannot store
+      // another type or overwrite a file. It lives no longer than 15 minutes.
+      const headers: Record<string, string> = {
+        "content-type": resolveUploadType(key, options.contentType),
+      };
+      if (options.overwrite !== true) headers["if-none-match"] = "*";
+      const expiresIn = Math.min(
+        Math.max(1, Math.floor(options.expiresIn ?? MAX_PRESIGN_PUT_SECONDS)),
+        MAX_PRESIGN_PUT_SECONDS,
+      );
+      return {
+        url: await presign(key, "PUT", { ...options, expiresIn }, headers),
+        headers,
+      };
     },
     async presignGet(key, options = {}) {
       return presign(key, "GET", options);
     },
     async url(key, options = {}) {
+      assertSafeKey(key);
       if (config.publicBaseUrl) {
         const publicBase = withoutTrailingSlashes(config.publicBaseUrl);
         return `${publicBase}/${key.split("/").map(encodeURIComponent).join("/")}`;

@@ -1,7 +1,7 @@
 import { GraftError, setRequestPeer } from "@usegraft/contracts";
 import { AUDIT_IN_FLIGHT } from "@usegraft/db";
 import type { ApprovalStore, AuditEntry, AuditStore, Database } from "@usegraft/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { field } from "./field";
 import { defineFunction, type FunctionContext } from "./function";
 import {
@@ -231,11 +231,15 @@ describe("createFunctionsHandler", () => {
   });
 
   it("wraps unexpected throws as 500 FUNCTION_EXECUTION_FAILED with correlationId", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await handler(post("boom", {}));
     expect(res.status).toBe(500);
+    expect(logged.mock.calls[0]?.[1]).toMatchObject({ message: "kaboom" });
+    logged.mockRestore();
     const body = await json(res);
     expect(body.error).toBe("FUNCTION_EXECUTION_FAILED");
-    expect(body.message).toContain("kaboom");
+    expect(body.message).not.toContain("kaboom");
+    expect(JSON.stringify(body)).not.toContain("kaboom");
     expect(body.details.correlationId).toBe(res.headers.get("x-graft-correlation-id"));
   });
 
@@ -302,6 +306,40 @@ describe("secure mutation default (P3.3)", () => {
     expect(await json(res)).toEqual({ data: { ok: true } });
   });
 
+  it("rejects a mutation with no access rule for a token whose scopes are read-only", async () => {
+    const reader = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read"] }),
+    });
+    const res = await reader(post("guardedMutation", {}));
+    expect(res.status).toBe(401);
+    const body = await json(res);
+    expect(body.error).toBe("UNAUTHORIZED");
+    expect(body.fix).toContain("content:write");
+  });
+
+  it("allows a token with a write scope to run a mutation with no access rule", async () => {
+    const writer = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read", "studio:write"] }),
+    });
+    expect((await writer(post("guardedMutation", {}))).status).toBe(200);
+  });
+
+  it("keeps queries open to a read-only token", async () => {
+    const reader = createFunctionsHandler({
+      functions,
+      db: fakeDb,
+      audit: false,
+      actor: () => ({ kind: "agent", id: "agent-1", scopes: ["studio:read"] }),
+    });
+    expect((await reader(post("whoami"))).status).toBe(200);
+  });
+
   it("public: true opts a mutation back into anonymous access", async () => {
     const res = await anonymous(post("publicMutation", {}));
     expect(res.status).toBe(200);
@@ -343,7 +381,16 @@ const limited = defineFunction({
   handler: () => ({ ok: true }),
 });
 
-const p34functions = { echo, whoami, guardedMutation, publicMutation, nuke, limited };
+const guessed = defineFunction({
+  name: "guessed",
+  kind: "query",
+  rateLimit: { limit: 2, windowSeconds: 60 },
+  input: { code: field.string() },
+  access: ({ input }) => input.code === "right",
+  handler: () => ({ ok: true }),
+});
+
+const p34functions = { echo, whoami, guardedMutation, publicMutation, nuke, limited, guessed };
 
 interface MemoryAuditEntry extends AuditEntry {
   id: string;
@@ -374,7 +421,14 @@ function memoryStores() {
 
   const approvalRows = new Map<
     string,
-    { functionName: string; inputCanonical: string; input: Record<string, unknown>; status: string }
+    {
+      functionName: string;
+      inputCanonical: string;
+      input: Record<string, unknown>;
+      status: string;
+      requestedById: string | null;
+      branch: string;
+    }
   >();
   let seq = 0;
   const approvals: ApprovalStore = {
@@ -385,6 +439,8 @@ function memoryStores() {
         inputCanonical: req.inputCanonical,
         input: req.input,
         status: "pending",
+        requestedById: req.requestedById ?? null,
+        branch: req.branch,
       });
       return id;
     },
@@ -394,7 +450,12 @@ function memoryStores() {
       if (row.status === "pending") return { ok: false, reason: "pending" };
       if (row.status === "denied") return { ok: false, reason: "denied" };
       if (row.status === "consumed") return { ok: false, reason: "already_consumed" };
-      if (row.functionName !== match.functionName || row.inputCanonical !== match.inputCanonical) {
+      if (
+        row.functionName !== match.functionName ||
+        row.inputCanonical !== match.inputCanonical ||
+        row.requestedById !== match.requestedById ||
+        row.branch !== match.branch
+      ) {
         return { ok: false, reason: "mismatch" };
       }
       row.status = "consumed";
@@ -619,6 +680,27 @@ describe("rate limits (P3.4)", () => {
     expect(stores.auditRows.filter((e) => e.status === "RATE_LIMITED")).toHaveLength(2);
   });
 
+  it("refuses a caller over the limit before the access rule runs", async () => {
+    const stores = memoryStores();
+    const handler = p34handler(stores);
+    const statuses: number[] = [];
+    for (const code of ["a", "b", "c", "d"]) {
+      statuses.push((await handler(post("guessed", { code }))).status);
+    }
+    // Two denied attempts use the budget, then the limit applies even to a
+    // caller who would now send the right answer.
+    expect(statuses).toEqual([401, 401, 429, 429]);
+    expect((await handler(post("guessed", { code: "right" }))).status).toBe(429);
+  });
+
+  it("refuses a caller over the limit before input validation", async () => {
+    const stores = memoryStores();
+    const handler = p34handler(stores);
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) statuses.push((await handler(post("guessed", {}))).status);
+    expect(statuses).toEqual([400, 400, 429, 429]);
+  });
+
   it("limits are per caller: another actor has its own budget", async () => {
     const stores = memoryStores();
     const a = p34handler(stores);
@@ -752,6 +834,32 @@ describe("destructive-op human gate (P3.4)", () => {
     stores.deny(id);
     const denied = await handler(postWith("nuke", { target: "x" }, { "x-graft-approval": id }));
     expect(await json(denied)).toMatchObject({ details: { reason: "denied" } });
+  });
+
+  it("spends an approval only for the caller that asked and on the branch it was asked on", async () => {
+    const stores = memoryStores();
+    const asAgent1 = p34handler(stores, { branch: "preview" });
+    const first = await json(await asAgent1(post("nuke", { target: "x" })));
+    const id = first.details.approvalId as string;
+    stores.approve(id);
+    const headers = { "x-graft-approval": id };
+
+    const otherCaller = p34handler(stores, {
+      branch: "preview",
+      actor: () => ({ kind: "agent", id: "agent-2" }),
+    });
+    expect(await json(await otherCaller(postWith("nuke", { target: "x" }, headers)))).toMatchObject(
+      {
+        details: { reason: "mismatch" },
+      },
+    );
+    const otherBranch = p34handler(stores, { branch: "main" });
+    expect(await json(await otherBranch(postWith("nuke", { target: "x" }, headers)))).toMatchObject(
+      {
+        details: { reason: "mismatch" },
+      },
+    );
+    expect((await asAgent1(postWith("nuke", { target: "x" }, headers))).status).toBe(200);
   });
 
   it("approvalPolicy 'human' gates every mutation; queries stay open", async () => {

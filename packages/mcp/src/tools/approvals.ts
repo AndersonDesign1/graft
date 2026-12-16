@@ -11,7 +11,7 @@ import { decideApprovalOutput, listApprovalsOutput } from "./outputs";
 import type { RegisterTools } from "./deps";
 
 export const registerApprovalTools: RegisterTools = (server, deps) => {
-  const { branchId, requireDb, requireDecider, requireScope } = deps;
+  const { branchId, requireDb, requireDecider, requireRead, requireScope } = deps;
 
   server.registerTool(
     "list_approvals",
@@ -24,27 +24,37 @@ export const registerApprovalTools: RegisterTools = (server, deps) => {
       inputSchema: {},
     },
     () =>
-      guarded(async () => ({
-        approvals: (
-          await (
-            await import("@usegraft/db")
-          ).listPendingApprovals(
-            requireDb(
-              "list_approvals",
-              "Approvals gate destructive operations on operational data, which a static project does not have.",
-            ),
-          )
-        ).map((row) => ({
-          id: row.id,
-          branchId: row.branchId,
-          functionName: row.functionName,
-          input: row.input,
-          requestedByKind: row.requestedByKind,
-          requestedById: row.requestedById,
-          correlationId: row.correlationId,
-          createdAt: row.createdAt.toISOString(),
-        })),
-      })),
+      guarded(async () => {
+        requireRead("list_approvals");
+        // What a request carries is for the people who can decide it. A reader
+        // still sees that something is waiting, and who asked.
+        const actor = deps.options.connectionActor;
+        const showInput =
+          actor === undefined ||
+          actor.kind === "anonymous" ||
+          (actor.scopes ?? []).includes("approvals:decide");
+        return {
+          approvals: (
+            await (
+              await import("@usegraft/db")
+            ).listPendingApprovals(
+              requireDb(
+                "list_approvals",
+                "Approvals gate destructive operations on operational data, which a static project does not have.",
+              ),
+            )
+          ).map((row) => ({
+            id: row.id,
+            branchId: row.branchId,
+            functionName: row.functionName,
+            input: showInput ? row.input : {},
+            requestedByKind: row.requestedByKind,
+            requestedById: row.requestedById,
+            correlationId: row.correlationId,
+            createdAt: row.createdAt.toISOString(),
+          })),
+        };
+      }),
   );
 
   server.registerTool(

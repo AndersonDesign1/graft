@@ -4,7 +4,8 @@ import type {
   ReaderReadOptions,
   ReaderSearchOptions,
 } from "@usegraft/db";
-import { afterEach, describe, expect, it } from "vitest";
+import { setRequestPeer } from "@usegraft/contracts";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createContentApiHandler, createContentApiReader } from "./index";
 
 function row(overrides: Partial<ContentRow> = {}): ContentRow {
@@ -445,6 +446,93 @@ describe("rate limit", () => {
     expect((await handler(new Request(DOCUMENTS))).status).toBe(200);
     expect((await handler(new Request(DOCUMENTS))).status).toBe(200);
     expect((await handler(new Request(DOCUMENTS))).status).toBe(429);
+  });
+});
+
+describe("rate limit identity and bookkeeping", () => {
+  const DOCUMENTS = "http://localhost/api/content/v1/documents?collection=pages";
+
+  function peerRequest(address: string): Request {
+    const request = new Request(DOCUMENTS);
+    setRequestPeer(request, address);
+    return request;
+  }
+
+  it("counts every address in one IPv6 /64 as one caller", async () => {
+    const handler = createContentApiHandler({
+      collections: ["pages"],
+      branch: "main",
+      index: reader(),
+      rateLimit: { limit: 2, windowSeconds: 60 },
+    });
+
+    const statuses: number[] = [];
+    for (let i = 1; i <= 4; i++) {
+      statuses.push((await handler(peerRequest(`2001:db8:1:2:${i}::${i}`))).status);
+    }
+    expect(statuses).toEqual([200, 200, 429, 429]);
+    // A different /64 has its own budget.
+    expect((await handler(peerRequest("2001:db8:1:3::1"))).status).toBe(200);
+  });
+
+  it("does not scan every bucket on each request once many callers are tracked", async () => {
+    const handler = createContentApiHandler({
+      collections: ["pages"],
+      branch: "main",
+      index: reader(),
+      rateLimit: { limit: 1000, windowSeconds: 60 },
+    });
+    for (let i = 0; i < 4200; i++) {
+      await handler(peerRequest(`10.${i >> 8}.${i & 255}.1`));
+    }
+
+    // Count only walks over a map as large as the tracked callers.
+    const original = Map.prototype[Symbol.iterator];
+    let largeWalks = 0;
+    // SAFETY: the wrapper has the iterator's signature and delegates to it.
+    Map.prototype[Symbol.iterator] = function (this: Map<unknown, unknown>) {
+      if (this.size >= 4000) largeWalks++;
+      return original.call(this);
+    } as typeof original;
+    try {
+      for (let i = 0; i < 50; i++) await handler(peerRequest("192.0.2.1"));
+    } finally {
+      Map.prototype[Symbol.iterator] = original;
+    }
+    expect(largeWalks).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("errors for callers", () => {
+  const DOCUMENTS = "http://localhost/api/content/v1/documents?collection=pages";
+
+  it("answers an unexpected index failure with a generic message", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const handler = createContentApiHandler({
+        collections: ["pages"],
+        branch: "main",
+        index: {
+          async readContent() {
+            throw new Error('select "slug" from "content" where branch = $1 -- params: main');
+          },
+          async searchContent() {
+            return [];
+          },
+          async close() {},
+        },
+      });
+
+      const response = await handler(new Request(DOCUMENTS));
+      expect(response.status).toBe(500);
+      const text = await response.text();
+      expect(text).not.toContain("select");
+      expect(text).not.toContain("params");
+      expect(JSON.parse(text)).toMatchObject({ error: "FUNCTION_EXECUTION_FAILED" });
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 

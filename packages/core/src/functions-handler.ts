@@ -115,6 +115,9 @@ export const APPROVAL_HEADER = "x-graft-approval";
 
 const ANONYMOUS: FunctionActor = { kind: "anonymous" };
 
+/** A mutation with no access rule needs one of these, when the token lists scopes. */
+const WRITE_SCOPES: readonly string[] = ["content:write", "studio:write"];
+
 /** HTTP status for a GraftError code; anything unmapped is a 400. */
 const ERROR_STATUS: Partial<Record<ErrorCode, number>> = {
   FUNCTION_NOT_FOUND: 404,
@@ -169,8 +172,10 @@ const APPROVAL_FIX: Record<string, string> = {
   denied: "A human denied this operation. Do not retry it; ask the operator why it was refused.",
   already_consumed:
     "Approvals are one-shot and this one was already used. Call again WITHOUT the x-graft-approval header to request a fresh one.",
+  expired:
+    "The approval was not used in time. Call again WITHOUT the x-graft-approval header to request a fresh one.",
   mismatch:
-    "The approval was granted for a different function or input than this request. Retry with exactly the input that was approved, or request a new approval for this input.",
+    "The approval was granted for a different function, input, branch or requester than this request. Retry as the same caller with exactly the input that was approved, or request a new approval for this input.",
 };
 
 export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftFunctionsHandler {
@@ -289,6 +294,40 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
         }
       }
 
+      // Rate limit — a count of this caller's recent audit rows for this
+      // function (every attempt counts, including failed ones). It runs right
+      // after the reservation, before the body is read, validated or checked
+      // against the access rule, so a malformed or denied attempt is refused
+      // once the caller is over the limit instead of only being counted.
+      //
+      // This attempt's own row already exists — it was reserved as soon as the
+      // caller was known — so the count includes it and the comparison is
+      // strict. Counting first and recording last left a window spanning the
+      // entire invocation: N concurrent requests all read the same count, all
+      // saw room, and all ran.
+      const rateLimit = fn.rateLimit ?? options.rateLimit;
+      if (rateLimit && stores.audit) {
+        const since = new Date(Date.now() - rateLimit.windowSeconds * 1000);
+        const used = await stores.audit.countSince(rateKey(), name, since);
+        // `used` includes this attempt's own reserved row, so the comparison is
+        // strict: at the limit, the row we just inserted is the one over it.
+        if (used > rateLimit.limit) {
+          return fail(
+            new GraftError({
+              code: "RATE_LIMITED",
+              message: `"${name}" allows ${rateLimit.limit} calls per ${rateLimit.windowSeconds}s per caller; this caller has made ${used}.`,
+              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries — every attempt, including rejected ones, counts against the limit.`,
+              details: {
+                function: name,
+                limit: rateLimit.limit,
+                windowSeconds: rateLimit.windowSeconds,
+              },
+            }),
+            { "retry-after": String(rateLimit.windowSeconds) },
+          );
+        }
+      }
+
       let raw: unknown;
       try {
         const text = await readBodyText(request, maxBodyBytes);
@@ -329,7 +368,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
 
       // Access policy: a custom rule is the whole policy; otherwise the
       // secure default applies — mutations deny anonymous actors unless the
-      // function opts out with `public: true`. Queries default to open (their
+      // function opts out with `public: true`, and a caller whose token lists
+      // its scopes needs a write scope in them. Queries default to open (their
       // data is already reachable through the read SDK).
       if (fn.access) {
         if (!(await fn.access(ctx))) {
@@ -351,37 +391,20 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             details: { function: name, actor: actor.kind },
           }),
         );
-      }
-
-      // Rate limit — a count of this caller's recent audit rows for this
-      // function (every attempt counts, including failed ones).
-      //
-      // This attempt's own row already exists — it was reserved as soon as the
-      // caller was known — so the count includes it and the comparison is
-      // strict. Counting first and recording last left a window spanning the
-      // entire invocation: N concurrent requests all read the same count, all
-      // saw room, and all ran.
-      const rateLimit = fn.rateLimit ?? options.rateLimit;
-      if (rateLimit && stores.audit) {
-        const since = new Date(Date.now() - rateLimit.windowSeconds * 1000);
-        const used = await stores.audit.countSince(rateKey(), name, since);
-        // `used` includes this attempt's own reserved row, so the comparison is
-        // strict: at the limit, the row we just inserted is the one over it.
-        if (used > rateLimit.limit) {
-          return fail(
-            new GraftError({
-              code: "RATE_LIMITED",
-              message: `"${name}" allows ${rateLimit.limit} calls per ${rateLimit.windowSeconds}s per caller; this caller has made ${used}.`,
-              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries — every attempt, including rejected ones, counts against the limit.`,
-              details: {
-                function: name,
-                limit: rateLimit.limit,
-                windowSeconds: rateLimit.windowSeconds,
-              },
-            }),
-            { "retry-after": String(rateLimit.windowSeconds) },
-          );
-        }
+      } else if (
+        fn.kind === "mutation" &&
+        fn.public !== true &&
+        actor.scopes !== undefined &&
+        !actor.scopes.some((scope) => WRITE_SCOPES.includes(scope))
+      ) {
+        return fail(
+          new GraftError({
+            code: "UNAUTHORIZED",
+            message: `"${name}" is a mutation and this token's scopes do not include a write scope.`,
+            fix: `Use a token that carries "content:write" or "studio:write", or give "${name}" an \`access\` rule that accepts this caller.`,
+            details: { function: name, actor: actor.kind, held: actor.scopes },
+          }),
+        );
       }
 
       // Human gate — destructive ops always; every mutation under the "human"
@@ -437,6 +460,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
         const consumed = await stores.approvals.consume(approvalId, {
           functionName: name,
           inputCanonical,
+          requestedById: actor.id ?? "",
+          branch,
         });
         if (!consumed.ok) {
           return fail(
@@ -465,6 +490,8 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             await stores.approvals.consume(approvalId, {
               functionName: name,
               inputCanonical: canonicalJson(parsed.data),
+              requestedById: actor.id ?? "",
+              branch,
             });
           } catch {
             // Deliberately swallowed; see above.
@@ -486,11 +513,12 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
       if (err instanceof GraftError) {
         outcome = fail(err);
       } else {
-        const message = err instanceof Error ? err.message : String(err);
+        // The detail belongs in the server log. The caller gets the id to quote.
+        console.error(`graft function "${name}" failed (correlationId ${correlationId}):`, err);
         outcome = fail(
           new GraftError({
             code: "FUNCTION_EXECUTION_FAILED",
-            message: `"${name}" threw while executing: ${message}`,
+            message: `"${name}" failed while executing; correlationId ${correlationId}.`,
             fix: "This is a bug in the function's handler (or its environment), not in your input. Check the server logs for this correlationId; fix the handler code and retry.",
             details: { function: name, correlationId },
           }),

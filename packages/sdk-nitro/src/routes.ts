@@ -216,17 +216,22 @@ async function fromNodeRequest(req: NodeIncoming, limit: number): Promise<Reques
   return new Request(url, init);
 }
 
+/** A host name or address with an optional port. Nothing that can start a path, query, fragment or userinfo. */
+const HOST_PATTERN = /^(?:[A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
+
 /**
  * The URL from the server's own origin plus the request target, joined as
  * text. Resolving the target against the origin instead would let a target
- * such as `//evil.test/x` replace the host the handler sees. A Host header
- * that is not a valid host falls back to `localhost`, the same as a missing
- * one, rather than failing the request.
+ * such as `//evil.test/x` replace the host the handler sees. The Host header
+ * can only set the host: one that is not a plain host or host:port falls back
+ * to `localhost`, the same as a missing one, so it never sets the path or the
+ * query the handler routes on.
  */
 function requestUrl(protocol: string, host: string | null, path: string): URL {
   const target = path.startsWith("/") ? path : `/${path}`;
+  const origin = host !== null && HOST_PATTERN.test(host) ? host : "localhost";
   try {
-    return new URL(`${protocol}://${host ?? "localhost"}${target}`);
+    return new URL(`${protocol}://${origin}${target}`);
   } catch {
     return new URL(`${protocol}://localhost${target}`);
   }

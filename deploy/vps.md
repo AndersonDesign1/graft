@@ -34,6 +34,12 @@ graft.example.com {
 (nginx equivalent: `proxy_pass http://127.0.0.1:3903;` — nothing Graft-specific;
 the handlers only need the request as-is.)
 
+On `127.0.0.1` Graft turns off sign-in for requests that come straight from the
+same machine: anonymous MCP, creating the Studio owner without a code, and
+Studio without a login. A request through the proxy carries `X-Forwarded-*`
+headers, so it gets none of that. Set `GRAFT_STUDIO_SECRET` and an agent token
+(or `GRAFT_DEV_TOKEN`) for a proxied deployment.
+
 ## 3. Harden
 
 Split compose runs `GRAFT_MODE=serve`, where the database is yours and

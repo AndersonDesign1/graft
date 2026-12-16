@@ -192,6 +192,65 @@ describe.skipIf(!runIntegration)("DatabaseStore (integration)", () => {
     expect((await store.drafts.reviews(ana)).map((r) => r.title)).toEqual(["Spring sale"]);
   });
 
+  it("publishes the reviewed draft, and refuses one rewritten after approval", async () => {
+    const jo = { id: "jo", name: "Jo", kind: "agent" as const };
+    await store.write("posts/sale.mdx", post("Sale"), { actor: jo });
+    const reviewed = (await store.drafts.changes(ana)).find((c) => c.path === "posts/sale.mdx");
+    await store.drafts.publish({ actor: jo, paths: ["posts/sale.mdx"], mode: "review" });
+    // The draft changes after the reviewer loaded it.
+    await store.write("posts/sale.mdx", post("Sale", "Not reviewed."), { actor: jo });
+
+    await expect(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["posts/sale.mdx"],
+        expected: { "posts/sale.mdx": reviewed?.version as string },
+      }),
+    ).rejects.toMatchObject({ code: "CONTENT_CONFLICT", details: { stale: ["posts/sale.mdx"] } });
+    expect(await liveSlugs()).toEqual([]);
+
+    // A fresh look at the new draft publishes it.
+    const latest = (await store.drafts.changes(ana)).find((c) => c.path === "posts/sale.mdx");
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["posts/sale.mdx"],
+      expected: { "posts/sale.mdx": latest?.version as string },
+    });
+    expect(await liveSlugs()).toEqual(["sale"]);
+  });
+
+  it("refuses a reviewed deletion once the draft has content again", async () => {
+    const jo = { id: "jo", name: "Jo", kind: "agent" as const };
+    await store.write("posts/old.mdx", post("Old"), { actor: ana });
+    await store.drafts.publish({ actor: ana, paths: ["posts/old.mdx"] });
+    await store.write("posts/old.mdx", null, { actor: ana });
+    const reviewed = (await store.drafts.changes(ana)).find((c) => c.path === "posts/old.mdx");
+    expect(reviewed).toMatchObject({ kind: "deleted", version: null });
+    // Another author replaces the deletion with new content.
+    await store.write("posts/old.mdx", post("Old", "New content."), { actor: jo });
+
+    await expect(
+      store.drafts.publish({
+        actor: ana,
+        paths: ["posts/old.mdx"],
+        expected: { "posts/old.mdx": null },
+      }),
+    ).rejects.toMatchObject({ code: "CONTENT_CONFLICT", details: { stale: ["posts/old.mdx"] } });
+    expect(await liveSlugs()).toEqual(["old"]);
+  });
+
+  it("publishes a reviewed deletion that is still a deletion", async () => {
+    await store.write("posts/old.mdx", post("Old"), { actor: ana });
+    await store.drafts.publish({ actor: ana, paths: ["posts/old.mdx"] });
+    await store.write("posts/old.mdx", null, { actor: ana });
+    await store.drafts.publish({
+      actor: ana,
+      paths: ["posts/old.mdx"],
+      expected: { "posts/old.mdx": null },
+    });
+    expect(await liveSlugs()).toEqual([]);
+  });
+
   it("keeps every published version of a document, and reads any of them", async () => {
     const jo = { id: "jo", name: "Jo", kind: "agent" as const };
     await store.write("posts/h.mdx", post("One"), { actor: ana });

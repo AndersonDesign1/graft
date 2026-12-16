@@ -86,6 +86,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
     },
     () =>
       guarded(async () => {
+        deps.requireRead("list_drafts");
         const actor = deps.storeActor();
         const [changes, reviews] = await Promise.all([
           drafts.changes(actor),
@@ -115,9 +116,15 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
           .record(z.string(), z.enum(["mine", "theirs"]))
           .optional()
           .describe("Per-path conflict resolution from an earlier CONTENT_CONFLICT"),
+        expected: z
+          .record(z.string(), z.string().nullable())
+          .optional()
+          .describe(
+            "The draft version of each path you reviewed (the version from list_drafts; null when you reviewed a deletion). A path whose draft changed since is refused with CONTENT_CONFLICT and nothing is published.",
+          ),
       },
     },
-    ({ paths, message, resolve }) =>
+    ({ paths, message, resolve, expected }) =>
       guarded(async () => {
         deps.requireScope("publish_drafts", "content:write");
         const direct = canPublishDirectly() && store.info().publishMode !== "review";
@@ -126,6 +133,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
           paths,
           ...(message ? { message } : {}),
           ...(resolve ? { resolve } : {}),
+          ...(expected ? { expected } : {}),
           mode: direct ? "direct" : "review",
         });
         // A commit to the production branch is a publish the site rebuilds
@@ -156,7 +164,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
       outputSchema: discardDraftsOutput,
       annotations: DESTROYS,
       description:
-        "Throw away this connection's drafts for the given paths. The published versions are untouched; only unpublished edits are lost.",
+        'Throw away this connection\'s drafts for the given paths. The published versions are untouched; only unpublished edits are lost. When content is in the database, drafts are shared, so this needs the "content:publish" scope.',
       inputSchema: {
         paths: z.array(z.string()).min(1).describe("Content paths from list_drafts"),
       },
@@ -164,6 +172,16 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
     ({ paths }) =>
       guarded(async () => {
         deps.requireScope("discard_drafts", "content:write");
+        // Drafts in the database are one shared set, not one per caller, so
+        // throwing a path's draft away can drop someone else's work. That
+        // takes the publish scope; a GitHub draft branch belongs to its caller.
+        if (store.kind === "database") {
+          deps.requireScope("discard_drafts", "content:publish", {
+            message:
+              "This token can't call discard_drafts: drafts in the database are shared, and discarding one can drop another person's edits, which needs the \"content:publish\" scope.",
+            fix: 'Use a token with Publish access (the "content:publish" scope), or ask a person to discard the draft in Studio.',
+          });
+        }
         await drafts.discard(deps.storeActor(), paths);
         return { discarded: paths };
       }),

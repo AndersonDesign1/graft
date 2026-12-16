@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { connectInProcess } from "@usegraft/mcp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
-import { formatWrite, retryCommand } from "./commands/tools";
+import { terminalSafe } from "./output";
+import { formatContentListing, formatSearch, formatWrite, retryCommand } from "./commands/tools";
 import { shellQuote } from "./shell-quote";
 import { openProjectMcp } from "./project-mcp";
 
@@ -46,6 +47,25 @@ afterEach(() => {
 });
 
 const cli = (...argv: string[]) => run(argv, { cwd: project });
+
+describe("text from content", () => {
+  it("is printed without escape sequences", () => {
+    const listing = formatContentListing({
+      branch: null,
+      collections: [
+        {
+          collection: "posts",
+          documents: [{ slug: "a", sourcePath: "a.mdx", data: { title: "T\x1b[2J" } }],
+        },
+      ],
+    });
+    const search = formatSearch({
+      query: "q",
+      hits: [{ collection: "posts", slug: "a", sourcePath: "a.mdx", snippet: "hi \x1b]0;x\x07" }],
+    });
+    for (const line of [...listing, ...search]) expect(line).toBe(terminalSafe(line));
+  });
+});
 
 describe("graft content", () => {
   it("lists every document with its title and file", async () => {

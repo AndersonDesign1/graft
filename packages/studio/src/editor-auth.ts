@@ -16,7 +16,14 @@
  * principal with scopes.
  */
 import { withoutTrailingSlashes } from "@usegraft/compiler";
-import { bodyLimit, DEFAULT_MAX_BODY_BYTES, GraftError } from "@usegraft/contracts";
+import {
+  bodyLimit,
+  DEFAULT_MAX_BODY_BYTES,
+  getRequestPeer,
+  GraftError,
+  isPrivateAddress,
+  rateIdentity,
+} from "@usegraft/contracts";
 import {
   acceptInvite,
   acceptInviteForEmail,
@@ -27,6 +34,7 @@ import {
   createSession,
   deleteSession,
   hasActiveAccount,
+  hasDisabledAccount,
   readInvite,
   recordSignIn,
   sessionAccount,
@@ -87,6 +95,14 @@ export interface EditorAuthOptions {
   secret: string;
   /** The largest JSON body an account route reads, in bytes. Defaults to 1 MiB. */
   maxBodyBytes?: number;
+  /**
+   * How many proxies in front of Studio are yours. Zero (the default) never
+   * reads `x-forwarded-for`; the sign-in limit then counts the address an
+   * adapter registered for the connection, unless that address is loopback or
+   * private (a proxy), which gets no address limit. Same rule as the functions
+   * handler for the header.
+   */
+  trustedProxyHops?: number;
   /** Where the UI is mounted ("" or "/studio"); sign-in lands there. */
   uiBasePath: string;
   /**
@@ -153,6 +169,9 @@ export interface EditorAuth {
 /** Wrong passwords in a row before an account is locked, and for how long. */
 const SIGN_IN_LIMITS = { maxFailures: 5, lockMs: 15 * 60_000 } as const;
 
+/** Wrong passwords one client address may send in a window, whatever the emails. */
+const CLIENT_LIMITS = { maxFailures: 20, windowMs: 15 * 60_000, maxClients: 10_000 } as const;
+
 const AUTH = "/api/studio/v1/auth";
 
 export function principalFor(identity: EditorIdentity): StudioPrincipal {
@@ -172,6 +191,45 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
 
   const accounts = options.accounts;
   const autoJoin = options.autoJoin ?? [];
+
+  // Wrong passwords per client address, kept in memory for one window.
+  const failuresByClient = new Map<string, { count: number; resetAt: number }>();
+  function clientFailures(request: Request) {
+    const hops = options.trustedProxyHops ?? 0;
+    const key = rateIdentity(request, hops);
+    // With no known address every caller would share one bucket, and one
+    // person's wrong passwords would pause sign-in for everyone. The
+    // per-account lock still applies.
+    if (key === "unknown") return { key: null, count: 0 };
+    // Without a declared proxy depth, a loopback or private peer is the proxy
+    // in front of Studio, not a visitor: every visitor would share its bucket.
+    if (hops === 0 && isPrivateAddress(getRequestPeer(request) ?? "")) {
+      return { key: null, count: 0 };
+    }
+    const entry = failuresByClient.get(key);
+    if (!entry || entry.resetAt <= Date.now()) return { key, count: 0 };
+    return { key, count: entry.count };
+  }
+  function recordClientFailure(key: string | null): void {
+    if (key === null) return;
+    const now = Date.now();
+    const entry = failuresByClient.get(key);
+    if (entry && entry.resetAt > now) {
+      entry.count += 1;
+      return;
+    }
+    if (failuresByClient.size >= CLIENT_LIMITS.maxClients) {
+      for (const [other, value] of failuresByClient) {
+        if (value.resetAt <= now) failuresByClient.delete(other);
+      }
+      // Still full: forget the oldest rather than grow without bound.
+      const oldest = failuresByClient.keys().next().value;
+      if (failuresByClient.size >= CLIENT_LIMITS.maxClients && oldest !== undefined) {
+        failuresByClient.delete(oldest);
+      }
+    }
+    failuresByClient.set(key, { count: 1, resetAt: now + CLIENT_LIMITS.windowMs });
+  }
 
   const oidcProviders = new Map<OidcProviderId, OidcSignInOptions>();
   if (options.google) oidcProviders.set("google", googleProvider(options.google));
@@ -283,7 +341,26 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
 
   /** Only a path on this origin, so the parameter cannot become an open redirect. */
   function safeReturn(raw: string | null): string {
-    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return ui;
+    if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return ui;
+    // Browsers drop tabs and line breaks and read a backslash as a slash, so
+    // none of them may appear, raw or percent-encoded.
+    const control = (value: string) =>
+      [...value].some((char) => char.charCodeAt(0) <= 0x1f || char === "\u007f" || char === "\\");
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      return ui;
+    }
+    if (control(raw) || control(decoded)) return ui;
+    const base = "https://studio.invalid";
+    try {
+      const resolved = new URL(raw, base);
+      const resolvedDecoded = new URL(decoded, base);
+      if (resolved.origin !== base || resolvedDecoded.origin !== base) return ui;
+    } catch {
+      return ui;
+    }
     return raw;
   }
 
@@ -503,6 +580,12 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
       );
     }
 
+    // Repository access alone never brings back someone whose account in
+    // People was disabled, under any of their verified emails.
+    if (accounts && editors.size === 0 && (await hasDisabledAccount(accounts.db, verified))) {
+      return failed(request, "not_allowed", back);
+    }
+
     let role: StudioRole | null;
     try {
       role = await roleFor(user.login, email);
@@ -609,24 +692,24 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
           return accountRoute(request, url, async (db, input) => {
             const email = typeof input.email === "string" ? input.email.trim() : "";
             const password = typeof input.password === "string" ? input.password : "";
+            const client = clientFailures(request);
             const found = email ? await accountForSignIn(db, email) : null;
-            if (found?.lockedUntil && found.lockedUntil.getTime() > Date.now()) {
-              const minutes = Math.ceil((found.lockedUntil.getTime() - Date.now()) / 60_000);
-              throw new GraftError({
-                code: "RATE_LIMITED",
-                message: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
-                fix: "Wait, then sign in again. An admin can't unlock it sooner, but can invite you again if you've forgotten your password.",
-              });
-            }
+            const locked = Boolean(found?.lockedUntil && found.lockedUntil.getTime() > Date.now());
+            const throttled = client.count >= CLIENT_LIMITS.maxFailures;
             // A wrong email is checked against a decoy, so it takes as long
             // to refuse as a wrong password and says nothing about who exists.
+            // A locked account or a throttled client is refused the same way,
+            // in the same words, whatever the password.
             const ok = await verifyPassword(password, found?.passwordHash ?? (await decoyHash()));
-            if (found) await recordSignIn(db, found.id, ok, SIGN_IN_LIMITS);
-            if (!found || !ok) {
+            if (found && !locked && !throttled) {
+              await recordSignIn(db, found.id, ok, SIGN_IN_LIMITS);
+            }
+            if (!found || !ok || locked || throttled) {
+              if (!ok || locked || throttled) recordClientFailure(client.key);
               throw new GraftError({
                 code: "UNAUTHORIZED",
                 message: "That email and password don't match an account.",
-                fix: "Check both and try again. Forgotten your password? Ask an admin to invite you again.",
+                fix: "Check both and try again. After several wrong tries sign-in pauses for a while. Forgotten your password? Ask an admin to invite you again.",
               });
             }
             return accountSignedIn(request, found);

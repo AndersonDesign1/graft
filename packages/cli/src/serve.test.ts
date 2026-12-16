@@ -7,13 +7,20 @@
  */
 import { createServer, request, type Server } from "node:http";
 import { type AddressInfo, connect } from "node:net";
+import { createActorResolver } from "@usegraft/auth";
 import { getRequestPeer } from "@usegraft/core";
-import { createProtectedResourceMetadataHandler, defineProtectedResource } from "@usegraft/mcp";
+import {
+  createGraftMcpHandler,
+  createProtectedResourceMetadataHandler,
+  defineProtectedResource,
+} from "@usegraft/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  byLocality,
   createNodeListener,
   createServeRouter,
   maxBodyBytesFrom,
+  trustedProxyHopsFrom,
   protectedResourceFromEnv,
   trustedIssuersFromEnv,
   type FetchHandler,
@@ -219,6 +226,26 @@ describe("maxBodyBytesFrom", () => {
     for (const raw of ["lots", "Infinity", "-1", "1.5"]) {
       expect(() => maxBodyBytesFrom(undefined, { GRAFT_MAX_BODY_BYTES: raw }), raw).toThrow(
         expect.objectContaining({ code: "CONFIG_INVALID" }),
+      );
+    }
+  });
+});
+
+describe("trustedProxyHopsFrom", () => {
+  it("reads GRAFT_TRUSTED_PROXY_HOPS and defaults to no trusted proxy", () => {
+    expect(trustedProxyHopsFrom({})).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: " " })).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: "0" })).toBe(0);
+    expect(trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: " 2 " })).toBe(2);
+  });
+
+  it("refuses anything but a whole number, with a fix", () => {
+    for (const raw of ["one", "-1", "1.5", "1e2", "Infinity"]) {
+      expect(() => trustedProxyHopsFrom({ GRAFT_TRUSTED_PROXY_HOPS: raw }), raw).toThrow(
+        expect.objectContaining({
+          code: "CONFIG_INVALID",
+          fix: expect.stringMatching(/GRAFT_TRUSTED_PROXY_HOPS/),
+        }),
       );
     }
   });
@@ -458,13 +485,35 @@ describe("trustedIssuersFromEnv", () => {
     expect(trustedIssuersFromEnv({ GRAFT_TRUSTED_AUDIENCE: "api" })).toEqual([]);
   });
 
-  it("defaults to agent callers with the audience unchecked", () => {
+  it("defaults to agent callers", () => {
     expect(
-      trustedIssuersFromEnv({ GRAFT_TRUSTED_ISSUERS: "https://a.example, https://b.example" }),
+      trustedIssuersFromEnv({
+        GRAFT_TRUSTED_ISSUERS: "https://a.example, https://b.example",
+        GRAFT_TRUSTED_AUDIENCE: "api",
+      }),
     ).toEqual([
-      { issuer: "https://a.example", actorKind: "agent" },
-      { issuer: "https://b.example", actorKind: "agent" },
+      { issuer: "https://a.example", actorKind: "agent", audience: ["api"] },
+      { issuer: "https://b.example", actorKind: "agent", audience: ["api"] },
     ]);
+  });
+
+  it("refuses issuers with no audience, naming both variables that can supply one", () => {
+    expect(() => trustedIssuersFromEnv({ GRAFT_TRUSTED_ISSUERS: "https://a.example" })).toThrow(
+      expect.objectContaining({
+        code: "INPUT_VALIDATION_FAILED",
+        fix: expect.stringMatching(/GRAFT_TRUSTED_AUDIENCE.*GRAFT_MCP_PUBLIC_URL/),
+      }),
+    );
+  });
+
+  it("refuses a plain http issuer that is not on this machine", () => {
+    const env = { GRAFT_TRUSTED_AUDIENCE: "api" };
+    expect(() =>
+      trustedIssuersFromEnv({ ...env, GRAFT_TRUSTED_ISSUERS: "http://id.example.com" }),
+    ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));
+    expect(
+      trustedIssuersFromEnv({ ...env, GRAFT_TRUSTED_ISSUERS: "http://127.0.0.1:8080" }),
+    ).toHaveLength(1);
   });
 
   it("applies the audience and actor kind to every issuer", () => {
@@ -501,6 +550,7 @@ describe("trustedIssuersFromEnv", () => {
     expect(() =>
       trustedIssuersFromEnv({
         GRAFT_TRUSTED_ISSUERS: "https://a.example",
+        GRAFT_TRUSTED_AUDIENCE: "api",
         GRAFT_TRUSTED_ACTOR_KIND: "humans",
       }),
     ).toThrow(expect.objectContaining({ code: "INPUT_VALIDATION_FAILED" }));
@@ -531,5 +581,77 @@ describe("trustedIssuersFromEnv", () => {
         "https://cms.example.com/api/mcp",
       )[0]?.audience,
     ).toEqual(["https://api.example.com", "https://cms.example.com/api/mcp"]);
+  });
+});
+
+describe("loopback bind behind a proxy on the same host", () => {
+  let server: Server | undefined;
+
+  afterEach(async () => {
+    if (server) {
+      await new Promise<void>((resolve, reject) =>
+        (server as Server).close((err) => (err ? reject(err) : resolve())),
+      );
+      server = undefined;
+    }
+  });
+
+  // The two MCP handlers `graft serve` builds on a loopback bind, in front of a
+  // real node:http server on 127.0.0.1.
+  async function listenMcp(): Promise<string> {
+    const build = (allowAnonymous: boolean) =>
+      createGraftMcpHandler({
+        contentDir: "/nonexistent",
+        collections: {},
+        db: {} as never,
+        actor: createActorResolver({}),
+        allowAnonymous,
+      });
+    server = createServer(
+      createNodeListener(byLocality(build(true), build(false)), {
+        allowedHosts: ["127.0.0.1"],
+      }),
+    );
+    await new Promise<void>((resolve) => (server as Server).listen(0, "127.0.0.1", resolve));
+    const { port } = (server as Server).address() as AddressInfo;
+    return `http://127.0.0.1:${port}/api/mcp`;
+  }
+
+  const initialize = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "test", version: "0" },
+    },
+  };
+
+  const post = (url: string, headers: Record<string, string> = {}) =>
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...headers,
+      },
+      body: JSON.stringify(initialize),
+    });
+
+  it("serves a direct local request anonymously", async () => {
+    const response = await post(await listenMcp());
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["x-forwarded-for", "203.0.113.9"],
+    ["x-forwarded-host", "graft.example.com"],
+    ["x-forwarded-proto", "https"],
+    ["x-real-ip", "203.0.113.9"],
+    ["forwarded", "for=203.0.113.9"],
+  ])("asks for a token when the request carries %s", async (name, value) => {
+    const response = await post(await listenMcp(), { [name]: value });
+    expect(response.status).toBe(401);
   });
 });

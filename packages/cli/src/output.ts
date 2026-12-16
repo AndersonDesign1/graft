@@ -20,6 +20,26 @@ export function formatJson(value: unknown, pretty = Boolean(process.stdout.isTTY
   return pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value);
 }
 
+const REPLACEMENT = "\uFFFD";
+
+/**
+ * Text from a site, a publisher or a document, made safe to print. Control
+ * characters can carry escape sequences that rewrite earlier lines, retitle
+ * the window or reach the clipboard. A newline and a tab stay; a CRLF pair
+ * becomes a newline; every other C0 control, DEL and C1 control (which
+ * includes the one-byte CSI) becomes a visible placeholder.
+ */
+export function terminalSafe(text: string): string {
+  let out = "";
+  for (let at = 0; at < text.length; at += 1) {
+    const code = text.charCodeAt(at);
+    if (code === 13 && text.charCodeAt(at + 1) === 10) continue;
+    const control = code < 32 || (code >= 127 && code <= 159);
+    out += control && code !== 10 && code !== 9 ? REPLACEMENT : text.charAt(at);
+  }
+  return out;
+}
+
 const TOKEN = /graft_at_[A-Za-z0-9_-]+/g;
 
 /** Hide every Studio agent token in text about to be printed. */
@@ -41,14 +61,16 @@ export function reportError(error: ReportableError, json: boolean): number {
       fix: error.fix,
       details: error.details,
     };
-    console.error(redact(JSON.stringify(line)));
+    console.error(terminalSafe(redact(JSON.stringify(line))));
   } else if (error.code === "USAGE_INVALID") {
-    console.error(redact(`graft: ${error.message}`));
-    if (error.fix) console.error(redact(error.fix));
+    console.error(terminalSafe(redact(`graft: ${error.message}`)));
+    if (error.fix) console.error(terminalSafe(redact(error.fix)));
   } else {
-    console.error(redact(`error ${error.code}: ${error.message}`));
-    if (error.fix) console.error(redact(`  fix: ${error.fix}`));
-    if (error.details) console.error(redact(`  details: ${JSON.stringify(error.details)}`));
+    console.error(terminalSafe(redact(`error ${error.code}: ${error.message}`)));
+    if (error.fix) console.error(terminalSafe(redact(`  fix: ${error.fix}`)));
+    if (error.details) {
+      console.error(terminalSafe(redact(`  details: ${JSON.stringify(error.details)}`)));
+    }
   }
   return exitCodeFor(error.code);
 }

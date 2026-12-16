@@ -83,14 +83,15 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
       .filter(Boolean);
 
     // `graft mcp` runs on the developer's own machine at their invitation, so
-    // it carries the content scopes its tools need. GRAFT_DEV_SCOPES adds to
-    // this for run_function's access rules; it is not what grants authoring.
+    // it carries the content scopes its tools need, publish included: a local
+    // project has no draft store, so its writes go live at once. GRAFT_DEV_SCOPES
+    // adds to this for run_function's access rules; it is not what grants authoring.
     // Note `approvals:decide` is deliberately absent — the CLI files approvals,
     // `graft approve` decides them, and those must stay different identities.
     const cliActor = {
       kind: "agent",
       id: "graft-cli",
-      scopes: [...new Set(["content:write", ...scopes])],
+      scopes: [...new Set(["content:write", "content:publish", ...scopes])],
     } as const;
     const resolveActor = createActorResolver({
       issuers: [],
@@ -118,7 +119,7 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
 
     const store =
       branch !== undefined
-        ? await databaseStoreFor(config, branch.db, scopeWriteBranch(branch.scope))
+        ? await databaseStoreFor(config, branch.db, scopeWriteBranch(branch.scope), branch.db, true)
         : undefined;
     const server = createGraftMcp({
       name: "graft",

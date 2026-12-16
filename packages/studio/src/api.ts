@@ -123,14 +123,11 @@ export interface StudioApiOptions {
   /** Branch used for compile + tree default. */
   defaultBranch?: string;
   /**
-   * Identity that approval decisions are attributed to, resolved when the
-   * Studio is mounted — never from the request.
-   *
-   * `decided_by` is the value the separation-of-duties predicate compares
-   * against `requested_by_id`, so a request that could name it could always
-   * name someone other than itself and approve its own destructive operation.
-   * `graft studio` passes the OS user; `graft serve --studio` passes the
-   * service identity it runs as.
+   * Identity that content writes are attributed to when no one is signed in,
+   * resolved when the Studio is mounted, never from the request. Approval
+   * decisions never use it: they need a signed-in caller, because
+   * `decided_by` is what the separation-of-duties check compares against
+   * `requested_by_id`.
    */
   decider?: ApprovalDecider | (() => ApprovalDecider);
   /**
@@ -344,7 +341,10 @@ function titleOf(data: Record<string, unknown>): string | undefined {
 }
 
 /** Conventional ordering frontmatter, when the collection uses it. */
-function placementOf(data: Record<string, unknown>): { section?: string; order?: number } {
+function placementOf(data: Record<string, unknown>): {
+  section?: string;
+  order?: number;
+} {
   return {
     ...(typeof data.section === "string" ? { section: data.section } : {}),
     ...(typeof data.order === "number" ? { order: data.order } : {}),
@@ -628,14 +628,17 @@ function buildSchema(collections: Record<string, AnyCollection>): SchemaList {
 }
 
 /**
- * Who a decision is attributed to: the authenticated caller when there is one,
- * otherwise the identity the Studio was mounted for (a loopback mount has no
- * caller identity — it is the operator at their own machine).
+ * Who a decision is attributed to: the signed-in caller. A mount with no
+ * sign-in has no caller to attribute to, and a fixed mount identity would let
+ * any local process, the agent that filed the request included, decide it.
  */
-function operator(options: StudioApiOptions, principal?: StudioPrincipal): ApprovalDecider {
+function decidingPrincipal(principal: StudioPrincipal | undefined): ApprovalDecider {
   if (principal) return { kind: principal.kind, id: principal.id };
-  if (typeof options.decider === "function") return options.decider();
-  return options.decider ?? { kind: "human", id: "studio" };
+  throw new GraftError({
+    code: "UNAUTHORIZED",
+    message: "Approvals are decided by a signed-in person, and this request has none.",
+    fix: "Sign in to Studio to decide this, or run `graft approve <approval-id>` on the machine that holds the database credential.",
+  });
 }
 
 /** Everything a route handler is given. */
@@ -928,14 +931,17 @@ const ROUTES: readonly Route[] = [
     method: "GET",
     path: `${V1}/approvals`,
     scope: "studio:read",
-    handle: async ({ options }) => {
+    handle: async ({ options, principal }) => {
       const rows = await listPendingApprovals(requireDatabase(options, "Approvals"));
+      // What a request carries is for the people who can decide it. A reader
+      // still sees that something is waiting, and who asked.
+      const showInput = !principal || (principal.scopes ?? []).includes("approvals:decide");
       const body: ApprovalList = {
         approvals: rows.map((row) => ({
           id: row.id,
           branchId: row.branchId,
           functionName: row.functionName,
-          input: row.input,
+          input: showInput ? row.input : {},
           requestedByKind: row.requestedByKind,
           requestedById: row.requestedById,
           correlationId: row.correlationId,
@@ -951,8 +957,9 @@ const ROUTES: readonly Route[] = [
     scope: "approvals:decide",
     handle: async ({ request, options, principal, id }) => {
       // Note there is no `decidedBy` here: the decision is attributed to the
-      // identity this Studio was mounted for, so a caller cannot name a decider
-      // other than itself and defeat the requester-cannot-decide check.
+      // signed-in caller, so a request cannot name a decider other than itself
+      // and defeat the requester-cannot-decide check.
+      const decidedBy = decidingPrincipal(principal);
       const payload = ((await readJson(request, options.maxBodyBytes)) ?? {}) as {
         decision?: string;
       };
@@ -967,7 +974,7 @@ const ROUTES: readonly Route[] = [
         requireDatabase(options, "Approvals"),
         id,
         payload.decision,
-        operator(options, principal),
+        decidedBy,
       );
       if (!row) {
         throw new GraftError({
@@ -1160,7 +1167,10 @@ export function createStudioApiHandler(options: StudioApiOptions): StudioFetchHa
       }
       if (sqlState(error) === "42P01") {
         // undefined_table: the database is older than this Studio.
-        const where = { pathname: new URL(request.url).pathname, method: request.method };
+        const where = {
+          pathname: new URL(request.url).pathname,
+          method: request.method,
+        };
         const missing = new GraftError({
           code: "MIGRATION_REQUIRED",
           message: `${where.method} ${where.pathname} needs a table this database doesn't have yet.`,

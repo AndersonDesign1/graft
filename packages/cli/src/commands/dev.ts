@@ -21,7 +21,7 @@ import {
   requireDatabaseUrl,
   type ProjectConfig,
 } from "../config";
-import { reportError } from "../output";
+import { reportError, terminalSafe } from "../output";
 import { formatCompileResult } from "../report";
 import { assertNoStaticBranch } from "./compile";
 import type { RunningStudio } from "./studio";
@@ -401,8 +401,8 @@ export function announce(
   if (changes.length === 0) return [];
   const byWho = new Map<string, Set<string>>();
   for (const change of changes) {
-    const who = change.publishedBy ?? "Someone";
-    const doc = change.path.replace(/\.mdx?$/, "");
+    const who = terminalSafe(change.publishedBy ?? "Someone");
+    const doc = terminalSafe(change.path.replace(/\.mdx?$/, ""));
     byWho.set(
       who,
       (byWho.get(who) ?? new Set()).add(change.version === null ? `${doc} (deleted)` : doc),

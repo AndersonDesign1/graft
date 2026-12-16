@@ -13,8 +13,14 @@
  */
 import { readdirSync, statSync, type Dirent } from "node:fs";
 import { join } from "node:path";
-import { AssetKeyTakenError, contentTypeFor, defaultKeyFor } from "@usegraft/assets";
-import { deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
+import {
+  AssetKeyTakenError,
+  assertCanOverwrite,
+  contentTypeFor,
+  defaultKeyFor,
+  resolveUploadType,
+} from "@usegraft/assets";
+import { deployHookHostProblem, deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { AssetRef } from "@usegraft/core";
 import {
@@ -53,7 +59,7 @@ import type {
   NewAgentTokenDto,
   SiteDto,
 } from "../editor-types";
-import { actorOf, service } from "./editor-routes";
+import { actorOf, runsOnThisMachine, service } from "./editor-routes";
 
 const V1 = "/api/studio/v1";
 /** Bigger files belong in the bucket directly (`graft asset put`), not a JSON body. */
@@ -478,7 +484,7 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       }
       // The type comes from the key, never the caller: a file served as
       // text/html from the bucket would run script on the bucket's origin.
-      const contentType = contentTypeFor(key);
+      const contentType = resolveUploadType(key);
       // The library and its thumbnails show images and PDFs. Videos are typed
       // for the CLI and MCP uploads, and stay out of Studio's 10 MB route.
       if (!(contentType.startsWith("image/") || contentType === "application/pdf")) {
@@ -490,16 +496,12 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
         });
       }
       const overwrite = payload.overwrite === true;
-      // Replacing a file changes every live page that shows it, with no
-      // review, so it takes what publishing takes.
-      const held = ctx.principal ? (ctx.principal.scopes ?? []) : null;
-      if (overwrite && held && !held.includes("studio:publish")) {
-        throw new GraftError({
-          code: "UNAUTHORIZED",
-          message: `Replacing "${key}" changes the live site at once, and needs the "studio:publish" scope.`,
-          fix: "Upload it under a new name and pick it in the entry, or ask someone who can publish to replace it.",
-          details: { key, required: "studio:publish", held },
-        });
+      if (overwrite) {
+        assertCanOverwrite(
+          key,
+          ctx.principal ? (ctx.principal.scopes ?? []) : null,
+          "studio:publish",
+        );
       }
       // The library row is the upload's record, so with no database nothing
       // reaches the bucket: a file there with no row could not be found again.
@@ -717,7 +719,9 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
           fix: 'Send { "name": "Rebuild the site", "url": "https://…" }, and a "secret" if the URL checks one.',
         });
       }
-      const problem = deployHookUrlProblem(url);
+      const hookOptions = { allowLoopback: runsOnThisMachine(ctx) };
+      const problem =
+        deployHookUrlProblem(url, hookOptions) ?? (await deployHookHostProblem(url, hookOptions));
       if (problem) {
         throw new GraftError({
           code: "INPUT_VALIDATION_FAILED",
@@ -748,11 +752,12 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
           details: { id },
         });
       }
-      const delivery = await sendDeployHook(db(ctx, "Site settings"), hook, {
-        event: "test",
-        branch: ctx.defaultBranch,
-        paths: [],
-      });
+      const delivery = await sendDeployHook(
+        db(ctx, "Site settings"),
+        hook,
+        { event: "test", branch: ctx.defaultBranch, paths: [] },
+        { allowLoopback: runsOnThisMachine(ctx) },
+      );
       return Response.json(delivery);
     },
   },

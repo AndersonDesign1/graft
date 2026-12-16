@@ -33,6 +33,7 @@ import {
 } from "@usegraft/core";
 import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
 import { openStaticIndex } from "@usegraft/db/static";
+import { decodeJwt } from "jose";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { documentNotFound, findDoc, findStoredPath, requireCollection } from "./content-hints";
 import type { ProjectedContent, RegisterTools, ToolDeps } from "./tools/deps";
@@ -130,7 +131,11 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
    * it (loopback dev), and there it is unscoped by construction: nothing to
    * check against, so nothing is refused.
    */
-  const requireScope = (tool: string, scope: string): void => {
+  const requireAnyScope = (
+    tool: string,
+    scopes: readonly string[],
+    refusal?: { message: string; fix: string },
+  ): void => {
     const actor = options.connectionActor;
     if (actor === undefined) {
       // No connection identity. That means one of two very different things.
@@ -148,21 +153,54 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         code: "CONFIG_INVALID",
         message: `${tool} cannot be authorized: this server has an actor resolver but was given no connectionActor.`,
         fix: "Pass `connectionActor` alongside `actor` when building the server — createGraftMcpHandler does this for you from the bearer it verified. Without it every scope check passes and write tools are ungated.",
-        details: { tool, required: scope },
+        details: { tool, required: scopes[0] },
       });
     }
     if (actor.kind === "anonymous") return;
-    if ((actor.scopes ?? []).includes(scope)) return;
+    const held = actor.scopes ?? [];
+    if (scopes.some((scope) => held.includes(scope))) return;
+    const required = scopes[0] as string;
     throw new GraftError({
       code: "UNAUTHORIZED",
-      message: `This token can't call ${tool}: it doesn't carry the "${scope}" scope.`,
+      message:
+        refusal?.message ??
+        `This token can't call ${tool}: it doesn't carry the "${required}" scope.`,
       fix:
-        scope === "approvals:decide"
+        refusal?.fix ??
+        (required === "approvals:decide"
           ? "Approval decisions are a person's: approve or deny it in Studio's inbox, or with `graft approve`. No agent token carries this scope."
-          : `Use a token made with Write drafts or Publish access in Studio, under Developer, Agents. For the dev token of \`graft serve\` or \`graft mcp\`, add "${scope}" to GRAFT_DEV_SCOPES.`,
-      details: { tool, required: scope, held: actor.scopes ?? [] },
+          : `Use a token made with Write drafts or Publish access in Studio, under Developer, Agents. For the dev token of \`graft serve\` or \`graft mcp\`, add "${required}" to GRAFT_DEV_SCOPES.`),
+      details: { tool, required: scopes.length > 1 ? scopes : required, held },
     });
   };
+
+  const requireScope = (
+    tool: string,
+    scope: string,
+    refusal?: { message: string; fix: string },
+  ): void => requireAnyScope(tool, [scope], refusal);
+
+  /**
+   * Reading document data is a scope too: any scope a token that may see
+   * content holds. Studio's Read level carries `studio:read`, and a token that
+   * writes can read what it wrote.
+   */
+  const requireRead = (tool: string): void =>
+    requireAnyScope(tool, ["studio:read", "content:read", "content:write", "content:publish"], {
+      message: `This token can't call ${tool}: it has no read access.`,
+      fix: 'Use a token made with Read, Write drafts or Publish access in Studio, under Developer, Agents. For the dev token of `graft serve` or `graft mcp`, add "studio:read" to GRAFT_DEV_SCOPES.',
+    });
+
+  /**
+   * A write that goes live the moment it lands (a project with no GitHub or
+   * database store writes the file and compiles it) takes the publish scope,
+   * the same as publishing a draft does.
+   */
+  const requireLiveWrite = (tool: string): void =>
+    requireAnyScope(tool, ["content:publish"], {
+      message: `This token can't call ${tool}: this project has no draft store, so a write goes live at once and needs the "content:publish" scope.`,
+      fix: 'Use a token with Publish access (the "content:publish" scope), or connect a GitHub or database store so writes are drafts that a person publishes.',
+    });
 
   /**
    * The identity a decision is attributed to, or a refusal naming why there is
@@ -337,6 +375,21 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
   // Each caller drafts on a branch named for its identity, so a remote write
   // without one is refused: a shared fallback would let anonymous callers read,
   // overwrite and publish each other's drafts.
+  //
+  // A subject is only unique within its issuer, so a token from an issuer is
+  // keyed by both: another issuer's subject, or a person who signs in to
+  // Studio under the same text, never lands on this caller's branch.
+  const draftIdentity = (id: string): string => {
+    const bearer = options.defaultAuthorization?.replace(/^Bearer\s+/i, "");
+    if (!bearer) return id;
+    try {
+      const claims = decodeJwt(bearer);
+      return claims.sub === id && claims.iss ? `${claims.iss}#${id}` : id;
+    } catch {
+      // Not a JWT: a Studio agent token, whose id already names the token.
+      return id;
+    }
+  };
   const storeActor = () => {
     const id = options.connectionActor?.id;
     if (!id) {
@@ -347,7 +400,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         fix: "Connect with a bearer token (its subject names your draft branch), or give the MCP handler a connectionActor with an id.",
       });
     }
-    return { id, name: id };
+    return { id: draftIdentity(id), name: id };
   };
 
   const deleteContentFn = defineFunction({
@@ -481,6 +534,8 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
     staticIndexPath,
     requireDb,
     requireScope,
+    requireRead,
+    requireLiveWrite,
     requireDecider,
     projectContent,
     checkContent,

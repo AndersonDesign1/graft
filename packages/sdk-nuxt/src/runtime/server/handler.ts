@@ -22,7 +22,17 @@ export function lazyHandler(build: () => Promise<FetchHandler>): FetchHandler {
       handler = await built;
     } catch (error) {
       if (!(error instanceof GraftError)) throw error;
-      return Response.json(error.toJSON(), { status: 503 });
+      // The detail can hold filesystem paths and configuration values, so it
+      // goes to the server log. The caller gets the code and a generic line.
+      console.error("graft could not open its engine:", error);
+      return Response.json(
+        new GraftError({
+          code: error.code,
+          message: "Graft is not available on this server.",
+          fix: "Ask the site operator to check the server log.",
+        }).toJSON(),
+        { status: 503 },
+      );
     }
     return handler(request);
   };

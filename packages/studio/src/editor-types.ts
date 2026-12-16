@@ -173,6 +173,8 @@ export interface DraftChangeDto {
   title: string;
   kind: "added" | "modified" | "deleted";
   conflict: boolean;
+  /** The draft's version, sent back with a publish so it approves this revision. Null for a deletion. */
+  version: string | null;
 }
 
 export interface DraftsDto {

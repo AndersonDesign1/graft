@@ -15,25 +15,30 @@ describe("lazyHandler", () => {
     expect(build).toHaveBeenCalledTimes(1);
   });
 
-  it("answers a configuration failure as 503 GraftError JSON, then retries the build", async () => {
+  it("answers a configuration failure as 503 with a code and no detail, then retries the build", async () => {
     let configured = false;
     const handler = lazyHandler(async () => {
       if (!configured) {
         throw new GraftError({
-          code: "CONFIG_INVALID",
-          message: "No database.",
-          fix: "Set one.",
+          code: "STATIC_INDEX_NOT_FOUND",
+          message: "Static index not found at /srv/app/.graft/index.json.",
+          fix: "Run graft compile in /srv/app.",
+          details: { path: "/srv/app/.graft/index.json" },
         });
       }
       return async () => new Response("ok");
     });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const refused = await handler(request());
     expect(refused.status).toBe(503);
-    expect(await refused.json()).toMatchObject({
-      error: "CONFIG_INVALID",
-      fix: "Set one.",
+    const text = await refused.text();
+    expect(JSON.parse(text)).toMatchObject({ error: "STATIC_INDEX_NOT_FOUND" });
+    expect(text).not.toContain("/srv/app");
+    expect(logged.mock.calls[0]?.[1]).toMatchObject({
+      message: "Static index not found at /srv/app/.graft/index.json.",
     });
+    logged.mockRestore();
 
     configured = true;
     expect(await (await handler(request())).text()).toBe("ok");
@@ -65,17 +70,26 @@ describe("actorOptions", () => {
     });
   });
 
+  it("refuses trusted issuers with no audience when the routes build their resolver", () => {
+    // The Nuxt module builds its resolver on the first request, so that is
+    // where the refusal lands.
+    expect(() => actorOptions({ trustedIssuers: "https://a.test" })).toThrow(
+      expect.objectContaining({ code: "CONFIG_INVALID" }),
+    );
+  });
+
   it("splits trusted issuers on commas and spaces", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(
       actorOptions({
         trustedIssuers: "https://a.test, https://b.test  https://c.test",
+        trustedAudience: "api",
       }),
     ).toEqual({
       issuers: [
-        { issuer: "https://a.test", actorKind: "agent" },
-        { issuer: "https://b.test", actorKind: "agent" },
-        { issuer: "https://c.test", actorKind: "agent" },
+        { issuer: "https://a.test", actorKind: "agent", audience: ["api"] },
+        { issuer: "https://b.test", actorKind: "agent", audience: ["api"] },
+        { issuer: "https://c.test", actorKind: "agent", audience: ["api"] },
       ],
       devTokens: undefined,
     });

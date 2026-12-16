@@ -233,6 +233,68 @@ describe.skipIf(!runIntegration)("editor API on the database store (integration)
     expect(drafts.json.reviews.map((review) => review.title)).toEqual(["Spring sale"]);
   });
 
+  it("refuses a publish whose draft changed after the reviewer saw it, and publishes nothing", async () => {
+    const handler = handlerFor(["studio:read", "studio:write", "studio:publish"]);
+    await call(handler, "POST", "/entry", { collection: "posts", data: { title: "Approved" } });
+    const seen = await call<DraftsDto>(handler, "GET", "/drafts");
+    const approved = seen.json.changes.find((change) => change.path === "posts/approved.mdx");
+    expect(approved?.version).toBeTruthy();
+
+    // The draft is rewritten after the reviewer loaded it.
+    await call(handler, "PUT", "/entry", {
+      collection: "posts",
+      slug: "approved",
+      raw: "---\ntitle: Rewritten\n---\n",
+    });
+
+    const refused = await call<{ error: string; details?: { stale?: string[] } }>(
+      handler,
+      "POST",
+      "/drafts/publish",
+      {
+        paths: ["posts/approved.mdx"],
+        expected: { "posts/approved.mdx": approved?.version },
+      },
+    );
+    expect([refused.status, refused.json.error]).toEqual([409, "CONTENT_CONFLICT"]);
+    expect(refused.json.details?.stale).toEqual(["posts/approved.mdx"]);
+    expect(await live()).toEqual([]);
+
+    // With the version the reviewer saw now, the publish goes through.
+    const now = await call<DraftsDto>(handler, "GET", "/drafts");
+    const current = now.json.changes.find((change) => change.path === "posts/approved.mdx");
+    const ok = await call<PublishResultDto>(handler, "POST", "/drafts/publish", {
+      paths: ["posts/approved.mdx"],
+      expected: { "posts/approved.mdx": current?.version },
+    });
+    expect(ok.json.published).toEqual(["posts/approved.mdx"]);
+    expect(await live()).toEqual([{ slug: "approved", title: "Rewritten" }]);
+  });
+
+  it("refuses a reviewed deletion that has content again, and publishes nothing", async () => {
+    const handler = handlerFor(["studio:read", "studio:write", "studio:publish"]);
+    await call(handler, "POST", "/entry", { collection: "posts", data: { title: "Gone" } });
+    await call(handler, "POST", "/drafts/publish", { paths: ["posts/gone.mdx"] });
+    await call(handler, "DELETE", "/entry", { collection: "posts", slug: "gone" });
+    const seen = await call<DraftsDto>(handler, "GET", "/drafts");
+    const deleted = seen.json.changes.find((change) => change.path === "posts/gone.mdx");
+    expect(deleted).toMatchObject({ kind: "deleted", version: null });
+
+    // Someone writes new content over the deletion after it was reviewed.
+    await call(handler, "PUT", "/entry", {
+      collection: "posts",
+      slug: "gone",
+      raw: "---\ntitle: Back\n---\n",
+    });
+
+    const refused = await call<{ error: string }>(handler, "POST", "/drafts/publish", {
+      paths: ["posts/gone.mdx"],
+      expected: { "posts/gone.mdx": null },
+    });
+    expect([refused.status, refused.json.error]).toEqual([409, "CONTENT_CONFLICT"]);
+    expect(await live()).toEqual([{ slug: "gone", title: "Gone" }]);
+  });
+
   it("compiles the live index from the revisions", async () => {
     const handler = handlerFor(["studio:read", "studio:write", "studio:publish"]);
     await call(handler, "POST", "/entry", { collection: "posts", data: { title: "One" } });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStorage } from "./storage";
+import { createStorage, MAX_PRESIGN_PUT_SECONDS } from "./storage";
 
 const baseConfig = {
   endpoint: "https://accountid.r2.cloudflarestorage.com",
@@ -47,14 +47,84 @@ describe("storage.url", () => {
 
   it("leaves a presigned upload link without a cache override", async () => {
     const storage = createStorage(baseConfig);
-    const put = new URL(await storage.presignPut("reel.mp4"));
+    const put = new URL((await storage.presignPut("reel.mp4")).url);
     expect(put.searchParams.has("response-cache-control")).toBe(false);
+  });
+
+  it("binds the content type, no-overwrite and a capped lifetime into an upload link", async () => {
+    const storage = createStorage(baseConfig);
+    const put = new URL((await storage.presignPut("a/b.png", { expiresIn: 86_400 })).url);
+    const signed = (put.searchParams.get("X-Amz-SignedHeaders") ?? "").split(";");
+    expect(signed).toContain("content-type");
+    expect(signed).toContain("if-none-match");
+    expect(put.searchParams.get("X-Amz-Expires")).toBe(String(MAX_PRESIGN_PUT_SECONDS));
+    expect(MAX_PRESIGN_PUT_SECONDS).toBe(900);
+    const defaulted = new URL((await storage.presignPut("a/b.png")).url);
+    expect(defaulted.searchParams.get("X-Amz-Expires")).toBe("900");
+  });
+
+  it("leaves if-none-match unsigned when the caller overwrites", async () => {
+    const storage = createStorage(baseConfig);
+    const put = new URL((await storage.presignPut("a/b.png", { overwrite: true })).url);
+    const signed = (put.searchParams.get("X-Amz-SignedHeaders") ?? "").split(";");
+    expect(signed).toContain("content-type");
+    expect(signed).not.toContain("if-none-match");
+  });
+
+  it("returns exactly the headers it signed, and a PUT with them is the one the link allows", async () => {
+    const storage = createStorage(baseConfig);
+    const upload = await storage.presignPut("a/b.png");
+    expect(upload.headers).toEqual({
+      "content-type": "image/png",
+      "if-none-match": "*",
+    });
+    const signedNames = (new URL(upload.url).searchParams.get("X-Amz-SignedHeaders") ?? "")
+      .split(";")
+      .filter((name) => name !== "host")
+      .sort();
+    expect(Object.keys(upload.headers).sort()).toEqual(signedNames);
+
+    const seen: Request[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      seen.push(new Request(input, init));
+      return new Response(null, { status: 200 });
+    });
+    try {
+      await fetch(upload.url, {
+        method: "PUT",
+        body: "png",
+        headers: upload.headers,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const sent = seen[0];
+    expect(sent?.method).toBe("PUT");
+    for (const name of signedNames) {
+      expect(sent?.headers.get(name)).toBe(upload.headers[name]);
+    }
+  });
+
+  it("returns only the content type when the caller overwrites", async () => {
+    const storage = createStorage(baseConfig);
+    const upload = await storage.presignPut("a/b.png", { overwrite: true });
+    expect(upload.headers).toEqual({ "content-type": "image/png" });
+  });
+
+  it("types the upload from the key and refuses a key with no known type", async () => {
+    const storage = createStorage(baseConfig);
+    await expect(storage.presignPut("a/b.html")).rejects.toMatchObject({
+      code: "INPUT_VALIDATION_FAILED",
+    });
+    await expect(storage.presignPut("a/b.png", { contentType: "text/html" })).rejects.toMatchObject(
+      { code: "INPUT_VALIDATION_FAILED" },
+    );
   });
 
   it("presignGet and presignPut sign for different methods", async () => {
     const storage = createStorage(baseConfig);
     const get = new URL(await storage.presignGet("a/b.png"));
-    const put = new URL(await storage.presignPut("a/b.png"));
+    const put = new URL((await storage.presignPut("a/b.png")).url);
     expect(get.searchParams.get("X-Amz-Signature")).not.toBe(
       put.searchParams.get("X-Amz-Signature"),
     );

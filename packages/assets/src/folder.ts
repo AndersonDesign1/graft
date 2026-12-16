@@ -19,6 +19,7 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { GraftError } from "@usegraft/contracts";
+import { contentTypeFor } from "./keys";
 import { AssetKeyTakenError, type Storage } from "./storage";
 
 export interface LocalStorageConfig {
@@ -31,6 +32,20 @@ export interface LocalStorageConfig {
 // Mirrors the asset key rule in @usegraft/core, which this package does not
 // depend on: no leading slash, no empty or dot-led segment, so no `..`.
 const KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
+
+// The site serves this folder from its own origin, so only files a browser
+// shows without running them are written: raster images, PDF and video.
+const PASSIVE_TYPES = new Set([
+  "image/avif",
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+]);
 
 function codeOf(error: unknown): string | undefined {
   return error instanceof Error && "code" in error ? String(error.code) : undefined;
@@ -85,6 +100,19 @@ export function createLocalStorage(config: LocalStorageConfig): Storage {
 
   return {
     async put(key, body, _contentType, options = {}) {
+      if (KEY.test(key) && !PASSIVE_TYPES.has(contentTypeFor(key))) {
+        const svg = key.toLowerCase().endsWith(".svg");
+        throw new GraftError({
+          code: "INPUT_VALIDATION_FAILED",
+          message: svg
+            ? `"${key}" is an SVG, and the asset folder is served from the site's own origin, where an SVG can run script.`
+            : `"${key}" is not a file type the asset folder stores.`,
+          fix: svg
+            ? "Convert the SVG to PNG or WebP, or set the S3_* variables to use a bucket store, which serves SVG from its own origin."
+            : "Use a key that ends in .avif, .gif, .jpg, .jpeg, .png, .webp, .pdf, .mp4, .m4v, .mov or .webm.",
+          details: { key },
+        });
+      }
       const file = pathOf(key, true);
       const bytes = typeof body === "string" ? Buffer.from(body) : body;
       if (options.ifAbsent) {

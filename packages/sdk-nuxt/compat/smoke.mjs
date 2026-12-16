@@ -16,7 +16,7 @@
  * - a missing slug is a 404
  * - a server route reads through the auto-imported useGraft()
  * - the content API answers at /api/content/v1
- * - functions and MCP answer 503 with a fix when the engine is the static index
+ * - functions and MCP answer 503 CONFIG_INVALID, with no server detail, when the engine is the static index
  * - in Chromium: the page hydrates without a warning, and a client-side
  *   navigation reads the next document over HTTP
  */
@@ -159,12 +159,18 @@ try {
       },
       body,
     });
-    const error = await response.json().catch(() => ({}));
+    const text = await response.text();
+    let error = {};
+    try {
+      error = JSON.parse(text);
+    } catch {
+      // Not JSON: the check below fails and names the route.
+    }
+    // The caller gets the code; the detail, which names the engine and the
+    // config path, goes to the server log only.
     check(
-      response.status === 503 &&
-        error.error === "CONFIG_INVALID" &&
-        /postgres/i.test(error.fix ?? ""),
-      `${path} answers 503 CONFIG_INVALID with a fix on the static index`,
+      response.status === 503 && error.error === "CONFIG_INVALID" && !text.includes(appDir),
+      `${path} answers 503 CONFIG_INVALID on the static index, with no server detail`,
     );
   }
 

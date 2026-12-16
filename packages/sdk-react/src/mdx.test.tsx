@@ -36,12 +36,18 @@ describe("MdxContent for React", () => {
     const warn = vi.spyOn(console, "error").mockImplementation(() => {});
     const tree = prepareMdx(
       '<div className="box" style="color: red; --gap: 2px">\n\n<label htmlFor="x">L</label>\n\n</div>\n\nSee <time dateTime="2026-01-01">then</time>.',
+      { trust: "full" },
     );
     expect(render(tree)).toBe(
       '<div class="box" style="color:red;--gap:2px"><p><label for="x">L</label></p></div>\n' +
         '<p>See <time dateTime="2026-01-01">then</time>.</p>',
     );
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("drops a style attribute from restricted content", () => {
+    const tree = prepareMdx('<div style="position: fixed" className="box">\n\nx\n\n</div>');
+    expect(render(tree)).toBe('<div class="box"><p>x</p></div>');
   });
 
   it("keeps a semicolon inside a quoted or bracketed style value", () => {

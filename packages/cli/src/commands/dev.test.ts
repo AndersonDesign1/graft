@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openStaticIndex } from "@usegraft/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { terminalSafe } from "../output";
 import { announce, devCommand, studioLines } from "./dev";
 import { initCommand } from "./init";
 
@@ -24,6 +25,18 @@ describe("announce", () => {
       "Ben published pages/old (deleted).",
       "Run graft pull to bring it into your files.",
     ]);
+  });
+});
+
+describe("announce with a publisher's name", () => {
+  it("prints no escape sequence from the name or the path", () => {
+    const lines = announce([
+      { path: "posts/a\x1b[2J.mdx", version: "a", publishedBy: "Eve\x1b]8;;http://x\x07" },
+    ]);
+    const text = lines.join("\n");
+    expect(text).toBe(terminalSafe(text));
+    expect(text).toContain("\uFFFD");
+    expect(lines[0]).toContain("Eve");
   });
 });
 

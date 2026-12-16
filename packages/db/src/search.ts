@@ -11,7 +11,7 @@
  * A query that reduces to nothing (only stopwords, e.g. "the") matches no rows
  * and returns [] — that is Postgres semantics, not an error.
  */
-import type { ContentSearchHit } from "@usegraft/contracts";
+import { MAX_RECORD_LIMIT, type ContentSearchHit } from "@usegraft/contracts";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { overlaySubquery } from "./branch";
 import { assertSearchQuery } from "./search-query";
@@ -25,6 +25,15 @@ const SEARCH_CONFIG = "english";
 const HEADLINE_OPTIONS = "MaxWords=20, MinWords=8, ShortWord=3, MaxFragments=2";
 
 const DEFAULT_LIMIT = 20;
+
+/**
+ * A caller-supplied hit cap, made safe: positive, integral and at most
+ * {@link MAX_RECORD_LIMIT}. Nonsense falls back to the default.
+ */
+function searchLimit(limit: number | undefined): number {
+  if (limit === undefined || !Number.isFinite(limit)) return DEFAULT_LIMIT;
+  return Math.min(Math.max(1, Math.floor(limit)), MAX_RECORD_LIMIT);
+}
 
 export { assertSearchQuery } from "./search-query";
 
@@ -76,7 +85,7 @@ export async function searchContent(
       .from(contentIndex)
       .where(and(...filters))
       .orderBy(desc(sql`ts_rank(${contentIndex.search}, ${tsQuery})`), asc(contentIndex.slug))
-      .limit(options.limit ?? DEFAULT_LIMIT);
+      .limit(searchLimit(options.limit));
   }
 
   // Overlay path: search the branch-winning row per (collection, slug) — the same
@@ -101,7 +110,7 @@ export async function searchContent(
     .from(overlay)
     .where(and(eq(overlay.deleted, false), sql`${overlay.search} @@ ${tsQuery}`))
     .orderBy(desc(sql`ts_rank(${overlay.search}, ${tsQuery})`), asc(overlay.slug))
-    .limit(options.limit ?? DEFAULT_LIMIT);
+    .limit(searchLimit(options.limit));
 
   return rows.map(({ rank, snippet, ...row }) => ({ row: row as ContentRow, rank, snippet }));
 }
@@ -141,5 +150,5 @@ export async function searchData(
       ),
     )
     .orderBy(desc(sql`ts_rank(${dataRecords.search}, ${tsQuery})`), desc(dataRecords.createdAt))
-    .limit(options.limit ?? DEFAULT_LIMIT);
+    .limit(searchLimit(options.limit));
 }

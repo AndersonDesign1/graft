@@ -37,6 +37,14 @@ outside what the controls below cover.
   Withholding `UPDATE` alone leaves the credential able to file a row that is
   already approved, which is cheaper than flipping a pending one.
 
+  The guarantee covers the approval rows, not the work they gate. A stolen
+  hardened credential cannot forge or flip an approval, but it can do the gated
+  operation directly on operational records with raw SQL, because the role holds
+  `INSERT`, `UPDATE` and `DELETE` on `data_records`. It can also add or promote a
+  Studio account, since sign-in needs that, and an admin made this way can
+  approve in Studio. Without hardening, the same credential can also decide
+  approvals itself.
+
 ## What is enforced
 
 | Control                                                                 | Where                                  |

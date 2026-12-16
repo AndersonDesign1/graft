@@ -631,12 +631,69 @@ describe("editor API on a local checkout", () => {
     );
   });
 
-  it("lets a contributor save drafts locally, and refuses their commit", async () => {
+  it("refuses a contributor's save, create, delete and bulk edit on a local checkout", async () => {
     const contributor = signedIn(["studio:read", "studio:write"]);
-    await raiseHatPrice(contributor);
+    const head = git(contentDir, "rev-parse", "HEAD");
+    const woolHat = join(contentDir, "products", "wool-hat.mdx");
+    const before = readFileSync(woolHat, "utf8");
+
+    const opened = await call<EntryDto>(
+      contributor,
+      "GET",
+      "/entry?collection=products&slug=wool-hat",
+    );
+    const attempts = [
+      call<{ error: string; details: { required: string } }>(contributor, "PUT", "/entry", {
+        collection: "products",
+        slug: "wool-hat",
+        data: { ...opened.json.data, price: 2900 },
+        body: opened.json.body,
+        baseVersion: opened.json.version,
+      }),
+      call<{ error: string; details: { required: string } }>(contributor, "POST", "/entry", {
+        collection: "products",
+        data: { ...opened.json.data, title: "Another" },
+      }),
+      call<{ error: string; details: { required: string } }>(contributor, "DELETE", "/entry", {
+        collection: "products",
+        slug: "wool-hat",
+      }),
+      call<{ error: string; details: { required: string } }>(
+        contributor,
+        "POST",
+        "/entry/duplicate",
+        { collection: "products", slug: "wool-hat" },
+      ),
+      call<{ error: string; details: { required: string } }>(
+        contributor,
+        "POST",
+        "/entries/field",
+        {
+          collection: "products",
+          slugs: ["wool-hat"],
+          field: "status",
+          value: "archived",
+        },
+      ),
+    ];
+    for (const refused of await Promise.all(attempts)) {
+      expect(refused.json).toMatchObject({
+        error: "UNAUTHORIZED",
+        details: { required: "studio:publish" },
+      });
+    }
+    expect(readFileSync(woolHat, "utf8")).toBe(before);
+    expect(existsSync(join(contentDir, "products", "another.mdx"))).toBe(false);
+    expect((await call<DraftsDto>(contributor, "GET", "/drafts")).json.changes).toEqual([]);
+    expect(git(contentDir, "rev-parse", "HEAD")).toBe(head);
+  });
+
+  it("refuses a contributor's commit on a local checkout", async () => {
+    // An editor saves; the contributor cannot commit it.
+    await raiseHatPrice(signedIn(["studio:read", "studio:write", "studio:publish"]));
+    const contributor = signedIn(["studio:read", "studio:write"]);
     const drafts = await call<DraftsDto>(contributor, "GET", "/drafts");
     expect(drafts.json.canPublish).toBe(false);
-    expect(drafts.json.changes.map((change) => change.path)).toEqual(["products/wool-hat.mdx"]);
 
     const head = git(contentDir, "rev-parse", "HEAD");
     const refused = await call<{
@@ -652,8 +709,6 @@ describe("editor API on a local checkout", () => {
       details: { required: "studio:publish" },
     });
     expect(git(contentDir, "rev-parse", "HEAD")).toBe(head);
-    // The draft is still there for an editor to commit.
-    expect((await call<DraftsDto>(contributor, "GET", "/drafts")).json.changes).toHaveLength(1);
   });
 
   it("refuses a person by role and a token by scope", async () => {
@@ -770,6 +825,50 @@ describe("editor API on GitHub (hosted)", () => {
     });
     return { fake, handler, contentDir };
   }
+
+  it("reads history and diffs only inside the collections when the content folder is the repository root", async () => {
+    const config = '{"secret":"deploy-token"}\n';
+    const fake = createGitHubFake({
+      repo: "acme/shop",
+      files: {
+        "products/wool-hat.mdx": product("Wool Hat", 2500, "active", "hats"),
+        "graft.config.json": config,
+        "src/server.ts": "export const key = 'x';\n",
+      },
+    });
+    const handler = createStudioApiHandler({
+      db: {} as never,
+      collections,
+      contentDir: mkdtempSync(join(tmpdir(), "graft-root-")),
+      store: new GitHubStore({
+        repo: "acme/shop",
+        auth: tokenAuth(fake.token),
+        apiUrl: fake.apiUrl,
+        fetch: fake.fetch,
+        contentPath: "",
+        deployedSha: fake.head(),
+      }),
+      authenticate: () => ({ kind: "human", id: "ana", name: "Ana", scopes: ["studio:read"] }),
+    });
+    const sha = fake.head();
+    for (const path of ["graft.config.json", "src/server.ts", "products/../graft.config.json"]) {
+      for (const url of [
+        `/entry/history?path=${path}`,
+        `/entry/version?path=${path}&id=${sha}`,
+        `/drafts/diff?path=${path}`,
+      ]) {
+        const response = await call<{ error?: string; raw?: string }>(handler, "GET", url);
+        expect(response.status, url).toBe(400);
+        expect(JSON.stringify(response.json), url).not.toContain("deploy-token");
+      }
+    }
+    const inside = await call<VersionListDto>(
+      handler,
+      "GET",
+      "/entry/history?path=products/wool-hat.mdx",
+    );
+    expect(inside.status).toBe(200);
+  });
 
   it("keeps an entry deleted in the draft listed, readable and restorable", async () => {
     await deletionStaysListed(hosted().handler);
@@ -902,11 +1001,11 @@ describe("editor API on GitHub (hosted)", () => {
     expect(fake.files()["content/products/silk-scarf.mdx"]).toContain("title: Silk Scarf");
     expect(fake.log()[0]).toMatchObject({ message: "Add the scarf", author: { name: "Ana" } });
     // The production branch moved, so the site's deploy hooks hear about it.
-    expect(fireDeployHooks).toHaveBeenLastCalledWith(expect.anything(), {
-      event: "publish",
-      branch: "main",
-      paths: ["products/silk-scarf.mdx"],
-    });
+    expect(fireDeployHooks).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { event: "publish", branch: "main", paths: ["products/silk-scarf.mdx"] },
+      { allowLoopback: expect.any(Boolean) },
+    );
     // Listed as published straight away, before any redeploy.
     const list = await call<EntryList>(handler, "GET", "/entries?collection=products");
     expect(list.json.items.find((item) => item.slug === "silk-scarf")?.status).toBe("published");

@@ -35,9 +35,15 @@ import type {
 
 const exec = promisify(execFile);
 
+/**
+ * Every Git call reads its paths literally. Without this, a path such as
+ * `:(top)file` is pathspec syntax that reaches outside the content folder.
+ */
+const gitEnv = () => ({ ...process.env, GIT_LITERAL_PATHSPECS: "1" });
+
 /** Trimmed stdout — for scalar answers (a sha, a branch name). */
 export async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await exec("git", args, { cwd, encoding: "utf8" });
+  const { stdout } = await exec("git", args, { cwd, encoding: "utf8", env: gitEnv() });
   return stdout.trim();
 }
 
@@ -56,6 +62,7 @@ export async function gitRaw(cwd: string, args: string[]): Promise<string> {
   const { stdout } = await exec("git", args, {
     cwd,
     encoding: "utf8",
+    env: gitEnv(),
     maxBuffer: 32 * 1024 * 1024,
   });
   return stdout;
@@ -462,6 +469,14 @@ export async function readFileDiff(contentDir: string, path: string): Promise<Fi
  * Windows separators in one check rather than three greps.
  */
 export function safeContentPath(contentDir: string, path: string): string {
+  if (path.startsWith(":")) {
+    throw new GraftError({
+      code: "INPUT_VALIDATION_FAILED",
+      message: `"${path}" is not a content path: it starts with ":".`,
+      fix: "Use a path relative to the content folder, such as docs/getting-started.mdx.",
+      details: { path },
+    });
+  }
   // Was lexical only (resolve + prefix check), which a symlink INSIDE the tree
   // defeats: the string stays contained and readFileSync then follows the link
   // out. Git can commit symlinks, so a cloned template could point a .mdx entry
