@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { GraftError } from "@usegraft/contracts";
 import { clientConfigGuard } from "./client-config";
 
-function project(withCollections: boolean) {
+function project(withCollections: boolean, configName = "graft.config.ts") {
   const dir = mkdtempSync(join(tmpdir(), "graft-nuxt-client-"));
-  const configPath = join(dir, "graft.config.ts");
+  const configPath = join(dir, configName);
   writeFileSync(configPath, "export const collections = {};");
   const collectionsPath = join(dir, "graft.collections.ts");
   if (withCollections) writeFileSync(collectionsPath, "export const collections = {};");
@@ -49,6 +49,18 @@ describe("the browser build's collections", () => {
     expect(
       await plugin.resolveId.call(resolvesTo(configPath, "server"), configPath, runtime),
     ).toBeUndefined();
+  });
+
+  it("sends Graft's runtime to graft.collections.ts for a config with another name", async () => {
+    const { configPath, collectionsPath } = project(true, "content.ts");
+    const plugin = clientConfigGuard(configPath);
+    expect(
+      await plugin.resolveId.call(resolvesTo(configPath), configPath, runtime, { ssr: false }),
+    ).toBe(collectionsPath);
+    const error = await plugin.resolveId
+      .call(resolvesTo(configPath), "../content", "/app/pages/index.vue", { ssr: false })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GraftError);
   });
 
   it("never leads to graft.config.ts when graft.collections.ts is missing", async () => {

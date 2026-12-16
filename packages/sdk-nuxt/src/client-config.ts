@@ -9,7 +9,7 @@
  * error.
  */
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { GraftError } from "@usegraft/contracts";
 
 /** The alias the runtime files import the project's collections through. */
@@ -18,7 +18,16 @@ export const CONFIG_ALIAS = "#graft/config";
 export const COLLECTIONS_FILE = "graft.collections.ts";
 
 const MISSING_COLLECTIONS = "\0graft:missing-collections";
-const CONFIG_NAME = /graft\.config(\.[cm]?[jt]s)?$/;
+
+/**
+ * Matches an import that could name the config file, with or without its
+ * extension, whatever the project calls it. Only a match is resolved.
+ */
+function configNameFor(configPath: string): RegExp {
+  const stem = basename(configPath).replace(/\.[cm]?[jt]s$/, "");
+  const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[\\\\/])${escaped}(\\.[cm]?[jt]s)?$`);
+}
 
 /** The path of `graft.collections.ts` for a config path. */
 export function collectionsPathFor(configPath: string): string {
@@ -64,6 +73,7 @@ function forBrowser(context: ResolveContext, options?: { ssr?: boolean }): boole
  */
 export function clientConfigGuard(configPath: string) {
   const collectionsPath = collectionsPathFor(configPath);
+  const configName = configNameFor(configPath);
   const collections = () => (existsSync(collectionsPath) ? collectionsPath : MISSING_COLLECTIONS);
   return {
     name: "graft:no-config-in-the-browser",
@@ -77,7 +87,7 @@ export function clientConfigGuard(configPath: string) {
       if (!forBrowser(this, options)) return undefined;
       if (id === MISSING_COLLECTIONS) return id;
       if (id === CONFIG_ALIAS) return collections();
-      if (!CONFIG_NAME.test(id)) return undefined;
+      if (id !== configPath && !configName.test(id)) return undefined;
       const resolved = await this.resolve(id, importer, { skipSelf: true });
       if (resolved?.id !== configPath) return undefined;
       if (importer && GRAFT_RUNTIME.test(importer)) return collections();

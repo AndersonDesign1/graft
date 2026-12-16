@@ -16,12 +16,21 @@
  * - a missing slug is a 404
  * - a server route reads through the auto-imported useGraft()
  * - the content API answers at /api/content/v1
+ * - graft.config.ts is in the server build and never in the browser build
  * - functions and MCP answer 503 CONFIG_INVALID, with no server detail, when the engine is the static index
  * - in Chromium: the page hydrates without a warning, and a client-side
  *   navigation reads the next document over HTTP
  */
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,6 +98,20 @@ run("pnpm exec graft compile");
 // module's runtime source, which the app's TypeScript reads (see the module's
 // scripts/copy-runtime.mjs).
 run("pnpm exec nuxi build");
+
+// graft.config.ts holds server-only code: none of it reaches the browser.
+const MARKER = "graft-server-only-marker";
+const builtText = (dir) =>
+  readdirSync(join(appDir, dir), { recursive: true })
+    .map(String)
+    .filter((file) => /\.(m?js|json|html)$/.test(file))
+    .map((file) => readFileSync(join(appDir, dir, file), "utf8"))
+    .join("\n");
+check(
+  !builtText(".output/public").includes(MARKER),
+  "graft.config.ts stays out of the browser build",
+);
+check(builtText(".output/server").includes(MARKER), "the server build reads graft.config.ts");
 run("pnpm exec nuxi typecheck");
 
 // 4. Serve it and check behavior over HTTP.
