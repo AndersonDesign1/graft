@@ -98,7 +98,7 @@ describe("connectRemote", () => {
       actor: (request) =>
         request.headers.get("authorization") === `Bearer ${TOKEN}`
           ? { kind: "agent", id: "client-test", scopes: ["content:write"] }
-          : { kind: "anonymous" },
+          : { kind: "anonymous", scopes: [] },
     });
     // A hosted site's /api/mcp, served over real HTTP.
     server = createServer(async (incoming, outgoing) => {

@@ -87,7 +87,7 @@ const resolveActor = (request: Request) =>
         id: "remote-cold-agent",
         scopes: ["content:write", "content:publish"],
       } as const)
-    : ({ kind: "anonymous" } as const);
+    : ({ kind: "anonymous", scopes: [] } as const);
 
 let dir: string;
 let handler: GraftMcpHandler;
