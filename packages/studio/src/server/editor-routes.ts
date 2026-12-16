@@ -16,6 +16,11 @@ const V1 = "/api/studio/v1";
 
 const services = new WeakMap<StudioApiOptions, EditorService>();
 
+/** An unauthenticated mount is a loopback one: Studio runs on this machine. */
+export function runsOnThisMachine(ctx: RouteContext): boolean {
+  return !ctx.options.authenticate;
+}
+
 export function service(ctx: RouteContext): EditorService {
   let found = services.get(ctx.options);
   if (!found) {
@@ -26,6 +31,7 @@ export function service(ctx: RouteContext): EditorService {
       ...(ctx.options.workspaceDb ? { workspaceDb: ctx.options.workspaceDb } : {}),
       ...(ctx.options.staticIndexPath ? { staticIndexPath: ctx.options.staticIndexPath } : {}),
       branchId: ctx.defaultBranch,
+      allowLoopbackHooks: runsOnThisMachine(ctx),
       mdxTrust: ctx.options.mdxTrust,
       ...(ctx.options.store ? { store: ctx.options.store } : {}),
       ...(ctx.options.onContentChange ? { onContentChange: ctx.options.onContentChange } : {}),
@@ -55,6 +61,20 @@ export function actorOf(ctx: RouteContext): StoreActor {
 /** No principal means an unauthenticated local mount: the operator may do anything. */
 function canPublishDirectly(ctx: RouteContext): boolean {
   return !ctx.principal || (ctx.principal.scopes ?? []).includes("studio:publish");
+}
+
+/**
+ * On a local checkout a save or delete lands in the live files at once, so it
+ * takes the publish right. Hosted, a write is a draft that waits for review.
+ */
+function requireLiveWrite(ctx: RouteContext): void {
+  if (service(ctx).remote || canPublishDirectly(ctx)) return;
+  throw new GraftError({
+    code: "UNAUTHORIZED",
+    message: "Your role can't change content here: on this Studio a save goes live at once.",
+    fix: "Ask an admin to make you an editor under Settings, People, or connect GitHub or a database so changes wait for review.",
+    details: { required: "studio:publish", held: ctx.principal?.scopes ?? [] },
+  });
 }
 
 function fieldsOf(ctx: RouteContext, collection: string): SchemaFieldDto[] {
@@ -88,7 +108,9 @@ function stringList(value: unknown): string[] {
     : [];
 }
 
-function baseVersionOf(payload: Record<string, unknown>): { baseVersion?: string | null } {
+function baseVersionOf(payload: Record<string, unknown>): {
+  baseVersion?: string | null;
+} {
   if (!Object.hasOwn(payload, "baseVersion")) return {};
   const value = payload.baseVersion;
   return { baseVersion: typeof value === "string" ? value : null };
@@ -165,6 +187,7 @@ export const EDITOR_ROUTES: readonly Route[] = [
     path: `${V1}/entries/field`,
     scope: "studio:write",
     handle: async (ctx) => {
+      requireLiveWrite(ctx);
       const payload = await body(ctx);
       const example =
         'POST { "collection": "products", "slugs": ["wool-hat"], "field": "status", "value": "active" }';
@@ -210,6 +233,7 @@ export const EDITOR_ROUTES: readonly Route[] = [
     path: `${V1}/entry`,
     scope: "studio:write",
     handle: async (ctx) => {
+      requireLiveWrite(ctx);
       const payload = await body(ctx);
       const example = 'PUT { "collection", "slug", "data", "body", "baseVersion" }';
       return Response.json(
@@ -234,6 +258,7 @@ export const EDITOR_ROUTES: readonly Route[] = [
     path: `${V1}/entry`,
     scope: "studio:write",
     handle: async (ctx) => {
+      requireLiveWrite(ctx);
       const payload = await body(ctx);
       const example = 'POST { "collection", "data": { "title": "…" }, "slug?" }';
       return Response.json(
@@ -258,6 +283,7 @@ export const EDITOR_ROUTES: readonly Route[] = [
     path: `${V1}/entry`,
     scope: "studio:write",
     handle: async (ctx) => {
+      requireLiveWrite(ctx);
       const payload = await body(ctx);
       const example = 'DELETE { "collection", "slug", "baseVersion" }';
       return Response.json(
@@ -277,6 +303,7 @@ export const EDITOR_ROUTES: readonly Route[] = [
     path: `${V1}/entry/duplicate`,
     scope: "studio:write",
     handle: async (ctx) => {
+      requireLiveWrite(ctx);
       const payload = await body(ctx);
       const example = 'POST { "collection", "slug" }';
       return Response.json(

@@ -93,6 +93,8 @@ export interface EditorServiceOptions {
   onContentChange?: ContentChangeListener;
   /** Where the deploy hooks are kept: the project's own database. Defaults to `db`. */
   workspaceDb?: Database;
+  /** Deploy hooks may call this machine: Studio runs here, with nobody to sign in. */
+  allowLoopbackHooks?: boolean;
 }
 
 /** The most entries one bulk edit sets a field on: the list's largest page. */
@@ -838,11 +840,11 @@ export class EditorService {
     // A Studio with no database has no hooks to call.
     const hooksDb = this.options.workspaceDb ?? this.options.db;
     if (hooksDb && this.storage === "github" && result.mode === "direct" && result.commit) {
-      await fireDeployHooks(hooksDb, {
-        event: "publish",
-        branch: this.options.branchId,
-        paths: result.published,
-      });
+      await fireDeployHooks(
+        hooksDb,
+        { event: "publish", branch: this.options.branchId, paths: result.published },
+        { allowLoopback: Boolean(this.options.allowLoopbackHooks) },
+      );
     }
     return {
       // The project's review rule can turn a direct publish into a review.

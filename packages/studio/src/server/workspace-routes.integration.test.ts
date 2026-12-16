@@ -87,6 +87,8 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
   const name = `graft_it_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
   let scopes = ADMIN;
   let handler: ReturnType<typeof createStudioApiHandler>;
+  // No sign-in: a Studio on this machine, where a hook may call localhost.
+  let local: ReturnType<typeof createStudioApiHandler>;
   let projectRoot: string;
 
   beforeAll(async () => {
@@ -119,6 +121,7 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
       contentDir,
       authenticate: () => ({ kind: "human", id: "ana", name: "Ana", scopes }),
     });
+    local = createStudioApiHandler({ db: handle.db, collections, contentDir });
   }, TIMEOUT);
 
   beforeEach(() => {
@@ -142,8 +145,8 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     await admin.close();
   }, TIMEOUT);
 
-  async function call<T = any>(method: string, path: string, body?: unknown) {
-    const response = await handler(
+  async function call<T = any>(method: string, path: string, body?: unknown, on = handler) {
+    const response = await on(
       new Request(`${ORIGIN}/api/studio/v1${path}`, {
         method,
         headers: { "content-type": "application/json", origin: ORIGIN },
@@ -324,17 +327,31 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
       await call("PUT", "/site", { name: "Bakery", url: "https://bakery.test" });
       const insecure = await call("POST", "/site/hooks", { name: "x", url: "http://hooks.test/1" });
       expect(insecure.json.error).toBe("INPUT_VALIDATION_FAILED");
-      const hook = await call("POST", "/site/hooks", {
-        name: "Revalidate",
-        url: `http://127.0.0.1:${port}/api/revalidate?token=abc`,
-        secret: "s3cret",
+      // A signed-in Studio is not on this machine: its own loopback is no site.
+      const inside = await call("POST", "/site/hooks", {
+        name: "x",
+        url: `http://127.0.0.1:${port}/api/revalidate`,
       });
+      expect(inside.json.error).toBe("INPUT_VALIDATION_FAILED");
+      const hook = await call(
+        "POST",
+        "/site/hooks",
+        {
+          name: "Revalidate",
+          url: `http://127.0.0.1:${port}/api/revalidate?token=abc`,
+          secret: "s3cret",
+        },
+        local,
+      );
       expect(hook.json).toMatchObject({
         url: `http://127.0.0.1:${port}/api/revalidate`,
         hasSecret: true,
       });
 
-      const tested = await call("POST", `/site/hooks/${hook.json.id}/test`);
+      const refused = await call("POST", `/site/hooks/${hook.json.id}/test`);
+      expect(refused.json).toMatchObject({ status: null });
+      expect(seen).toEqual([]);
+      const tested = await call("POST", `/site/hooks/${hook.json.id}/test`, undefined, local);
       expect(tested.json).toMatchObject({ status: 204, error: null });
       expect(seen).toEqual(["Bearer s3cret"]);
 

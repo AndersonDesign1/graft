@@ -20,7 +20,7 @@ import {
   defaultKeyFor,
   resolveUploadType,
 } from "@usegraft/assets";
-import { deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
+import { deployHookHostProblem, deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { AssetRef } from "@usegraft/core";
 import {
@@ -59,7 +59,7 @@ import type {
   NewAgentTokenDto,
   SiteDto,
 } from "../editor-types";
-import { actorOf, service } from "./editor-routes";
+import { actorOf, runsOnThisMachine, service } from "./editor-routes";
 
 const V1 = "/api/studio/v1";
 /** Bigger files belong in the bucket directly (`graft asset put`), not a JSON body. */
@@ -719,7 +719,9 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
           fix: 'Send { "name": "Rebuild the site", "url": "https://…" }, and a "secret" if the URL checks one.',
         });
       }
-      const problem = deployHookUrlProblem(url);
+      const hookOptions = { allowLoopback: runsOnThisMachine(ctx) };
+      const problem =
+        deployHookUrlProblem(url, hookOptions) ?? (await deployHookHostProblem(url, hookOptions));
       if (problem) {
         throw new GraftError({
           code: "INPUT_VALIDATION_FAILED",
@@ -750,11 +752,12 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
           details: { id },
         });
       }
-      const delivery = await sendDeployHook(db(ctx, "Site settings"), hook, {
-        event: "test",
-        branch: ctx.defaultBranch,
-        paths: [],
-      });
+      const delivery = await sendDeployHook(
+        db(ctx, "Site settings"),
+        hook,
+        { event: "test", branch: ctx.defaultBranch, paths: [] },
+        { allowLoopback: runsOnThisMachine(ctx) },
+      );
       return Response.json(delivery);
     },
   },
