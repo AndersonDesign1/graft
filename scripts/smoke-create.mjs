@@ -349,5 +349,7 @@ if (failures.length > 0) {
   );
   process.exit(1);
 }
-rmSync(work, { recursive: true, force: true });
+// A dev server's workers can still be flushing `.next/dev` just after it
+// exits, and the removal then meets a directory that refilled (ENOTEMPTY).
+rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 console.log(`\nAll checks passed for --framework ${framework}.`);
