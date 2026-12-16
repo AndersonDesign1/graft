@@ -32,7 +32,7 @@ what operational data, typed functions, and copy-on-write branches need.
 | `GRAFT_DEV_TOKEN` | Static bearer for local / bootstrap actors |
 | `GRAFT_DEV_SCOPES` | Comma-separated scopes for the dev token |
 | `GRAFT_TRUSTED_ISSUERS` | Comma-separated OIDC issuer URLs (discovery). `graft serve` parses these into `issuers`; an embedded resolver must be passed `issuers` itself |
-| `GRAFT_TRUSTED_AUDIENCE` | Comma-separated token audiences `graft serve` accepts from every trusted issuer. Unset leaves the audience unchecked, with a startup warning |
+| `GRAFT_TRUSTED_AUDIENCE` | Comma-separated token audiences `graft serve` accepts from every trusted issuer. Required with `GRAFT_TRUSTED_ISSUERS` unless `GRAFT_MCP_PUBLIC_URL` is set: `graft serve` refuses to start without an audience to check |
 | `GRAFT_TRUSTED_ACTOR_KIND` | `agent` (default) or `human`: what `graft serve` records trusted-issuer callers as |
 | `GRAFT_MCP_PUBLIC_URL` | The public URL of `graft serve`'s MCP endpoint, ending in `/api/mcp`. Set, MCP clients can sign in through `GRAFT_TRUSTED_ISSUERS`, and those issuers' tokens must name this URL (or a `GRAFT_TRUSTED_AUDIENCE` value) in `aud`. See [Let MCP clients sign in](/docs/connecting-agents#let-mcp-clients-sign-in) |
 | `GRAFT_MCP_ALLOW_ANONYMOUS` | `1` to serve anonymous MCP callers (local dev only; refused by default) |

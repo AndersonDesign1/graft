@@ -22,7 +22,7 @@ export interface RuntimeSettings {
   readonly devScopes: string;
   /** `NUXT_GRAFT_TRUSTED_ISSUERS`: issuer URLs, comma or space separated. */
   readonly trustedIssuers: string;
-  /** `NUXT_GRAFT_TRUSTED_AUDIENCE`: accepted `aud` values. Empty leaves `aud` unchecked. */
+  /** `NUXT_GRAFT_TRUSTED_AUDIENCE`: accepted `aud` values. Required with trusted issuers. */
   readonly trustedAudience: string;
   /** `NUXT_GRAFT_TRUSTED_ACTOR_KIND`: `"agent"` (the default) or `"human"`. */
   readonly trustedActorKind: string;

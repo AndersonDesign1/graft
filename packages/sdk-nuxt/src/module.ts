@@ -59,7 +59,7 @@ export interface GraftRuntimeConfig {
   devScopes: string;
   /** `NUXT_GRAFT_TRUSTED_ISSUERS`: JWT issuers, comma or space separated. */
   trustedIssuers: string;
-  /** `NUXT_GRAFT_TRUSTED_AUDIENCE`: accepted `aud` values. Empty leaves `aud` unchecked. */
+  /** `NUXT_GRAFT_TRUSTED_AUDIENCE`: accepted `aud` values. Required with trusted issuers. */
   trustedAudience: string;
   /** `NUXT_GRAFT_TRUSTED_ACTOR_KIND`: `"agent"` (the default) or `"human"`. */
   trustedActorKind: string;

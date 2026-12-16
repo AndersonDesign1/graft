@@ -79,11 +79,12 @@ Two settings apply to every issuer in the list:
 
 - **`GRAFT_TRUSTED_AUDIENCE`** is the token audience (`aud`) Graft accepts.
   List more than one with commas. A token minted for another of your apps
-  carries a different audience and is refused. If you leave it unset, the
-  audience is not checked and any token the provider signs is accepted.
-  `graft serve` prints a warning at startup when that happens. Setting
+  carries a different audience and is refused. Trusted issuers need an
+  audience: with `GRAFT_TRUSTED_ISSUERS` set and neither this nor
+  `GRAFT_MCP_PUBLIC_URL` set, `graft serve` refuses to start. Setting
   `GRAFT_MCP_PUBLIC_URL`, so that MCP clients can sign in, adds the MCP URL to
-  the accepted audiences, and makes it the only one when this is unset. See
+  the accepted audiences, and makes it the only one when this is unset. An
+  issuer URL must be `https`, except `localhost` and `127.0.0.1`. See
   [Let MCP clients sign in](/docs/connecting-agents#let-mcp-clients-sign-in).
 - **`GRAFT_TRUSTED_ACTOR_KIND`** is what the audit log records callers as:
   `agent` (the default) or `human`. Any other value stops `graft serve` from

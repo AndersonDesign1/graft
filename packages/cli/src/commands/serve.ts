@@ -61,6 +61,33 @@ export interface ServeRoutes {
   protectedResourceMetadata?: { paths: readonly string[]; handler: FetchHandler };
 }
 
+/**
+ * Headers a reverse proxy adds when it relays a caller. A request that has any
+ * of them did not come from this machine, whatever address the server is bound
+ * to, so it gets none of the waivers a loopback bind grants.
+ */
+const PROXY_HEADERS = [
+  "forwarded",
+  "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+  "x-real-ip",
+];
+
+/**
+ * True when a request on a loopback bind came straight from a local process.
+ * Anonymous MCP, owner setup without a code and Studio without sign-in are all
+ * decided here, so a proxy on the same host does not hand them to the network.
+ */
+export function isDirectLocalRequest(request: Request): boolean {
+  return !PROXY_HEADERS.some((name) => request.headers.has(name));
+}
+
+/** One handler for direct local requests, another for any that came through a proxy. */
+export function byLocality(direct: FetchHandler, proxied: FetchHandler): FetchHandler {
+  return (request) => (isDirectLocalRequest(request) ? direct(request) : proxied(request));
+}
+
 /** Route table for the headless runtime; anything unmounted is a 404 that teaches the map. */
 export function createServeRouter(routes: ServeRoutes): FetchHandler {
   return async (request) => {
@@ -503,7 +530,6 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
   // network unless someone remembered to set it. Deployments that already set
   // it to 1 were choosing today's default, so they are unaffected.
   const anonymousOptIn = process.env.GRAFT_MCP_ALLOW_ANONYMOUS === "1";
-  const allowAnonymousMcp = loopback || anonymousOptIn;
   const functions = config.functions ?? {};
   const gitSha = localGitSha(options.cwd);
 
@@ -533,34 +559,41 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
   const stopMirror = await startMirrorSchedule(config, branch.db, writeBranch);
   const store = databaseStore ?? repository;
 
-  const mcpHandler = createGraftMcpHandler({
-    ...(store ? { store } : {}),
-    ...(databaseStore ? { source: "database" as const } : {}),
-    name: "graft-serve",
-    maxBodyBytes,
-    contentDir: config.contentDir,
-    collections: config.collections,
-    functions,
-    mdxTrust: config.mdxTrust,
-    db: branch.db,
-    branchId: writeBranch,
-    scope: branch.scope,
-    actor: resolveActor,
-    allowAnonymous: allowAnonymousMcp,
-    protectedResource,
-    // The same backstop the functions handler gets. Without it a function with
-    // no per-function rateLimit was capped over POST /api/fn and uncapped over
-    // run_function, so the transport decided the limit — and tools/functions.ts
-    // claims the two surfaces apply rate limits identically.
-    rateLimit: { limit: 60, windowSeconds: 60 },
-    onContentChange,
-    // An agent's publish to GitHub calls the deploy hooks, as Studio's does.
-    // A database store calls them itself.
-    onPublished: async (published) => {
-      if (databaseStore) return;
-      await fireDeployHooks(control.db, { event: "publish", ...published });
-    },
-  });
+  const buildMcp = (allowAnonymous: boolean) =>
+    createGraftMcpHandler({
+      ...(store ? { store } : {}),
+      ...(databaseStore ? { source: "database" as const } : {}),
+      name: "graft-serve",
+      maxBodyBytes,
+      contentDir: config.contentDir,
+      collections: config.collections,
+      functions,
+      mdxTrust: config.mdxTrust,
+      db: branch.db,
+      branchId: writeBranch,
+      scope: branch.scope,
+      actor: resolveActor,
+      allowAnonymous,
+      protectedResource,
+      // The same backstop the functions handler gets. Without it a function with
+      // no per-function rateLimit was capped over POST /api/fn and uncapped over
+      // run_function, so the transport decided the limit — and tools/functions.ts
+      // claims the two surfaces apply rate limits identically.
+      rateLimit: { limit: 60, windowSeconds: 60 },
+      onContentChange,
+      // An agent's publish to GitHub calls the deploy hooks, as Studio's does.
+      // A database store calls them itself.
+      onPublished: async (published) => {
+        if (databaseStore) return;
+        await fireDeployHooks(control.db, { event: "publish", ...published });
+      },
+    });
+
+  // A request through a proxy on this host is not a local one: it keeps
+  // anonymous access only where the operator opted in.
+  const mcpHandler = loopback
+    ? byLocality(buildMcp(true), buildMcp(anonymousOptIn))
+    : buildMcp(anonymousOptIn);
 
   // Same-origin unless the operator names origins. A browser client on another
   // origin (@usegraft/sdk-react, ordinarily) cannot read these responses
@@ -664,51 +697,56 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     // Off loopback every caller is resolved: a dev token, an OIDC issuer's
     // JWT, or a token made in Studio's Agents page, which can exist even when
     // nothing is configured in the environment.
-    const authenticate = !loopback
-      ? async (request: Request) => {
-          const actor = await resolveActor(request);
-          if (actor.kind === "anonymous" || !actor.id) return null;
-          return { kind: actor.kind, id: actor.id, scopes: actor.scopes ?? [] };
-        }
-      : undefined;
+    const authenticateCallers = async (request: Request) => {
+      const actor = await resolveActor(request);
+      if (actor.kind === "anonymous" || !actor.id) return null;
+      return { kind: actor.kind, id: actor.id, scopes: actor.scopes ?? [] };
+    };
     // People sign in when GRAFT_STUDIO_SECRET is set. GitHub sign-in admits
     // whoever can push to the content repository unless GRAFT_STUDIO_EDITORS
     // narrows it, so the store's credentials answer that question.
     const access = studioMod.editorAccessFromEnv();
-    studioHandler = studioMod.createStudioHandler({
-      db: branch.db,
-      // Accounts, media, agent tokens and deploy hooks belong to the project.
-      workspaceDb: control.db,
-      agentTokens: true,
-      collections: config.collections,
-      contentDir: config.contentDir,
-      projectRoot: config.projectDir,
-      mdxTrust: config.mdxTrust,
-      defaultBranch: writeBranch,
-      maxBodyBytes,
-      // Saves land in git on GitHub when GRAFT_GITHUB_REPO is set: the only
-      // way a hosted Studio on a read-only filesystem can save at all.
-      ...(store ? { store } : {}),
-      ...(access
-        ? {
-            editors: {
-              ...access,
-              ...(repository
-                ? { permissionOf: (login: string) => repository.permissionOf(login) }
-                : {}),
-              // People also sign in with Studio accounts, kept in the project's
-              // own database (not a branch's): the first visit creates the owner.
-              accounts: { db: control.db, setupWithoutCode: loopback },
-            },
-          }
-        : {}),
-      // Only reached on a loopback mount, where there is no caller identity to
-      // attribute to. Off loopback the authenticated principal is used instead.
-      decider: { kind: "agent", id: "studio-serve" },
-      uiBasePath: "/studio",
-      authenticate,
-      onContentChange,
-    });
+    // `direct` is a request from a local process on a loopback bind: no caller
+    // identity, and the first owner needs no setup code. Everything else is
+    // treated as on a network bind.
+    const buildStudio = (direct: boolean): FetchHandler =>
+      studioMod.createStudioHandler({
+        db: branch.db,
+        // Accounts, media, agent tokens and deploy hooks belong to the project.
+        workspaceDb: control.db,
+        agentTokens: true,
+        collections: config.collections,
+        contentDir: config.contentDir,
+        projectRoot: config.projectDir,
+        mdxTrust: config.mdxTrust,
+        defaultBranch: writeBranch,
+        maxBodyBytes,
+        // Saves land in git on GitHub when GRAFT_GITHUB_REPO is set: the only
+        // way a hosted Studio on a read-only filesystem can save at all.
+        ...(store ? { store } : {}),
+        ...(access
+          ? {
+              editors: {
+                ...access,
+                ...(repository
+                  ? { permissionOf: (login: string) => repository.permissionOf(login) }
+                  : {}),
+                // People also sign in with Studio accounts, kept in the project's
+                // own database (not a branch's): the first visit creates the owner.
+                accounts: { db: control.db, setupWithoutCode: direct },
+              },
+            }
+          : {}),
+        // Attributes writes when there is no caller identity, which only a
+        // direct local request has. Approval decisions need a signed-in person.
+        decider: { kind: "agent", id: "studio-serve" },
+        uiBasePath: "/studio",
+        authenticate: direct ? undefined : authenticateCallers,
+        onContentChange,
+      });
+    studioHandler = loopback
+      ? byLocality(buildStudio(true), buildStudio(false))
+      : buildStudio(false);
     if (access) {
       const { countAccounts } = await import("@usegraft/db");
       if ((await countAccounts(control.db)) === 0) {

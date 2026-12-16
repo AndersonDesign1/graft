@@ -1024,6 +1024,10 @@ export const COMMANDS: readonly CommandSpec[] = [
     path: ["approve"],
     group: "approvals",
     summary: "Approve an action; the caller then repeats its call with the id",
+    description: [
+      "Approve a pending action. This trusts whoever holds the database credential:",
+      "anyone who can run it can approve, so keep that credential off agents.",
+    ],
     args: [{ name: "approval-id", required: true }],
     flags: [],
     json: true,

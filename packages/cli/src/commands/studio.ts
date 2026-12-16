@@ -12,7 +12,7 @@ import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../c
 import { parseSiteOrigin } from "../site";
 import { databaseStoreFor } from "../content-source";
 import { assertNoStaticBranch } from "./compile";
-import { allowedHostsFor, createNodeListener } from "./serve";
+import { allowedHostsFor, byLocality, createNodeListener } from "./serve";
 
 export interface StudioCommandOptions {
   cwd: string;
@@ -285,7 +285,15 @@ async function listenStudio(
   }
 
   const { ROLE_SCOPES } = await import("@usegraft/studio");
-  const handler = handlerFor(operatorAuthenticate(loopback, devToken, ROLE_SCOPES.admin));
+  const scopes = ROLE_SCOPES.admin;
+  // A request through a proxy on this host is not the operator at the
+  // terminal, so it is held to the token like one on a network bind.
+  const handler = loopback
+    ? byLocality(
+        handlerFor(operatorAuthenticate(true, devToken, scopes)),
+        handlerFor(operatorAuthenticate(false, devToken, scopes)),
+      )
+    : handlerFor(operatorAuthenticate(false, devToken, scopes));
   const server: Server = createServer(
     createNodeListener(handler, { allowedHosts: allowedHostsFor(host) }),
   );

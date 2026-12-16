@@ -245,7 +245,7 @@ environment variable when the server starts:
 | `NUXT_GRAFT_DEV_TOKEN` | A bearer token the functions and MCP routes accept in development only. |
 | `NUXT_GRAFT_DEV_SCOPES` | The dev token's scopes, comma or space separated. Unset, it gets `content:write`. |
 | `NUXT_GRAFT_TRUSTED_ISSUERS` | JWT issuers those routes trust, comma or space separated. |
-| `NUXT_GRAFT_TRUSTED_AUDIENCE` | The token audience (`aud`) those routes accept. Unset, the audience is not checked. |
+| `NUXT_GRAFT_TRUSTED_AUDIENCE` | The token audience (`aud`) those routes accept. Required with `NUXT_GRAFT_TRUSTED_ISSUERS`: the routes refuse requests until it is set. |
 | `NUXT_GRAFT_TRUSTED_ACTOR_KIND` | `agent` (the default) or `human`: how token holders are recorded. |
 
 A misconfigured engine fails the request with `CONFIG_INVALID` and a `fix`
@@ -284,7 +284,8 @@ Callers of the functions and MCP routes authenticate with a JWT from one of
 `NUXT_GRAFT_TRUSTED_ISSUERS`, or with `NUXT_GRAFT_DEV_TOKEN` while
 `NODE_ENV` is `development`. An unset `NODE_ENV` counts as production. Set
 `NUXT_GRAFT_TRUSTED_AUDIENCE` to the audience your provider puts in tokens for
-this app, or a token it signs for another app is accepted too. See
+this app. Without one the routes refuse to build their resolver, so a token
+signed for another app is never accepted. See
 [Auth](/docs/auth).
 
 Both routes follow `approvalPolicy` in `graft.config.ts`, and MCP writes follow
