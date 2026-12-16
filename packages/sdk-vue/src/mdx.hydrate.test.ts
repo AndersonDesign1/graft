@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The reason MdxContent exists: a page rendered on the server must hydrate in
- * the browser to the same nodes, with the compiled string as its only input.
+ * the browser to the same nodes, with the prepared tree as its only input.
  */
 import { describe, expect, it, vi } from "vitest";
 import { createSSRApp, defineComponent, h } from "vue";
@@ -17,9 +17,11 @@ const Callout = defineComponent({
 
 describe("MdxContent hydration", () => {
   it("hydrates server-rendered MDX with no mismatch", async () => {
-    const code = await prepareMdx("# Title\n\n<Callout>Inside *it*.</Callout>\n\n- one\n- two");
+    const tree = prepareMdx("# Title\n\n<Callout>\n\nInside *it*.\n\n</Callout>\n\n- one\n- two");
     const app = () =>
-      createSSRApp({ render: () => h(MdxContent, { code, components: { Callout } }) });
+      createSSRApp({
+        render: () => h(MdxContent, { tree, components: { Callout } }),
+      });
 
     const root = document.createElement("div");
     root.innerHTML = await renderToString(app());

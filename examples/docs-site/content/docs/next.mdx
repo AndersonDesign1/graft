@@ -256,14 +256,14 @@ the App Router: how a body is rendered, and how pages refresh.
 | | App Router | Pages Router |
 | --- | --- | --- |
 | Where you read | Server Components and route handlers | `getStaticProps`, `getServerSideProps` and API routes |
-| Render a body | `<MdxBody source={page.body} />` | `prepareMdx` in `getStaticProps`, then `<MdxContent code={code} />` |
+| Render a body | `<MdxBody source={page.body} />` | `prepareMdx` in `getStaticProps`, then `<MdxContent tree={body} />` |
 | Refresh after a change | By tag, with `revalidateContent` | By path, with `res.revalidate` |
 
 ### Show a document
 
-`prepareMdx` compiles the body on the server, with the same safety rule as
-`<MdxBody />`, and returns a string. `<MdxContent />` renders that string, in
-the server render and in the browser. Import it from
+`prepareMdx` turns the body into a tree of plain data on the server, and
+`<MdxContent />` renders that tree in the server render and in the browser,
+without evaluating anything. Import it from
 `@usegraft/sdk-next/mdx`, which carries no server code, so the page's browser
 bundle stays small:
 
@@ -271,14 +271,14 @@ bundle stays small:
 
 ```tsx
 import type { GetStaticPaths, GetStaticProps } from "next";
-import { prepareMdx } from "@usegraft/sdk-next";
+import { prepareMdx, type MdxTree } from "@usegraft/sdk-next";
 import { MdxContent } from "@usegraft/sdk-next/mdx";
 import { graft } from "@/lib/graft";
 
 interface Props {
   title: string;
   tagline: string | null;
-  code: string;
+  body: MdxTree;
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
@@ -297,17 +297,17 @@ export const getStaticProps: GetStaticProps<Props, { slug: string }> = async ({ 
     props: {
       title: page.data.title,
       tagline: page.data.tagline ?? null,
-      code: await prepareMdx(page.body),
+      body: prepareMdx(page.body),
     },
   };
 };
 
-export default function Page({ title, tagline, code }: Props) {
+export default function Page({ title, tagline, body }: Props) {
   return (
     <article>
       <h1>{title}</h1>
       {tagline && <p>{tagline}</p>}
-      <MdxContent code={code} />
+      <MdxContent tree={body} />
     </article>
   );
 }
@@ -318,20 +318,21 @@ export default function Page({ title, tagline, code }: Props) {
 Props must be JSON, so pass the fields the page shows rather than the whole
 document: its `updatedAt` is a `Date`, which Next.js refuses to serialize.
 Pass `components` to `<MdxContent />` as you would to
-[`<MdxBody />`](#use-your-own-components-in-markdown). A body that uses
-`import`, `import()` or `import.meta` is refused with
-`INPUT_VALIDATION_FAILED`, even with `trust: "full"`, because the browser has no
-bundler to resolve it. Pass the component in `components` instead. A body that
-only mentions an import, in a code span or a fenced block, is prose and renders.
+[`<MdxBody />`](#use-your-own-components-in-markdown). A component the map
+leaves out renders its content without the wrapper. A body that uses
+`{expressions}`, `import`, `export` or spread attributes, or contains
+`<script>`-like elements or `on…` handlers, is refused with
+`INPUT_VALIDATION_FAILED` under every trust level, because the tree is never
+evaluated. Pass the component in `components` instead of importing it. A body
+that only mentions an import, in a code span or a fenced block, is prose and
+renders. `trust: "restricted"`, the default, also drops URLs that are not
+http, https, mailto or tel.
 
-<Callout label="MdxContent needs unsafe-eval in a Content Security Policy" type="warning">
-  `<MdxContent />` runs the prepared code with `new Function`, in the server
-  render and again in the browser. A `script-src` without `'unsafe-eval'`, such
-  as the nonce-based policy Next.js suggests, blocks it in the browser, and the
-  body stops working after hydration. Add `'unsafe-eval'` to `script-src` on the
-  pages that use it, or render those pages with the App Router's `<MdxBody />`,
-  which runs only on the server. With `trust: "full"`, a body's expressions run
-  in visitors' browsers as well as on the server.
+<Callout label="MdxContent needs no unsafe-eval" type="note">
+  `<MdxContent />` runs no code from the page's props, so a `script-src`
+  without `'unsafe-eval'`, such as the nonce-based policy Next.js suggests,
+  works with it. The App Router's `<MdxBody />` is the one that evaluates a
+  body, on the server only, and only a `trust: "full"` body can run expressions.
 </Callout>
 
 ### Refresh Pages Router pages

@@ -168,21 +168,22 @@ everyone who can write content.
 ## Render MDX with Vue components
 
 A document's `body` is its MDX source as written. Rendering it takes two steps:
-compile it on your server with `prepareMdx`, then render the result in the page
-with `MdxContent`. The compiler stays on the server, and the page only runs its
-output, so the same component renders on the server and hydrates in the browser.
+prepare it on your server with `prepareMdx`, then render the result in the page
+with `MdxContent`. `prepareMdx` turns the body into a tree of plain data, and
+`MdxContent` renders that tree without evaluating anything, so the same
+component renders on the server and hydrates in the browser.
 
-Compile in a server route. `prepareMdx` comes from its own entry,
-`@usegraft/sdk-vue/server`, so the compiler never reaches the browser bundle:
+Prepare in a server route. `prepareMdx` comes from its own entry,
+`@usegraft/sdk-vue/server`, so the Markdown parser never reaches the browser bundle:
 
 <CodeBlock title="server/mdx.ts">
 
 ```ts
-import { prepareMdx } from "@usegraft/sdk-vue/server";
+import { prepareMdx, type MdxTree } from "@usegraft/sdk-vue/server";
 
-// In any server route: read the document, compile its body, send the string.
-export async function compiledBody(body: string): Promise<{ code: string }> {
-  return { code: await prepareMdx(body) };
+// In any server route: read the document, prepare its body, send the tree.
+export function preparedBody(body: string): { tree: MdxTree } {
+  return { tree: prepareMdx(body) };
 }
 ```
 
@@ -195,13 +196,14 @@ Then render it with the components the body uses. A component the map leaves out
 ```vue
 <script setup lang="ts">
 import { MdxContent } from "@usegraft/sdk-vue";
+import type { MdxTree } from "@usegraft/sdk-vue";
 import Callout from "./Callout.vue";
 
-defineProps<{ code: string }>();
+defineProps<{ tree: MdxTree }>();
 </script>
 
 <template>
-  <MdxContent :code="code" :components="{ Callout }" />
+  <MdxContent :tree="tree" :components="{ Callout }" />
 </template>
 ```
 
@@ -212,19 +214,18 @@ A component receives the content between its tags as its default slot, so
 with `Careful.` in its `<slot />`.
 
 <Callout label="What prepareMdx refuses" type="warning">
-  By default `prepareMdx` checks the body against the restricted rule before it
-  compiles. It refuses `{expressions}`, `import`, `export`, `<script>` and other
-  elements that run code, and `on…` event handlers. It also drops links and
-  sources that use `javascript:` or any scheme other than http, https, mailto
-  and tel. Vue renders a `javascript:` link as it is, so this matters.
-
-  `MdxContent` runs the compiled string with `new Function`. Only pass it a
-  string your own server produced, and a page with a Content-Security-Policy
-  needs `'unsafe-eval'` in `script-src`. Pass `prepareMdx(body, { trust: "full" })`
-  only for bodies from your own repository, matching `mdxTrust` in
-  `graft.config.ts`. `MdxContent` takes no trust option: the check happens when
-  `prepareMdx` compiles.
-  See [MDX safety](/docs/mdx-safety).
+  `prepareMdx` refuses `{expressions}`, `import`, `export`, spread attributes,
+  `<script>` and other elements that run code, and `on…` event handlers, under
+  every trust level, because `MdxContent` never evaluates the body. Under the
+  default restricted trust it also drops links and sources that use
+  `javascript:` or any scheme other than http, https, mailto and tel. Vue
+  renders a `javascript:` link as it is, so this matters. Pass
+  `prepareMdx(body, { trust: "full" })` only for bodies from your own
+  repository, matching `mdxTrust` in `graft.config.ts`: it keeps every URL.
+  `MdxContent` takes no trust option, and a page needs no `'unsafe-eval'` in
+  its Content-Security-Policy. As a second line, it drops `<script>`-like
+  elements, `on…` handlers and `innerHTML`-style attributes from any tree it is
+  given. See [MDX safety](/docs/mdx-safety).
 </Callout>
 
 ## Use Nuxt's data fetching instead
@@ -245,8 +246,8 @@ page, and register `MdxContent` as `<GraftMdx>`. See [Nuxt](/docs/nuxt).
   `branch: "main"`. A handle built on your own `index` takes `branch` as usual.
   To read a preview branch, point a second client at the preview deployment's
   endpoint.
-- **Compile MDX.** Compiling stays on the server. `MdxContent` only runs what
-  `prepareMdx` produced.
+- **Prepare MDX.** Preparing stays on the server. `MdxContent` only renders the
+  tree `prepareMdx` produced, and evaluates nothing.
 
 ## Next steps
 

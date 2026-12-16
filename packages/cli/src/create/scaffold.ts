@@ -901,7 +901,7 @@ const { data: mdx } = await useFetch("/api/mdx/pages/home");${featuredScript}
 <template>
   <h1>{{ page?.title ?? "Welcome" }}</h1>
   <p v-if="page?.line" class="line">{{ page.line }}</p>
-  <GraftMdx v-if="page && mdx" :code="mdx.code" />${featuredList}
+  <GraftMdx v-if="page && mdx" :tree="mdx.tree" />${featuredList}
 </template>
 `,
     "app/pages/[collection]/index.vue": `<script setup lang="ts">
@@ -946,12 +946,12 @@ const { data: mdx } = await useFetch(\`/api/mdx/\${collection}/\${slug}\`);
   <article v-if="item">
     <h1>{{ item.title }}</h1>
     <p v-if="item.line" class="line">{{ item.line }}</p>
-    <GraftMdx v-if="mdx" :code="mdx.code" />
+    <GraftMdx v-if="mdx" :tree="mdx.tree" />
   </article>
 </template>
 `,
     "server/api/mdx/[collection]/[slug].get.ts": `/**
- * A document's MDX body, compiled on the server for <GraftMdx> to render.
+ * A document's MDX body, prepared on the server for <GraftMdx> to render.
  * \`useGraft\` and \`prepareMdx\` come from @usegraft/sdk-nuxt.
  */
 import { createError, defineEventHandler, getRouterParam } from "nuxt/server";
@@ -967,7 +967,7 @@ export default defineEventHandler(async (event) => {
   const graft = await useGraft();
   const doc = await graft.getDocument(collection, slug);
   if (!doc) throw createError({ statusCode: 404 });
-  return { code: await prepareMdx(doc.body) };
+  return { tree: prepareMdx(doc.body) };
 });
 `,
   };

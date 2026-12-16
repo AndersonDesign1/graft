@@ -57,12 +57,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@mdx-js/mdx": "^3.1.1",
     "@usegraft/content-api": "workspace:*",
     "@usegraft/contracts": "workspace:*",
     "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*",
-    "remark-gfm": "^4.0.1"
+    "@usegraft/sdk-core": "workspace:*"
   },
   "devDependencies": {
     "@usegraft/core": "workspace:*",

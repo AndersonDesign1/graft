@@ -78,7 +78,6 @@ interface NitroInline {
   plugins?: string[];
   externals?: { inline?: (string | RegExp)[] };
   noExternals?: boolean | (string | RegExp)[];
-  traceDeps?: (string | RegExp)[];
 }
 
 const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
@@ -143,10 +142,6 @@ const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       if (!isNuxtMajorVersion(4, nuxt) && nitro.noExternals !== true) {
         nitro.noExternals = [...(nitro.noExternals || []), GRAFT_PACKAGES];
       }
-      // The MDX compiler behind `prepareMdx` stays external and traced. Nuxt
-      // aliases `estree-walker`, which it uses, to a stub in the server
-      // bundle, so bundling it breaks the build on Nitro 3.
-      nitro.traceDeps = [...(nitro.traceDeps ?? []), "@mdx-js/mdx"];
     });
 
     // The browser build reaches @usegraft/db only through @usegraft/core's

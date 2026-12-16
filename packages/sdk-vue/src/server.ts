@@ -1,52 +1,21 @@
 /**
- * @usegraft/sdk-vue/server: compile an MDX body on the server for `MdxContent`.
+ * @usegraft/sdk-vue/server: turn an MDX body into the tree `MdxContent` (from
+ * `@usegraft/sdk-vue`) renders.
  *
- * Its own entry so the MDX compiler never reaches a browser bundle. Call it
- * where only the server runs: a Nuxt server route, or a Vite SSR server.
+ * The body is never compiled to code or run. `prepareMdx` parses it into
+ * plain JSON that travels from the server to the page, in a server route's
+ * response or Nuxt's `useAsyncData` payload. Expressions, imports and
+ * scripting are refused under every trust level. Call it where only the
+ * server runs: a Nuxt server route, or a Vite SSR server.
+ *
+ * The same `prepareMdx` serves every framework's MdxContent; it lives in
+ * `@usegraft/mdx-safety/prepare`.
  */
-import { compile } from "@mdx-js/mdx";
-import {
-  assertSafeMdx,
-  rehypeSafeUrls,
-  remarkExportComponentNames,
-  remarkRefuseModules,
+export {
+  prepareMdx,
+  type MdxNode,
+  type MdxPropValue,
+  type MdxTree,
   type MdxTrust,
-} from "@usegraft/mdx-safety";
-import remarkGfm from "remark-gfm";
-
-export type { MdxTrust };
-
-export interface PrepareMdxOptions {
-  /**
-   * How much of MDX this body is allowed to be. Defaults to `"restricted"`,
-   * which refuses `{expr}`, `import`, `export`, scripting elements and event
-   * handlers before compiling, and drops `javascript:` and other script URLs.
-   * Vue renders those URLs as they are, so this matters more here than in
-   * React 19. Pass `"full"` only for bodies you know came from your own
-   * repository, and match `mdxTrust` in graft.config.ts.
-   */
-  trust?: MdxTrust;
-}
-
-/**
- * Compile an MDX body to the string `MdxContent` renders. Empty source gives
- * "". A body that imports modules is refused: the browser runs the result
- * without a bundler, so components come through MdxContent's `components`.
- */
-export async function prepareMdx(source: string, options: PrepareMdxOptions = {}): Promise<string> {
-  const trimmed = source.trim();
-  if (trimmed.length === 0) return "";
-  const restricted = (options.trust ?? "restricted") !== "full";
-  // Checked at render as well as at write, because content can also arrive
-  // through a direct database write that no write-side guard sees.
-  if (restricted) assertSafeMdx(trimmed);
-  return String(
-    await compile(trimmed, {
-      outputFormat: "function-body",
-      // The module check first: the names export is not one the author wrote.
-      remarkPlugins: [remarkGfm, remarkRefuseModules, remarkExportComponentNames],
-      rehypePlugins: restricted ? [rehypeSafeUrls] : [],
-      development: false,
-    }),
-  );
-}
+  type PrepareMdxOptions,
+} from "@usegraft/mdx-safety/prepare";

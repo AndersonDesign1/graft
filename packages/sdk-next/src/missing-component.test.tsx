@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MdxBody, prepareMdx } from "./mdx";
+import { prepareMdx } from "./index";
+import { MdxBody } from "./mdx";
 import { MdxContent } from "./mdx-content";
 
 const CALLOUT = '<Callout type="tip">\n\nKept.\n\n</Callout>';
@@ -20,8 +21,8 @@ describe("a component the site has no entry for", () => {
     return renderToStaticMarkup(await MdxBody({ source, components }));
   }
   async function content(source: string, components: Record<string, typeof Aside> = {}) {
-    const code = await prepareMdx(source);
-    return renderToStaticMarkup(<MdxContent code={code} components={components} />);
+    const tree = prepareMdx(source);
+    return renderToStaticMarkup(<MdxContent tree={tree} components={components} />);
   }
 
   for (const [name, render] of [
@@ -47,7 +48,11 @@ describe("a component the site has no entry for", () => {
 
   it("still compiles a full-trust body that declares the export name itself", async () => {
     const source = "export const graftComponentNames = [];\n\n<Callout>\n\nKept.\n\n</Callout>";
-    const element = await MdxBody({ source, components: { Callout: Aside }, trust: "full" });
+    const element = await MdxBody({
+      source,
+      components: { Callout: Aside },
+      trust: "full",
+    });
     expect(renderToStaticMarkup(element)).toBe("<aside><p>Kept.</p></aside>");
   });
 });

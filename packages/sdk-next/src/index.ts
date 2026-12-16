@@ -2,10 +2,20 @@
  * @usegraft/sdk-next
  * Next.js (RSC) adapter: createGraft → request-deduped (or Data-Cached), fully
  * typed content reads for Server Components, revalidateContent (cache-tag write
- * side), and MdxBody (real MDX evaluation for authored bodies + block components).
+ * side), MdxBody (real MDX evaluation for authored bodies + block components) for the
+ * App Router, and prepareMdx for the Pages Router.
  */
 export * from "./graft";
 export * from "./mdx";
+// The Pages Router: `prepareMdx` turns a body into a tree in getStaticProps,
+// and MdxContent (from `@usegraft/sdk-next/mdx`) renders it.
+export {
+  prepareMdx,
+  type MdxNode,
+  type MdxPropValue,
+  type MdxTree,
+  type PrepareMdxOptions,
+} from "@usegraft/mdx-safety/prepare";
 // Re-export the core read + cache-tag surface so apps import one package.
 export {
   createClient,
