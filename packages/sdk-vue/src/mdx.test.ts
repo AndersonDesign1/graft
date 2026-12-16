@@ -33,6 +33,43 @@ describe("MdxContent component lookup", () => {
   });
 });
 
+describe("MdxContent component overrides", () => {
+  const Link = defineComponent({
+    props: { href: String },
+    setup(props, { slots }) {
+      return () => h("a", { href: props.href, "data-link": "" }, slots.default?.());
+    },
+  });
+  const Heading = defineComponent({
+    setup(_, { slots }) {
+      return () => h("h1", { id: "top" }, slots.default?.());
+    },
+  });
+
+  it("renders Markdown elements through an entry for their tag, as compiled MDX did", async () => {
+    expect(await render("# Hi\n\n[docs](/docs)", { a: Link, h1: Heading })).toBe(
+      '<!--[--><h1 id="top">Hi</h1>\n<p><a href="/docs" data-link>docs</a></p><!--]-->',
+    );
+  });
+
+  it("never renders a dropped element through an entry for its tag", async () => {
+    const Script = defineComponent({ setup: () => () => h("b", "ran") });
+    const tree: MdxTree = [
+      { type: "element", tag: "script", props: {}, children: [{ type: "text", value: "x()" }] },
+    ];
+    expect(await renderTree(tree, { script: Script })).not.toContain("ran");
+  });
+
+  it("gives a component with no content no default slot, so its own fallback shows", async () => {
+    const Badge = defineComponent({
+      setup(_, { slots }) {
+        return () => h("span", slots.default ? slots.default() : "fallback");
+      },
+    });
+    expect(await render("<Badge />", { Badge })).toBe("<!--[--><span>fallback</span><!--]-->");
+  });
+});
+
 describe("prepareMdx + MdxContent", () => {
   it("renders Markdown, GFM tables and components with their content as a slot, without a Vue warning", async () => {
     const warn = vi.spyOn(console, "warn");
