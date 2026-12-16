@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { connectInProcess } from "@usegraft/mcp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
+import { terminalSafe } from "./output";
 import { formatContentListing, formatSearch, formatWrite, retryCommand } from "./commands/tools";
 import { shellQuote } from "./shell-quote";
 import { openProjectMcp } from "./project-mcp";
@@ -62,8 +63,7 @@ describe("text from content", () => {
       query: "q",
       hits: [{ collection: "posts", slug: "a", sourcePath: "a.mdx", snippet: "hi \x1b]0;x\x07" }],
     });
-    for (const line of [...listing, ...search])
-      expect(line).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+    for (const line of [...listing, ...search]) expect(line).toBe(terminalSafe(line));
   });
 });
 

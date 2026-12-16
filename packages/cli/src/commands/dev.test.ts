@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openStaticIndex } from "@usegraft/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { terminalSafe } from "../output";
 import { announce, devCommand, studioLines } from "./dev";
 import { initCommand } from "./init";
 
@@ -32,7 +33,9 @@ describe("announce with a publisher's name", () => {
     const lines = announce([
       { path: "posts/a\x1b[2J.mdx", version: "a", publishedBy: "Eve\x1b]8;;http://x\x07" },
     ]);
-    expect(lines.join("\n")).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+    const text = lines.join("\n");
+    expect(text).toBe(terminalSafe(text));
+    expect(text).toContain("\uFFFD");
     expect(lines[0]).toContain("Eve");
   });
 });
