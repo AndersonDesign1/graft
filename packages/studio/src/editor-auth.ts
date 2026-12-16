@@ -187,11 +187,16 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
   const failuresByClient = new Map<string, { count: number; resetAt: number }>();
   function clientFailures(request: Request) {
     const key = rateIdentity(request, options.trustedProxyHops ?? 0);
+    // With no known address every caller would share one bucket, and one
+    // person's wrong passwords would pause sign-in for everyone. The
+    // per-account lock still applies.
+    if (key === "unknown") return { key: null, count: 0 };
     const entry = failuresByClient.get(key);
     if (!entry || entry.resetAt <= Date.now()) return { key, count: 0 };
     return { key, count: entry.count };
   }
-  function recordClientFailure(key: string): void {
+  function recordClientFailure(key: string | null): void {
+    if (key === null) return;
     const now = Date.now();
     const entry = failuresByClient.get(key);
     if (entry && entry.resetAt > now) {

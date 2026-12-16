@@ -5,6 +5,7 @@
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { userInfo } from "node:os";
+import { secretsMatch } from "@usegraft/auth";
 import { revalidateWebhookFromEnv } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
@@ -252,7 +253,7 @@ export function operatorAuthenticate(
   if (!devToken) return () => null;
   return (request: Request) => {
     const header = request.headers.get("authorization") ?? "";
-    if (header !== `Bearer ${devToken}`) return null;
+    if (!secretsMatch(header, `Bearer ${devToken}`)) return null;
     return { ...operatorIdentity(), scopes: [...scopes] };
   };
 }

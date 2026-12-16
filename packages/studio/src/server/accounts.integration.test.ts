@@ -16,6 +16,7 @@ import {
   runMigrations,
   type DbHandle,
 } from "@usegraft/db";
+import { setRequestPeer } from "@usegraft/contracts";
 import { SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupCode } from "../accounts";
@@ -189,6 +190,39 @@ describe.skipIf(!runIntegration)("Studio accounts over HTTP (integration)", () =
       uiBasePath: "/studio",
       editors: { secret, accounts: { db: handle.db } },
     });
+    const attempt = async (email: string, password: string, peer?: string) => {
+      const request = new Request(`${ORIGIN}/api/studio/v1/auth/sign-in`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: JSON.stringify({ email, password }),
+      });
+      if (peer) setRequestPeer(request, peer);
+      const response = await own(request);
+      return { status: response.status, json: await response.json() };
+    };
+    let last = { status: 0, json: null as unknown };
+    for (let i = 0; i < 20; i += 1) {
+      last = await attempt(`nobody${i}@shop.test`, "wrong password!", "203.0.113.7");
+    }
+    expect(last.status).toBe(401);
+    // Past the limit, even the right password is refused, in the same words.
+    const refused = await attempt("ana@shop.test", "correct horse battery", "203.0.113.7");
+    expect(refused.status).toBe(401);
+    expect(refused.json).toEqual(last.json);
+    // Another client address is unaffected.
+    const other = await attempt("ana@shop.test", "correct horse battery", "203.0.113.8");
+    expect(other.status).toBe(200);
+  });
+
+  it("never pauses sign-in for everyone when it cannot see client addresses", async (ctx) => {
+    if (!handle) return ctx.skip();
+    const own = createStudioHandler({
+      db: handle.db,
+      collections: {},
+      contentDir: "/tmp/graft-none",
+      uiBasePath: "/studio",
+      editors: { secret, accounts: { db: handle.db } },
+    });
     const attempt = async (email: string, password: string) => {
       const response = await own(
         new Request(`${ORIGIN}/api/studio/v1/auth/sign-in`, {
@@ -197,20 +231,12 @@ describe.skipIf(!runIntegration)("Studio accounts over HTTP (integration)", () =
           body: JSON.stringify({ email, password }),
         }),
       );
-      return { status: response.status, json: await response.json() };
+      return response.status;
     };
-    let last = { status: 0, json: null as unknown };
-    for (let i = 0; i < 20; i += 1) last = await attempt(`nobody${i}@shop.test`, "wrong password!");
-    expect(last.status).toBe(401);
-    // Past the limit, even the right password is refused, in the same words.
-    const refused = await attempt("ana@shop.test", "correct horse battery");
-    expect(refused.status).toBe(401);
-    expect(refused.json).toEqual(last.json);
-    // Another client address is unaffected.
-    const other = await call("POST", "/api/studio/v1/auth/sign-in", {
-      body: { email: "ana@shop.test", password: "correct horse battery" },
-    });
-    expect(other.status).toBe(200);
+    // No adapter registered a peer, so every caller looks the same. Wrong
+    // passwords against other emails must not lock out a person who knows theirs.
+    for (let i = 0; i < 25; i += 1) await attempt(`stranger${i}@shop.test`, "wrong password!");
+    expect(await attempt("ana@shop.test", "correct horse battery")).toBe(200);
   });
 
   it("invites someone from People, who chooses a password and is signed in", async (ctx) => {
