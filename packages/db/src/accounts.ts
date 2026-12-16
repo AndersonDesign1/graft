@@ -6,7 +6,7 @@
  * Session and invite tokens arrive as SHA-256 hashes for the same reason: a
  * copy of these tables signs nobody in.
  */
-import { and, asc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { Database } from "./client";
 import { studioInvites, studioSessions, studioUsers, type StudioUserRow } from "./schema";
 
@@ -270,7 +270,7 @@ export async function disableAccount(db: Database, id: string): Promise<AccessCh
   return db.transaction(async (tx) => {
     await lockAccounts(tx);
     const [row] = await tx
-      .select({ role: studioUsers.role })
+      .select({ role: studioUsers.role, email: studioUsers.email })
       .from(studioUsers)
       .where(and(eq(studioUsers.id, id), active));
     if (!row) return { ok: false, reason: "not-found" } as const;
@@ -282,6 +282,10 @@ export async function disableAccount(db: Database, id: string): Promise<AccessCh
       .set({ disabledAt: sql`now()`, owner: false, updatedAt: sql`now()` })
       .where(eq(studioUsers.id, id));
     await tx.delete(studioSessions).where(eq(studioSessions.userId, id));
+    await tx
+      .update(studioInvites)
+      .set({ revokedAt: sql`now()` })
+      .where(and(sql`lower(${studioInvites.email}) = lower(${row.email})`, open));
     return { ok: true } as const;
   });
 }
@@ -419,6 +423,23 @@ export async function hasActiveAccount(db: Database, email: string): Promise<boo
   return Boolean(row);
 }
 
+/** Whether any of these emails belongs to someone whose access was taken away. */
+export async function hasDisabledAccount(
+  db: Database,
+  emails: readonly string[],
+): Promise<boolean> {
+  if (emails.length === 0) return false;
+  const lowered = emails.map((email) => email.toLowerCase());
+  const [row] = await db
+    .select({ id: studioUsers.id })
+    .from(studioUsers)
+    .where(
+      and(inArray(sql`lower(${studioUsers.email})`, lowered), isNotNull(studioUsers.disabledAt)),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 /** The open invitation a link's token names, or null when it is used, revoked or expired. */
 export async function readInvite(db: Database, tokenHash: string): Promise<StudioInvite | null> {
   const [row] = await db
@@ -486,6 +507,10 @@ async function useInvite(
     if (!row) return { ok: false, reason: "invalid" } as const;
     const [current] = await tx.select().from(studioUsers).where(sameEmail(row.email)).limit(1);
     const name = input.name?.trim() || current?.name || row.name;
+    // A link made before the account was disabled never brings it back.
+    if (current?.disabledAt && current.disabledAt > row.createdAt) {
+      return { ok: false, reason: "invalid" } as const;
+    }
     const reset = Boolean(current && !current.disabledAt);
     if (reset && newAccountsOnly) return { ok: false, reason: "invalid" } as const;
     const [saved] = current

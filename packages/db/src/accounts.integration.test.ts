@@ -5,9 +5,11 @@
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   acceptInvite,
+  acceptInviteForEmail,
   accountForSignIn,
   autoJoinAccount,
   countAccounts,
@@ -57,7 +59,11 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
   it("lets nobody auto-join before the owner exists", async (ctx) => {
     if (!scratch) return ctx.skip();
     expect(
-      await autoJoinAccount(db, { email: "z@x.test", role: "editor", passwordHash: "none" }),
+      await autoJoinAccount(db, {
+        email: "z@x.test",
+        role: "editor",
+        passwordHash: "none",
+      }),
     ).toBeNull();
     expect(await countAccounts(db)).toBe(0);
   });
@@ -82,12 +88,18 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     const found = await accountForSignIn(db, owner?.email.toUpperCase() ?? "");
     expect(found?.id).toBe(owner?.id);
     for (let i = 0; i < 3; i += 1) {
-      await recordSignIn(db, found?.id ?? "", false, { maxFailures: 3, lockMs: 60_000 });
+      await recordSignIn(db, found?.id ?? "", false, {
+        maxFailures: 3,
+        lockMs: 60_000,
+      });
     }
     expect(
       (await accountForSignIn(db, owner?.email ?? ""))?.lockedUntil?.getTime(),
     ).toBeGreaterThan(Date.now());
-    await recordSignIn(db, found?.id ?? "", true, { maxFailures: 3, lockMs: 60_000 });
+    await recordSignIn(db, found?.id ?? "", true, {
+      maxFailures: 3,
+      lockMs: 60_000,
+    });
     expect((await accountForSignIn(db, owner?.email ?? ""))?.lockedUntil).toBeNull();
   });
 
@@ -113,8 +125,14 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     expect(await readInvite(db, "t1")).toBeNull();
     expect((await openInvites(db)).map((i) => i.role)).toEqual(["contributor"]);
 
-    const accepted = await acceptInvite(db, { tokenHash: "t2", passwordHash: "p" });
-    expect(accepted).toMatchObject({ ok: true, account: { name: "Ben", role: "contributor" } });
+    const accepted = await acceptInvite(db, {
+      tokenHash: "t2",
+      passwordHash: "p",
+    });
+    expect(accepted).toMatchObject({
+      ok: true,
+      account: { name: "Ben", role: "contributor" },
+    });
     expect(await acceptInvite(db, { tokenHash: "t2", passwordHash: "p" })).toEqual({
       ok: false,
       reason: "invalid",
@@ -167,9 +185,16 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
       ok: false,
       reason: "last-admin",
     });
-    expect(await disableAccount(db, owner.id)).toEqual({ ok: false, reason: "last-admin" });
+    expect(await disableAccount(db, owner.id)).toEqual({
+      ok: false,
+      reason: "last-admin",
+    });
 
-    await createSession(db, { tokenHash: "ben-session", userId: ben.id, expiresAt: later(DAY) });
+    await createSession(db, {
+      tokenHash: "ben-session",
+      userId: ben.id,
+      expiresAt: later(DAY),
+    });
     expect((await sessionAccount(db, "ben-session"))?.id).toBe(ben.id);
     expect(await setAccountRole(db, ben.id, "admin")).toEqual({ ok: true });
     expect((await sessionAccount(db, "ben-session"))?.role).toBe("admin");
@@ -178,7 +203,10 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
 
     expect(await disableAccount(db, ben.id)).toEqual({ ok: true });
     expect(await sessionAccount(db, "ben-session")).toBeNull();
-    expect(await disableAccount(db, ben.id)).toEqual({ ok: false, reason: "not-found" });
+    expect(await disableAccount(db, ben.id)).toEqual({
+      ok: false,
+      reason: "not-found",
+    });
     expect(await accountForSignIn(db, "ben@x.test")).toBeNull();
 
     await createInvite(db, {
@@ -188,15 +216,92 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
       invitedById: owner.id,
       expiresAt: later(DAY),
     });
-    const back = await acceptInvite(db, { tokenHash: "again", passwordHash: "p2" });
-    expect(back).toMatchObject({ ok: true, account: { id: ben.id, role: "viewer" } });
+    const back = await acceptInvite(db, {
+      tokenHash: "again",
+      passwordHash: "p2",
+    });
+    expect(back).toMatchObject({
+      ok: true,
+      account: { id: ben.id, role: "viewer" },
+    });
+  });
+
+  it("ends open links when access is removed, and an older link never brings the account back", async (ctx) => {
+    if (!scratch) return ctx.skip();
+    const [owner] = await listAccounts(db);
+    await createInvite(db, {
+      email: "gone@x.test",
+      role: "editor",
+      tokenHash: "gone-1",
+      invitedById: owner?.id ?? null,
+      expiresAt: later(DAY),
+    });
+    const made = await acceptInvite(db, {
+      tokenHash: "gone-1",
+      passwordHash: "p",
+    });
+    if (!made.ok) throw new Error("expected the account");
+    const reset = await createPasswordReset(db, {
+      accountId: made.account.id,
+      tokenHash: "gone-reset",
+      invitedById: owner?.id ?? null,
+      expiresAt: later(DAY),
+    });
+    expect(reset.ok).toBe(true);
+
+    expect(await disableAccount(db, made.account.id)).toEqual({ ok: true });
+    expect(await readInvite(db, "gone-reset")).toBeNull();
+    expect(await acceptInvite(db, { tokenHash: "gone-reset", passwordHash: "p2" })).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    expect(
+      await acceptInviteForEmail(db, {
+        email: "gone@x.test",
+        passwordHash: "p2",
+      }),
+    ).toEqual({ ok: false, reason: "invalid" });
+    expect(await accountForSignIn(db, "gone@x.test")).toBeNull();
+  });
+
+  it("refuses a link made before the account was disabled, even one that was not revoked", async (ctx) => {
+    if (!scratch) return ctx.skip();
+    const [owner] = await listAccounts(db);
+    await createInvite(db, {
+      email: "late@x.test",
+      role: "editor",
+      tokenHash: "late-1",
+      invitedById: owner?.id ?? null,
+      expiresAt: later(DAY),
+    });
+    const made = await acceptInvite(db, {
+      tokenHash: "late-1",
+      passwordHash: "p",
+    });
+    if (!made.ok) throw new Error("expected the account");
+    // Insert a link older than the removal directly, as one that survived.
+    await db.execute(sql`insert into studio_invites (email, role, token_hash, expires_at, created_at)
+      values ('late@x.test', 'admin', 'late-old', now() + interval '1 day', now() - interval '1 hour')`);
+    await disableAccount(db, made.account.id);
+    await db.execute(
+      sql`update studio_invites set revoked_at = null where token_hash = 'late-old'`,
+    );
+    expect(await acceptInvite(db, { tokenHash: "late-old", passwordHash: "p2" })).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    expect(await accountForSignIn(db, "late@x.test")).toBeNull();
   });
 
   it("resets a forgotten password: the role stays, and every session ends", async (ctx) => {
     if (!scratch) return ctx.skip();
     const ben = (await listAccounts(db)).find((p) => p.email.toLowerCase() === "ben@x.test");
     if (!ben) throw new Error("expected Ben");
-    await createSession(db, { tokenHash: "ben-old", userId: ben.id, expiresAt: later(DAY) });
+    await createSession(db, {
+      tokenHash: "ben-old",
+      userId: ben.id,
+      expiresAt: later(DAY),
+    });
     const reset = await createPasswordReset(db, {
       accountId: ben.id,
       tokenHash: "reset",
@@ -205,8 +310,14 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     });
     expect(reset).toMatchObject({ ok: true, invite: { role: ben.role } });
     expect(await hasActiveAccount(db, "BEN@x.test")).toBe(true);
-    const used = await acceptInvite(db, { tokenHash: "reset", passwordHash: "fresh" });
-    expect(used).toMatchObject({ ok: true, account: { id: ben.id, role: ben.role } });
+    const used = await acceptInvite(db, {
+      tokenHash: "reset",
+      passwordHash: "fresh",
+    });
+    expect(used).toMatchObject({
+      ok: true,
+      account: { id: ben.id, role: ben.role },
+    });
     expect(await sessionAccount(db, "ben-old")).toBeNull();
     expect((await accountForSignIn(db, "ben@x.test"))?.passwordHash).toBe("fresh");
     expect(
@@ -223,15 +334,35 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     if (!scratch) return ctx.skip();
     const owner = (await listAccounts(db)).find((p) => p.owner);
     if (!owner) throw new Error("expected the owner");
-    await createSession(db, { tokenHash: "s1", userId: owner.id, expiresAt: later(DAY) });
-    await createSession(db, { tokenHash: "s2", userId: owner.id, expiresAt: later(DAY) });
-    await createSession(db, { tokenHash: "s3", userId: owner.id, expiresAt: later(-1) });
+    await createSession(db, {
+      tokenHash: "s1",
+      userId: owner.id,
+      expiresAt: later(DAY),
+    });
+    await createSession(db, {
+      tokenHash: "s2",
+      userId: owner.id,
+      expiresAt: later(DAY),
+    });
+    await createSession(db, {
+      tokenHash: "s3",
+      userId: owner.id,
+      expiresAt: later(-1),
+    });
     expect(await sessionAccount(db, "s3")).toBeNull();
     await deleteSession(db, "s1");
     expect(await sessionAccount(db, "s1")).toBeNull();
 
-    await createSession(db, { tokenHash: "s4", userId: owner.id, expiresAt: later(DAY) });
-    await setPassword(db, { id: owner.id, passwordHash: "new", keepSession: "s4" });
+    await createSession(db, {
+      tokenHash: "s4",
+      userId: owner.id,
+      expiresAt: later(DAY),
+    });
+    await setPassword(db, {
+      id: owner.id,
+      passwordHash: "new",
+      keepSession: "s4",
+    });
     expect(await sessionAccount(db, "s2")).toBeNull();
     expect((await sessionAccount(db, "s4"))?.id).toBe(owner.id);
     expect((await accountForSignIn(db, owner.email))?.passwordHash).toBe("new");
@@ -253,12 +384,20 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     });
     // Known already: nothing new, whatever the case.
     expect(
-      await autoJoinAccount(db, { email: "joiner@x.test", role: "editor", passwordHash: "none" }),
+      await autoJoinAccount(db, {
+        email: "joiner@x.test",
+        role: "editor",
+        passwordHash: "none",
+      }),
     ).toBeNull();
     if (!joined) throw new Error("expected a joined account");
     expect(await disableAccount(db, joined.id)).toEqual({ ok: true });
     expect(
-      await autoJoinAccount(db, { email: "joiner@x.test", role: "editor", passwordHash: "none" }),
+      await autoJoinAccount(db, {
+        email: "joiner@x.test",
+        role: "editor",
+        passwordHash: "none",
+      }),
     ).toBeNull();
     expect(await accountForSignIn(db, "joiner@x.test")).toBeNull();
   });
