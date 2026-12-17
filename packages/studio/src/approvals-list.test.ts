@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@usegraft/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@usegraft/db")>()),
+  canDecideApprovals: vi.fn(async () => true),
   listPendingApprovals: vi.fn(async () => [
     {
       id: "a1",
@@ -18,12 +19,13 @@ vi.mock("@usegraft/db", async (importOriginal) => ({
 
 const { createStudioApiHandler } = await import("./api");
 
-function list(scopes: string[]) {
+function list(scopes: string[] | null) {
   const handler = createStudioApiHandler({
     db: {} as never,
     collections: {},
     contentDir: "/tmp/graft-content",
-    authenticate: () => ({ kind: "human", id: "u1", scopes }),
+    // null stands for a mount with no sign-in.
+    authenticate: scopes ? () => ({ kind: "human", id: "u1", scopes }) : undefined,
   });
   return handler(new Request("http://localhost/api/studio/v1/approvals"));
 }
@@ -51,5 +53,17 @@ describe("GET /approvals", () => {
       slug: "wool-hat",
       note: "private detail",
     });
+  });
+
+  it("says why the caller cannot decide, or null when they can", async () => {
+    const reason = async (scopes: string[] | null) => {
+      const body: unknown = await (await list(scopes)).json();
+      return body && typeof body === "object" && "cannotDecide" in body
+        ? body.cannotDecide
+        : "absent";
+    };
+    expect(await reason(["studio:read"])).toBe("no-permission");
+    expect(await reason(null)).toBe("not-signed-in");
+    expect(await reason(["studio:read", "approvals:decide"])).toBeNull();
   });
 });

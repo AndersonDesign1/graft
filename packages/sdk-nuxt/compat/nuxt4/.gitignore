@@ -3,6 +3,7 @@ app/
 server/
 content/
 graft.config.ts
+graft.collections.ts
 .graft/
 .nuxt/
 .output/

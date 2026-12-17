@@ -60,7 +60,7 @@ export function actorOf(ctx: RouteContext): StoreActor {
 
 /** No principal means an unauthenticated local mount: the operator may do anything. */
 function canPublishDirectly(ctx: RouteContext): boolean {
-  return !ctx.principal || (ctx.principal.scopes ?? []).includes("studio:publish");
+  return !ctx.principal || ctx.principal.scopes.includes("studio:publish");
 }
 
 /**

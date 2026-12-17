@@ -438,6 +438,17 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
     howToRecover:
       "Fix the filing surface, not the row: require authentication where the approval was requested (an actor resolver, or a token that carries `sub`), then have the caller request the operation again so the approval records who wants it. A stale row can be resolved directly in the database.",
   },
+  APPROVAL_NEEDS_OPERATOR: {
+    code: "APPROVAL_NEEDS_OPERATOR",
+    meaning:
+      "The database login this server runs with is the runtime role, which can file and spend approvals but has no right to decide one. Deciding is the operator's job.",
+    typicalCauses: [
+      "Approve or Deny in Studio on a hardened deployment, such as the container's default setup",
+      "decide_approval over MCP against a database the server reaches as the runtime role",
+    ],
+    howToRecover:
+      "Run `graft approve <id>` (or `graft deny <id>`) with the operator's database URL as DATABASE_URL. Do not give the runtime role UPDATE on approvals: that split is what keeps a stolen runtime login from approving its own request.",
+  },
   APPROVAL_SELF_DECISION: {
     code: "APPROVAL_SELF_DECISION",
     meaning:

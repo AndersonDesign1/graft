@@ -559,9 +559,9 @@ describe("function tools (P6.2)", () => {
       actor: async (request) => {
         const header = request.headers.get("authorization");
         if (header === "Bearer secret-token") {
-          return { kind: "agent", id: "agent-1" };
+          return { kind: "agent", id: "agent-1", scopes: ["content:write"] };
         }
-        return { kind: "anonymous" };
+        return { kind: "anonymous", scopes: [] };
       },
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -597,9 +597,11 @@ describe("function tools (P6.2)", () => {
       defaultAuthorization: "server-held-token",
       actor: async (request) => {
         const header = request.headers.get("authorization");
-        if (header === "Bearer server-held-token") return { kind: "agent", id: "default-actor" };
-        if (header === "Bearer explicit-token") return { kind: "agent", id: "explicit-actor" };
-        return { kind: "anonymous" };
+        if (header === "Bearer server-held-token")
+          return { kind: "agent", id: "default-actor", scopes: ["content:write"] };
+        if (header === "Bearer explicit-token")
+          return { kind: "agent", id: "explicit-actor", scopes: ["content:write"] };
+        return { kind: "anonymous", scopes: [] };
       },
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

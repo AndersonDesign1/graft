@@ -2,9 +2,10 @@ import { createServer, type Server } from "node:http";
 import { GraftError } from "@usegraft/contracts";
 import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createFunctionsHandler, defineFunction } from "@usegraft/core";
 import { betterAuthIssuer, createOidcVerifier, type TrustedIssuer } from "./oidc";
 import { createActorResolver } from "./resolver";
-import { requireScopes } from "./scopes";
+import { OPERATOR_SCOPES, READ_SCOPES, requireScopes } from "./scopes";
 
 const ISSUER = "https://issuer.test";
 const AUDIENCE = "https://api.test";
@@ -68,13 +69,14 @@ async function expectTokenInvalid(
 describe("createActorResolver", () => {
   it("resolves anonymous when no Authorization header is sent", async () => {
     const resolve = createActorResolver({ issuers: [issuerWithInlineJwks()] });
-    await expect(resolve(requestWith())).resolves.toEqual({ kind: "anonymous" });
+    await expect(resolve(requestWith())).resolves.toEqual({ kind: "anonymous", scopes: [] });
   });
 
   it("resolves anonymous for a non-Bearer scheme (not ours to judge)", async () => {
     const resolve = createActorResolver({ issuers: [issuerWithInlineJwks()] });
     await expect(resolve(requestWith("Basic dXNlcjpwdw=="))).resolves.toEqual({
       kind: "anonymous",
+      scopes: [],
     });
   });
 
@@ -111,10 +113,13 @@ describe("createActorResolver", () => {
 
   it("never accepts an empty-string dev token (unset env var safety)", async () => {
     const resolve = createActorResolver({
-      devTokens: { "": { kind: "human", id: "owner" } },
+      devTokens: { "": { kind: "human", id: "owner", scopes: [] } },
     });
     // "Bearer " with empty token doesn't even match the Bearer regex → anonymous
-    await expect(resolve(requestWith("Bearer "))).resolves.toEqual({ kind: "anonymous" });
+    await expect(resolve(requestWith("Bearer "))).resolves.toEqual({
+      kind: "anonymous",
+      scopes: [],
+    });
   });
 
   it("verifies a JWT from a trusted issuer into an agent actor with scopes", async () => {
@@ -185,9 +190,103 @@ describe("createActorResolver", () => {
   });
 });
 
+describe("a trusted issuer token with no scope claim", () => {
+  it("resolves to the read scopes only", async () => {
+    const resolve = createActorResolver({ issuers: [issuerWithInlineJwks()] });
+    const token = await mint();
+    await expect(resolve(requestWith(`Bearer ${token}`))).resolves.toEqual({
+      kind: "agent",
+      id: "agent-1",
+      scopes: [...READ_SCOPES],
+    });
+  });
+
+  it("can read but is refused a write and a mutation", async () => {
+    const functions = {
+      read: defineFunction({
+        name: "read",
+        kind: "query",
+        input: {},
+        handler: () => ({ ok: 1 }),
+      }),
+      write: defineFunction({
+        name: "write",
+        kind: "mutation",
+        input: {},
+        handler: () => ({ ok: 1 }),
+      }),
+    };
+    const resolve = createActorResolver({ issuers: [issuerWithInlineJwks()] });
+    const token = await mint();
+    const handler = createFunctionsHandler({
+      functions,
+      db: {} as never,
+      audit: false,
+      actor: resolve,
+    });
+    const call = (name: string) =>
+      handler(
+        new Request(`https://api.test/${name}`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: "{}",
+        }),
+      );
+    expect((await call("read")).status).toBe(200);
+    const refused = await call("write");
+    expect(refused.status).toBe(401);
+    expect(((await refused.json()) as { fix: string }).fix).toContain("scope");
+  });
+
+  it("is refused a scope-gated function", async () => {
+    const resolve = createActorResolver({ issuers: [issuerWithInlineJwks()] });
+    const actor = await resolve(requestWith(`Bearer ${await mint()}`));
+    expect(requireScopes("content:write")({ actor })).toBe(false);
+  });
+});
+
+describe("the dev token", () => {
+  it("runs a mutation when given the operator scopes", async () => {
+    const write = defineFunction({
+      name: "write",
+      kind: "mutation",
+      input: {},
+      handler: () => ({ ok: 1 }),
+    });
+    const handler = createFunctionsHandler({
+      functions: { write },
+      db: {} as never,
+      audit: false,
+      actor: createActorResolver({
+        devTokens: {
+          "dev-secret": {
+            kind: "agent",
+            id: "dev",
+            scopes: [...OPERATOR_SCOPES],
+          },
+        },
+      }),
+    });
+    const res = await handler(
+      new Request("https://api.test/write", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer dev-secret",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("requireScopes", () => {
-  const anonymous = { actor: { kind: "anonymous" } as const };
-  const unscoped = { actor: { kind: "agent", id: "a" } as const };
+  const anonymous = { actor: { kind: "anonymous", scopes: [] } as const };
+  const unscoped = { actor: { kind: "agent", id: "a", scopes: [] } as const };
   const scoped = { actor: { kind: "agent", id: "a", scopes: ["read", "write"] } as const };
 
   it("denies anonymous actors even with no required scopes", () => {

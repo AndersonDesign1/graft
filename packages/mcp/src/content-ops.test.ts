@@ -187,7 +187,7 @@ beforeEach(async () => {
     storage: store.storage,
     // A gated call records who asked for it, so the caller needs an identity.
     // This mirrors `graft mcp`, which resolves the CLI's own agent identity.
-    actor: () => ({ kind: "agent", id: "graft-cli" }),
+    actor: () => ({ kind: "agent", id: "graft-cli", scopes: [] }),
     // The scopes `graft mcp` grants on the operator's own machine.
     connectionActor: { kind: "agent", id: "graft-cli", scopes: heldScopes },
     // Local stdio grants put_asset's `path` argument, rooted at the project.
@@ -562,7 +562,7 @@ describe("put_asset with no bucket", () => {
       collections,
       db: stubDb,
       audit: false,
-      actor: () => ({ kind: "agent", id: "graft-cli" }),
+      actor: () => ({ kind: "agent", id: "graft-cli", scopes: [] }),
       connectionActor: { kind: "agent", id: "graft-cli", scopes: ["content:write"] },
       ...options,
     });

@@ -65,6 +65,10 @@ and `<GraftMdx>` takes it as `:tree`.
 | `functions`  | `false`             | Mounts `POST /api/fn/:name`. Needs Postgres, `@usegraft/core` and `@usegraft/auth` |
 | `mcp`        | `false`             | Mounts `POST /api/mcp`. Needs Postgres, `@usegraft/auth` and `@usegraft/mcp`       |
 
+The browser build reads your collections from `graft.collections.ts`, next to
+`graft.config.ts`, which imports them. The config also holds your functions,
+so the build fails if anything in the browser would include it.
+
 Runtime settings take `NUXT_GRAFT_DATABASE_URL`, `NUXT_GRAFT_STATIC_INDEX`,
 `NUXT_GRAFT_DEV_TOKEN` (development only, with `NUXT_GRAFT_DEV_SCOPES`) and
 `NUXT_GRAFT_TRUSTED_ISSUERS`.

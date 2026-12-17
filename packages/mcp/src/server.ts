@@ -128,8 +128,9 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
    * narrow read token was thereby handing out content-admin rights.
    *
    * An unauthenticated connection is only possible where the mount opted into
-   * it (loopback dev), and there it is unscoped by construction: nothing to
-   * check against, so nothing is refused.
+   * it (loopback dev): there is no caller to hold scopes, so nothing is
+   * refused. An authenticated actor always lists its scopes, and holds only
+   * those.
    */
   const requireAnyScope = (
     tool: string,
@@ -157,7 +158,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
       });
     }
     if (actor.kind === "anonymous") return;
-    const held = actor.scopes ?? [];
+    const held = actor.scopes;
     if (scopes.some((scope) => held.includes(scope))) return;
     const required = scopes[0] as string;
     throw new GraftError({
@@ -169,7 +170,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         refusal?.fix ??
         (required === "approvals:decide"
           ? "Approval decisions are a person's: approve or deny it in Studio's inbox, or with `graft approve`. No agent token carries this scope."
-          : `Use a token made with Write drafts or Publish access in Studio, under Developer, Agents. For the dev token of \`graft serve\` or \`graft mcp\`, add "${required}" to GRAFT_DEV_SCOPES.`),
+          : `Use a token made with Write drafts or Publish access in Studio, under Developer, Agents. A token from a trusted issuer that carries no scope claim holds read scopes only: add a \`scope\` claim at the provider. For the dev token of \`graft serve\` or \`graft mcp\`, add "${required}" to GRAFT_DEV_SCOPES.`),
       details: { tool, required: scopes.length > 1 ? scopes : required, held },
     });
   };
