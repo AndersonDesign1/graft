@@ -73,17 +73,17 @@ Both turn a compile's `ChangeSet` into the exact `revalidateTag` / `updateTag` c
 
 ## Use the Pages Router
 
-Read in `getStaticProps`, compile the body there with `prepareMdx`, and render it with `MdxContent` from `@usegraft/sdk-next/mdx`, which carries no server code:
+Read in `getStaticProps`, prepare the body there with `prepareMdx`, and render the tree with `MdxContent` from `@usegraft/sdk-next/mdx`, which carries no server code and evaluates nothing:
 
 ```tsx
 import { prepareMdx } from "@usegraft/sdk-next";
 import { MdxContent } from "@usegraft/sdk-next/mdx";
 
 // in getStaticProps
-const code = await prepareMdx(page.body);
+const body = prepareMdx(page.body);
 
 // in the page
-<MdxContent code={code} />;
+<MdxContent tree={body} />;
 ```
 
 ## Supported versions

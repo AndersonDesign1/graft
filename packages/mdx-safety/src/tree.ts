@@ -3,8 +3,8 @@
  * every renderer of one applies.
  *
  * `prepareMdx` (from `@usegraft/mdx-safety/prepare`) parses a body into this
- * tree on the server. Each framework's `MdxContent` renders it: Svelte, React
- * and Astro alike. Nothing in the tree is evaluated, so a renderer needs no
+ * tree on the server. Each framework's `MdxContent` renders it: Next.js,
+ * Vue, Svelte, React and Astro alike. Nothing in the tree is evaluated, so a renderer needs no
  * MDX compiler and no `new Function`.
  *
  * Safe to import in the browser: this file has no dependencies.
@@ -90,8 +90,8 @@ export function safeProps(
 }
 
 /**
- * For renderers that run the MDX compiler's output instead of this tree
- * (sdk-next and sdk-vue): the export a compiled body lists the component
+ * For the one renderer that runs the MDX compiler's output instead of this
+ * tree (sdk-next's `MdxBody`, in a Server Component): the export a compiled body lists the component
  * names it uses in, such as `["Callout"]`. `remarkExportComponentNames` (from
  * `@usegraft/mdx-safety`) writes it; the renderer gives each name its
  * `components` lacks a stand-in that renders only the content, which is what

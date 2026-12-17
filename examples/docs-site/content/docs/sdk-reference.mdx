@@ -29,7 +29,7 @@ all of them.
 | `@usegraft/sdk-nuxt` | Nuxt 4.6+ and 5 | A module: `useGraftContent`, `useGraftList` and `useGraftSearch` for pages, `useGraft()` in `server/`, `<GraftMdx>`, and the content API, functions and MCP routes |
 | `@usegraft/sdk-nitro` | Nitro 3, and Nuxt apps that mount their own routes | `graftHandler` for event handlers on h3 1 and h3 2; records the caller's address for rate limits |
 | `@usegraft/sdk-react` | the browser | Reads over HTTP; `createGraftHooks`; no `db` option, by design; `MdxContent` from `@usegraft/sdk-react/mdx` renders a prepared body |
-| `@usegraft/sdk-vue` | Vue | Reads over HTTP; `createGraftComposables`; `MdxContent` for MDX, compiled by `prepareMdx` from `@usegraft/sdk-vue/server` |
+| `@usegraft/sdk-vue` | Vue | Reads over HTTP; `createGraftComposables`; `MdxContent` for MDX, prepared by `prepareMdx` from `@usegraft/sdk-vue/server` |
 
 Every adapter is typed **structurally**, so none of them takes a dependency on
 the framework it adapts and there is no peer version to keep in step. The
@@ -132,9 +132,11 @@ never refreshes `main`.
 ## Where the frameworks differ
 
 - **`MdxBody` is Next-only.** It evaluates MDX in a Server Component, which no
-  other adapter here has. `@usegraft/sdk-vue` renders MDX the Pages Router way:
-  `prepareMdx` on the server, `MdxContent` on the page. The Next.js Pages Router compiles with `prepareMdx`
-  in `getStaticProps` and renders with `MdxContent` instead. `@usegraft/sdk-sveltekit`
+  other adapter here has. The Next.js Pages Router prepares a tree with
+  `prepareMdx` from `@usegraft/sdk-next` in `getStaticProps` and renders it with
+  `MdxContent` from `@usegraft/sdk-next/mdx`, evaluating nothing.
+  `@usegraft/sdk-vue` does the same with `prepareMdx` from
+  `@usegraft/sdk-vue/server` and `MdxContent`. `@usegraft/sdk-sveltekit`
   prepares a body into a tree with `prepareMdx` from
   `@usegraft/sdk-sveltekit/server` and renders it with `MdxContent` from
   `@usegraft/sdk-sveltekit/mdx`, evaluating nothing. React Router and TanStack

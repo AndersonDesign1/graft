@@ -53,7 +53,8 @@ export default defineEventHandler(async (event) => {
 ```
 
 `prepareMdx` (in `server/`) and `<GraftMdx>` (in pages) render a document's MDX
-body with your own Vue components.
+body with your own Vue components. `prepareMdx` returns a tree of plain data,
+and `<GraftMdx>` takes it as `:tree`.
 
 ## Options
 

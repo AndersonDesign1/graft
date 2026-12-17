@@ -1,120 +1,117 @@
 /**
- * MdxContent: render MDX that `prepareMdx` (from `@usegraft/sdk-vue/server`)
- * compiled on the server.
+ * MdxContent: render a body that `prepareMdx` (from `@usegraft/sdk-vue/server`)
+ * prepared on the server.
  *
  * Vue renders a page on the server and again in the browser to hydrate it, so
- * this component cannot be async and cannot carry the MDX compiler. The
- * compiled body travels as a string, in a server route's response or Nuxt's
- * `useAsyncData` payload, and this turns it back into Vue nodes on both sides
- * with nothing but Vue itself.
+ * this component cannot be async and cannot carry the MDX compiler. The body
+ * travels as a tree of plain JSON (see `@usegraft/mdx-safety/tree`), in a
+ * server route's response or Nuxt's `useAsyncData` payload, and this turns it
+ * back into Vue nodes on both sides with nothing but Vue itself.
  *
- * It runs the compiled body with `new Function`, as sdk-next's MdxContent
- * does. That body was checked against the trust rule by `prepareMdx`, so the
- * string must come from your server, never from user input. A page served with
- * a Content-Security-Policy needs `'unsafe-eval'` in `script-src` for it.
+ * Nothing in the tree is evaluated: text is text, HTML elements are elements,
+ * and a component the body names renders only if `components` has it under
+ * that name. When `components` lacks it, its content renders without the
+ * wrapper. A page needs no `'unsafe-eval'` in its Content-Security-Policy.
  */
-import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import {
+  renderable,
+  safeProps,
+  type MdxNode,
+  type MdxPropValue,
+  type MdxTree,
+} from "@usegraft/mdx-safety/tree";
 import {
   createVNode,
   defineComponent,
   Fragment,
-  h,
-  isVNode,
   type Component,
   type PropType,
   type VNode,
-  type VNodeTypes,
+  type VNodeArrayChildren,
 } from "vue";
+
+export type { MdxNode, MdxTree };
 
 /** Components the MDX body may use, by the name it uses them under. */
 export type MdxComponents = Record<string, Component>;
 
-interface CompiledMdx {
-  default: Component;
-  [COMPONENT_NAMES_EXPORT]?: unknown;
-}
+/** HTML elements that cannot hold content. */
+const VOID = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "source",
+  "track",
+  "wbr",
+]);
 
-/**
- * Stands in for a component the body names and `components` lacks: it renders
- * the content alone, as every other Graft adapter does, where MDX would throw
- * "Expected component to be defined".
- */
-const ContentOnly = defineComponent({
-  name: "MdxContentOnly",
-  // Its attributes, such as a Callout's `type`, have no element to land on.
-  inheritAttrs: false,
-  setup(_, { slots }) {
-    return () => slots.default?.();
-  },
-});
+/** Names Vue reads as instructions to itself, not as attributes. */
+const VUE_RESERVED = new Set(["key", "ref", "ref_for", "ref_key", "is"]);
 
-/** The site's components, plus a stand-in for each name the body uses that it lacks. */
-function withStandIns(components: MdxComponents, names: unknown) {
-  const missing = Array.isArray(names)
-    ? names.filter((name): name is string => typeof name === "string" && !(name in components))
-    : [];
-  return Object.assign(
-    Object.create(null),
-    Object.fromEntries(missing.map((name) => [name, ContentOnly])),
-    components,
-  );
-}
-
-interface JsxProps {
-  children?: unknown;
-  key?: string;
-  [name: string]: unknown;
-}
-
-/**
- * The JSX runtime the compiled body calls, over Vue's `createVNode`, which
- * takes children of any shape where `h`'s overloads do not.
- *
- * Vue's own `vue/jsx-runtime` passes a component's children as a plain value,
- * which works but makes Vue warn on every component with content. A component
- * takes its content as a slot, so children go in as the default slot. Elements
- * and fragments take children directly.
- */
-function jsx(type: VNodeTypes, props: JsxProps, key?: string): VNode {
-  const { children, ...rest } = props;
-  if (key !== undefined) rest.key = key;
-  if (typeof type !== "string" && type !== Fragment && children !== undefined) {
-    return createVNode(type, rest, { default: () => children });
+/** The tree's attributes, less what `safeProps` drops and what Vue would act on. */
+function attributes(props: Readonly<Record<string, MdxPropValue>>, key: number) {
+  const out: Record<string, MdxPropValue> = {};
+  for (const [name, value] of Object.entries(safeProps(props))) {
+    if (!VUE_RESERVED.has(name.toLowerCase())) out[name] = value;
   }
-  // A lone child node in an element is read as a slots object and dropped
-  // unless it is in an array, which is what `h` does for it too.
-  return createVNode(type, rest, isVNode(children) ? [children] : children);
+  return { ...out, key };
 }
 
-const runtime = { Fragment, jsx, jsxs: jsx };
+/**
+ * A component takes its content as its default slot. With no content it gets
+ * no slot, so `slots.default` stays unset and its own fallback shows.
+ */
+function slotsOf(children: VNodeArrayChildren | undefined) {
+  return children && children.length > 0 ? { default: () => children } : null;
+}
+
+function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): VNodeArrayChildren {
+  return nodes.flatMap((node, key): (VNode | string)[] => {
+    if (node.type === "text") return [node.value];
+    if (node.type === "element") {
+      // Left out, not rendered as an empty node, which Vue would hydrate as a comment.
+      if (!renderable(node.tag)) return [];
+      // A tag in capitals (`BR`) is an HTML name; mixed case is SVG and stays as written.
+      const tag = node.tag === node.tag.toUpperCase() ? node.tag.toLowerCase() : node.tag;
+      const children = VOID.has(tag) ? undefined : renderNodes(node.children, components);
+      // An entry for the tag (`a`, `h1`) replaces the element, as it does in
+      // compiled MDX. Own entries only, and the props are the checked ones.
+      const Override = Object.hasOwn(components, tag) ? components[tag] : undefined;
+      if (Override) return [createVNode(Override, attributes(node.props, key), slotsOf(children))];
+      return [createVNode(tag, attributes(node.props, key), children)];
+    }
+    const children = renderNodes(node.children, components);
+    // Own entries only: a name such as `constructor` is not a component.
+    const Custom = Object.hasOwn(components, node.name) ? components[node.name] : undefined;
+    if (!Custom) return [createVNode(Fragment, { key }, children)];
+    return [createVNode(Custom, attributes(node.props, key), slotsOf(children))];
+  });
+}
 
 export const MdxContent = defineComponent({
   name: "MdxContent",
   props: {
-    /** The string prepareMdx returned. Empty renders nothing. */
-    code: { type: String, required: true },
+    /** What `prepareMdx` returned. An empty tree renders nothing. */
+    // SAFETY: Vue's prop type for an array; the tree's readonly nodes are what `prepareMdx` returns.
+    tree: { type: Array as PropType<MdxTree>, required: true },
     /** Components the body uses, by name. A name left out renders its content alone. */
-    components: { type: Object as PropType<MdxComponents>, default: () => ({}) },
+    components: {
+      // SAFETY: Vue's prop type for a component map is its own `Component`; `MdxComponents` is the same shape.
+      type: Object as PropType<MdxComponents>,
+      default: () => ({}),
+    },
   },
   setup(props) {
-    let compiledFor: string | undefined;
-    let module: CompiledMdx | undefined;
-    return () => {
-      if (props.code.length === 0) return null;
-      if (module === undefined || props.code !== compiledFor) {
-        // A function body that takes the JSX runtime and returns the module.
-        const compiled: CompiledMdx = new Function(props.code)(runtime);
-        module = compiled;
-        compiledFor = props.code;
-      }
-      // Own entries only, with no prototype: the compiled body destructures
-      // names straight off this object, so a plain `{}` would let
-      // `<constructor.constructor />` find `Object` and `Function`.
-      const components = withStandIns(
-        Object.assign(Object.create(null), props.components),
-        module[COMPONENT_NAMES_EXPORT],
-      );
-      return h(module.default, { components });
-    };
+    return () =>
+      props.tree.length === 0
+        ? null
+        : createVNode(Fragment, null, renderNodes(props.tree, props.components));
   },
 });

@@ -47,31 +47,31 @@ The composables are a binding, not a cache. During server rendering they report 
 
 ## Render MDX
 
-Compile on the server, render on the page. The compiler lives in its own entry, so it never reaches a browser bundle:
+Prepare on the server, render on the page. `prepareMdx` turns a body into a tree of plain data, and it lives in its own entry, so the Markdown parser never reaches a browser bundle:
 
 ```ts
 // in a server route
 import { prepareMdx } from "@usegraft/sdk-vue/server";
 
-const code = await prepareMdx(post.body);
+const tree = prepareMdx(post.body);
 ```
 
 ```vue
 <script setup lang="ts">
-import { MdxContent } from "@usegraft/sdk-vue";
+import { MdxContent, type MdxTree } from "@usegraft/sdk-vue";
 import Callout from "./Callout.vue";
 
-defineProps<{ code: string }>();
+defineProps<{ tree: MdxTree }>();
 </script>
 
 <template>
-  <MdxContent :code="code" :components="{ Callout }" />
+  <MdxContent :tree="tree" :components="{ Callout }" />
 </template>
 ```
 
-`MdxContent` renders on the server and again when the page hydrates. A component gets the content between its tags as its default slot.
+`MdxContent` renders on the server and again when the page hydrates. A component gets the content between its tags as its default slot, and one the map leaves out renders its content alone.
 
-By default `prepareMdx` refuses executable MDX (`{expressions}`, `import`, `<script>`, event handlers) and drops `javascript:` and other script URLs, which Vue would otherwise render as they are. `MdxContent` runs the compiled string with `new Function`, so only pass it what your server produced. A page with a Content-Security-Policy needs `'unsafe-eval'` for it.
+`prepareMdx` refuses executable MDX (`{expressions}`, `import`, `export`, `<script>`, event handlers) under every trust level, because `MdxContent` never evaluates anything. By default it also drops `javascript:` and other script URLs, which Vue would otherwise render as they are. A page needs no `'unsafe-eval'` in its Content-Security-Policy.
 
 ## What it cannot do
 

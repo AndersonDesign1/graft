@@ -7,16 +7,16 @@
  * `Faq`, …) are real JSX — not react-markdown fakes.
  *
  * MdxBody is an async Server Component, for the App Router. The Pages Router
- * compiles with prepareMdx in getStaticProps and renders with MdxContent from
- * `@usegraft/sdk-next/mdx`. Pass components from the generated
- * `components/mdx-components.ts` map that `graft add` regenerates.
+ * prepares a tree with prepareMdx in getStaticProps and renders it with
+ * MdxContent from `@usegraft/sdk-next/mdx`, which evaluates nothing. Pass
+ * components from the generated `components/mdx-components.ts` map that
+ * `graft add` regenerates.
  */
 import { compile, run } from "@mdx-js/mdx";
 import {
   assertSafeMdx,
   rehypeSafeUrls,
   remarkExportComponentNames,
-  remarkRefuseModules,
   type MdxTrust,
 } from "@usegraft/mdx-safety";
 import type { MDXComponents } from "mdx/types";
@@ -67,7 +67,7 @@ export interface MdxBodyProps {
 /** Check a body against its trust rule and compile it to a function body. */
 async function compileMdx(
   source: string,
-  options: { trust: MdxTrust; development: boolean; forBrowser?: boolean },
+  options: { trust: MdxTrust; development: boolean },
 ): Promise<string> {
   const restricted = options.trust !== "full";
   // Checked at render as well as at write, because content can also arrive
@@ -77,10 +77,7 @@ async function compileMdx(
   return String(
     await compile(source, {
       outputFormat: "function-body",
-      // The module check first: the names export is not one the author wrote.
-      remarkPlugins: options.forBrowser
-        ? [remarkGfm, remarkRefuseModules, remarkExportComponentNames]
-        : [remarkGfm, remarkExportComponentNames],
+      remarkPlugins: [remarkGfm, remarkExportComponentNames],
       rehypePlugins: restricted ? [rehypeSafeUrls] : [],
       development: options.development,
     }),
@@ -112,27 +109,4 @@ export async function MdxBody({
   return (
     <Content components={withStandIns(ownComponents(components), module[COMPONENT_NAMES_EXPORT])} />
   );
-}
-
-/**
- * Compile an MDX body for the Pages Router: call it in getStaticProps or
- * getServerSideProps, pass the string in props, and render it with
- * MdxContent from `@usegraft/sdk-next/mdx`. Empty source gives "".
- *
- * The same trust rule as MdxBody applies, here on the server. A body that
- * imports modules is refused: the browser runs the result without a bundler,
- * so components come through MdxContent's `components` instead.
- */
-export async function prepareMdx(
-  source: string,
-  options: { trust?: MdxTrust } = {},
-): Promise<string> {
-  const trimmed = source.trim();
-  if (trimmed.length === 0) return "";
-  // Production JSX always: the browser gets react/jsx-runtime, not the dev one.
-  return compileMdx(trimmed, {
-    trust: options.trust ?? "restricted",
-    development: false,
-    forBrowser: true,
-  });
 }

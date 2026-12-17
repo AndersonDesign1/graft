@@ -2,7 +2,7 @@
  * @usegraft/sdk-vue
  * The Vue client: typed reads (`createGraft`) over the content API, composables
  * that run them (`createGraftComposables`), and `MdxContent`, which renders a
- * body `prepareMdx` compiled on the server. Types come from your own
+ * body `prepareMdx` prepared on the server. Types come from your own
  * `graft.config.ts` import at compile time, so the wire carries documents and
  * never type information.
  *

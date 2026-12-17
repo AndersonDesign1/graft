@@ -188,6 +188,43 @@ and a browser import of `graft.config.ts` fails the build with a fix.
 `graft.collections.ts`, export `collections` from it, and import it in
 `graft.config.ts`.
 
+**Next.js `MdxContent` takes a tree, not code.** `prepareMdx` from
+`@usegraft/sdk-next` now returns a tree of plain data, synchronously, and
+`MdxContent` from `@usegraft/sdk-next/mdx` renders it from a `tree` prop
+instead of running a compiled string from `code`. Nothing is evaluated in the
+browser, so a Content-Security-Policy no longer needs `'unsafe-eval'`. A body
+that uses `{expressions}`, `import`, `export` or spread attributes is now
+refused under `mdxTrust = "full"` too. `MdxBody` in the App Router is
+unchanged.
+
+**What to do:** drop the `await` on `prepareMdx`, pass the result as
+`tree={...}`, and hand custom components in through the `components` map
+instead of importing them in the body. Put a block component such as
+`<Callout>` on its own lines with a blank line before and after it, or it
+renders inside a paragraph.
+
+```tsx title="Before and after"
+// Before
+const code = await prepareMdx(entry.body);
+return <MdxContent code={code} components={components} />;
+
+// After
+const tree = prepareMdx(entry.body);
+return <MdxContent tree={tree} components={components} />;
+```
+
+**Vue and Nuxt render MDX from a tree, not code.** `prepareMdx` from
+`@usegraft/sdk-vue/server`, and the one Nuxt auto-imports, now returns a tree
+of plain data synchronously. `MdxContent` and `<GraftMdx>` take it as `tree`
+instead of `code`. As in Next.js, nothing is evaluated, and bodies with
+`{expressions}`, `import`, `export` or spread attributes are refused under
+every trust level. `@usegraft/sdk-vue` no longer depends on `@mdx-js/mdx` or
+`remark-gfm`.
+
+**What to do:** drop the `await` on `prepareMdx` and change `:code` to
+`:tree` on `<GraftMdx>` or `MdxContent`. The same rules for components and
+block elements apply as in Next.js.
+
 ## 1.0.0-beta.10
 
 **Restricted trust refuses `innerHTML`, `outerHTML` and

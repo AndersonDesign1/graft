@@ -1,12 +1,12 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
-import { prepareMdx } from "@usegraft/sdk-next";
+import { prepareMdx, type MdxTree } from "@usegraft/sdk-next";
 import { MdxContent } from "@usegraft/sdk-next/mdx";
 import { graft } from "@/lib/graft";
 
 interface Props {
   title: string;
   tagline: string | null;
-  code: string;
+  body: MdxTree;
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
@@ -25,17 +25,17 @@ export const getStaticProps: GetStaticProps<Props, { slug: string }> = async ({ 
     props: {
       title: page.data.title,
       tagline: page.data.tagline ?? null,
-      code: await prepareMdx(page.body),
+      body: prepareMdx(page.body),
     },
   };
 };
 
-export default function Page({ title, tagline, code }: Props) {
+export default function Page({ title, tagline, body }: Props) {
   return (
     <article>
       <h1>{title}</h1>
       {tagline && <p>{tagline}</p>}
-      <MdxContent code={code} />
+      <MdxContent tree={body} />
     </article>
   );
 }

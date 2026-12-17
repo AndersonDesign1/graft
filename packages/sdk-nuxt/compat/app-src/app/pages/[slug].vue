@@ -11,7 +11,7 @@ const { data: mdx } = await useFetch(() => `/api/mdx/${slug()}`);
   <main v-if="page">
     <h1>{{ page.data.title }}</h1>
     <p class="summary">{{ page.data.summary }}</p>
-    <GraftMdx v-if="mdx" :code="mdx.code" />
+    <GraftMdx v-if="mdx" :tree="mdx.tree" />
     <NuxtLink id="to-about" to="/about">About</NuxtLink>
     <NuxtLink id="to-home" to="/home">Home</NuxtLink>
   </main>

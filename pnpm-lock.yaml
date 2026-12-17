@@ -758,6 +758,9 @@ importers:
       '@usegraft/sdk-core':
         specifier: workspace:*
         version: link:../sdk-core
+      '@usegraft/sdk-react':
+        specifier: workspace:*
+        version: link:../sdk-react
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@7.2.0)
@@ -1188,9 +1191,6 @@ importers:
 
   packages/sdk-vue:
     dependencies:
-      '@mdx-js/mdx':
-        specifier: ^3.1.1
-        version: 3.1.1(supports-color@7.2.0)
       '@usegraft/content-api':
         specifier: workspace:*
         version: link:../content-api
@@ -1203,9 +1203,6 @@ importers:
       '@usegraft/sdk-core':
         specifier: workspace:*
         version: link:../sdk-core
-      remark-gfm:
-        specifier: ^4.0.1
-        version: 4.0.1(supports-color@7.2.0)
     devDependencies:
       '@usegraft/core':
         specifier: workspace:*

@@ -89,9 +89,8 @@ The compile check is what makes the failure a build-time one. Without it,
 production instead.
 
 <Callout label="When you render bodies yourself" type="note">
-  The render-time row is `MdxBody` and `prepareMdx` in `@usegraft/sdk-next`,
-  `prepareMdx` in `@usegraft/sdk-vue` (which `@usegraft/sdk-nuxt` re-exports
-  for its server routes), and the `prepareMdx` that SvelteKit, Astro, React
+  The render-time row is `MdxBody` in `@usegraft/sdk-next`, and the
+  `prepareMdx` that Next.js (Pages Router), Vue, Nuxt, SvelteKit, Astro, React
   Router and TanStack Start share, from `@usegraft/mdx-safety/prepare`. That
   one refuses executable MDX under every trust level, because its renderers
   never evaluate the body. Astro's `MdxContent` calls it for you.

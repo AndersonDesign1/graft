@@ -212,7 +212,7 @@ export default defineEventHandler(async (event) => {
 
 ## Render MDX with Vue components
 
-A document's `body` is its MDX source as written. Compile it in a server route
+A document's `body` is its MDX source as written. Prepare it in a server route
 with `prepareMdx`, then render the result in the page with `<GraftMdx>`:
 
 <CodeBlock title="server/api/mdx/[slug].get.ts">
@@ -224,7 +224,7 @@ export default defineEventHandler(async (event) => {
   const graft = await useGraft();
   const page = await graft.getDocument("pages", getRouterParam(event, "slug") ?? "");
   if (!page) throw createError({ statusCode: 404 });
-  return { code: await prepareMdx(page.body) };
+  return { tree: prepareMdx(page.body) };
 });
 ```
 
@@ -239,19 +239,19 @@ const { data: mdx } = await useFetch(() => `/api/mdx/${route.params.slug}`);
 </script>
 
 <template>
-  <GraftMdx v-if="mdx" :code="mdx.code" />
+  <GraftMdx v-if="mdx" :tree="mdx.tree" />
 </template>
 ```
 
 </CodeBlock>
 
-The compiler stays on the server, and `<GraftMdx>` renders its output on the
-server and again when the page hydrates. Pass the components a body uses as
+`prepareMdx` turns the body into a tree of plain data on the server, and
+`<GraftMdx>` renders the tree on the server and again when the page hydrates,
+without evaluating anything. Pass the components a body uses as
 `:components="{ Callout }"`. A component receives the content between its tags
 as its default slot. `prepareMdx` refuses the same constructs the
-[Vue guide](/docs/vue#render-mdx-with-vue-components) lists, and `<GraftMdx>`
-runs the compiled string with `new Function`, so a page with a
-Content-Security-Policy needs `'unsafe-eval'` in `script-src`. See
+[Vue guide](/docs/vue#render-mdx-with-vue-components) lists, under every trust
+level, and a page needs no `'unsafe-eval'` in its Content-Security-Policy. See
 [MDX safety](/docs/mdx-safety).
 
 ## Choose where content is read from
