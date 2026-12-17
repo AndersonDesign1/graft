@@ -27,6 +27,8 @@ import { assertNoStaticBranch } from "./compile";
 import type { RunningStudio } from "./studio";
 
 const DEBOUNCE_MS = 150;
+/** Files in the project directory whose edit reloads the config. */
+const CONFIG_INPUTS: readonly string[] = [...CONFIG_FILENAMES, "graft.collections.ts"];
 
 export interface DevCommandOptions {
   cwd: string;
@@ -167,8 +169,10 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   const fromDatabase = config.content.source === "database";
   let contentWatcher = watchContent();
   const watchers: FSWatcher[] = [
+    // graft.collections.ts is imported by the config, so an edit to it is a
+    // config change too.
     watch(config.projectDir, (_event, filename) => {
-      if (filename && (CONFIG_FILENAMES as readonly string[]).includes(filename)) schedule(true);
+      if (filename && CONFIG_INPUTS.includes(filename)) schedule(true);
     }),
   ];
 
