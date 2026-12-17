@@ -25,7 +25,7 @@
     "svelte": "5.57.3",
     "svelte-check": "4.7.7",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "dependenciesMeta": {
     "@usegraft/sdk-sveltekit": {
