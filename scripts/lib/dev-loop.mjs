@@ -8,7 +8,7 @@
  * SIGINT, which Windows has no way to send.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -63,6 +63,74 @@ async function groupExited(pgid, until) {
     throw error;
   }
   return false;
+}
+
+/**
+ * Processes that escaped the dev server's group and still use `dir`: run from
+ * inside it, or given a path in it, and neither this script's ancestors nor
+ * its children. Next's dev server starts its telemetry flush in a group of its
+ * own, with the site as an argument, whatever the telemetry setting, and the
+ * flush deletes a file in the site's cache when it ends. Reads /proc, so on
+ * macOS it finds none.
+ */
+function escaped(dir) {
+  const roots = [...new Set([dir, realpathSync(dir)])];
+  const inside = (path) => roots.some((root) => path === root || path.startsWith(`${root}/`));
+  let pids;
+  try {
+    pids = readdirSync("/proc")
+      .filter((name) => /^\d+$/.test(name))
+      .map(Number);
+  } catch {
+    return [];
+  }
+  const parent = new Map();
+  for (const pid of pids) {
+    try {
+      // The parent is the second field after the name, which can hold spaces.
+      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+      parent.set(pid, Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]));
+    } catch {
+      // Exited while being read.
+    }
+  }
+  const ours = new Set();
+  for (let pid = process.pid; pid > 0 && !ours.has(pid); pid = parent.get(pid) ?? 0) ours.add(pid);
+  const descends = (pid) => {
+    for (let at = parent.get(pid); at > 0; at = parent.get(at)) if (at === process.pid) return true;
+    return false;
+  };
+  const found = [];
+  for (const pid of parent.keys()) {
+    if (ours.has(pid) || descends(pid)) continue;
+    try {
+      const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+      if (inside(readlinkSync(`/proc/${pid}/cwd`)) || args.some(inside)) found.push(pid);
+    } catch {
+      // Exited while being read, or someone else's: either way not ours to wait for.
+    }
+  }
+  return found;
+}
+
+/**
+ * Waits until no escaped process uses `dir` or the time `until` passes, then
+ * reports whether none did. Whatever is left is killed.
+ */
+async function released(dir, until) {
+  while (escaped(dir).length > 0 && Date.now() < until) await sleep(100);
+  const left = escaped(dir);
+  for (const pid of left) {
+    try {
+      const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").join(" ");
+      console.log(`still running after the deadline, killed: ${pid} ${args}`);
+      process.kill(pid, "SIGKILL");
+    } catch (error) {
+      // It exited after the check above.
+      if (error.code !== "ESRCH" && error.code !== "ENOENT") throw error;
+    }
+  }
+  return left.length === 0;
 }
 
 /** Polls until `url` shows `text`, the time is up, or `gone()` says the process has exited. */
@@ -160,7 +228,9 @@ export async function checkDevLoop(options) {
       check(false, `graft dev exited on its own, with ${dev.exitCode ?? dev.signalCode}`);
       console.log(`graft dev printed:\n${Buffer.concat(output).toString().slice(-4000)}`);
       // Its dev server may still be running without it.
-      await groupExited(dev.pid, Date.now() + 5_000);
+      const until = Date.now() + 5_000;
+      await groupExited(dev.pid, until);
+      await released(appDir, until);
       return;
     }
     // One deadline for graft dev and everything it started.
@@ -176,8 +246,9 @@ export async function checkDevLoop(options) {
     clearTimeout(timer);
     check(code === 0, `Ctrl+C stops graft dev with 0 (got ${code})`);
     if (code === "running") process.kill(-dev.pid, "SIGKILL");
+    const groupDone = await groupExited(dev.pid, shutdown);
     check(
-      await groupExited(dev.pid, shutdown),
+      groupDone && (await released(appDir, shutdown)),
       "and every process it started, within 30 seconds of Ctrl+C",
     );
     check(!(await page(url)), "and the dev server with it");
