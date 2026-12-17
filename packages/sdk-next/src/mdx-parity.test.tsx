@@ -128,6 +128,38 @@ describe("restricted MdxBody renders the same markup as compiling and running th
       expect(await renderNow(source)).toBe(source.trim() ? await renderCompiled(source) : "");
     });
   }
+
+  it("wraps the body in the map's wrapper, with the components it was given", async () => {
+    function Layout({ children, components }: { children?: ReactNode; components?: object }) {
+      return <article data-has-components={String(Boolean(components))}>{children}</article>;
+    }
+    const map = { ...SITE, wrapper: Layout };
+    const source = "# Title\n\n<Callout>Inside</Callout>";
+    const now = await renderNow(source, map);
+    expect(now).toBe(await renderCompiled(source, map));
+    expect(now).toBe(
+      '<article data-has-components="true"><h1 class="big">Title</h1>\n<aside><div>Inside</div></aside></article>',
+    );
+  });
+
+  it("resolves a namespaced component through nested entries", async () => {
+    function Card({ children }: { children?: ReactNode }) {
+      return <section className="card">{children}</section>;
+    }
+    // SAFETY: compiled MDX reads nested entries for `UI.Card`; the flat type
+    // has no room for a namespace object.
+    const map = { ...SITE, UI: { Card } } as unknown as MdxComponents;
+    const source = "<UI.Card>hello</UI.Card>";
+    const now = await renderNow(source, map);
+    expect(now).toBe(await renderCompiled(source, map));
+    expect(now).toBe('<section class="card">hello</section>');
+  });
+
+  it("does not resolve a namespace through inherited properties", async () => {
+    const source = "<UI.constructor>hello</UI.constructor>";
+    const map = { ...SITE, UI: {} } as unknown as MdxComponents;
+    expect(await renderNow(source, map)).toBe("hello");
+  });
 });
 
 function mdxFilesUnder(dir: string): string[] {

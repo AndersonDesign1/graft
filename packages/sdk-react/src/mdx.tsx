@@ -177,7 +177,7 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): Reac
       return createElement(Override ?? tag, elementProps(node.props, key), ...children);
     }
     const children = renderNodes(node.children, components);
-    const Custom = Object.hasOwn(components, node.name) ? components[node.name] : undefined;
+    const Custom = componentNamed(components, node.name);
     if (!Custom) return createElement(Fragment, { key }, ...children);
     return createElement(Custom, { ...safeProps(node.props), key }, ...children);
   });
@@ -190,5 +190,28 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): Reac
  * `prepareMdx`'s job, so pass trees that came from it.
  */
 export function MdxContent({ tree, components = {} }: MdxContentProps): ReactElement {
-  return createElement(Fragment, null, ...renderNodes(tree, components));
+  const body = createElement(Fragment, null, ...renderNodes(tree, components));
+  // A `wrapper` entry lays out the whole body, as it does in compiled MDX,
+  // which passes it the same component map.
+  const Wrapper = Object.hasOwn(components, "wrapper") ? components.wrapper : undefined;
+  return Wrapper ? createElement(Wrapper, { components }, body) : body;
+}
+
+/**
+ * The component a body names. `UI.Card` reads `components.UI.Card`, as in
+ * compiled MDX. Own entries only, at every step, so a name can never reach
+ * `constructor` or anything else on a prototype.
+ */
+function componentNamed(components: MdxComponents, name: string): ComponentType<any> | undefined {
+  let value: unknown = components;
+  for (const part of name.split(".")) {
+    if (value === null || (typeof value !== "object" && typeof value !== "function"))
+      return undefined;
+    if (!Object.hasOwn(value, part)) return undefined;
+    // SAFETY: `part` is an own key of `value`, checked on the line above.
+    value = (value as Record<string, unknown>)[part];
+  }
+  // SAFETY: a map entry is a component (or, for a namespace, an object of
+  // them), and createElement reports anything else when it renders.
+  return (value ?? undefined) as ComponentType<any> | undefined;
 }
