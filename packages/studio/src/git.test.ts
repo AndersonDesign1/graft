@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { gitBlobSha } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import {
   commitChanges,
@@ -485,6 +486,126 @@ describe("against a real repository", { timeout: 60_000 }, () => {
       ).rejects.toMatchObject({ code: "GIT_UNAVAILABLE" });
     } finally {
       rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("committing the bytes that were checked", { timeout: 60_000 }, () => {
+  let repo: string;
+  let content: string;
+  const git = (...args: string[]): string =>
+    execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+
+  beforeAll(() => {
+    repo = mkdtempSync(join(tmpdir(), "graft-checked-"));
+    content = join(repo, "content");
+    mkdirSync(content, { recursive: true });
+    git("init", "-q", "-b", "main");
+    git("config", "user.name", "Graft Test");
+    git("config", "user.email", "test@graft.local");
+    git("config", "commit.gpgsign", "false");
+    writeFileSync(join(content, "a.mdx"), "# A\n");
+    writeFileSync(join(content, "b.mdx"), "# B\n");
+    writeFileSync(join(content, "moved.mdx"), "# Moved\n");
+    git("add", "-A");
+    git("commit", "-qm", "baseline");
+  });
+
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  it("refuses a file whose bytes differ from the expected version, and commits nothing", async () => {
+    const head = git("rev-parse", "HEAD");
+    writeFileSync(join(content, "a.mdx"), "# A, changed after review\n");
+
+    await expect(
+      commitChanges(content, {
+        paths: ["a.mdx"],
+        message: "Publish A",
+        expected: { "a.mdx": gitBlobSha("# A, as reviewed\n") },
+      }),
+    ).rejects.toMatchObject({
+      code: "CONTENT_CONFLICT",
+      message: '"a.mdx" changed while publishing. Nothing was published.',
+      details: { stale: ["a.mdx"] },
+    });
+
+    expect(git("rev-parse", "HEAD")).toBe(head);
+    expect(git("diff", "--cached", "--name-only")).toBe("");
+  });
+
+  it("commits the bytes it checked, leaves unselected staged files alone, and resets the index for what it committed", async () => {
+    writeFileSync(join(content, "a.mdx"), "# A, reviewed\n");
+    writeFileSync(join(content, "b.mdx"), "# B, staged but not selected\n");
+    git("add", "--", "content/b.mdx");
+    writeFileSync(join(content, "a.mdx"), "# A, reviewed\n");
+
+    const result = await commitChanges(content, {
+      paths: ["a.mdx"],
+      message: "Publish A",
+      expected: { "a.mdx": gitBlobSha("# A, reviewed\n") },
+    });
+
+    expect(result.files).toEqual(["a.mdx"]);
+    expect(git("show", "--name-only", "--format=", "HEAD").trim()).toBe("content/a.mdx");
+    expect(git("show", "HEAD:content/a.mdx")).toBe("# A, reviewed\n");
+    // B stays staged, uncommitted, exactly as the person left it.
+    expect(git("diff", "--cached", "--name-only").trim()).toBe("content/b.mdx");
+    // A matches HEAD in the index and the working tree.
+    expect(git("status", "--porcelain", "--", "content/a.mdx")).toBe("");
+  });
+
+  it("commits a deletion and a rename with a checked expectation", async () => {
+    git("reset", "-q", "--", "content/b.mdx");
+    git("checkout", "--", "content/b.mdx");
+    rmSync(join(content, "moved.mdx"));
+    writeFileSync(join(content, "renamed.mdx"), "# Moved\n");
+    git("add", "-A", "--", "content/moved.mdx", "content/renamed.mdx");
+
+    await commitChanges(content, {
+      paths: ["renamed.mdx"],
+      message: "Rename",
+      expected: { "renamed.mdx": gitBlobSha("# Moved\n") },
+    });
+
+    expect(git("ls-tree", "-r", "--name-only", "HEAD", "--", "content").trim().split("\n")).toEqual(
+      ["content/a.mdx", "content/b.mdx", "content/renamed.mdx"],
+    );
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("keeps a later edit uncommitted when it is saved after the bytes were read", async () => {
+    writeFileSync(join(content, "a.mdx"), "# A, third\n");
+    const publish = commitChanges(content, {
+      paths: ["a.mdx"],
+      message: "Third",
+      expected: { "a.mdx": gitBlobSha("# A, third\n") },
+    });
+    await publish;
+    writeFileSync(join(content, "a.mdx"), "# A, fourth\n");
+
+    expect(git("show", "HEAD:content/a.mdx")).toBe("# A, third\n");
+    expect(git("status", "--porcelain", "--", "content/a.mdx")).toBe(" M content/a.mdx\n");
+  });
+
+  it("commits in a repository with no commits yet", async () => {
+    const fresh = mkdtempSync(join(tmpdir(), "graft-fresh-"));
+    const run = (...args: string[]): string =>
+      execFileSync("git", args, { cwd: fresh, encoding: "utf8" });
+    try {
+      run("init", "-q", "-b", "main");
+      run("config", "user.name", "Graft Test");
+      run("config", "user.email", "test@graft.local");
+      run("config", "commit.gpgsign", "false");
+      writeFileSync(join(fresh, "page.mdx"), "# Page\n");
+      await commitChanges(fresh, {
+        paths: ["page.mdx"],
+        message: "First",
+        expected: { "page.mdx": gitBlobSha("# Page\n") },
+      });
+      expect(run("show", "HEAD:page.mdx")).toBe("# Page\n");
+      expect(run("status", "--porcelain")).toBe("");
+    } finally {
+      rmSync(fresh, { recursive: true, force: true });
     }
   });
 });

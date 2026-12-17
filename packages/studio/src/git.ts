@@ -18,10 +18,11 @@
  * equivalent of this surface is git itself.
  */
 import { execFile } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, existsSync, openSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { resolveContained } from "@usegraft/compiler";
+import { gitBlobSha, resolveContained } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import type {
   ChangeStatus,
@@ -42,8 +43,48 @@ const exec = promisify(execFile);
 const gitEnv = () => ({ ...process.env, GIT_LITERAL_PATHSPECS: "1" });
 
 /** Trimmed stdout — for scalar answers (a sha, a branch name). */
-export async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await exec("git", args, { cwd, encoding: "utf8", env: gitEnv() });
+export async function git(
+  cwd: string,
+  args: string[],
+  env: Record<string, string> = {},
+): Promise<string> {
+  const { stdout } = await exec("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...gitEnv(), ...env },
+  });
+  return stdout.trim();
+}
+
+/** Run git with `input` on stdin, and extra environment, returning trimmed stdout. */
+async function gitWithInput(
+  cwd: string,
+  args: string[],
+  input: Buffer,
+  env: Record<string, string> = {},
+): Promise<string> {
+  const child = execFile("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...gitEnv(), ...env },
+  });
+  child.stdin?.end(input);
+  const { stdout } = await new Promise<{ stdout: string }>((done, fail) => {
+    let out = "";
+    let err = "";
+    child.stdout?.on("data", (chunk: string) => (out += chunk));
+    child.stderr?.on("data", (chunk: string) => (err += chunk));
+    child.on("error", fail);
+    child.on("close", (code) => {
+      if (code === 0) done({ stdout: out });
+      else
+        fail(
+          Object.assign(new Error(err || `git exited with ${code}`), {
+            stderr: err,
+          }),
+        );
+    });
+  });
   return stdout.trim();
 }
 
@@ -493,6 +534,14 @@ export interface CommitOptions {
    * Omitted on a Studio nobody signs in to, where that identity is the person.
    */
   author?: { name: string; email?: string };
+  /**
+   * The version of each path the person reviewed, as the git blob SHA of its
+   * bytes, or null for a file that should be gone. A path whose bytes differ
+   * at commit time is refused with CONTENT_CONFLICT. The bytes that were
+   * compared are the bytes committed, so a save that lands afterwards stays
+   * an uncommitted change.
+   */
+  expected?: Record<string, string | null>;
 }
 
 /** `Name <email>` for --author, with nothing in it that could end the field. */
@@ -514,10 +563,12 @@ function authorArg(author: { name: string; email?: string }): string {
  *    an unset `user.email` after a successful `git add` would leave the index
  *    mutated by a request that reported failure. Preflight keeps the failure
  *    total.
- * 3. **Pathspec-scoped commit.** `git commit -- <paths>` records the work-tree
- *    state of exactly those paths and leaves everything else the operator had
- *    staged alone — including their source changes, which are none of our
- *    business.
+ * 3. **Exactly the bytes that were read.** Each selected file is read once,
+ *    compared with `expected`, written as a blob, and committed through a
+ *    temporary index that holds HEAD plus those blobs. Nothing else the
+ *    operator staged, source changes included, is swept in, and a save that
+ *    lands after the read stays an uncommitted change. The real index is
+ *    brought in line for the committed paths afterwards.
  */
 export async function commitChanges(
   contentDir: string,
@@ -566,36 +617,111 @@ export async function commitChanges(
 
   await requireCommitterIdentity(contentDir);
 
-  // A rename is two paths to git. Staging only the new one would leave the
-  // deletion of the old behind and the commit would contain both files.
-  const pathspecs = [...new Set(selected.flatMap((file) => [file.path, file.from ?? []].flat()))];
-
-  // The old side of a rename is gone from the working tree, and `git add`
-  // refuses a path that matches nothing; record its removal instead.
-  const added = [...new Set(selected.map((file) => file.path))];
+  // A rename is two paths to git: the new one is written, the old one removed.
+  const written = [...new Set(selected.map((file) => file.path))];
   const removed = [...new Set(selected.flatMap((file) => (file.from ? [file.from] : [])))];
+  const pathspecs = [...new Set([...written, ...removed])];
 
-  try {
-    await git(contentDir, ["add", "--", ...added]);
-    if (removed.length > 0) {
-      await git(contentDir, ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", ...removed]);
+  // Read each file once. These bytes are what is compared and what is committed.
+  const blobs = new Map<string, Buffer>();
+  const executable = new Set<string>();
+  const stale: string[] = [];
+  for (const path of written) {
+    const full = safeContentPath(contentDir, path);
+    let bytes: Buffer | null = null;
+    try {
+      const info = statSync(full);
+      if (info.isFile()) {
+        bytes = readFileSync(full);
+        if (info.mode & 0o111) executable.add(path);
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
-    await git(contentDir, [
-      "commit",
-      "-m",
-      message,
-      ...(options.author ? [`--author=${authorArg(options.author)}`] : []),
-      "--",
-      ...pathspecs,
-    ]);
+    if (bytes) blobs.set(path, bytes);
+    const { expected } = options;
+    if (expected && Object.hasOwn(expected, path)) {
+      if ((bytes ? gitBlobSha(bytes) : null) !== (expected[path] ?? null)) stale.push(path);
+    }
+  }
+  if (stale.length > 0) {
+    throw new GraftError({
+      code: "CONTENT_CONFLICT",
+      message: `${stale.map((p) => `"${p}"`).join(", ")} changed while publishing. Nothing was published.`,
+      fix: "Review the latest version of those documents, then publish again.",
+      details: { stale },
+    });
+  }
+
+  let indexFile: string | null = null;
+  try {
+    const prefix = await git(contentDir, ["rev-parse", "--show-prefix"]);
+    const rootPath = (path: string) => `${prefix}${path}`;
+    indexFile = resolve(
+      contentDir,
+      // One file per commit, so two publishes at once never share an index.
+      await git(contentDir, ["rev-parse", "--git-path", `index.graft-commit-${randomUUID()}`]),
+    );
+    const env = { GIT_INDEX_FILE: indexFile };
+    const inTempIndex = (args: string[]) => git(contentDir, args, env);
+
+    // No HEAD yet means an empty tree, which an absent index file already is.
+    const hasHead = await git(contentDir, ["rev-parse", "--verify", "-q", "HEAD"]).then(
+      () => true,
+      () => false,
+    );
+    if (hasHead) await inTempIndex(["read-tree", "HEAD"]);
+
+    for (const path of written) {
+      const bytes = blobs.get(path);
+      if (!bytes) {
+        await inTempIndex(["update-index", "--force-remove", "--", path]);
+        continue;
+      }
+      // `--path` lets clean filters and attributes apply as `git add` applies them.
+      const sha = await gitWithInput(
+        contentDir,
+        ["hash-object", "-w", `--path=${path}`, "--stdin"],
+        bytes,
+      );
+      const mode = executable.has(path) ? "100755" : "100644";
+      await inTempIndex([
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `${mode},${sha},${rootPath(path)}`,
+      ]);
+    }
+    for (const path of removed) {
+      await inTempIndex(["update-index", "--force-remove", "--", path]);
+    }
+
+    // No pathspec: the commit is the temporary index, and commit hooks still run.
+    await git(
+      contentDir,
+      [
+        "commit",
+        "-m",
+        message,
+        ...(options.author ? [`--author=${authorArg(options.author)}`] : []),
+      ],
+      env,
+    );
   } catch (error) {
     throw new GraftError({
       code: "COMMIT_FAILED",
       message: "git refused the commit.",
-      fix: "The staged selection is still there — check `git status`, resolve what git reported, and commit again from the Studio or a terminal.",
+      fix: "Nothing was committed. Check `git status`, resolve what git reported, and commit again from the Studio or a terminal.",
       details: { stderr: stderrOf(error), files: pathspecs },
     });
+  } finally {
+    if (indexFile) rmSync(indexFile, { force: true });
   }
+
+  // The commit bypassed the real index. Bring it in line for what was
+  // committed; the working tree is untouched, so a later edit reads as an
+  // ordinary uncommitted change.
+  await git(contentDir, ["reset", "-q", "--", ...pathspecs]).catch(() => "");
 
   const sha = await git(contentDir, ["rev-parse", "HEAD"]).catch(() => "");
 
