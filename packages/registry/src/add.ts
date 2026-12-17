@@ -3,8 +3,8 @@
  *
  * planAdd is pure-ish (it reads item files + probes the target) and returns
  * everything that WOULD happen, so `--dry-run` can print it. applyPlan does the
- * writes: item files, then a regenerated `graft/index.ts` barrel (from whatever
- * modules end up on disk), then a regenerated MDX component map (from
+ * writes: item files, then the regenerated `graft/index.ts` and
+ * `graft/index.collections.ts` barrels (from whatever modules end up on disk), then a regenerated MDX component map (from
  * components/*.tsx), then appended llms.txt fragments.
  *
  * Re-add friendliness: an existing file whose content is byte-identical is a
@@ -16,7 +16,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { GraftError } from "@usegraft/contracts";
-import { barrelSource } from "./barrel";
+import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "./barrel";
 import type { RegistryItem } from "./manifest";
 import { mdxComponentsSource } from "./mdx-map";
 import { resolveItems, type ResolveOptions } from "./registry";
@@ -43,6 +43,8 @@ export interface AddPlan {
   files: PlannedFile[];
   /** The regenerated barrel — always written (generated infra, never a conflict). */
   barrel: { targetPath: string; relPath: string; content: string };
+  /** The regenerated browser barrel: collections only, no functions. */
+  collectionsBarrel: { targetPath: string; relPath: string; content: string };
   /**
    * The regenerated MDX component map. Present when the project has (or this
    * plan adds) any component-role files, or when components/ already exists.
@@ -61,11 +63,11 @@ export interface PlanAddOptions extends ResolveOptions {
   targetDir: string;
 }
 
-/** Primitive module basenames already present under graft/ (excludes the barrel). */
+/** Primitive module basenames already present under graft/ (excludes both barrels). */
 function listGraftModules(graftDir: string): string[] {
   if (!existsSync(graftDir)) return [];
   return readdirSync(graftDir)
-    .filter((f) => f.endsWith(".ts") && f !== "index.ts")
+    .filter((f) => f.endsWith(".ts") && f !== "index.ts" && f !== COLLECTIONS_BARREL_FILE)
     .map((f) => f.slice(0, -".ts".length));
 }
 
@@ -134,6 +136,11 @@ export function planAdd(names: readonly string[], options: PlanAddOptions): AddP
       targetPath: join(graftDir, "index.ts"),
       relPath: join(GRAFT_DIR, "index.ts"),
       content: barrelSource(modules),
+    },
+    collectionsBarrel: {
+      targetPath: join(graftDir, COLLECTIONS_BARREL_FILE),
+      relPath: join(GRAFT_DIR, COLLECTIONS_BARREL_FILE),
+      content: collectionsBarrelSource(modules),
     },
     mdxMap: touchesComponents
       ? {
@@ -207,7 +214,9 @@ export function applyPlan(plan: AddPlan, options: { overwrite?: boolean } = {}):
   // Regenerate the barrel from what is actually on disk (robust to manual edits).
   const graftDir = dirname(plan.barrel.targetPath);
   mkdirSync(graftDir, { recursive: true });
-  writeFileSync(plan.barrel.targetPath, barrelSource(listGraftModules(graftDir)), "utf8");
+  const modules = listGraftModules(graftDir);
+  writeFileSync(plan.barrel.targetPath, barrelSource(modules), "utf8");
+  writeFileSync(plan.collectionsBarrel.targetPath, collectionsBarrelSource(modules), "utf8");
 
   let mdxMapPath: string | null = null;
   if (plan.mdxMap) {

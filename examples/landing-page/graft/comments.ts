@@ -1,13 +1,14 @@
 /**
  * comments — a moderated-comments primitive (owned code; edit freely).
  *
- * A db-authoritative collection plus its functions: post (public), list
- * (public; approved only), moderate (approve/hide; scope-gated), and delete
- * (destructive; human-gated). Wired automatically via the graft/ barrel — live
- * on the next `graft compile`. See graft/comments.llms.txt for the flow.
+ * The functions: post (public), list (public; approved only), moderate
+ * (approve/hide; scope-gated), and delete (destructive; human-gated). The
+ * collection they work on is in graft/comments.collections.ts, which holds no
+ * functions so the browser can import it. Wired automatically via the graft/
+ * barrel — live on the next `graft compile`. See graft/comments.llms.txt for
+ * the flow.
  */
 import {
-  defineCollection,
   defineFunction,
   deleteRecord,
   field,
@@ -15,22 +16,8 @@ import {
   listRecords,
   updateRecord,
 } from "@usegraft/core";
+import { comments } from "./comments.collections";
 import { requireModerator } from "./scoped-access";
-
-export const comments = defineCollection({
-  name: "comments",
-  authority: "db-authoritative",
-  description: "Visitor comments, held for moderation until approved.",
-  fields: {
-    pageSlug: field.string({
-      maxLength: 200,
-      description: "Slug of the page the comment belongs to.",
-    }),
-    author: field.string({ maxLength: 80, description: "Commenter's display name." }),
-    body: field.text({ maxLength: 4000, description: "The comment text." }),
-    approved: field.boolean({ description: "Only approved comments list publicly." }),
-  },
-});
 
 /** Public: anyone may post; the comment is held unapproved until moderated. */
 export const postComment = defineFunction({
@@ -123,5 +110,4 @@ export const deleteComment = defineFunction({
   },
 });
 
-export const collections = { comments };
 export const functions = { postComment, listComments, moderateComment, deleteComment };

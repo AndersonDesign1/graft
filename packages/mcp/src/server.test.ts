@@ -866,7 +866,10 @@ describe("registry tools (P6.3)", () => {
     expect(isError).toBe(false);
     const parsed = RegistryItemDescriptor.parse(payload);
     expect(parsed).toMatchObject({ name: "comments", type: "bundle", llms: true });
-    expect(parsed.files).toEqual([{ target: "graft/comments.ts", role: "module" }]);
+    expect(parsed.files).toEqual([
+      { target: "graft/comments.collections.ts", role: "module" },
+      { target: "graft/comments.ts", role: "module" },
+    ]);
     expect(payload).not.toHaveProperty("dir");
   });
 

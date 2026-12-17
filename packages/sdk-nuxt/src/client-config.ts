@@ -6,7 +6,8 @@
  * `functions` live, and their source must never ship to a visitor. So the
  * browser build reads `collections` from `graft.collections.ts`, next to the
  * config, and resolving `graft.config.ts` itself in the browser build is an
- * error.
+ * error. That file holds the site's collections and the primitives' (through
+ * `graft/index.collections.ts`, which holds no functions).
  */
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";

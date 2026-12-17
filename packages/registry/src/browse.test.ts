@@ -30,7 +30,10 @@ describe("registry browse", () => {
       graftVersion: "*",
       dependencies: {},
       registryDependencies: ["scoped-access"],
-      files: [{ target: "graft/comments.ts", role: "module" }],
+      files: [
+        { target: "graft/comments.collections.ts", role: "module" },
+        { target: "graft/comments.ts", role: "module" },
+      ],
       llms: true,
     });
     expect(descriptor).not.toHaveProperty("dir");

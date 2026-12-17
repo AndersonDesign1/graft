@@ -1,6 +1,8 @@
 ## commerce (primitive)
 
-Catalog + orders foundation in `graft/commerce.ts`.
+Catalog + orders foundation. The collections are in
+`graft/commerce.collections.ts` (no functions, so the browser can import it);
+the functions are in `graft/commerce.ts`.
 
 ### Catalog (files)
 

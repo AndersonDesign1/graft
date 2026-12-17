@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { GraftError } from "@usegraft/contracts";
-import { barrelSource } from "@usegraft/registry";
+import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
 import { CONFIG_FILENAMES } from "../config";
 
 export type InitDriver = "static" | "postgres";
@@ -104,6 +104,7 @@ function scaffoldFor(driver: InitDriver): Record<string, string> {
     "graft.config.ts": configTemplate(driver),
     // The generated barrel graft add regenerates; empty until the first `graft add`.
     [join("graft", "index.ts")]: barrelSource([]),
+    [join("graft", COLLECTIONS_BARREL_FILE)]: collectionsBarrelSource([]),
     [join("content", "pages", "home.mdx")]: homeTemplate(driver),
     "llms.txt": llmsTemplate(driver),
   };

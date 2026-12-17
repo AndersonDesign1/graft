@@ -147,7 +147,9 @@ into your project as code you own. See [Owned primitives](/docs/owned-primitives
 `list_registry` tool read from.
 
 **Barrel.** `graft/index.ts`, a file that re-exports everything in `graft/`, so
-your config picks up added primitives automatically.
+your config picks up added primitives automatically. `graft/index.collections.ts`
+is the same for collections only, with no function code, so the browser can
+import it.
 
 **Studio.** The optional editing UI, built for people who do not use Git. Run
 it on your machine with `graft studio`, or host it for a team with

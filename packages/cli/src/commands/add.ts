@@ -51,6 +51,7 @@ export async function addCommand(options: AddCommandOptions): Promise<AddResult>
   );
   for (const file of summary.files) console.log(`  ${file.state.padEnd(9)} ${file.path}`);
   console.log(`  regenerate ${plan.barrel.relPath}`);
+  console.log(`  regenerate ${plan.collectionsBarrel.relPath}`);
   if (plan.mdxMap) console.log(`  regenerate ${plan.mdxMap.relPath}`);
 
   if (options.dryRun) {
@@ -66,7 +67,9 @@ export async function addCommand(options: AddCommandOptions): Promise<AddResult>
   const result = applyPlan(plan, { overwrite: options.overwrite });
   const parts = [`${result.written.length} written`];
   if (result.skipped.length > 0) parts.push(`${result.skipped.length} unchanged`);
-  const regen = [plan.barrel.relPath, result.mdxMapPath].filter(Boolean).join(" + ");
+  const regen = [plan.barrel.relPath, plan.collectionsBarrel.relPath, result.mdxMapPath]
+    .filter(Boolean)
+    .join(" + ");
   console.log(
     `\nAdded ${plan.items.map((i) => i.name).join(", ")} (${parts.join(", ")}); ${regen} regenerated.`,
   );

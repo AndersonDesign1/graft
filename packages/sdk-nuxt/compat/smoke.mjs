@@ -16,7 +16,10 @@
  * - a missing slug is a 404
  * - a server route reads through the auto-imported useGraft()
  * - the content API answers at /api/content/v1
- * - graft.config.ts is in the server build and never in the browser build
+ * - graft.config.ts and the primitives' modules under graft/ are in the server
+ *   build and never in the browser build
+ * - a collection a primitive defines is known to the browser: a client-side
+ *   navigation reads and renders one of its documents
  * - functions and MCP answer 503 CONFIG_INVALID, with no server detail, when the engine is the static index
  * - in Chromium: the page hydrates without a warning, and a client-side
  *   navigation reads the next document over HTTP
@@ -85,7 +88,14 @@ for (const name of ["sdk-nuxt"]) {
 }
 
 // 2. The app: shared source and a fresh index.
-for (const entry of ["app", "server", "content", "graft.config.ts", "graft.collections.ts"]) {
+for (const entry of [
+  "app",
+  "server",
+  "content",
+  "graft",
+  "graft.config.ts",
+  "graft.collections.ts",
+]) {
   rmSync(join(appDir, entry), { recursive: true, force: true });
   cpSync(join(compatDir, "app-src", entry), join(appDir, entry), { recursive: true });
 }
@@ -112,6 +122,13 @@ check(
   "graft.config.ts stays out of the browser build",
 );
 check(builtText(".output/server").includes(MARKER), "the server build reads graft.config.ts");
+// The same for a primitive's module under graft/, which also holds functions.
+const PRIMITIVE_MARKER = "graft-primitive-server-only-marker";
+check(
+  !builtText(".output/public").includes(PRIMITIVE_MARKER),
+  "a primitive's server module stays out of the browser build",
+);
+check(builtText(".output/server").includes(PRIMITIVE_MARKER), "the server build reads graft/");
 run("pnpm exec nuxi typecheck");
 
 // 4. Serve it and check behavior over HTTP.
@@ -227,6 +244,15 @@ try {
     check(
       (await page.innerHTML("main")).includes("<em>this</em>"),
       "<GraftMdx> renders the next body in the browser",
+    );
+    // The collection comes from a primitive (graft/notes.collections.ts). The
+    // browser re-validates the document against it, so it must know it.
+    await page.click("#to-note");
+    await page.waitForSelector("h1:text('First note')", { timeout: 10_000 });
+    check(true, "a client-side navigation renders a document of a primitive's collection");
+    check(
+      contentRequests.some((url) => url.includes("collection=notes")),
+      "the browser read the primitive's collection over HTTP",
     );
     check(
       logged.length === 0,

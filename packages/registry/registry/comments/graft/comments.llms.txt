@@ -1,6 +1,8 @@
 ## comments (primitive)
 
-Moderated comments backed by db-authoritative rows (`graft/comments.ts`).
+Moderated comments backed by db-authoritative rows. The collection is in
+`graft/comments.collections.ts` (no functions, so the browser can import it);
+the functions are in `graft/comments.ts`.
 Functions are served at POST /api/fn/<name>:
 
 - `postComment` — public; `{ pageSlug, author, body }` → stores it unapproved. 5/min per caller.

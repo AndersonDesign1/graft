@@ -152,38 +152,48 @@ client does, so the collections are part of the browser bundle. They come from
 your functions, so it never goes to the browser: the build fails if the browser
 would include it. Keep server-only imports out of `graft.collections.ts`.
 
+`graft.collections.ts` has your own collections and the ones primitives define,
+such as `comments`. The primitives' collections come from
+`graft/index.collections.ts`, which `graft add` regenerates and which holds no
+functions (see [Owned primitives](/docs/owned-primitives#use-a-collection-in-the-browser)).
+
 <CodeBlock title="graft.collections.ts">
 
 ```ts
-import { defineCollection, field } from "@usegraft/core";
+import { defineCollection, field, mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft/index.collections";
 
 export const pages = defineCollection({
   name: "pages",
   fields: { title: field.string(), summary: field.string() },
 });
 
-export const collections = { pages };
+export const siteCollections = { pages };
+
+export const { collections } = mergePrimitives([{ collections: siteCollections }, primitives]);
 ```
 
 </CodeBlock>
+
+`graft.config.ts` merges your own collections with the whole `graft/` barrel, so
+each collection is defined once and the functions come from the primitives:
 
 <CodeBlock title="graft.config.ts">
 
 ```ts
 import { mergePrimitives } from "@usegraft/core";
 import * as primitives from "./graft";
-import { collections as own } from "./graft.collections";
+import { siteCollections } from "./graft.collections";
 
 export const index = "static";
 
-export const { collections, functions } = mergePrimitives([{ collections: own }, primitives]);
+export const { collections, functions } = mergePrimitives([
+  { collections: siteCollections },
+  primitives,
+]);
 ```
 
 </CodeBlock>
-
-Collections from primitives under `graft/`, such as `comments`, are not in the
-browser. The page composables read content collections, which are the ones in
-`graft.collections.ts`.
 
 ## Read content in a server route
 

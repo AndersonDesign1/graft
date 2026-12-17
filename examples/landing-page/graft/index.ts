@@ -3,7 +3,15 @@
 // Safe to delete: `graft add` regenerates it from whatever modules live in graft/.
 import { mergePrimitives } from "@usegraft/core";
 import * as comments from "./comments";
+import * as commentsCollections from "./comments.collections";
 import * as commerce from "./commerce";
+import * as commerceCollections from "./commerce.collections";
 import * as scopedAccess from "./scoped-access";
 
-export const { collections, functions } = mergePrimitives([comments, commerce, scopedAccess]);
+export const { collections, functions } = mergePrimitives([
+  comments,
+  commentsCollections,
+  commerce,
+  commerceCollections,
+  scopedAccess,
+]);

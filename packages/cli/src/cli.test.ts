@@ -268,7 +268,10 @@ describe("run", () => {
       expect(existsSync(join(dir, "graft", "comments.ts"))).toBe(true);
       expect(existsSync(join(dir, "graft", "scoped-access.ts"))).toBe(true);
       const barrel = readFileSync(join(dir, "graft", "index.ts"), "utf8");
-      expect(barrel).toContain("mergePrimitives([comments, scopedAccess])");
+      expect(barrel).toContain("mergePrimitives([comments, commentsCollections, scopedAccess])");
+      expect(readFileSync(join(dir, "graft", "index.collections.ts"), "utf8")).toContain(
+        "mergePrimitives([commentsCollections])",
+      );
       expect(logs.join("\n")).toContain("graft compile");
     } finally {
       rmSync(dir, { recursive: true, force: true });

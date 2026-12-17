@@ -145,8 +145,9 @@ describe("the Nuxt site", () => {
   const files = scaffoldFiles({ ...base, framework: "nuxt" });
 
   it("keeps the collections in a file the browser build can read", () => {
-    expect(files["graft.collections.ts"]).toContain("export const collections");
-    expect(files["graft.collections.ts"]).not.toContain("mergePrimitives");
+    expect(files["graft.collections.ts"]).toContain("export const { collections }");
+    expect(files["graft.collections.ts"]).toContain('from "./graft/index.collections"');
+    expect(files["graft.collections.ts"]).not.toContain('from "./graft"');
     expect(files["graft.config.ts"]).toContain('from "./graft.collections"');
     expect(files["graft.config.ts"]).toContain("mergePrimitives");
   });

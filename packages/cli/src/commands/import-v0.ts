@@ -19,7 +19,7 @@ import { GraftError } from "@usegraft/contracts";
 import { defineCollection, field, type FieldDefinition } from "@usegraft/core";
 import { markdownToMdx } from "@usegraft/mdx-safety";
 import { readFrontmatter, writeFrontmatter } from "@usegraft/mdx-safety/frontmatter";
-import { barrelSource } from "@usegraft/registry";
+import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
 import { createJiti } from "jiti";
 import { CONFIG_FILENAMES } from "../config";
 import { GITIGNORE_TEMPLATE, llmsTemplate } from "./init";
@@ -809,6 +809,7 @@ export async function planImport(targetDir: string): Promise<ImportPlan> {
   const files: Record<string, string> = {
     "graft.config.ts": configSource(collections),
     [join("graft", "index.ts")]: barrelSource([]),
+    [join("graft", COLLECTIONS_BARREL_FILE)]: collectionsBarrelSource([]),
   };
   if (!existsSync(join(projectDir, "llms.txt"))) files["llms.txt"] = llmsTemplate("static");
   const gitignore = gitignoreSource(projectDir);
