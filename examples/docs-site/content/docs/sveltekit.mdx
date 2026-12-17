@@ -176,7 +176,9 @@ The tree is plain data, so it reaches the page in SvelteKit's own page data
 and renders the same on the server and when the page hydrates. A component
 receives the content between its tags as its `children` snippet. If the body
 names a component that `components` does not have, its content still renders,
-without the component around it. The parser stays on the server:
+without the component around it. A key that is an HTML tag, such as `a` or
+`h1`, replaces that element: `components={{ a: Link }}` renders `Link` for
+every Markdown link, with its `href` and the link text as `children`. The parser stays on the server:
 `@usegraft/sdk-sveltekit/server` is for `load` functions and `+server.ts`
 routes only.
 

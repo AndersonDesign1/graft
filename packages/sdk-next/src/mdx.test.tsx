@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MdxBody } from "./mdx";
 
@@ -8,7 +10,7 @@ describe("MdxBody component lookup", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   async function renderBody(source: string) {
-    const el = await MdxBody({ source });
+    const el = await MdxBody({ source, trust: "full" });
     const Content = el?.type as (props: unknown) => unknown;
     return Content(el?.props);
   }
@@ -38,9 +40,27 @@ describe("MdxBody component lookup", () => {
     const el = await MdxBody({
       source: "<Callout />",
       components: { Callout },
+      trust: "full",
     });
     const rendered = (el?.type as (props: unknown) => { type: unknown })(el?.props);
     expect(rendered.type).toBe(Callout);
+  });
+
+  it("does not resolve built-in names through the map's prototype under restricted trust", async () => {
+    for (const source of [
+      "<constructor.constructor>kept</constructor.constructor>",
+      "<toString.call>kept</toString.call>",
+      "<hasOwnProperty.call>kept</hasOwnProperty.call>",
+      "<Constructor>kept</Constructor>",
+    ]) {
+      expect(renderToStaticMarkup(await MdxBody({ source })), source).toBe("kept");
+    }
+  });
+
+  it("resolves the components it was given under restricted trust", async () => {
+    const Callout = ({ children }: { children?: ReactNode }) => <aside>{children}</aside>;
+    const el = await MdxBody({ source: "<Callout>hi</Callout>", components: { Callout } });
+    expect(renderToStaticMarkup(el)).toBe("<aside>hi</aside>");
   });
 });
 

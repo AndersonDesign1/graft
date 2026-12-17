@@ -52,6 +52,9 @@ export function localDrafts(contentDir: string): DraftWorkflow {
     },
 
     async publish(options): Promise<PublishResult> {
+      // `expected` is the version the person reviewed, checked against the
+      // bytes that get committed. An old rename path has no file, so its
+      // version is null, as the list reports it, and the check skips it.
       const paths = await renameDestinations(contentDir, options.paths);
       // A signed-in person is the commit's author, so history says who
       // changed what; the server's own git identity stays the committer.
@@ -59,6 +62,7 @@ export function localDrafts(contentDir: string): DraftWorkflow {
       const result = await commitChanges(contentDir, {
         paths,
         message: options.message?.trim() || defaultMessage(paths),
+        ...(options.expected ? { expected: options.expected } : {}),
         ...(actor.name || actor.email
           ? {
               author: {

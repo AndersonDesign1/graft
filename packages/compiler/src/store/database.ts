@@ -166,14 +166,19 @@ export class DatabaseStore implements ContentStore {
     }
 
     if (mode === "review") {
-      const review = await (
+      const filed = await (
         await revisions()
       ).createReview(this.db, {
         branchId: this.branchId,
         paths: heads.map((head) => head.path),
         title: options.message?.trim() || defaultTitle(heads),
         actor: revisionActor(options.actor),
+        // Compared with each draft once its head is locked, as a direct
+        // publish does, so a draft rewritten after review files nothing.
+        ...(options.expected ? { expected: options.expected } : {}),
       });
+      if (!filed.ok) throw staleError(filed.stale);
+      const review = filed.review;
       // Every draft was published or discarded while the review was filed.
       if (!review) return { mode, commit: null, published: [], tookTheirs: [] };
       // As with a pull request: `published` is what went out, here for review.
@@ -214,12 +219,7 @@ export class DatabaseStore implements ContentStore {
       ...(options.message?.trim() ? { message: options.message.trim() } : {}),
     });
     if (!result.ok) {
-      throw new GraftError({
-        code: "CONTENT_CONFLICT",
-        message: `${result.stale.map((p) => `"${p}"`).join(", ")} changed while publishing. Nothing was published.`,
-        fix: "Review the latest version of those documents, then publish again.",
-        details: { stale: result.stale },
-      });
+      throw staleError(result.stale);
     }
     if (this.options.onPublished) {
       try {
@@ -402,4 +402,13 @@ function defaultTitle(heads: HeadState[]): string {
         ?.replace(/\.mdx?$/, "") ?? head.path,
   );
   return names.length <= 3 ? `Review ${names.join(", ")}` : `Review ${names.length} documents`;
+}
+
+function staleError(stale: string[]): GraftError {
+  return new GraftError({
+    code: "CONTENT_CONFLICT",
+    message: `${stale.map((p) => `"${p}"`).join(", ")} changed while publishing. Nothing was published.`,
+    fix: "Review the latest version of those documents, then publish again.",
+    details: { stale },
+  });
 }

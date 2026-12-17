@@ -250,9 +250,10 @@ export function DocumentBody({ source }: { source: string }) {
 
 <Callout label="Content cannot run code" type="note">
   By default `<MdxBody />` refuses `{…}` expressions, `import`, and `export`,
-  because those would run as JavaScript on your server. Components with plain
-  string attributes, like the `Callout` above, are allowed. See
-  [MDX safety](/docs/mdx-safety).
+  and renders the body from a tree of plain data, so nothing in it is compiled
+  or run on your server. Components with plain string attributes, like the
+  `Callout` above, are allowed. Only `trust: "full"` compiles the body and runs
+  it. See [MDX safety](/docs/mdx-safety).
 </Callout>
 
 ## Use the Pages Router
@@ -341,8 +342,9 @@ unless the call passes `trust`.
 <Callout label="MdxContent needs no unsafe-eval" type="note">
   `<MdxContent />` runs no code from the page's props, so a `script-src`
   without `'unsafe-eval'`, such as the nonce-based policy Next.js suggests,
-  works with it. The App Router's `<MdxBody />` is the one that evaluates a
-  body, on the server only, and only a `trust: "full"` body can run expressions. `graft.MdxBody`, from the
+  works with it. The App Router's `<MdxBody />` renders the same tree
+  under every trust level but `"full"`. Only a `trust: "full"` body is
+  compiled and run, on the server only, and only that body can run expressions. `graft.MdxBody`, from the
   instance `createGraft` returns, takes its `trust` from `mdxTrust` in
   `graft.config.ts` when you pass it to `createGraft`.
 </Callout>

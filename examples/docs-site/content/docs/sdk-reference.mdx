@@ -131,8 +131,10 @@ never refreshes `main`.
 
 ## Where the frameworks differ
 
-- **`MdxBody` is Next-only.** It evaluates MDX in a Server Component, which no
-  other adapter here has. The Next.js Pages Router prepares a tree with
+- **`MdxBody` is Next-only.** It is a Server Component, which no other adapter
+  here has. Under `trust: "restricted"` it renders a tree from `prepareMdx`,
+  evaluating nothing. Only `trust: "full"` compiles the body and runs it on the
+  server. The Next.js Pages Router prepares a tree with
   `prepareMdx` from `@usegraft/sdk-next` in `getStaticProps` and renders it with
   `MdxContent` from `@usegraft/sdk-next/mdx`, evaluating nothing.
   `@usegraft/sdk-vue` does the same with `prepareMdx` from

@@ -481,24 +481,43 @@ export interface ContentReview {
   createdAt: Date;
 }
 
+export type CreateReviewResult =
+  | { ok: true; review: ContentReview | null }
+  | { ok: false; stale: string[] };
+
 /**
- * File a review for the paths that still have a draft, or return null when
- * none does: someone else published or discarded them first. The heads are
- * locked while it checks, so the review never names a path whose draft is
- * gone by the time it is written.
+ * File a review for the paths that still have a draft, or `review: null`
+ * when none does: someone else published or discarded them first. The heads
+ * are locked while it checks, so the review never names a path whose draft
+ * is gone by the time it is written.
+ *
+ * `expected` is the draft version the person reviewed, by path, as for
+ * `publishDrafts`: a path whose draft is not that version is stale, and
+ * nothing is filed. A null version is a reviewed deletion.
  */
 export async function createReview(
   db: Database,
-  input: { branchId: string; paths: string[]; title: string; actor: RevisionActor },
-): Promise<ContentReview | null> {
+  input: {
+    branchId: string;
+    paths: string[];
+    title: string;
+    actor: RevisionActor;
+    expected?: Record<string, string | null>;
+  },
+): Promise<CreateReviewResult> {
   return db.transaction(async (tx) => {
     const drafted: string[] = [];
+    const stale: string[] = [];
     for (const path of input.paths) {
       const head = await lockHead(tx, input.branchId, path);
-      if (head.draft) drafted.push(path);
-      else await dropHeadIfEmpty(tx, input.branchId, path);
+      const reviewed = input.expected && Object.hasOwn(input.expected, path);
+      if (reviewed && (head.draft?.version ?? null) !== (input.expected?.[path] ?? null)) {
+        stale.push(path);
+      } else if (head.draft) drafted.push(path);
+      if (!head.draft) await dropHeadIfEmpty(tx, input.branchId, path);
     }
-    if (drafted.length === 0) return null;
+    if (stale.length > 0) return { ok: false, stale } as const;
+    if (drafted.length === 0) return { ok: true, review: null } as const;
     const [row] = await tx
       .insert(contentReviews)
       .values({
@@ -509,7 +528,7 @@ export async function createReview(
         requestedByName: input.actor.name ?? null,
       })
       .returning();
-    return row ? toReview(row) : null;
+    return { ok: true, review: row ? toReview(row) : null } as const;
   });
 }
 

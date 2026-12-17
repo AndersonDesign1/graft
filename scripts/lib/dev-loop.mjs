@@ -31,6 +31,40 @@ async function page(url, until = Date.now() + 10_000) {
   }
 }
 
+/**
+ * Whether any process in the group led by `pgid` is still running. graft dev
+ * runs in its own group, and the dev server and its workers join it.
+ */
+function groupAlive(pgid) {
+  try {
+    process.kill(-pgid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: a member exists but belongs to someone else. ESRCH: none left.
+    return error.code === "EPERM";
+  }
+}
+
+/**
+ * Waits until every process in the group has exited or the time `until` (in
+ * ms) passes, then reports whether they did in time. A dev server's workers
+ * can outlive graft dev by a few seconds while they flush their cache to
+ * disk, and removing the site under them fails with ENOTEMPTY. Whatever is
+ * left at the deadline is killed.
+ */
+async function groupExited(pgid, until) {
+  while (groupAlive(pgid) && Date.now() < until) await sleep(100);
+  if (!groupAlive(pgid)) return true;
+  try {
+    process.kill(-pgid, "SIGKILL");
+  } catch (error) {
+    // The last one exited after the check above: the group is empty.
+    if (error.code === "ESRCH") return true;
+    throw error;
+  }
+  return false;
+}
+
 /** Polls until `url` shows `text`, the time is up, or `gone()` says the process has exited. */
 async function waitFor(url, text, seconds, gone = () => false) {
   const until = Date.now() + seconds * 1000;
@@ -125,19 +159,27 @@ export async function checkDevLoop(options) {
     if (gone) {
       check(false, `graft dev exited on its own, with ${dev.exitCode ?? dev.signalCode}`);
       console.log(`graft dev printed:\n${Buffer.concat(output).toString().slice(-4000)}`);
+      // Its dev server may still be running without it.
+      await groupExited(dev.pid, Date.now() + 5_000);
       return;
     }
+    // One deadline for graft dev and everything it started.
+    const shutdown = Date.now() + 30_000;
     dev.kill("SIGINT");
     let timer;
     const code = await Promise.race([
       exited,
       new Promise((resolve) => {
-        timer = setTimeout(() => resolve("running"), 30_000);
+        timer = setTimeout(() => resolve("running"), shutdown - Date.now());
       }),
     ]);
     clearTimeout(timer);
     check(code === 0, `Ctrl+C stops graft dev with 0 (got ${code})`);
     if (code === "running") process.kill(-dev.pid, "SIGKILL");
+    check(
+      await groupExited(dev.pid, shutdown),
+      "and every process it started, within 30 seconds of Ctrl+C",
+    );
     check(!(await page(url)), "and the dev server with it");
     if (studioUrl) {
       const stillUp = await fetch(`${studioUrl}/`).then(
