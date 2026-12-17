@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { barrelSource, moduleIdentifier } from "./barrel";
+import {
+  barrelSource,
+  collectionsBarrelSource,
+  isCollectionsModule,
+  moduleIdentifier,
+} from "./barrel";
 
 describe("moduleIdentifier", () => {
   it("camelCases kebab basenames", () => {
@@ -53,5 +58,39 @@ describe("identifier collisions", () => {
 
   it("leaves distinct identifiers alone", () => {
     expect(() => barrelSource(["comments", "commerce"])).not.toThrow();
+  });
+});
+
+describe("collectionsBarrelSource", () => {
+  it("merges only the collections-only modules and exports no functions", () => {
+    const src = collectionsBarrelSource([
+      "comments",
+      "comments.collections",
+      "commerce.collections",
+      "scoped-access",
+    ]);
+    expect(src).toContain('import * as commentsCollections from "./comments.collections";');
+    expect(src).toContain('import * as commerceCollections from "./commerce.collections";');
+    expect(src).toContain(
+      "export const { collections } = mergePrimitives([commentsCollections, commerceCollections]);",
+    );
+    expect(src).not.toContain('from "./comments"');
+    expect(src).not.toContain("scoped-access");
+    expect(src).not.toContain("functions }");
+  });
+
+  it("is an empty merge when no module holds collections", () => {
+    expect(collectionsBarrelSource(["comments"])).toContain("mergePrimitives([]);");
+  });
+
+  it("does not take its own file or a bare suffix for a collections module", () => {
+    expect(isCollectionsModule("index.collections")).toBe(false);
+    expect(isCollectionsModule(".collections")).toBe(false);
+    expect(isCollectionsModule("blog.collections")).toBe(true);
+  });
+
+  it("is what the main barrel merges alongside the function modules", () => {
+    const src = barrelSource(["comments", "comments.collections"]);
+    expect(src).toContain("mergePrimitives([comments, commentsCollections]);");
   });
 });

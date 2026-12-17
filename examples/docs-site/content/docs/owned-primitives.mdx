@@ -44,8 +44,12 @@ graft add comments
 ```
 
 This copies the primitive's TypeScript into your `graft/` folder, along with
-anything it depends on, such as `scoped-access`. It also updates
-`graft/index.ts`, a file that re-exports everything in `graft/`.
+anything it depends on, such as `scoped-access`. A primitive that defines
+collections keeps them in their own file: `comments` writes
+`graft/comments.collections.ts` (the collection) and `graft/comments.ts` (the
+functions). It also updates two files that merge everything in `graft/`:
+`graft/index.ts`, with the collections and the functions, and
+`graft/index.collections.ts`, with only the collections.
 
 ## Connect it to your config
 
@@ -69,6 +73,29 @@ export const { collections, functions } = mergePrimitives([
 Run `graft compile`, and the new collection and functions are live. If a
 primitive's name clashes with one of yours, the config stops loading with
 `CONFIG_INVALID` instead of silently replacing either.
+
+## Use a collection in the browser
+
+Some frameworks read collections in the browser, because the client re-checks
+each document against them. Code that runs there must not import
+`graft.config.ts` or `graft/index.ts`, which also hold your functions. Import
+`graft/index.collections.ts` instead: it merges only the `<name>.collections.ts`
+files, so it has every primitive's collections and no function code. Do not edit
+it; `graft add` regenerates it.
+
+If you write your own primitive, put its `defineCollection` calls in
+`graft/<name>.collections.ts` and its functions in `graft/<name>.ts`. Keep
+functions and server-only imports out of the collections file, and import the
+collection from it in your functions.
+
+If you ran `graft add` before this split, your `graft/comments.ts` still holds
+the collection and the functions together. It keeps working on the server. To
+get its collection into the browser, move the `defineCollection` call into
+`graft/comments.collections.ts`, export `collections` from there, and import it
+in `graft/comments.ts`. Then run `graft add scoped-access` (or any primitive
+you have) to regenerate the barrels. In a Nuxt project, merge
+`graft/index.collections.ts` into `graft.collections.ts` as shown in
+[Nuxt](/docs/nuxt).
 
 ## Change it
 

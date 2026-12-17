@@ -29,7 +29,10 @@ describe("bundled registry", () => {
     const item = loadItem("comments");
     expect(item.type).toBe("bundle");
     expect(item.registryDependencies).toEqual(["scoped-access"]);
-    expect(item.files[0]?.target).toBe("graft/comments.ts");
+    expect(item.files.map((f) => f.target)).toEqual([
+      "graft/comments.collections.ts",
+      "graft/comments.ts",
+    ]);
   });
 
   it("throws REGISTRY_ITEM_NOT_FOUND for an unknown item, listing what's available", () => {
@@ -100,6 +103,7 @@ describe("planAdd / applyPlan", () => {
     expect(plan.items.map((i) => i.name)).toEqual(["scoped-access", "comments"]);
     // relPath is the manifest target verbatim — POSIX separators on every OS.
     expect(plan.files.map((f) => f.relPath).sort()).toEqual([
+      "graft/comments.collections.ts",
       "graft/comments.ts",
       "graft/scoped-access.ts",
     ]);
@@ -108,14 +112,30 @@ describe("planAdd / applyPlan", () => {
     expect(plan.mdxMap).toBeNull();
 
     const result = applyPlan(plan);
-    expect(result.written).toHaveLength(2);
+    expect(result.written).toHaveLength(3);
     expect(existsSync(join(dir, "graft", "comments.ts"))).toBe(true);
     expect(existsSync(join(dir, "graft", "scoped-access.ts"))).toBe(true);
 
     const barrel = readFileSync(join(dir, "graft", "index.ts"), "utf8");
     expect(barrel).toContain('import * as comments from "./comments";');
     expect(barrel).toContain('import * as scopedAccess from "./scoped-access";');
-    expect(barrel).toContain("mergePrimitives([comments, scopedAccess])");
+    expect(barrel).toContain("mergePrimitives([comments, commentsCollections, scopedAccess])");
+
+    // The browser barrel lists only the collections module: no function code.
+    const browser = readFileSync(join(dir, "graft", "index.collections.ts"), "utf8");
+    expect(browser).toContain(
+      "export const { collections } = mergePrimitives([commentsCollections]);",
+    );
+    expect(browser).not.toContain('from "./comments"');
+    expect(browser).not.toContain("scoped-access");
+
+    // The collection is defined once, in a file that holds no function.
+    const collections = readFileSync(join(dir, "graft", "comments.collections.ts"), "utf8");
+    expect(collections).toContain("defineCollection(");
+    expect(collections).not.toContain("defineFunction");
+    expect(readFileSync(join(dir, "graft", "comments.ts"), "utf8")).not.toContain(
+      "defineCollection(",
+    );
 
     const llms = readFileSync(join(dir, "llms.txt"), "utf8");
     expect(llms).toContain("## comments (primitive)");
@@ -162,7 +182,7 @@ describe("planAdd / applyPlan", () => {
     );
 
     applyPlan(plan, { overwrite: true });
-    expect(readFileSync(join(dir, "graft", "comments.ts"), "utf8")).toContain("defineCollection");
+    expect(readFileSync(join(dir, "graft", "comments.ts"), "utf8")).toContain("defineFunction");
   });
 
   it("re-adding is a no-op on identical files (shared deps don't false-conflict)", () => {
@@ -179,7 +199,7 @@ describe("planAdd / applyPlan", () => {
     expect(result.written).toContain("graft/comments.ts");
 
     const barrel = readFileSync(join(dir, "graft", "index.ts"), "utf8");
-    expect(barrel).toContain("mergePrimitives([comments, scopedAccess])");
+    expect(barrel).toContain("mergePrimitives([comments, commentsCollections, scopedAccess])");
 
     // llms didn't duplicate the scoped-access section.
     const llms = readFileSync(join(dir, "llms.txt"), "utf8");

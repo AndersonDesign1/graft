@@ -2,6 +2,7 @@
 app/
 server/
 content/
+graft/
 graft.config.ts
 graft.collections.ts
 .graft/

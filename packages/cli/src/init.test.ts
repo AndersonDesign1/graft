@@ -28,6 +28,7 @@ describe("initCommand", () => {
         [
           "graft.config.ts",
           join("graft", "index.ts"),
+          join("graft", "index.collections.ts"),
           join("content", "pages", "home.mdx"),
           "llms.txt",
           ".gitignore",
@@ -38,6 +39,9 @@ describe("initCommand", () => {
       expect(config).toContain('export const index = "static"');
       // The barrel is scaffolded so the config's `import … from "./graft"` resolves.
       expect(readFileSync(join(dir, "graft", "index.ts"), "utf8")).toContain("mergePrimitives");
+      expect(readFileSync(join(dir, "graft", "index.collections.ts"), "utf8")).toContain(
+        "mergePrimitives([])",
+      );
       expect(existsSync(join(dir, "content", "pages", "home.mdx"))).toBe(true);
       // The artifact is derived — it must never be committed.
       expect(readFileSync(join(dir, ".gitignore"), "utf8")).toContain(".graft/");

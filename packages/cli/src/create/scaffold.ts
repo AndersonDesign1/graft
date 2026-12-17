@@ -7,7 +7,7 @@
  * what lets the tests check every template compiles without a disk or a
  * network.
  */
-import { barrelSource } from "@usegraft/registry";
+import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
 import type { Framework } from "../registry";
 import { templateFor, type TemplateName } from "./templates";
 
@@ -80,16 +80,21 @@ export const content = { source: "database" };`
     // out of the browser build.
     return `/**
  * This site's schema: the kinds of content it has, merged with the owned
- * primitives under graft/. The collections themselves are in
- * graft.collections.ts, which the browser build reads.
+ * primitives under graft/. The site's own collections are in
+ * graft.collections.ts, which the browser build reads. The primitives' own
+ * collections come in through graft/index.collections.ts; the functions only
+ * through the graft/ barrel.
  */
 import { mergePrimitives } from "@usegraft/core";
 import * as primitives from "./graft";
-import { collections as own } from "./graft.collections";
+import { siteCollections } from "./graft.collections";
 
 ${index}${contentSource}
 
-export const { collections, functions } = mergePrimitives([{ collections: own }, primitives]);
+export const { collections, functions } = mergePrimitives([
+  { collections: siteCollections },
+  primitives,
+]);
 `;
   }
   return `/**
@@ -118,14 +123,20 @@ export const { collections, functions } = mergePrimitives([
 function collectionsSource(options: ScaffoldOptions): string {
   const template = templateFor(options.template);
   return `/**
- * This site's content collections. The browser build reads this file, so keep
- * functions and server-only imports in graft.config.ts instead.
+ * Every collection the browser needs: this site's own, and the ones the owned
+ * primitives under graft/ define (graft/index.collections.ts, which \`graft add\`
+ * regenerates and which holds no functions). The browser build reads this file,
+ * so keep functions and server-only imports in graft.config.ts instead.
  */
-import { defineCollection, field } from "@usegraft/core";
+import { defineCollection, field, mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft/index.collections";
 
 ${template.collections}
 
-export const collections = { ${template.collectionNames.join(", ")} };
+/** This site's own collections. graft.config.ts merges the primitives' in itself. */
+export const siteCollections = { ${template.collectionNames.join(", ")} };
+
+export const { collections } = mergePrimitives([{ collections: siteCollections }, primitives]);
 `;
 }
 
@@ -175,7 +186,7 @@ anything: https://graft.page/start.md
 ## Where things are
 
 - \`graft.config.ts\`: the schema. Collections: ${template.collectionNames.map((name) => `\`${name}\``).join(", ")}.
-${options.framework === "nuxt" ? "- `graft.collections.ts`: the collections, in a file of their own because the browser build reads it. Keep functions and server-only imports in `graft.config.ts`.\n" : ""}- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
+${options.framework === "nuxt" ? "- `graft.collections.ts`: the collections, this site's and the primitives' (from `graft/index.collections.ts`), in a file of their own because the browser build reads it. Keep functions and server-only imports in `graft.config.ts`.\n" : ""}- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
 ${siteLine(options.framework)}
 ## Commands
 
@@ -1720,6 +1731,7 @@ export function scaffoldFiles(options: ScaffoldOptions): Record<string, string> 
   const files: Record<string, string> = {
     "graft.config.ts": configSource(options),
     "graft/index.ts": barrelSource([]),
+    [`graft/${COLLECTIONS_BARREL_FILE}`]: collectionsBarrelSource([]),
     "AGENTS.md": agentsMd(options),
     ".gitignore": gitignore(options),
     "package.json": packageJson(options),

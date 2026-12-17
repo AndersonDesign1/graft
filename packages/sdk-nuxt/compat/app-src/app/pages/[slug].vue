@@ -14,5 +14,6 @@ const { data: mdx } = await useFetch(() => `/api/mdx/${slug()}`);
     <GraftMdx v-if="mdx" :tree="mdx.tree" />
     <NuxtLink id="to-about" to="/about">About</NuxtLink>
     <NuxtLink id="to-home" to="/home">Home</NuxtLink>
+    <NuxtLink id="to-note" to="/notes/first">A note</NuxtLink>
   </main>
 </template>
