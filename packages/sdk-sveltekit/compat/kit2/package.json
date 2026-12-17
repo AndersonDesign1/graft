@@ -15,14 +15,14 @@
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "5.5.8",
-    "@sveltejs/kit": "2.70.4",
+    "@sveltejs/kit": "3.1.1",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@usegraft/cli": "workspace:*",
     "playwright": "1.63.0",
     "svelte": "5.57.3",
     "svelte-check": "4.7.7",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "dependenciesMeta": {
     "@usegraft/sdk-sveltekit": {
