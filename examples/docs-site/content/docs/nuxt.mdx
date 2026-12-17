@@ -147,8 +147,43 @@ With an empty box the page lists every document. A blank search answers an
 empty list without a request.
 
 The composables check every document against your collections, as every Graft
-client does, so `graft.config.ts` is part of the browser bundle. Keep it free
-of server-only imports, such as a database client.
+client does, so the collections are part of the browser bundle. They come from
+`graft.collections.ts`, next to `graft.config.ts`. `graft.config.ts` also holds
+your functions, so it never goes to the browser: the build fails if the browser
+would include it. Keep server-only imports out of `graft.collections.ts`.
+
+<CodeBlock title="graft.collections.ts">
+
+```ts
+import { defineCollection, field } from "@usegraft/core";
+
+export const pages = defineCollection({
+  name: "pages",
+  fields: { title: field.string(), summary: field.string() },
+});
+
+export const collections = { pages };
+```
+
+</CodeBlock>
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+import { mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft";
+import { collections as own } from "./graft.collections";
+
+export const index = "static";
+
+export const { collections, functions } = mergePrimitives([{ collections: own }, primitives]);
+```
+
+</CodeBlock>
+
+Collections from primitives under `graft/`, such as `comments`, are not in the
+browser. The page composables read content collections, which are the ones in
+`graft.collections.ts`.
 
 ## Read content in a server route
 

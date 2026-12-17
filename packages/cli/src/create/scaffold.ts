@@ -65,7 +65,7 @@ function configSource(options: ScaffoldOptions): string {
 export const index = "static";`
       : `// The content index lives in Postgres, at DATABASE_URL in .env.
 export const index = "postgres";`;
-  const content =
+  const contentSource =
     options.source === "database"
       ? `
 
@@ -74,6 +74,24 @@ export const index = "postgres";`;
 // want them.
 export const content = { source: "database" };`
       : "";
+  if (options.framework === "nuxt") {
+    // The page composables read collections in the browser, so they live in a
+    // file of their own and graft.config.ts, which holds the functions, stays
+    // out of the browser build.
+    return `/**
+ * This site's schema: the kinds of content it has, merged with the owned
+ * primitives under graft/. The collections themselves are in
+ * graft.collections.ts, which the browser build reads.
+ */
+import { mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft";
+import { collections as own } from "./graft.collections";
+
+${index}${contentSource}
+
+export const { collections, functions } = mergePrimitives([{ collections: own }, primitives]);
+`;
+  }
   return `/**
  * This site's schema: every kind of content it has, and the fields of each.
  * Edit it to add a field or a collection; Studio and the site follow.
@@ -81,7 +99,7 @@ export const content = { source: "database" };`
 import { defineCollection, field, mergePrimitives } from "@usegraft/core";
 import * as primitives from "./graft";
 
-${index}${content}
+${index}${contentSource}
 
 ${template.collections}
 
@@ -89,6 +107,21 @@ export const { collections, functions } = mergePrimitives([
   { collections: { ${template.collectionNames.join(", ")} } },
   primitives,
 ]);
+`;
+}
+
+/** The Nuxt site's collections, in the file the browser build reads. */
+function collectionsSource(options: ScaffoldOptions): string {
+  const template = templateFor(options.template);
+  return `/**
+ * This site's content collections. The browser build reads this file, so keep
+ * functions and server-only imports in graft.config.ts instead.
+ */
+import { defineCollection, field } from "@usegraft/core";
+
+${template.collections}
+
+export const collections = { ${template.collectionNames.join(", ")} };
 `;
 }
 
@@ -138,7 +171,7 @@ anything: https://graft.page/start.md
 ## Where things are
 
 - \`graft.config.ts\`: the schema. Collections: ${template.collectionNames.map((name) => `\`${name}\``).join(", ")}.
-- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
+${options.framework === "nuxt" ? "- `graft.collections.ts`: the collections, in a file of their own because the browser build reads it. Keep functions and server-only imports in `graft.config.ts`.\n" : ""}- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
 ${siteLine(options.framework)}
 ## Commands
 
@@ -788,7 +821,7 @@ function nuxtFiles(options: ScaffoldOptions) {
  * What the pages need from the content: the collections the site lists, and
  * each document as an entry with a title, a short line and its fields.
  */
-import { collections } from "~~/graft.config";
+import { collections } from "~~/graft.collections";
 
 export type CollectionName = keyof typeof collections & string;
 
@@ -1683,7 +1716,10 @@ export function scaffoldFiles(options: ScaffoldOptions): Record<string, string> 
     files[`content/${path}`] = body;
   }
   if (options.framework === "next") Object.assign(files, nextFiles(options));
-  if (options.framework === "nuxt") Object.assign(files, nuxtFiles(options));
+  if (options.framework === "nuxt") {
+    files["graft.collections.ts"] = collectionsSource(options);
+    Object.assign(files, nuxtFiles(options));
+  }
   if (options.framework === "sveltekit") {
     Object.assign(files, sveltekitFiles(options));
     if (options.index === "postgres") files["src/env.ts"] = SVELTEKIT_ENV;
