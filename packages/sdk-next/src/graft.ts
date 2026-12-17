@@ -27,7 +27,14 @@ import { GraftError } from "@usegraft/contracts";
 // With the extension: the Pages Router on Next.js 14 loads this package with
 // Node's own ESM loader, and next has no exports map to resolve "next/cache".
 import * as nextCache from "next/cache.js";
+import type { ReactElement } from "react";
 import * as React from "react";
+import {
+  prepareMdx as prepareMdxTree,
+  type MdxTree,
+  type MdxTrust,
+  type PrepareMdxOptions,
+} from "@usegraft/mdx-safety/prepare";
 import { createDbClient, type DbClientOptions } from "@usegraft/sdk-core/db";
 import {
   createClient,
@@ -42,6 +49,7 @@ import {
   type SearchHit,
   type SearchOptions,
 } from "@usegraft/sdk-core";
+import { MdxBody, type MdxBodyProps } from "./mdx";
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
   /**
@@ -73,6 +81,16 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
   ): Promise<SearchHit<TCollections[K]>[]>;
   /** The underlying sdk-core client, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
+  /**
+   * Turn an MDX body into the tree `MdxContent` renders. Uses this instance's
+   * `mdxTrust` unless the call passes its own `trust`.
+   */
+  prepareMdx(source: string, options?: PrepareMdxOptions): MdxTree;
+  /**
+   * `MdxBody` with `trust` defaulting to this instance's `mdxTrust`, so the
+   * component evaluates a body under the same rule `graft compile` checked it with.
+   */
+  MdxBody(props: MdxBodyProps): Promise<ReactElement | null>;
 }
 
 /**
@@ -82,9 +100,16 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
  * meant every consumer of `@usegraft/sdk-core` — the browser client included —
  * carried a Postgres driver in its dependency graph.
  */
-export type GraftOptions<TCollections extends Record<string, AnyCollection>> =
+export type GraftOptions<TCollections extends Record<string, AnyCollection>> = (
   | ClientOptions<TCollections>
-  | DbClientOptions<TCollections>;
+  | DbClientOptions<TCollections>
+) & {
+  /**
+   * The project's `mdxTrust` from graft.config.ts. The default trust for
+   * `prepareMdx` on the returned instance. Defaults to `"restricted"`.
+   */
+  mdxTrust?: MdxTrust;
+};
 
 type Memo = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R;
 
@@ -127,8 +152,12 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
   const getDocument: Graft<TCollections>["getDocument"] = (collection, slug, opts) =>
     cachedGet(collection, slug, opts?.branch) as ReturnType<Graft<TCollections>["getDocument"]>;
 
+  const mdxTrust: MdxTrust = options.mdxTrust ?? "restricted";
   return {
     client,
+    MdxBody: (props) => MdxBody({ ...props, trust: props.trust ?? mdxTrust }),
+    prepareMdx: (source, opts) =>
+      prepareMdxTree(source, { ...opts, trust: opts?.trust ?? mdxTrust }),
     getDocument,
     getContent: getDocument,
     listContent: (collection, opts) =>

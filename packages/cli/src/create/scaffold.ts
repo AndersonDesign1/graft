@@ -103,6 +103,10 @@ ${index}${contentSource}
 
 ${template.collections}
 
+// How much of MDX a body may use. "restricted" refuses expressions and imports.
+// \`graft compile\` reads it, and the site passes it to createGraft so both agree.
+export const mdxTrust = "restricted";
+
 export const { collections, functions } = mergePrimitives([
   { collections: { ${template.collectionNames.join(", ")} } },
   primitives,
@@ -457,28 +461,36 @@ function packageJson(options: ScaffoldOptions): string {
  * writes, or Postgres at DATABASE_URL. `graft dev` loads .env first, so the
  * dev server sees DATABASE_URL; in production the host sets it.
  */
-function readerModule(options: ScaffoldOptions, sdk: string, configImport: string): string {
+function readerModule(
+  options: ScaffoldOptions,
+  sdk: string,
+  configImport: string,
+  // The Astro adapter renders through a component, not an instance method.
+  passMdxTrust = true,
+): string {
+  const imports = passMdxTrust ? "collections, mdxTrust" : "collections";
+  const trust = passMdxTrust ? ", mdxTrust" : "";
   if (options.index === "static") {
     return `import { openStaticIndex } from "@usegraft/db";
 import { createGraft } from "${sdk}";
-import { collections } from "${configImport}";
+import { ${imports} } from "${configImport}";
 
 /** Reads the content index that \`graft compile\` writes to .graft/index.db. */
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
-  collections,
+  collections${trust},
 });
 `;
   }
   return `import { createDb } from "@usegraft/db";
 import { createGraft } from "${sdk}";
-import { collections } from "${configImport}";
+import { ${imports} } from "${configImport}";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set: add it to .env (npx graft doctor explains).");
 
 /** Reads the content index in Postgres, where a publish in Studio lands. */
-export const graft = createGraft({ db: createDb(url).db, collections });
+export const graft = createGraft({ db: createDb(url).db, collections${trust} });
 `;
 }
 
@@ -539,10 +551,10 @@ interface ContentModule {
 function contentModule(spec: ContentModule): string {
   const body = spec.prepare
     ? {
-        import: `import { prepareMdx, type MdxTree } from "${spec.prepare}";\n`,
+        import: `import type { MdxTree } from "${spec.prepare}";\n`,
         type: "MdxTree",
         doc: "with its body prepared for MdxContent",
-        value: "prepareMdx(doc.body, { label: `${collection}/${slug}` })",
+        value: "graft.prepareMdx(doc.body, { label: `${collection}/${slug}` })",
       }
     : { import: "", type: "string", doc: "with its MDX body", value: "doc.body" };
   return `/**
@@ -729,7 +741,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 `,
     "app/page.tsx": `import Link from "next/link";
-import { MdxBody } from "@usegraft/sdk-next";
+import { graft } from "../lib/graft";
 import { FEATURED, entries, findEntry } from "../lib/site";
 
 export const dynamic = "force-dynamic";
@@ -741,7 +753,7 @@ export default async function Home() {
     <>
       <h1>{home?.title ?? "Welcome"}</h1>
       {home?.line ? <p className="line">{home.line}</p> : null}
-      {home ? <MdxBody source={home.body} /> : null}
+      {home ? <graft.MdxBody source={home.body} /> : null}
       {featured.length > 0 ? (
         <ul className="list">
           {featured.map((item) => (
@@ -786,7 +798,7 @@ export default async function CollectionPage({
 }
 `,
     "app/[collection]/[slug]/page.tsx": `import { notFound } from "next/navigation";
-import { MdxBody } from "@usegraft/sdk-next";
+import { graft } from "../../../lib/graft";
 import { findEntry, isCollection } from "../../../lib/site";
 
 export const dynamic = "force-dynamic";
@@ -804,7 +816,7 @@ export default async function EntryPage({
     <article>
       <h1>{item.title}</h1>
       {item.line ? <p className="line">{item.line}</p> : null}
-      <MdxBody source={item.body} />
+      <graft.MdxBody source={item.body} />
     </article>
   );
 }
@@ -1017,10 +1029,10 @@ function sveltekitFiles(options: ScaffoldOptions) {
 import { DATABASE_URL } from "$app/env/private";
 import { createDb } from "@usegraft/db";
 import { createGraft } from "@usegraft/sdk-sveltekit";
-import { collections } from "../../../graft.config";
+import { collections, mdxTrust } from "../../../graft.config";
 
 /** Reads the content index in Postgres, where a publish in Studio lands. */
-export const graft = createGraft({ db: createDb(DATABASE_URL).db, collections });
+export const graft = createGraft({ db: createDb(DATABASE_URL).db, collections, mdxTrust });
 `;
 
   return {
@@ -1197,7 +1209,7 @@ export default defineConfig({
       2,
     )}\n`,
     "src/styles/site.css": SITE_CSS,
-    "src/lib/graft.ts": readerModule(options, "@usegraft/sdk-astro", "../../graft.config"),
+    "src/lib/graft.ts": readerModule(options, "@usegraft/sdk-astro", "../../graft.config", false),
     "src/lib/site.ts": siteModule(options, "../../graft.config"),
     "src/lib/content.ts": contentModule({
       serverOnly:

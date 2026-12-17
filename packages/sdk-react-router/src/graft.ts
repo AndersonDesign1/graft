@@ -21,6 +21,12 @@
  * with a compile's change list. `graft compile --json` prints `{ branch, gitSha, changes }`: pass its
  * `branch` and `changes`, not the whole object.
  */
+import {
+  prepareMdx as prepareMdxTree,
+  type MdxTree,
+  type MdxTrust,
+  type PrepareMdxOptions,
+} from "@usegraft/mdx-safety/prepare";
 import { createDbClient, type DbClientOptions } from "@usegraft/sdk-core/db";
 import {
   createClient,
@@ -63,6 +69,11 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
   ): Promise<SearchHit<TCollections[K]>[]>;
   /** The underlying sdk-core client, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
+  /**
+   * Turn an MDX body into the tree `MdxContent` renders. Uses this instance's
+   * `mdxTrust` unless the call passes its own `trust`.
+   */
+  prepareMdx(source: string, options?: PrepareMdxOptions): MdxTree;
 }
 
 /**
@@ -72,9 +83,16 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
  * meant every consumer of `@usegraft/sdk-core` — the browser client included —
  * carried a Postgres driver in its dependency graph.
  */
-export type GraftOptions<TCollections extends Record<string, AnyCollection>> =
+export type GraftOptions<TCollections extends Record<string, AnyCollection>> = (
   | ClientOptions<TCollections>
-  | DbClientOptions<TCollections>;
+  | DbClientOptions<TCollections>
+) & {
+  /**
+   * The project's `mdxTrust` from graft.config.ts. The default trust for
+   * `prepareMdx` on the returned instance. Defaults to `"restricted"`.
+   */
+  mdxTrust?: MdxTrust;
+};
 
 export function createGraft<TCollections extends Record<string, AnyCollection>>(
   options: GraftOptions<TCollections>,
@@ -82,8 +100,11 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
   const client = "db" in options ? createDbClient(options) : createClient(options);
   const getDocument: Graft<TCollections>["getDocument"] = (collection, slug, opts) =>
     client.getDocument(collection, slug, opts);
+  const mdxTrust: MdxTrust = options.mdxTrust ?? "restricted";
   return {
     client,
+    prepareMdx: (source, opts) =>
+      prepareMdxTree(source, { ...opts, trust: opts?.trust ?? mdxTrust }),
     getDocument,
     getContent: getDocument,
     listContent: (collection, opts) => client.listDocuments(collection, opts),

@@ -143,6 +143,14 @@ never refreshes `main`.
   Start do the same with React: `prepareMdx` from their `/server` entry, and
   `MdxContent` from their `/mdx` entry. Astro's `MdxContent` takes the source
   and prepares it in the page's frontmatter, on the server.
+- **`mdxTrust` is set once.** The `createGraft` of `@usegraft/sdk-next`,
+  `@usegraft/sdk-sveltekit`, `@usegraft/sdk-react-router` and
+  `@usegraft/sdk-tanstack-start` takes an optional `mdxTrust` (default
+  `"restricted"`), the value `graft compile` reads from `graft.config.ts`. The
+  instance it returns has `prepareMdx(source, options?)`, which uses that trust
+  unless the call passes `trust`, and in Next.js a `MdxBody` component that does
+  the same. The standalone `prepareMdx` and `MdxBody` keep their `trust` option.
+  Nuxt's auto-imported `prepareMdx` reads `mdxTrust` from `graft.config.ts`.
 - **No `React.cache` equivalent outside Next.** Call sites own memoization.
   TanStack Start route loaders are isomorphic, running on the server for first
   paint and in the browser on client navigation, so a handle holding a database

@@ -6,6 +6,7 @@
  */
 import { defineCollection, field } from "@usegraft/core";
 import type { ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { MdxPropValue, MdxTree, MdxTrust } from "@usegraft/mdx-safety/prepare";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft } from "./graft";
 import { graftRoute } from "./routes";
@@ -128,5 +129,36 @@ describe("getDocument and its deprecated alias getContent", () => {
     await graft.getDocument("pages", "home");
     await graft.getDocument("pages", "home");
     expect(reads).toEqual(["main/pages/home", "main/pages/home"]);
+  });
+});
+
+describe("createGraft prepareMdx", () => {
+  const pages = defineCollection({ name: "pages", fields: { title: field.string() } });
+  // SAFETY: prepareMdx never reads the index.
+  const make = (mdxTrust?: MdxTrust) =>
+    createGraft({ index: {} as never, collections: { pages }, mdxTrust });
+  const source = "[bad](javascript:alert(1))";
+  /** The href of the one link in a one-paragraph body, or undefined when it was dropped. */
+  const href = (tree: MdxTree): MdxPropValue | undefined => {
+    const [paragraph] = tree;
+    const link = paragraph?.type === "element" ? paragraph.children[0] : undefined;
+    return link?.type === "element" ? link.props.href : undefined;
+  };
+
+  it("drops a script URL by default", () => {
+    const graft = make();
+    expect(href(graft.prepareMdx(source))).toBeUndefined();
+  });
+
+  it('keeps it when the instance is created with mdxTrust: "full"', () => {
+    const graft = make("full");
+    expect(href(graft.prepareMdx(source))).toBe("javascript:alert(1)");
+  });
+
+  it("lets an explicit trust on the call win over the instance", () => {
+    const full = make("full");
+    expect(href(full.prepareMdx(source, { trust: "restricted" }))).toBeUndefined();
+    const restricted = make();
+    expect(href(restricted.prepareMdx(source, { trust: "full" }))).toBe("javascript:alert(1)");
   });
 });

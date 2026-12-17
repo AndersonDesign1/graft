@@ -326,13 +326,17 @@ leaves out renders its content without the wrapper. A body that uses
 evaluated. Pass the component in `components` instead of importing it. A body
 that only mentions an import, in a code span or a fenced block, is prose and
 renders. `trust: "restricted"`, the default, also drops URLs that are not
-http, https, mailto or tel.
+http, https, mailto or tel. `graft.prepareMdx(body)` from the instance
+`createGraft({ collections, mdxTrust })` returns uses the project's `mdxTrust`
+unless the call passes `trust`.
 
 <Callout label="MdxContent needs no unsafe-eval" type="note">
   `<MdxContent />` runs no code from the page's props, so a `script-src`
   without `'unsafe-eval'`, such as the nonce-based policy Next.js suggests,
   works with it. The App Router's `<MdxBody />` is the one that evaluates a
-  body, on the server only, and only a `trust: "full"` body can run expressions.
+  body, on the server only, and only a `trust: "full"` body can run expressions. `graft.MdxBody`, from the
+  instance `createGraft` returns, takes its `trust` from `mdxTrust` in
+  `graft.config.ts` when you pass it to `createGraft`.
 </Callout>
 
 ### Refresh Pages Router pages

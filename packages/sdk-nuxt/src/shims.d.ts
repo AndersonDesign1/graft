@@ -11,6 +11,7 @@ declare module "#graft/config" {
   export const functions: Record<string, AnyGraftFunction> | undefined;
   export const index: unknown;
   export const contentDir: string | undefined;
+  export const mdxTrust: unknown;
 }
 
 declare module "nuxt/server" {

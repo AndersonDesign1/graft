@@ -179,8 +179,10 @@ under every trust level, along with `<script>`-like elements, `on…` handlers
 and `innerHTML`-style attributes. A refused body makes `prepareMdx` throw, and
 the `load` answers 500 unless you catch it. `graft compile` refuses the same
 constructs unless the project sets `mdxTrust = "full"`, so this only comes up
-with full trust. Links with a script URL are dropped unless you call
-`prepareMdx(page.body, { trust: "full" })`. See [MDX safety](/docs/mdx-safety).
+with full trust. Links with a script URL are dropped unless the instance
+was created with `createGraft({ db, collections, mdxTrust })` and `mdxTrust` is
+`"full"`, or you call `prepareMdx(page.body, { trust: "full" })`. Call
+`graft.prepareMdx(page.body)` to use the project's setting. See [MDX safety](/docs/mdx-safety).
 
 ## Serve functions and MCP from your app
 

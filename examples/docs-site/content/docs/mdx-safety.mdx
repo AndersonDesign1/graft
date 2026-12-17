@@ -22,7 +22,7 @@ So, by default, Graft checks MDX on every path it writes or compiles:
 can run code. A body written straight into the database skips the write-time
 check. In Next.js, `MdxBody` checks again when it renders, so even that body is
 refused there. Plain Markdown and components with plain text attributes still
-work. Setting `mdxTrust = "full"` (or `trust="full"` on `MdxBody`) turns the
+work. Setting `mdxTrust = "full"` turns the
 check off for that path. This page lists what is refused, where the check runs,
 and how to allow full MDX for content you write yourself.
 
@@ -148,12 +148,27 @@ export const mdxTrust = "full";
 Set this only when every author of the repository has commit access, because
 then code review is the control and MDX is just part of the source.
 
-`MdxBody` has its own `trust` prop with the same default, and the two must
-agree:
+The renderers have their own `trust` option with the same default, and the two
+must agree. Pass the project's setting to `createGraft`, and read through the
+instance it returns:
 
-```tsx
-<MdxBody source={doc.body} trust="full" components={mdxComponents} />
+<CodeBlock title="lib/graft.ts">
+
+```ts
+import { collections, mdxTrust } from "../graft.config";
+
+export const graft = createGraft({ db, collections, mdxTrust });
 ```
+
+</CodeBlock>
+
+`graft.prepareMdx(body)` and, in Next.js, `<graft.MdxBody source={body} />` use
+that value unless the call passes its own `trust`. The `createGraft` in
+`@usegraft/sdk-next`, `@usegraft/sdk-sveltekit`, `@usegraft/sdk-react-router`
+and `@usegraft/sdk-tanstack-start` takes `mdxTrust`. In Nuxt, the
+auto-imported `prepareMdx` reads `mdxTrust` from `graft.config.ts` itself. The
+standalone `prepareMdx` and `MdxBody`, and their `trust` option, still work and
+win over the project's setting.
 
 Setting `mdxTrust = "full"` and leaving the render site on the default indexes
 bodies that then fail to render. Compile says so in the error when it refuses a
