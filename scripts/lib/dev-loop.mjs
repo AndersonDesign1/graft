@@ -246,11 +246,10 @@ export async function checkDevLoop(options) {
     clearTimeout(timer);
     check(code === 0, `Ctrl+C stops graft dev with 0 (got ${code})`);
     if (code === "running") process.kill(-dev.pid, "SIGKILL");
+    // Both run, so whatever is left of either is killed.
     const groupDone = await groupExited(dev.pid, shutdown);
-    check(
-      groupDone && (await released(appDir, shutdown)),
-      "and every process it started, within 30 seconds of Ctrl+C",
-    );
+    const siteReleased = await released(appDir, shutdown);
+    check(groupDone && siteReleased, "and every process it started, within 30 seconds of Ctrl+C");
     check(!(await page(url)), "and the dev server with it");
     if (studioUrl) {
       const stillUp = await fetch(`${studioUrl}/`).then(
