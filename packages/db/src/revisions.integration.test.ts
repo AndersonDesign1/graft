@@ -480,7 +480,9 @@ describe.skipIf(!runIntegration)("database-sourced content (live)", () => {
       title: "Spring sale",
       actor: ben,
     });
-    expect((await openReviews(handle.db, BRANCH)).map((r) => r.id)).toEqual([review?.id]);
+    expect((await openReviews(handle.db, BRANCH)).map((r) => r.id)).toEqual([
+      review.ok ? review.review?.id : undefined,
+    ]);
   });
 
   it("files no review when the drafts are already gone", async () => {
@@ -491,7 +493,21 @@ describe.skipIf(!runIntegration)("database-sourced content (live)", () => {
         title: "X",
         actor: ben,
       }),
-    ).toBeNull();
+    ).toEqual({ ok: true, review: null });
+    expect(await openReviews(handle.db, BRANCH)).toEqual([]);
+  });
+
+  it("files no review when a draft is not the version that was reviewed", async () => {
+    await save("posts/a.mdx", doc("A"));
+    expect(
+      await createReview(handle.db, {
+        branchId: BRANCH,
+        paths: ["posts/a.mdx"],
+        title: "X",
+        actor: ben,
+        expected: { "posts/a.mdx": "not-the-draft" },
+      }),
+    ).toEqual({ ok: false, stale: ["posts/a.mdx"] });
     expect(await openReviews(handle.db, BRANCH)).toEqual([]);
   });
 

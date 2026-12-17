@@ -11,6 +11,7 @@ import { createReadStream, existsSync, unlinkSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import type { DraftChange, DraftWorkflow, PublishResult, StoredFile } from "@usegraft/compiler";
 import { gitBlobSha } from "@usegraft/compiler";
+import { GraftError } from "@usegraft/contracts";
 import { commitChanges, git, gitRaw, readChanges, safeContentPath } from "../git";
 
 export function localDrafts(contentDir: string): DraftWorkflow {
@@ -52,6 +53,26 @@ export function localDrafts(contentDir: string): DraftWorkflow {
     },
 
     async publish(options): Promise<PublishResult> {
+      // The version the person reviewed, compared with the file as it is
+      // now, under the path they named: an old rename path has no file, so
+      // its version is null, as the list reports it.
+      const { expected } = options;
+      if (expected) {
+        const stale: string[] = [];
+        for (const path of options.paths) {
+          if (!Object.hasOwn(expected, path)) continue;
+          const current = await fileBlobSha(safeContentPath(contentDir, path));
+          if (current !== (expected[path] ?? null)) stale.push(path);
+        }
+        if (stale.length > 0) {
+          throw new GraftError({
+            code: "CONTENT_CONFLICT",
+            message: `${stale.map((p) => `"${p}"`).join(", ")} changed while publishing. Nothing was published.`,
+            fix: "Review the latest version of those documents, then publish again.",
+            details: { stale },
+          });
+        }
+      }
       const paths = await renameDestinations(contentDir, options.paths);
       // A signed-in person is the commit's author, so history says who
       // changed what; the server's own git identity stays the committer.
