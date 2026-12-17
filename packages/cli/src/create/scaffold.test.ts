@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_FRAMEWORKS } from "../registry";
+import { SITE_FRAMEWORKS, type Framework } from "../registry";
 import { scaffoldFiles, type ScaffoldOptions } from "./scaffold";
 
 const base: ScaffoldOptions = {
@@ -141,22 +141,63 @@ describe("the project's mdxTrust", () => {
   });
 });
 
-describe("the Nuxt site", () => {
-  const files = scaffoldFiles({ ...base, framework: "nuxt" });
+/** An import of graft.config, with or without the extension. */
+const IMPORTS_CONFIG = /from "[^"]*graft\.config(\.ts)?"/;
 
-  it("keeps the collections in a file the browser build can read", () => {
-    expect(files["graft.collections.ts"]).toContain("export const { collections }");
-    expect(files["graft.collections.ts"]).toContain('from "./graft/index.collections"');
-    expect(files["graft.collections.ts"]).not.toContain('from "./graft"');
-    expect(files["graft.config.ts"]).toContain('from "./graft.collections"');
-    expect(files["graft.config.ts"]).toContain("mergePrimitives");
-  });
+/** The files that import graft.config.ts, per framework: server code only. */
+const CONFIG_IMPORTERS = {
+  next: ["lib/graft.ts"],
+  nuxt: [],
+  sveltekit: ["src/lib/server/graft.ts"],
+  astro: ["src/lib/graft.ts"],
+  "react-router": ["app/lib/graft.server.ts"],
+  "tanstack-start": ["src/lib/graft.server.ts"],
+} as const;
 
-  it("imports no page code from graft.config.ts", () => {
-    const pageCode = Object.entries(files).filter(
-      ([path]) => path.startsWith("app/") && !path.startsWith("app/server/"),
-    );
-    expect(pageCode.length).toBeGreaterThan(0);
-    for (const [, source] of pageCode) expect(source).not.toMatch(/graft\.config/);
+describe("every site's collections", () => {
+  for (const { name: framework } of SITE_FRAMEWORKS) {
+    const files = scaffoldFiles({ ...base, framework });
+
+    it(`${framework}: are in a file the browser can import, with the primitives' and no functions`, () => {
+      const collections = files["graft.collections.ts"] ?? "";
+      expect(collections).toContain("export const { collections }");
+      expect(collections).toContain("export const siteCollections");
+      expect(collections).toContain('from "./graft/index.collections"');
+      expect(collections).not.toContain('from "./graft"');
+      expect(collections).not.toContain("defineFunction");
+      expect(collections).not.toMatch(IMPORTS_CONFIG);
+      expect(files["graft.config.ts"]).toContain('from "./graft.collections"');
+      expect(files["graft.config.ts"]).not.toContain("defineCollection");
+      expect(files["graft.config.ts"]).toContain("mergePrimitives");
+    });
+
+    it(`${framework}: no file but the server's reader imports graft.config.ts`, () => {
+      const importers = Object.entries(files)
+        .filter(([path]) => /\.(ts|tsx|vue|svelte|astro)$/.test(path))
+        .filter(([path]) => path !== "graft.config.ts")
+        .filter(([, source]) => IMPORTS_CONFIG.test(source))
+        .map(([path]) => path);
+      expect(importers).toEqual(CONFIG_IMPORTERS[framework]);
+    });
+
+    it(`${framework}: AGENTS.md says where the collections are`, () => {
+      expect(files["AGENTS.md"]).toContain("`graft.collections.ts`: the collections");
+      expect(files["AGENTS.md"]).toContain("never from `graft.config.ts`");
+    });
+  }
+
+  it("the site module every browser page imports takes its collections from graft.collections", () => {
+    const sites: [Framework, string][] = [
+      ["next", "lib/site.ts"],
+      ["nuxt", "app/lib/site.ts"],
+      ["sveltekit", "src/lib/site.ts"],
+      ["astro", "src/lib/site.ts"],
+      ["react-router", "app/lib/site.ts"],
+      ["tanstack-start", "src/lib/site.ts"],
+    ];
+    for (const [framework, path] of sites) {
+      const source = scaffoldFiles({ ...base, framework })[path];
+      expect(source, `${framework} ${path}`).toMatch(/from "[^"]*graft\.collections"/);
+    }
   });
 });

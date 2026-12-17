@@ -85,6 +85,14 @@ export const graft = createGraft({
 });
 ```
 
+## Keep the config out of the browser
+
+`graft.config.ts` also holds your functions, so code that runs in the browser
+must not import it. React Router builds routes and `app/root.tsx` for the browser, and anything they import goes with them. A site made with `graft create` keeps its collections
+in `graft.collections.ts`, which merges your own with those of any primitive
+added with `graft add`, and page code such as `app/lib/site.ts` imports them from there.
+Only the server module, `app/lib/graft.server.ts`, imports `graft.config.ts`.
+
 ## Read a document
 
 <CodeBlock title="app/routes/docs.$slug.tsx">

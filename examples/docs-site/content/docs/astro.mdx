@@ -90,6 +90,14 @@ export const db = createDb(process.env.DATABASE_URL!).db;
 export const graft = createGraft({ db, collections });
 ```
 
+## Keep the config out of the browser
+
+`graft.config.ts` also holds your functions, so code that runs in the browser
+must not import it. Astro sends no JavaScript for a page unless you add an island, but an island that imports the config would ship it. A site made with `graft create` keeps its collections
+in `graft.collections.ts`, which merges your own with those of any primitive
+added with `graft add`, and page code such as `src/lib/site.ts` imports them from there.
+Only the server module, `src/lib/graft.ts`, imports `graft.config.ts`.
+
 ## Read a document
 
 <CodeBlock title="src/pages/[slug].astro">

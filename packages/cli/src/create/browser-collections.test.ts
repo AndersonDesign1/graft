@@ -57,9 +57,9 @@ describe("the Nuxt site after `graft add`", () => {
     applyPlan(planAdd(["comments", "commerce"], { targetDir: dir }));
 
     const browserEntry = join(dir, "graft.collections.ts");
-    const { collections } = (await createJiti(browserEntry, { moduleCache: false }).import(
-      browserEntry,
-    )) as { collections: Record<string, unknown> };
+    const { collections } = await createJiti(browserEntry, { moduleCache: false }).import<{
+      collections: Record<string, unknown>;
+    }>(browserEntry);
     expect(Object.keys(collections).sort()).toEqual([
       "comments",
       "orders",

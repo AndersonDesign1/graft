@@ -56,7 +56,6 @@ const REACT_TYPES = {
 };
 
 function configSource(options: ScaffoldOptions): string {
-  const template = templateFor(options.template);
   const index =
     options.index === "static"
       ? `// The content index is a file (.graft/index.db) that \`graft compile\` writes:
@@ -74,52 +73,38 @@ export const index = "postgres";`;
 // want them.
 export const content = { source: "database" };`
       : "";
-  if (options.framework === "nuxt") {
-    // The page composables read collections in the browser, so they live in a
-    // file of their own and graft.config.ts, which holds the functions, stays
-    // out of the browser build.
-    return `/**
+  // Pages read collections in the browser: the clients check every document
+  // against them. They live in a file of their own, and graft.config.ts, which
+  // holds the functions, stays out of the browser build.
+  const trust =
+    options.framework === "nuxt"
+      ? ""
+      : `
+
+// How much of MDX a body may use. "restricted" refuses expressions and imports.
+// \`graft compile\` reads it, and the site passes it to createGraft so both agree.
+export const mdxTrust = "restricted";`;
+  return `/**
  * This site's schema: the kinds of content it has, merged with the owned
  * primitives under graft/. The site's own collections are in
- * graft.collections.ts, which the browser build reads. The primitives' own
- * collections come in through graft/index.collections.ts; the functions only
- * through the graft/ barrel.
+ * graft.collections.ts, which code that runs in the browser imports. The
+ * primitives' own collections come in through graft/index.collections.ts; the
+ * functions only through the graft/ barrel.
  */
 import { mergePrimitives } from "@usegraft/core";
 import * as primitives from "./graft";
 import { siteCollections } from "./graft.collections";
 
-${index}${contentSource}
+${index}${contentSource}${trust}
 
 export const { collections, functions } = mergePrimitives([
   { collections: siteCollections },
   primitives,
 ]);
 `;
-  }
-  return `/**
- * This site's schema: every kind of content it has, and the fields of each.
- * Edit it to add a field or a collection; Studio and the site follow.
- */
-import { defineCollection, field, mergePrimitives } from "@usegraft/core";
-import * as primitives from "./graft";
-
-${index}${contentSource}
-
-${template.collections}
-
-// How much of MDX a body may use. "restricted" refuses expressions and imports.
-// \`graft compile\` reads it, and the site passes it to createGraft so both agree.
-export const mdxTrust = "restricted";
-
-export const { collections, functions } = mergePrimitives([
-  { collections: { ${template.collectionNames.join(", ")} } },
-  primitives,
-]);
-`;
 }
 
-/** The Nuxt site's collections, in the file the browser build reads. */
+/** The site's collections, in the file code that runs in the browser imports. */
 function collectionsSource(options: ScaffoldOptions): string {
   const template = templateFor(options.template);
   return `/**
@@ -186,7 +171,8 @@ anything: https://graft.page/start.md
 ## Where things are
 
 - \`graft.config.ts\`: the schema. Collections: ${template.collectionNames.map((name) => `\`${name}\``).join(", ")}.
-${options.framework === "nuxt" ? "- `graft.collections.ts`: the collections, this site's and the primitives' (from `graft/index.collections.ts`), in a file of their own because the browser build reads it. Keep functions and server-only imports in `graft.config.ts`.\n" : ""}- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
+- \`graft.collections.ts\`: the collections, this site's and the primitives' (from \`graft/index.collections.ts\`), in a file of their own because code that runs in the browser imports it. Keep functions and server-only imports in \`graft.config.ts\`, and import collections from \`graft.collections.ts\` in page code, never from \`graft.config.ts\`.
+- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
 ${siteLine(options.framework)}
 ## Commands
 
@@ -625,7 +611,7 @@ function nextFiles(options: ScaffoldOptions) {
  * What the pages need from the content: every collection's entries, in the
  * order a reader expects, and one entry by its slug.
  */
-import { collections } from "../graft.config";
+import { collections } from "../graft.collections";
 import { graft } from "./graft";
 
 export type CollectionName = keyof typeof collections & string;
@@ -1011,7 +997,7 @@ const { data: mdx } = await useFetch(\`/api/mdx/\${collection}/\${slug}\`);
  * \`useGraft\` and \`prepareMdx\` come from @usegraft/sdk-nuxt.
  */
 import { createError, defineEventHandler, getRouterParam } from "nuxt/server";
-import { collections } from "~~/graft.config";
+import { collections } from "~~/graft.collections";
 
 const isCollection = (name: string): name is keyof typeof collections & string =>
   Object.hasOwn(collections, name);
@@ -1075,7 +1061,7 @@ export default defineConfig({ plugins: [sveltekit({ adapter: adapter() })] });
 </html>
 `,
     "src/app.css": SITE_CSS,
-    "src/lib/site.ts": siteModule(options, "../../graft.config"),
+    "src/lib/site.ts": siteModule(options, "../../graft.collections"),
     "src/lib/server/graft.ts": reader,
     "src/lib/server/site.ts": contentModule({
       serverOnly: "`src/lib/server/` never reaches the\n * browser.",
@@ -1221,7 +1207,7 @@ export default defineConfig({
     )}\n`,
     "src/styles/site.css": SITE_CSS,
     "src/lib/graft.ts": readerModule(options, "@usegraft/sdk-astro", "../../graft.config", false),
-    "src/lib/site.ts": siteModule(options, "../../graft.config"),
+    "src/lib/site.ts": siteModule(options, "../../graft.collections"),
     "src/lib/content.ts": contentModule({
       serverOnly:
         "an Astro page's frontmatter runs on the server, and\n * nothing here is sent to the browser.",
@@ -1359,7 +1345,7 @@ export default defineConfig({ plugins: [reactRouter()] });
       "@usegraft/sdk-react-router",
       "../../graft.config",
     ),
-    "app/lib/site.ts": siteModule(options, "../../graft.config"),
+    "app/lib/site.ts": siteModule(options, "../../graft.collections"),
     "app/lib/content.server.ts": contentModule({
       serverOnly:
         "React Router refuses to build a browser bundle that\n * imports a `.server.ts` module.",
@@ -1538,7 +1524,7 @@ export default defineConfig({ plugins: [tanstackStart(), react()] });
       "@usegraft/sdk-tanstack-start",
       "../../graft.config",
     ),
-    "src/lib/site.ts": siteModule(options, "../../graft.config"),
+    "src/lib/site.ts": siteModule(options, "../../graft.collections"),
     "src/lib/content.server.ts": contentModule({
       serverOnly:
         "only the server functions in `content.ts` import it,\n * and TanStack Start leaves their bodies out of the browser bundle.",
@@ -1730,6 +1716,7 @@ export function scaffoldFiles(options: ScaffoldOptions): Record<string, string> 
   const template = templateFor(options.template);
   const files: Record<string, string> = {
     "graft.config.ts": configSource(options),
+    "graft.collections.ts": collectionsSource(options),
     "graft/index.ts": barrelSource([]),
     [`graft/${COLLECTIONS_BARREL_FILE}`]: collectionsBarrelSource([]),
     "AGENTS.md": agentsMd(options),
@@ -1741,7 +1728,6 @@ export function scaffoldFiles(options: ScaffoldOptions): Record<string, string> 
   }
   if (options.framework === "next") Object.assign(files, nextFiles(options));
   if (options.framework === "nuxt") {
-    files["graft.collections.ts"] = collectionsSource(options);
     Object.assign(files, nuxtFiles(options));
   }
   if (options.framework === "sveltekit") {

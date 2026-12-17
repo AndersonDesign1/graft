@@ -95,6 +95,14 @@ export const graft = createGraft({
   `createServerFn` is for.
 </Callout>
 
+## Keep the config out of the browser
+
+`graft.config.ts` also holds your functions, so code that runs in the browser
+must not import it. TanStack Start builds routes and `src/routes/__root.tsx` for the browser, and anything they import goes with them. A site made with `graft create` keeps its collections
+in `graft.collections.ts`, which merges your own with those of any primitive
+added with `graft add`, and page code such as `src/lib/site.ts` imports them from there.
+Only the server module, `src/lib/graft.server.ts`, imports `graft.config.ts`.
+
 ## Read a document
 
 <CodeBlock title="src/routes/docs.$slug.tsx">
