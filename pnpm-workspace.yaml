@@ -67,11 +67,16 @@ overrides:
   # @vercel/analytics' SvelteKit entry. Kit 2 has advisories patched only in 3.
   "better-auth>@sveltejs/kit": 3.5.2
   "@vercel/analytics>@sveltejs/kit": 3.5.2
-  # Re-resolving for the rows above picked Vite 8.4.2 for ^8 ranges. Main runs
-  # 8.3.5, and 8.4 splits the docs site's Vite (Astro on 8.3, its Tailwind
-  # plugin on 8.4: TS2322 in astro.config.mjs) and crashes @nuxt/cli 4.0.1's
-  # dev server. Hold it until a Vite bump is its own change.
-  vite@8.4.2: 8.3.5
+  # Re-resolving for the rows above picked Vite 8.4.2 for ^8 ranges. 8.4 splits
+  # the docs site's Vite (Astro on 8.3, its Tailwind plugin on 8.4: TS2322 in
+  # astro.config.mjs) and crashes @nuxt/cli 4.0.1's dev server, so ^8 stays on
+  # 8.3. 8.3.7 patches a network-exposed dev server advisory in 8.3.0 to 8.3.6.
+  vite@8.4.2: 8.3.7
+  vite@8.3.5: 8.3.7
+  # semver ReDoS in range parsing, under Nuxt's nitropack and Babel and under
+  # sharp (patched in 6.3.2 and 7.8.6).
+  semver@6: 6.3.2
+  semver@7: 7.8.6
   # 1.4.4 patches the advisories 1.4.2 and 1.4.3 carried. It reaches us through
   # listhen's dev-server certificates under Nuxt; the lockfile otherwise kept 1.4.2.
   node-forge: 1.4.4
