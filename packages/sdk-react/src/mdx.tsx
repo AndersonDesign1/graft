@@ -170,13 +170,14 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): Reac
       // Mixed case is SVG (`linearGradient`, `foreignObject`) and stays as written.
       const tag = node.tag === node.tag.toUpperCase() ? node.tag.toLowerCase() : node.tag;
       const children = VOID.has(tag) ? [] : renderNodes(node.children, components);
-      // An entry for the tag (`a`, `h1`) replaces the element, as it does in
-      // compiled MDX. Own entries only, and the props are the checked ones.
-      const Override = Object.hasOwn(components, tag) ? components[tag] : undefined;
+      // An entry for the tag (`a`, `h1`) replaces an element Markdown made, as
+      // it does in compiled MDX, but not one the body wrote as JSX. Own
+      // entries only, and the props are the checked ones.
+      const Override = !node.jsx && Object.hasOwn(components, tag) ? components[tag] : undefined;
       return createElement(Override ?? tag, elementProps(node.props, key), ...children);
     }
     const children = renderNodes(node.children, components);
-    const Custom = Object.hasOwn(components, node.name) ? components[node.name] : undefined;
+    const Custom = componentNamed(components, node.name);
     if (!Custom) return createElement(Fragment, { key }, ...children);
     return createElement(Custom, { ...safeProps(node.props), key }, ...children);
   });
@@ -189,5 +190,28 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): Reac
  * `prepareMdx`'s job, so pass trees that came from it.
  */
 export function MdxContent({ tree, components = {} }: MdxContentProps): ReactElement {
-  return createElement(Fragment, null, ...renderNodes(tree, components));
+  const body = createElement(Fragment, null, ...renderNodes(tree, components));
+  // A `wrapper` entry lays out the whole body, as it does in compiled MDX,
+  // which passes it the same component map.
+  const Wrapper = Object.hasOwn(components, "wrapper") ? components.wrapper : undefined;
+  return Wrapper ? createElement(Wrapper, { components }, body) : body;
+}
+
+/**
+ * The component a body names. `UI.Card` reads `components.UI.Card`, as in
+ * compiled MDX. Own entries only, at every step, so a name can never reach
+ * `constructor` or anything else on a prototype.
+ */
+function componentNamed(components: MdxComponents, name: string): ComponentType<any> | undefined {
+  let value: unknown = components;
+  for (const part of name.split(".")) {
+    if (value === null || (typeof value !== "object" && typeof value !== "function"))
+      return undefined;
+    if (!Object.hasOwn(value, part)) return undefined;
+    // SAFETY: `part` is an own key of `value`, checked on the line above.
+    value = (value as Record<string, unknown>)[part];
+  }
+  // SAFETY: a map entry is a component (or, for a namespace, an object of
+  // them), and createElement reports anything else when it renders.
+  return (value ?? undefined) as ComponentType<any> | undefined;
 }

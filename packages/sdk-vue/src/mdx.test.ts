@@ -86,7 +86,7 @@ describe("prepareMdx + MdxContent", () => {
 
   it("renders the attribute names authors write in JSX as HTML attributes", async () => {
     const html = await render('<label htmlFor="x" className="box">a</label>', {}, "full");
-    expect(html).toBe('<!--[--><p><label for="x" class="box">a</label></p><!--]-->');
+    expect(html).toBe('<!--[--><label for="x" class="box">a</label><!--]-->');
   });
 
   it("drops a javascript: link under restricted trust, which Vue would otherwise render as it is", async () => {

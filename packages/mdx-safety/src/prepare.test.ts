@@ -184,3 +184,47 @@ describe("prepareMdx", () => {
     expect(JSON.parse(JSON.stringify(tree))).toEqual(tree);
   });
 });
+
+describe("prepareMdx matches how MDX lays out a body", () => {
+  it("leaves JSX alone on a line without a paragraph around it", () => {
+    expect(prepareMdx('<Badge label="a" /> <Badge label="b" />')).toEqual([
+      { type: "component", name: "Badge", props: { label: "a" }, children: [] },
+      { type: "text", value: "\n" },
+      { type: "component", name: "Badge", props: { label: "b" }, children: [] },
+    ]);
+  });
+
+  it("keeps the paragraph when text sits next to the JSX", () => {
+    expect(prepareMdx("<Badge /> and text")).toEqual([
+      {
+        type: "element",
+        tag: "p",
+        props: {},
+        children: [
+          { type: "component", name: "Badge", props: {}, children: [] },
+          { type: "text", value: " and text" },
+        ],
+      },
+    ]);
+  });
+
+  it("writes a table cell's alignment as CSS", () => {
+    const [table] = prepareMdx("| A |\n| -: |\n| 1 |");
+    expect(JSON.stringify(table)).toContain('"style":"text-align:right"');
+    expect(JSON.stringify(table)).not.toContain('"align"');
+  });
+
+  it("marks an element written as JSX, and not one Markdown made", () => {
+    expect(prepareMdx('<a href="/x">raw</a>')).toEqual([
+      {
+        type: "element",
+        tag: "a",
+        jsx: true,
+        props: { href: "/x" },
+        children: [{ type: "text", value: "raw" }],
+      },
+    ]);
+    const [paragraph] = prepareMdx("[md](/x)");
+    expect(JSON.stringify(paragraph)).not.toContain('"jsx"');
+  });
+});

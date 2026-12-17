@@ -19,12 +19,15 @@ import { rehypeSafeUrls } from "./render";
 import type { MdxNode, MdxPropValue, MdxTree } from "./tree";
 // Adds the MDX JSX nodes to mdast's types, for `passThrough` below.
 import type {} from "mdast-util-mdx-jsx";
+import type { Root } from "mdast";
+import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 import { find, html } from "property-information";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import remarkRehype, { type Options as ToHastOptions } from "remark-rehype";
 import { unified } from "unified";
+import { visit } from "unist-util-visit";
 
 export type { MdxNode, MdxPropValue, MdxTree, MdxTrust };
 
@@ -58,6 +61,35 @@ const VOID = new Set([
   "track",
   "wbr",
 ]);
+
+/**
+ * What MDX does before it renders a paragraph made only of JSX: the paragraph
+ * goes and the JSX stands in its place, so `<Callout>x</Callout>` alone on a
+ * line is not wrapped in `<p>` (which would nest a `<div>` in a `<p>`).
+ * Whitespace between such elements goes too.
+ */
+function remarkUnravel() {
+  return (tree: Root) => {
+    visit(tree, "paragraph", (node, index, parent) => {
+      if (!parent || index === undefined) return;
+      const jsx = node.children.filter((child) => child.type === "mdxJsxTextElement");
+      const onlyJsx = node.children.every(
+        (child) =>
+          child.type === "mdxJsxTextElement" ||
+          (child.type === "text" && /^[\t\n\f\r ]*$/.test(child.value)),
+      );
+      if (jsx.length === 0 || !onlyJsx) return;
+      // SAFETY: MDX makes the same change. A flow element holds the same
+      // children, and the renderer reads both kinds alike.
+      const flow = jsx.map((child) => ({
+        ...child,
+        type: "mdxJsxFlowElement",
+      })) as MdxJsxFlowElement[];
+      parent.children.splice(index, 1, ...flow);
+      return index;
+    });
+  };
+}
 
 /** Keep MDX's JSX elements in the HTML tree; this file turns them into nodes. */
 const TO_HAST: ToHastOptions = { passThrough: ["mdxJsxFlowElement", "mdxJsxTextElement"] };
@@ -112,13 +144,22 @@ function attribute(name: string, value: unknown): [string, MdxPropValue] | null 
   return null;
 }
 
-function elementProps(properties: Record<string, unknown> | undefined) {
-  return Object.fromEntries(
+const TABLE_CELLS = new Set(["td", "th"]);
+
+function elementProps(tag: string, properties: Record<string, unknown> | undefined) {
+  const props: Record<string, MdxPropValue> = Object.fromEntries(
     Object.entries(properties ?? {}).flatMap(([name, value]) => {
       const pair = attribute(name, value);
       return pair ? [pair] : [];
     }),
   );
+  // MDX writes the obsolete `align` of a table cell as CSS, so this does too.
+  if (TABLE_CELLS.has(tag) && typeof props.align === "string") {
+    const align = props.align;
+    delete props.align;
+    props.style = `${typeof props.style === "string" ? `${props.style};` : ""}text-align:${align}`;
+  }
+  return props;
 }
 
 /** A JSX element's literal attributes. Expressions were refused before parsing. */
@@ -158,7 +199,7 @@ function convert(nodes: TreeNode[] | undefined): MdxNode[] {
       out.push({
         type: "element",
         tag: node.tagName,
-        props: elementProps(node.properties),
+        props: elementProps(node.tagName, node.properties),
         children: childrenOf(node.tagName, convert(node.children)),
       });
     } else if (MDX_ELEMENTS.has(node.type)) {
@@ -176,6 +217,7 @@ function convert(nodes: TreeNode[] | undefined): MdxNode[] {
               tag: node.name,
               props: jsxProps(node, true),
               children: childrenOf(node.name, children),
+              jsx: true as const,
             }
           : { type: "component", name: node.name, props: jsxProps(node, false), children },
       );
@@ -197,6 +239,7 @@ export function prepareMdx(source: string, options: PrepareMdxOptions = {}): Mdx
   const processor = unified()
     .use(remarkParse)
     .use(remarkMdx)
+    .use(remarkUnravel)
     .use(remarkGfm)
     .use(remarkRehype, TO_HAST);
   const restricted = (options.trust ?? "restricted") !== "full";
