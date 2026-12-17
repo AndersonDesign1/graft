@@ -39,7 +39,7 @@ describe("MdxContent for React", () => {
       { trust: "full" },
     );
     expect(render(tree)).toBe(
-      '<div class="box" style="color:red;--gap:2px"><p><label for="x">L</label></p></div>\n' +
+      '<div class="box" style="color:red;--gap:2px"><label for="x">L</label></div>\n' +
         '<p>See <time dateTime="2026-01-01">then</time>.</p>',
     );
     expect(warn).not.toHaveBeenCalled();

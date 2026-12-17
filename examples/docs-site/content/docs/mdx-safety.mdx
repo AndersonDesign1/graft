@@ -95,6 +95,10 @@ production instead.
   one refuses executable MDX under every trust level, because its renderers
   never evaluate the body. Astro's `MdxContent` calls it for you.
 
+  `MdxBody` under `trust: "restricted"` renders through the same tree, so a
+  restricted body is never compiled or run. Only `MdxBody` with
+  `trust: "full"` compiles the body and runs it on the server.
+
   A body you render with your own pipeline gets no render-time check. This
   documentation site is one. There, the write-side guards and `graft compile`
   are the whole defence, and the case the render check exists for (content

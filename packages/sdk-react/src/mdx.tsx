@@ -170,9 +170,10 @@ function renderNodes(nodes: readonly MdxNode[], components: MdxComponents): Reac
       // Mixed case is SVG (`linearGradient`, `foreignObject`) and stays as written.
       const tag = node.tag === node.tag.toUpperCase() ? node.tag.toLowerCase() : node.tag;
       const children = VOID.has(tag) ? [] : renderNodes(node.children, components);
-      // An entry for the tag (`a`, `h1`) replaces the element, as it does in
-      // compiled MDX. Own entries only, and the props are the checked ones.
-      const Override = Object.hasOwn(components, tag) ? components[tag] : undefined;
+      // An entry for the tag (`a`, `h1`) replaces an element Markdown made, as
+      // it does in compiled MDX, but not one the body wrote as JSX. Own
+      // entries only, and the props are the checked ones.
+      const Override = !node.jsx && Object.hasOwn(components, tag) ? components[tag] : undefined;
       return createElement(Override ?? tag, elementProps(node.props, key), ...children);
     }
     const children = renderNodes(node.children, components);

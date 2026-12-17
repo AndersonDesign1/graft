@@ -53,7 +53,7 @@ import { mdxComponents } from "@/components/mdx-components";
 <MdxBody source={page.body} components={mdxComponents} />;
 ```
 
-`MdxBody` defaults to `trust: "restricted"`, which refuses `{…}` expressions, `import`, `export` and spread attributes. Rendering evaluates MDX as JavaScript on the server, so on a Studio hosted for writers, "can author a page" would otherwise mean "can execute code on the render host".
+`MdxBody` defaults to `trust: "restricted"`, which refuses `{…}` expressions, `import`, `export` and spread attributes. A restricted body is rendered from a tree of plain data and is never compiled or run, so on a Studio hosted for writers, "can author a page" does not mean "can execute code on the render host". Only `trust: "full"` compiles the body and runs it on the server.
 
 Pass `trust="full"` only when every author of the repository has commit access, and set `export const mdxTrust = "full"` in `graft.config.ts` to match. The two have to agree.
 

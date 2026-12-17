@@ -20,6 +20,12 @@ export type MdxNode =
       readonly type: "element";
       /** An HTML element name, such as `p`, `a` or `table`. */
       readonly tag: string;
+      /**
+       * Set on an element the body wrote as JSX (`<a href="/x">`), as opposed
+       * to one Markdown made (`[text](/x)`). A component map's entry for the
+       * tag replaces Markdown's elements only, as it does in compiled MDX.
+       */
+      readonly jsx?: true;
       readonly props: Readonly<Record<string, MdxPropValue>>;
       readonly children: readonly MdxNode[];
     }
