@@ -164,6 +164,14 @@ page both read the same document during one request, the index is read once.
 The Pages Router reads in one data function per page, so there is nothing to
 share.
 
+## Keep the config out of the browser
+
+`graft.config.ts` also holds your functions, so code that runs in the browser
+must not import it. Next.js runs your Server Components on the server only, so importing the config there does not reach a visitor. A site made with `graft create` still imports collections from `graft.collections.ts` in page code, so a Client Component can use them later. A site made with `graft create` keeps its collections
+in `graft.collections.ts`, which merges your own with those of any primitive
+added with `graft add`, and page code such as `lib/site.ts` imports them from there.
+Only the server module, `lib/graft.ts`, imports `graft.config.ts`.
+
 ## Show a document
 
 A page reads its document by slug and renders the body with `<MdxBody />`.

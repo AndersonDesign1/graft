@@ -48,6 +48,24 @@ if (!framework || !(framework in CLIENT_DIR)) {
   process.exit(2);
 }
 
+/** Where each framework writes its server build, for the marker check below. */
+const SERVER_DIR = {
+  astro: "dist/server",
+  "react-router": "build/server",
+  "tanstack-start": "dist/server",
+  next: ".next/server",
+  nuxt: ".output/server",
+  sveltekit: "build/server",
+};
+
+/**
+ * A side effect at the top of graft.config.ts. An unused export is tree-shaken
+ * out of a build, but a side effect is kept in every build that imports the
+ * file, so the text is in the browser bundle if and only if the browser build
+ * includes graft.config.ts (and with it the functions).
+ */
+const SERVER_ONLY_MARKER = "graft-server-only-marker";
+
 /** The Playwright the compat smokes pin, so CI installs one browser for all of them. */
 const PLAYWRIGHT = "1.63.0";
 
@@ -137,6 +155,14 @@ Inside a *component*.
 run("npm", ["install", "--no-audit", "--no-fund"]);
 run("npx", ["graft", "compile"]);
 
+// The marker `graft compile` does not need and the build must keep server-side.
+writeFileSync(
+  join(site, "graft.config.ts"),
+  `${readFileSync(join(site, "graft.config.ts"), "utf8")}
+Reflect.set(globalThis, "graftSmokeServerOnly", "${SERVER_ONLY_MARKER}");
+`,
+);
+
 // 3. Build, then type-check the way the framework does. After the build,
 // because TanStack Start writes its route tree on the first build or dev run.
 run("npm", ["run", "build"]);
@@ -164,6 +190,26 @@ if (framework === "astro") {
 } else {
   check(clientCode.length > 0, `the build wrote a browser bundle to ${CLIENT_DIR[framework]}`);
 }
+// graft.config.ts also holds the functions, so it must never reach a visitor:
+// pages import the collections from graft.collections.ts instead. Astro ships
+// no JavaScript, which the check above covers.
+const builtText = (dir) =>
+  existsSync(dir)
+    ? readdirSync(dir, { recursive: true })
+        .filter((file) => /\.(m?js|cjs|json|html)$/.test(String(file)))
+        .map((file) => readFileSync(join(dir, String(file)), "utf8"))
+        .join("\n")
+    : "";
+if (framework !== "astro") {
+  check(
+    !clientCode.includes(SERVER_ONLY_MARKER),
+    "the browser bundle does not include graft.config.ts",
+  );
+}
+check(
+  builtText(join(site, SERVER_DIR[framework])).includes(SERVER_ONLY_MARKER),
+  `the server build (${SERVER_DIR[framework]}) includes graft.config.ts`,
+);
 // What server code carries through minification: the static index's SQLite
 // import and its queries, and the Markdown parser. Not bare names such as
 // `openStaticIndex`: sdk-core's read client, which Vue and Nuxt pages run in

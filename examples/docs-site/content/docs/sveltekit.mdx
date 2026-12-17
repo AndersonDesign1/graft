@@ -107,6 +107,14 @@ export const graft = createGraft({
   bundle. Keeping the client in `$lib/server/` is what guarantees that.
 </Callout>
 
+## Keep the config out of the browser
+
+`graft.config.ts` also holds your functions, so code that runs in the browser
+must not import it. SvelteKit builds `+layout.svelte` and `+page.svelte` for the browser, and anything they import goes with them. A site made with `graft create` keeps its collections
+in `graft.collections.ts`, which merges your own with those of any primitive
+added with `graft add`, and page code such as `src/lib/site.ts` imports them from there.
+Only the server module, `src/lib/server/graft.ts`, imports `graft.config.ts`.
+
 ## Read a document
 
 <CodeBlock title="src/routes/[slug]/+page.server.ts">
