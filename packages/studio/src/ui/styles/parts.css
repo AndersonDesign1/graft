@@ -655,6 +655,11 @@
   transform: translateY(var(--space-2));
 }
 
+/* A docked bar is fixed to the screen; a transform here would hold it instead. */
+.mdx-card-bar:has(> .block-bar.is-docked) {
+  transform: none;
+}
+
 .mdx-card-bar[hidden] {
   display: none;
 }
