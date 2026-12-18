@@ -243,6 +243,32 @@
   font-weight: var(--weight-semibold);
 }
 
+/* View live: quiet beside Commit, which stays the brightest thing in the bar. */
+.top-live {
+  flex-shrink: 0;
+}
+
+/* Why View live has nowhere to go, and where to set the address. */
+.popover.live-pop {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.live-pop-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.live-pop-body {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
 /* ---- sidebar ---- */
 
 .side {
@@ -532,6 +558,30 @@
   }
 
   .top-search > span {
+    display: none;
+  }
+
+  .top-end {
+    gap: var(--space-2);
+  }
+
+  /* View live becomes an icon, 32px with the 40px target, so search keeps
+     its room; its name stays for screen readers. */
+  .top-live {
+    width: 2rem;
+    padding: 0;
+  }
+
+  .top-live::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    translate: -50% -50%;
+  }
+
+  .top-live-label {
     display: none;
   }
 }

@@ -2,6 +2,7 @@ import { LucideProvider } from "lucide-react";
 import { Toaster } from "sonner";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EditorComponentList } from "@usegraft/contracts";
+import type { SiteDto } from "../editor-types";
 import type { ContentTree } from "../types";
 import { CollectionMark } from "./components/collection-icon";
 import { CreateDialog } from "./components/create-dialog";
@@ -30,6 +31,7 @@ import { setEditorComponentSpecs } from "./components/mdx-card";
 import { CommandPalette } from "./components/palette";
 import { PublishSheet } from "./components/publish-sheet";
 import { ListPane } from "./components/list-pane";
+import { ViewLive } from "./components/view-live";
 import { AcceptInvite, SignIn } from "./components/sign-in";
 import { ConfirmProvider } from "./components/ui/confirm";
 import { Dialog, DialogContent } from "./components/ui/dialog";
@@ -147,6 +149,11 @@ function Shell({ initialBranch }: { initialBranch: string }) {
     workspace.data?.database ? "/approvals" : null,
     [workspace.data?.database],
   );
+  // The site's name and address, for View live and for Settings, Site. Kept
+  // here so a new address in Settings reaches the top bar with no reload.
+  const site = useResource<SiteDto>(workspace.data?.database ? "/site" : null, [
+    workspace.data?.database,
+  ]);
 
   // How this project's components present in the canvas.
   const editorComponents = useResource<EditorComponentList>("/editor-components");
@@ -188,8 +195,11 @@ function Shell({ initialBranch }: { initialBranch: string }) {
   // What the inbox holds: agents asking first, and changes sent for review.
   const pending = (approvals.data?.approvals.length ?? 0) + (drafts.data?.reviews.length ?? 0);
   const user = workspace.data?.user;
-  // Agent tokens are an admin's to give out; a Studio with no sign-in is its owner's.
-  const canManageAgents = workspace.data ? !user || user.scopes.includes("studio:settings") : false;
+  // Agent tokens and the site's address are an admin's to set; a Studio with
+  // no sign-in is its owner's.
+  const canManageSettings = workspace.data
+    ? !user || user.scopes.includes("studio:settings")
+    : false;
 
   let main: React.ReactNode;
   if (route.view === "entry" && route.collection && route.slug) {
@@ -249,7 +259,15 @@ function Shell({ initialBranch }: { initialBranch: string }) {
       </RequiresDatabase>
     );
   } else if (route.view === "settings") {
-    main = <SettingsView branch={branch} theme={theme} setTheme={setTheme} tree={tree.data} />;
+    main = (
+      <SettingsView
+        branch={branch}
+        theme={theme}
+        setTheme={setTheme}
+        tree={tree.data}
+        site={site}
+      />
+    );
   } else main = <HomeView />;
 
   const userName = user?.name ?? user?.id ?? "Local editor";
@@ -269,7 +287,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
       devOpen={devOpen}
       onToggleDev={() => setDevOpen((v) => !v)}
       pending={pending}
-      canManageAgents={canManageAgents}
+      canManageAgents={canManageSettings}
     />
   );
 
@@ -334,6 +352,11 @@ function Shell({ initialBranch }: { initialBranch: string }) {
               </button>
 
               <div className="top-end">
+                <ViewLive
+                  database={workspace.data?.database}
+                  site={site}
+                  canManageSite={canManageSettings}
+                />
                 {publish ? (
                   <button
                     type="button"
