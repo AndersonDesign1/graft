@@ -1,6 +1,13 @@
 {
   "component": "Picture",
   "label": "Picture",
+  "about": "One image with an optional caption under it.",
+  "useFor": "A photo, a screenshot or a diagram that helps the text around it.",
+  "howTo": [
+    "Select the block and add the image address under Details.",
+    "Describe the image in the alt text for people who cannot see it.",
+    "Set the width in pixels, or pick Full width."
+  ],
   "titleProp": "alt",
   "linkProp": "src",
   "hideProps": ["width"],

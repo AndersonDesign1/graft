@@ -1,6 +1,13 @@
 {
   "component": "Button",
   "label": "Button",
+  "about": "A single button that takes visitors to another page.",
+  "useFor": "The one thing you want a visitor to do next, like booking or getting in touch.",
+  "howTo": [
+    "Type the button words inside the block.",
+    "Select the block to set the link, style and alignment.",
+    "Use Filled for the main action and Outline for a second one."
+  ],
   "linkProp": "link",
   "hideProps": ["variant", "align"],
   "snippet": "<Button link=\"\" variant=\"filled\" align=\"left\">\nGet in touch\n</Button>",
