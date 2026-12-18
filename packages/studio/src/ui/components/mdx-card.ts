@@ -170,14 +170,13 @@ function renderAttributes(attributes: MdxElement["attributes"]): HTMLElement {
 /** The bar's height and the gap under it, in pixels: what it needs above a block. */
 const BAR_ROOM = 56;
 
-/** Pixels between the top of an element and the top of the box it scrolls in. */
-function roomAbove(node: HTMLElement): number {
+/** The nearest box that scrolls this element, or null for the page itself. */
+function scrollerOf(node: HTMLElement): HTMLElement | null {
   let scroller = node.parentElement;
   while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
     scroller = scroller.parentElement;
   }
-  const top = scroller ? scroller.getBoundingClientRect().top : 0;
-  return node.getBoundingClientRect().top - top;
+  return scroller;
 }
 
 /**
@@ -192,7 +191,7 @@ class MdxCardView implements NodeView {
   /** What `render` replaces. The bar's host sits beside it, so a re-render never moves focus out of the bar. */
   private readonly content: HTMLElement;
   /** The settings bar, while the block is selected and its declaration lists settings. */
-  private bar: { host: HTMLElement; view: MountedBlockBar } | null = null;
+  private bar: { host: HTMLElement; view: MountedBlockBar; stop: () => void } | null = null;
 
   constructor(
     private node: ProseNode,
@@ -239,20 +238,19 @@ class MdxCardView implements NodeView {
       return;
     }
     if (!this.bar) {
+      // The bar lives outside the editor's markup, laid over the block. A
+      // dropdown marks the rest of the page inert while it is open, and inside
+      // the editor those marks land on its paragraphs: ProseMirror reads them
+      // as edits, moves the selection off this block and the bar closes.
       const host = el("div", "mdx-card-bar");
-      // A press in the bar must not move the editor's selection: the browser
-      // would place a caret in the document, ProseMirror would select text
-      // instead of this block, and the bar would close under the pointer.
+      // A press in the bar must not move the editor's selection or focus.
       // Fields keep their press so they can take focus.
       host.addEventListener("mousedown", (event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target?.closest("input, textarea, select")) event.preventDefault();
       });
-      // Above the block, unless the block sits at the top of what scrolls and
-      // the bar would be cut off there: then below it.
-      host.classList.toggle("is-below", roomAbove(this.dom) < BAR_ROOM);
-      this.dom.prepend(host);
-      this.bar = { host, view: mountBlockBar(host) };
+      this.dom.ownerDocument.body.append(host);
+      this.bar = { host, view: mountBlockBar(host), stop: this.followBlock(host) };
     }
     this.bar.view.render({
       source: this.source(),
@@ -263,8 +261,55 @@ class MdxCardView implements NodeView {
     });
   }
 
+  /**
+   * Keep the bar on the block: above it, or below it when the block sits at
+   * the top of what scrolls; hidden while the block is scrolled out of view.
+   * Tab from the selected block moves into the bar, so it can be reached
+   * without a pointer. Returns what stops all of it.
+   */
+  private followBlock(host: HTMLElement): () => void {
+    const scroller = scrollerOf(this.dom);
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const block = this.dom.getBoundingClientRect();
+      const box = scroller?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+      const below = block.top - box.top < BAR_ROOM;
+      host.classList.toggle("is-below", below);
+      host.style.left = `${block.left}px`;
+      host.style.width = `${block.width}px`;
+      host.style.top = `${below ? block.bottom : block.top}px`;
+      host.hidden = block.bottom < box.top || block.top > box.bottom;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.shiftKey || !this.selected) return;
+      const first = host.querySelector<HTMLElement>("button, input");
+      if (!first) return;
+      event.preventDefault();
+      first.focus();
+    };
+    place();
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resize?.observe(this.dom);
+    resize?.observe(this.view.dom);
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
+    this.view.dom.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize?.disconnect();
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+      this.view.dom.removeEventListener("keydown", onKey);
+    };
+  }
+
   private unmountBar(): void {
     if (!this.bar) return;
+    this.bar.stop();
     this.bar.view.unmount();
     this.bar.host.remove();
     this.bar = null;
@@ -367,15 +412,11 @@ class MdxCardView implements NodeView {
   }
 
   /**
-   * Keep ProseMirror out of the textarea while it is open, and out of the
-   * bar always: a key typed in the size box must not reach the editor's
-   * keymap, where Backspace deletes the selected block.
+   * Keep ProseMirror out of the textarea while it is open. The bar sits
+   * outside the editor, so keys typed there never reach its keymap.
    */
-  stopEvent(event: Event): boolean {
-    if (this.editing) return true;
-    return Boolean(
-      this.bar && event.target instanceof Node && this.bar.host.contains(event.target),
-    );
+  stopEvent(): boolean {
+    return this.editing;
   }
 
   ignoreMutation(): boolean {

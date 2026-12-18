@@ -209,6 +209,25 @@ describe("the block's settings bar", () => {
     expect(fieldPress.defaultPrevented).toBe(false);
   });
 
+  it("lays the bar over the block from outside the editor, and Tab moves into it", () => {
+    mount('<Callout type="warning" title="Careful">\nMind the gap.\n</Callout>');
+    select();
+    const barHost = document.querySelector<HTMLElement>(".mdx-card-bar")!;
+    // A dropdown marks everything outside itself inert; inside the editor
+    // those marks would read as edits and move the selection off the block.
+    expect(view.dom.contains(barHost)).toBe(false);
+    expect(barHost.style.top).not.toBe("");
+
+    view.focus();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => {
+      view.dom.dispatchEvent(tab);
+    });
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(button("KindWarning"));
+    expect(view.state.selection).toBeInstanceOf(NodeSelection);
+  });
+
   it("leaves a block with no settings as it was", () => {
     mount("<Plain>\nWords.\n</Plain>");
     select();

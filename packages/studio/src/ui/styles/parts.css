@@ -638,20 +638,25 @@
   background: transparent;
 }
 
-/* As wide as the block and no wider; only the bar itself takes clicks. */
+/*
+ * Laid over the block from outside the editor: the script sets top, left
+ * and width from the block. As wide as the block and no wider; only the bar
+ * itself takes clicks.
+ */
 .mdx-card-bar {
-  position: absolute;
-  bottom: calc(100% + var(--space-2));
-  left: 0;
-  right: 0;
+  position: fixed;
   z-index: 10;
   display: flex;
   pointer-events: none;
+  transform: translateY(calc(-100% - var(--space-2)));
 }
 
 .mdx-card-bar.is-below {
-  top: calc(100% + var(--space-2));
-  bottom: auto;
+  transform: translateY(var(--space-2));
+}
+
+.mdx-card-bar[hidden] {
+  display: none;
 }
 
 .mdx-card-bar.is-below .block-bar {
