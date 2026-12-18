@@ -17418,6 +17418,8 @@ function VersionC() {
 		]
 	});
 }
+/** The left edge of a block, counting a wide picture that reaches past it. */
+var edge = (blk) => Math.min(blk.getBoundingClientRect().left, ...[...blk.querySelectorAll(".picture-frame, .hero")].map((el) => el.getBoundingClientRect().left));
 /** A block's settings, in a pop-up beside it. Every change shows on the page straight away. */
 function SettingsPop(props) {
 	const { s, item } = props;
@@ -17442,8 +17444,8 @@ function SettingsPop(props) {
 			if (room >= w + 24) {
 				left = r.right + 16;
 				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
-			} else if (r.left - w - 16 >= 12) {
-				left = r.left - w - 16;
+			} else if (edge(blk) - w - 16 >= 12) {
+				left = edge(blk) - w - 16;
 				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
 			} else {
 				left = Math.min(Math.max(16, r.left), window.innerWidth - w - 16);

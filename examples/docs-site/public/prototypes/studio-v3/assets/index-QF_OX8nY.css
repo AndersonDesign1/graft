@@ -3408,7 +3408,7 @@ p {
 /* Settings pop-up beside a block */
 .pop {
   position: fixed;
-  z-index: 50;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   width: 380px;
