@@ -55,6 +55,9 @@ export {
   LogOutIcon as IconSignOut,
 } from "lucide-react";
 
+// a block's settings bar
+export { MinusIcon as IconMinus } from "lucide-react";
+
 // status / meaning
 export {
   TriangleAlertIcon as IconWarning,
