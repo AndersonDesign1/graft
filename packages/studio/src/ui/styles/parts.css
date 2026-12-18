@@ -630,6 +630,14 @@
   outline-offset: 2px;
 }
 
+/* A selected block is shown by its outline, not by the browser's text
+   highlight across its label and the bar's buttons. The source textarea
+   keeps its own selection. */
+.rich .ProseMirror .mdx-card :not(textarea)::selection,
+.mdx-card-bar ::selection {
+  background: transparent;
+}
+
 /* As wide as the block and no wider; only the bar itself takes clicks. */
 .mdx-card-bar {
   position: absolute;

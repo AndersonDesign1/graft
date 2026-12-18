@@ -195,6 +195,20 @@ describe("the block's settings bar", () => {
     expect(bar()).toBeNull();
   });
 
+  it("keeps a press in the bar from moving the editor's selection, but lets a field take it", () => {
+    mount('<Callout type="warning" title="Careful">\nMind the gap.\n</Callout>');
+    select();
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    button("KindWarning").dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+
+    click(button("Title"));
+    const field = document.querySelector<HTMLInputElement>(".block-bar-field input");
+    const fieldPress = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    field?.dispatchEvent(fieldPress);
+    expect(fieldPress.defaultPrevented).toBe(false);
+  });
+
   it("leaves a block with no settings as it was", () => {
     mount("<Plain>\nWords.\n</Plain>");
     select();

@@ -240,6 +240,14 @@ class MdxCardView implements NodeView {
     }
     if (!this.bar) {
       const host = el("div", "mdx-card-bar");
+      // A press in the bar must not move the editor's selection: the browser
+      // would place a caret in the document, ProseMirror would select text
+      // instead of this block, and the bar would close under the pointer.
+      // Fields keep their press so they can take focus.
+      host.addEventListener("mousedown", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target?.closest("input, textarea, select")) event.preventDefault();
+      });
       // Above the block, unless the block sits at the top of what scrolls and
       // the bar would be cut off there: then below it.
       host.classList.toggle("is-below", roomAbove(this.dom) < BAR_ROOM);
