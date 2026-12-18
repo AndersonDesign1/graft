@@ -14,7 +14,6 @@ import type { EditorSetting } from "@usegraft/contracts";
 import { Menu as MenuPrimitive } from "@base-ui-components/react/menu";
 import { LucideProvider } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { readBlock, type Block } from "../lib/component-block";
 import {
@@ -122,9 +121,9 @@ export function BlockBar({ source, name, settings, onChange, onLeave }: BlockBar
       )}
     </div>
   );
-  // Docked at the foot of the screen, the bar leaves the editor's scroller,
-  // which may hold it in place of the viewport.
-  return narrow ? createPortal(bar, document.body) : bar;
+  // The host already sits outside the editor, so a bar docked at the foot of
+  // the screen stays in it: hiding the host hides the bar, and Tab finds it.
+  return bar;
 }
 
 /** A control the bar can't use because the source sets it with code. */

@@ -156,8 +156,11 @@ function readOpenTag(
       for (; j < source.length; j++) {
         const c = source[j]!;
         if (c === '"' || c === "'" || c === "`") {
-          const end = source.indexOf(c, j + 1);
-          if (end === -1) return null;
+          // Step over the string, skipping escaped characters as the card's
+          // own parser does, so `"a\" }"` does not end the expression early.
+          let end = j + 1;
+          while (end < source.length && source[end] !== c) end += source[end] === "\\" ? 2 : 1;
+          if (end >= source.length) return null;
           j = end;
         } else if (c === "{") depth++;
         else if (c === "}" && --depth === 0) break;
