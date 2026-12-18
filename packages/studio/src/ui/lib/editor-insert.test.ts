@@ -6,7 +6,7 @@
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { describe, expect, it } from "vitest";
-import { insertTransaction } from "./editor-insert";
+import { canInsert, insertTransaction, registerInserter, subscribeInserter } from "./editor-insert";
 
 const schema = new Schema({
   nodes: {
@@ -76,5 +76,17 @@ describe("insertTransaction", () => {
     expect(outline(tr.doc)).toEqual(["Intro", "A line"]);
     // "Intro" fills 0 to 7; "A line" opens at 7 and its text ends at 14.
     expect(tr.selection.toJSON()).toEqual({ type: "text", anchor: 14, head: 14 });
+  });
+});
+
+describe("registerInserter", () => {
+  it("tells listeners when an editor starts and stops taking inserts", () => {
+    const heard: boolean[] = [];
+    const stop = subscribeInserter(() => heard.push(canInsert()));
+    const unregister = registerInserter(() => {});
+    unregister();
+    stop();
+    registerInserter(() => {})();
+    expect(heard).toEqual([true, false]);
   });
 });

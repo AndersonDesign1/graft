@@ -23,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ import { useAutosave } from "../lib/autosave";
 import { labelOf, problemsFromServer, problemsIn, titleField } from "../lib/fields";
 import { compareRoundTrip, describeFidelity, type FidelityResult } from "../lib/fidelity";
 import { relativeTime } from "../lib/format";
+import { canInsert, subscribeInserter } from "../lib/editor-insert";
 import { shortcut } from "../lib/keys";
 import { entryPublishBody } from "../lib/reviewed";
 import { buildForm, composeData, sameValue } from "../lib/schema-form";
@@ -581,6 +583,7 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
     : entry.status;
   const others = fields.filter((field) => field !== headline);
   const bodyAsSource = fidelity !== null && !fidelity.lossless;
+  const editorReady = useSyncExternalStore(subscribeInserter, canInsert, () => false);
   const action = publish;
   const saveLabel = saveText(
     autosave.state,
@@ -842,6 +845,8 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
                     <Button
                       variant="outline"
                       className="add-block"
+                      // The editor takes inserts only once it has loaded.
+                      disabled={!editorReady}
                       onClick={() => openBlockPicker({ at: "end" })}
                     >
                       <IconPlus />
