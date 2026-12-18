@@ -168,6 +168,56 @@ export type RegistryFileRole = z.infer<typeof RegistryFileRole>;
  * Everything is optional. A component with no declaration still renders — it
  * gets the generic card, which is what every component got before this existed.
  */
+/**
+ * One prop an editor can change from the block's own bar, without opening its
+ * source. A choice is a dropdown, a size in pixels is a number box with common
+ * sizes, text and links sit in a small panel with the block's words. Studio
+ * builds every control from this, so a new component needs a declaration, not
+ * new editor code.
+ */
+export const EditorSetting = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("choice"),
+    prop: z.string().min(1),
+    label: z.string().min(1),
+    options: z
+      .array(
+        z.object({
+          value: z.string(),
+          label: z.string().min(1),
+          /** One line under the option, for when its label is not enough. */
+          help: z.string().optional(),
+        }),
+      )
+      .min(2),
+    /** The value the component uses when the prop is missing. Defaults to the first option. */
+    default: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("px"),
+    prop: z.string().min(1),
+    label: z.string().min(1),
+    min: z.number().int().nonnegative(),
+    max: z.number().int().positive(),
+    step: z.number().int().positive().default(1),
+    /** The sizes the box lists, in pixels. */
+    presets: z.array(z.number().int().positive()).default([]),
+    /** The size the component uses when the prop is missing. */
+    default: z.number().int().positive(),
+    /** Offer a "full width" choice, written as this value (e.g. "full"). */
+    full: z.object({ value: z.string().min(1), label: z.string().min(1) }).optional(),
+  }),
+  z.object({
+    kind: z.enum(["text", "link"]),
+    prop: z.string().min(1),
+    label: z.string().min(1),
+    /** One line under the field. */
+    help: z.string().optional(),
+    placeholder: z.string().optional(),
+  }),
+]);
+export type EditorSetting = z.infer<typeof EditorSetting>;
+
 export const EditorComponentSpec = z.object({
   /** The JSX name this describes, e.g. "Callout". */
   component: z.string().min(1),
@@ -207,6 +257,12 @@ export const EditorComponentSpec = z.object({
    * written the block way for exactly this reason.
    */
   snippet: z.string().min(1).optional(),
+  /**
+   * The props an editor can change from the block's bar, in the order they
+   * show. A prop written as an expression (`items={…}`) can't be set this way
+   * and is left to the block's source.
+   */
+  settings: z.array(EditorSetting).default([]),
 });
 export type EditorComponentSpec = z.infer<typeof EditorComponentSpec>;
 
