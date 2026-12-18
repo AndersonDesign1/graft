@@ -4085,8 +4085,7 @@ p {
 }
 
 .swatch-background-soft {
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: color-mix(in srgb, var(--foreground) 30%, transparent);
 }
 
 .pop-words {
