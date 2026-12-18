@@ -894,6 +894,13 @@
   .block-bar.is-docked .block-bar-step::before {
     content: none;
   }
+
+  /* iOS Safari zooms the page into a field under 16px. The words panel is
+     portaled out of the bar, so it is named on its own. */
+  .block-bar.is-docked .block-bar-px-input,
+  .block-bar-words .input {
+    font-size: var(--text-base);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

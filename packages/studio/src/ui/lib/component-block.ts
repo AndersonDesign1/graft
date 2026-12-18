@@ -45,6 +45,8 @@ export interface Block {
   name: string;
   props: BlockProp[];
   selfClosing: boolean;
+  /** Just past the component's name in the opening tag. */
+  nameEnd: number;
   /** Index of the `>` (or the `/` of `/>`) that ends the opening tag. */
   openEnd: number;
   /** The body sits between these two offsets; empty for a self-closing block. */
@@ -67,6 +69,16 @@ const OPEN_TAG = /^<([A-Z][\w.]*)(?=[\s>/]|$)/;
 const NAME_START = /[A-Za-z_$]/;
 const NAME_CHAR = /[\w.$:-]/;
 
+/** A component name as a pattern that matches only that name. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** A closing tag for `name`, with the whitespace MDX allows before its `>`. */
+function closeTag(name: string): RegExp {
+  return new RegExp(`</${escapeRegExp(name)}\\s*>`, "g");
+}
+
 function lines(text: string): string[] {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 }
@@ -78,36 +90,50 @@ function lines(text: string): string[] {
 function readOpenTag(
   source: string,
   from: number,
-): { name: string; props: BlockProp[]; end: number; selfClosing: boolean } | null {
+): {
+  name: string;
+  props: BlockProp[];
+  nameEnd: number;
+  end: number;
+  selfClosing: boolean;
+} | null {
   const head = OPEN_TAG.exec(source.slice(from));
   if (!head) return null;
   const name = head[1]!;
-  let i = from + head[0].length;
+  const nameEnd = from + head[0].length;
+  let i = nameEnd;
   const props: BlockProp[] = [];
   for (;;) {
     const start = i;
     while (i < source.length && /\s/.test(source[i]!)) i++;
     const ch = source[i];
     if (ch === undefined) return null;
-    if (ch === ">") return { name, props, end: i, selfClosing: false };
-    if (ch === "/" && source[i + 1] === ">") return { name, props, end: i, selfClosing: true };
+    if (ch === ">") return { name, props, nameEnd, end: i, selfClosing: false };
+    if (ch === "/" && source[i + 1] === ">") {
+      return { name, props, nameEnd, end: i, selfClosing: true };
+    }
     if (!NAME_START.test(ch) || i === start) return null;
     const nameStart = i;
     while (i < source.length && NAME_CHAR.test(source[i]!)) i++;
     const propName = source.slice(nameStart, i);
-    if (source[i] !== "=") {
+    const nameStop = i;
+    // MDX allows spaces around `=`, as in `type = "warning"`.
+    let j = i;
+    while (j < source.length && /\s/.test(source[j]!)) j++;
+    if (source[j] !== "=") {
       props.push({
         name: propName,
         value: "",
         kind: "flag",
         start,
-        end: i,
-        valueStart: i,
-        valueEnd: i,
+        end: nameStop,
+        valueStart: nameStop,
+        valueEnd: nameStop,
       });
       continue;
     }
-    i++;
+    i = j + 1;
+    while (i < source.length && /\s/.test(source[i]!)) i++;
     const open = source[i];
     if (open === '"' || open === "'") {
       const close = source.indexOf(open, i + 1);
@@ -220,7 +246,6 @@ function blockEnd(body: string, from: number, name: string): number {
     return nl === -1 ? body.length : nl + 1;
   };
   if (tag.selfClosing) return lineEnd(tag.end);
-  const close = `</${name}>`;
   let depth = 1;
   let fence: string | null = null;
   let at = tag.end + 1;
@@ -235,18 +260,15 @@ function blockEnd(body: string, from: number, name: string): number {
     } else if (fenceMark) {
       fence = fenceMark;
     } else {
-      const opens = new RegExp(`<${name.replace(/\./g, "\\.")}(?=[\\s>])`, "g");
+      const opens = new RegExp(`<${escapeRegExp(name)}(?=[\\s>])`, "g");
       let m: RegExpExecArray | null;
       const events: { at: number; d: number }[] = [];
       while ((m = opens.exec(line))) {
         const t = readOpenTag(body, at + m.index);
         if (t && !t.selfClosing) events.push({ at: m.index, d: 1 });
       }
-      let c = line.indexOf(close);
-      while (c !== -1) {
-        events.push({ at: c, d: -1 });
-        c = line.indexOf(close, c + close.length);
-      }
+      const closes = closeTag(name);
+      while ((m = closes.exec(line))) events.push({ at: m.index, d: -1 });
       events.sort((a, b) => a.at - b.at);
       for (const e of events) {
         depth += e.d;
@@ -261,7 +283,9 @@ function blockEnd(body: string, from: number, name: string): number {
 
 /** Read one component block, or null if it is not one this module can edit. */
 export function readBlock(source: string): Block | null {
-  const tag = readOpenTag(source, 0);
+  // A block can keep the indent or blank lines it had before its tag.
+  const lead = /^\s*/.exec(source)![0].length;
+  const tag = readOpenTag(source, lead);
   if (!tag) return null;
   if (tag.selfClosing) {
     const rest = source.slice(tag.end + 2);
@@ -270,6 +294,7 @@ export function readBlock(source: string): Block | null {
       name: tag.name,
       props: tag.props,
       selfClosing: true,
+      nameEnd: tag.nameEnd,
       openEnd: tag.end,
       bodyStart: tag.end + 2,
       bodyEnd: tag.end + 2,
@@ -277,16 +302,21 @@ export function readBlock(source: string): Block | null {
       source,
     };
   }
-  const close = `</${tag.name}>`;
-  const closeAt = source.lastIndexOf(close);
+  let closeAt = -1;
+  let closeEnd = -1;
+  for (const m of source.matchAll(closeTag(tag.name))) {
+    closeAt = m.index;
+    closeEnd = m.index + m[0].length;
+  }
   if (closeAt === -1 || closeAt < tag.end) return null;
-  if (source.slice(closeAt + close.length).trim() !== "") return null;
+  if (source.slice(closeEnd).trim() !== "") return null;
   const bodyStart = tag.end + 1;
   const raw = source.slice(bodyStart, closeAt);
   return {
     name: tag.name,
     props: tag.props,
     selfClosing: false,
+    nameEnd: tag.nameEnd,
     openEnd: tag.end,
     bodyStart,
     bodyEnd: closeAt,
@@ -348,7 +378,7 @@ export function writeBlock(source: string, edit: BlockEdit): string | null {
   if (insertText) {
     // After the last prop, or straight after the name: never inside the
     // whitespace before `>`, so a tag split over lines keeps its shape.
-    const where = block.props.at(-1)?.end ?? tagNameEnd(source);
+    const where = block.props.at(-1)?.end ?? block.nameEnd;
     splices.push({ start: where, end: where, text: insertText });
   }
 
@@ -356,10 +386,6 @@ export function writeBlock(source: string, edit: BlockEdit): string | null {
   let out = source;
   for (const s of splices) out = out.slice(0, s.start) + s.text + out.slice(s.end);
   return out;
-}
-
-function tagNameEnd(source: string): number {
-  return OPEN_TAG.exec(source)![0].length;
 }
 
 /** The child blocks of a container (each Step in Steps, each Tab in Tabs), as segments. */

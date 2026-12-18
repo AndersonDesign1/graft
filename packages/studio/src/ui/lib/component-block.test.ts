@@ -66,6 +66,15 @@ describe("splitSegments", () => {
     expect(splitSegments(body)).toEqual([{ kind: "markdown", source: body }]);
   });
 
+  it("matches a dotted name only as written", () => {
+    // An unescaped dot in the pattern would count <AxB> as another <A.B>.
+    const body = "<A.B>\n<AxB>\ninner\n</AxB>\n</A.B>\nafter\n";
+    expect(splitSegments(body).map((s) => s.source)).toEqual([
+      "<A.B>\n<AxB>\ninner\n</AxB>\n</A.B>\n",
+      "after\n",
+    ]);
+  });
+
   it("ends a block at its own closing tag when the same name nests", () => {
     const body = "<Box>\n<Box>\ninner\n</Box>\n</Box>\nafter\n";
     const [block, rest] = splitSegments(body);
@@ -144,6 +153,52 @@ describe("writeBlock", () => {
     expect(writeBlock(callout, { props: { label: 'Say "yes" first' } })).toBe(
       `<Callout label='Say "yes" first' type="danger">\n\nIt cannot be undone.\n\n</Callout>\n`,
     );
+  });
+
+  it("reads spaces around = and splices only the value", () => {
+    const source = '<Callout type = "warning" title =\n  "Heads up">\nText.\n</Callout>\n';
+    const block = readBlock(source)!;
+    expect(block.props.map((p) => [p.name, p.value, p.kind])).toEqual([
+      ["type", "warning", "string"],
+      ["title", "Heads up", "string"],
+    ]);
+    expect(writeBlock(source, { props: { type: "danger", title: "Careful" } })).toBe(
+      '<Callout type = "danger" title =\n  "Careful">\nText.\n</Callout>\n',
+    );
+    expect(writeBlock(source, { props: { type: null } })).toBe(
+      '<Callout title =\n  "Heads up">\nText.\n</Callout>\n',
+    );
+  });
+
+  it("keeps a bare flag that a later prop follows", () => {
+    const source = '<Callout open type="note">\nText.\n</Callout>\n';
+    expect(readBlock(source)!.props.map((p) => [p.name, p.kind])).toEqual([
+      ["open", "flag"],
+      ["type", "string"],
+    ]);
+    expect(writeBlock(source, { props: { open: null } })).toBe(
+      '<Callout type="note">\nText.\n</Callout>\n',
+    );
+  });
+
+  it("edits a block with whitespace before its tag and keeps that whitespace", () => {
+    const source = '\n  <Callout type="note">\nText.\n</Callout>\n';
+    expect(readBlock(source)?.body).toBe("Text.");
+    expect(writeBlock(source, { props: { type: "danger" } })).toBe(
+      '\n  <Callout type="danger">\nText.\n</Callout>\n',
+    );
+    expect(writeBlock("\n  <Callout>\nText.\n</Callout>\n", { props: { type: "note" } })).toBe(
+      '\n  <Callout type="note">\nText.\n</Callout>\n',
+    );
+  });
+
+  it("reads a closing tag with space before its >", () => {
+    const source = '<Callout type="note">\nText.\n</Callout >\n';
+    expect(readBlock(source)?.body).toBe("Text.");
+    expect(writeBlock(source, { body: "New text." })).toBe(
+      '<Callout type="note">\nNew text.\n</Callout >\n',
+    );
+    expect(splitSegments(`${source}after\n`).map((s) => s.kind)).toEqual(["component", "markdown"]);
   });
 
   it("refuses to overwrite an expression", () => {
