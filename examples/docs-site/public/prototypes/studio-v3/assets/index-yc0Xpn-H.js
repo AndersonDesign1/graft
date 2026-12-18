@@ -13958,7 +13958,8 @@ function FormatBar() {
 			const sel = document.getSelection();
 			if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return setSpot(null);
 			const range = sel.getRangeAt(0);
-			if (!(range.commonAncestorContainer instanceof Element ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest("[data-rich]")) return setSpot(null);
+			const host = (range.commonAncestorContainer instanceof Element ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest("[data-rich]");
+			if (!host || !(host === document.activeElement || host.contains(document.activeElement))) return setSpot(null);
 			const r = range.getBoundingClientRect();
 			const a = (sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement)?.closest("a");
 			setSpot({
@@ -13969,8 +13970,15 @@ function FormatBar() {
 				link: a?.getAttribute("href") ?? null
 			});
 		};
+		const later = () => setTimeout(read, 0);
 		document.addEventListener("selectionchange", read);
-		return () => document.removeEventListener("selectionchange", read);
+		document.addEventListener("focusin", later);
+		document.addEventListener("focusout", later);
+		return () => {
+			document.removeEventListener("selectionchange", read);
+			document.removeEventListener("focusin", later);
+			document.removeEventListener("focusout", later);
+		};
 	}, [linking]);
 	if (!spot) return null;
 	const run = (cmd, value) => {
@@ -17433,6 +17441,9 @@ function SettingsPop(props) {
 			let left;
 			if (room >= w + 24) {
 				left = r.right + 16;
+				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
+			} else if (r.left - w - 16 >= 12) {
+				left = r.left - w - 16;
 				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
 			} else {
 				left = Math.min(Math.max(16, r.left), window.innerWidth - w - 16);

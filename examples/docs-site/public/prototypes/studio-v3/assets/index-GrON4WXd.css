@@ -3356,7 +3356,10 @@ p {
 }
 
 .picker-example {
-  max-height: 260px;
+  display: flex;
+  align-items: center;
+  min-height: 200px;
+  max-height: 240px;
   overflow: hidden;
   padding: var(--space-5);
   border-radius: 14px;
@@ -3365,7 +3368,7 @@ p {
 }
 
 .picker-example .page {
-  zoom: 0.8;
+  zoom: 0.55;
 }
 
 .picker-example .blk {
@@ -3900,4 +3903,8 @@ p {
   .site-body {
     padding: var(--space-6) var(--space-5) var(--space-12);
   }
+}
+
+.picker-example .page {
+  width: 100%;
 }
