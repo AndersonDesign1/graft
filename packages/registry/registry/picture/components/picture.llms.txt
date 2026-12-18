@@ -4,10 +4,11 @@ MDX block at `components/Picture.tsx`, registered in the generated
 `components/mdx-components.ts` map. The body is the caption:
 
     <Picture src="pages/home/shopfront.jpg" alt="The green shop front on Market Street" width="800">
-
     Open every day from seven.
-
     </Picture>
+
+Keep the text on the lines between the tags, with no blank line, so Studio
+shows the block as one card.
 
 `src` is an asset key (served at `/<key>` from the public folder), a path, or
 a full web address. With no `src` the block renders nothing.

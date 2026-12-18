@@ -4,10 +4,11 @@ MDX block at `components/Hero.tsx`, registered in the generated
 `components/mdx-components.ts` map. Put it at the top of a page:
 
     <Hero title="Fresh bread, every morning" size="52" align="center" background="soft" button="See the menu" link="/menu">
-
     Baked before seven and sold until it runs out.
-
     </Hero>
+
+Keep the text on the lines between the tags, with no blank line, so Studio
+shows the block as one card.
 
 `size` is the heading size in pixels, from 20 to 96 (default 52). `align` is
 `left` or `center` (default `center`), and `background` is `none`, `soft` or

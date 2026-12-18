@@ -147,6 +147,9 @@ describe("registry snippets", () => {
       expect(snippet.split("\n")[0], `${file}: opening tag alone on its line`).toBe(
         snippet.slice(0, (block?.openEnd ?? -1) + 1),
       );
+      // The rich editor splits a block at a blank line inside it, so the
+      // inserted block would show as loose source instead of one card.
+      expect(snippet, `${file}: no blank line inside the block`).not.toMatch(/\n\s*\n/);
     }
   });
 

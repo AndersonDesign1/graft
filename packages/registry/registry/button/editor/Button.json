@@ -3,7 +3,7 @@
   "label": "Button",
   "linkProp": "link",
   "hideProps": ["variant", "align"],
-  "snippet": "<Button link=\"\" variant=\"filled\" align=\"left\">\n\nGet in touch\n\n</Button>",
+  "snippet": "<Button link=\"\" variant=\"filled\" align=\"left\">\nGet in touch\n</Button>",
   "settings": [
     {
       "kind": "link",
@@ -17,8 +17,16 @@
       "prop": "variant",
       "label": "Style",
       "options": [
-        { "value": "filled", "label": "Filled", "help": "For the main thing to do." },
-        { "value": "outline", "label": "Outline", "help": "For a second, quieter choice." }
+        {
+          "value": "filled",
+          "label": "Filled",
+          "help": "For the main thing to do."
+        },
+        {
+          "value": "outline",
+          "label": "Outline",
+          "help": "For a second, quieter choice."
+        }
       ],
       "default": "filled"
     },
@@ -27,8 +35,14 @@
       "prop": "align",
       "label": "Alignment",
       "options": [
-        { "value": "left", "label": "Left" },
-        { "value": "center", "label": "Centre" }
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Centre"
+        }
       ],
       "default": "left"
     }

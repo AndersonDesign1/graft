@@ -4,7 +4,7 @@
   "titleProp": "title",
   "linkProp": "link",
   "hideProps": ["size", "align", "background"],
-  "snippet": "<Hero title=\"Say what you do in a few words\" size=\"52\" align=\"center\" background=\"soft\" button=\"Find out more\" link=\"\">\n\nOne or two sentences that tell people why they should stay.\n\n</Hero>",
+  "snippet": "<Hero title=\"Say what you do in a few words\" size=\"52\" align=\"center\" background=\"soft\" button=\"Find out more\" link=\"\">\nOne or two sentences that tell people why they should stay.\n</Hero>",
   "settings": [
     {
       "kind": "px",
@@ -21,8 +21,14 @@
       "prop": "align",
       "label": "Alignment",
       "options": [
-        { "value": "left", "label": "Left" },
-        { "value": "center", "label": "Centre" }
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Centre"
+        }
       ],
       "default": "center"
     },
@@ -31,9 +37,20 @@
       "prop": "background",
       "label": "Background",
       "options": [
-        { "value": "none", "label": "None" },
-        { "value": "soft", "label": "Soft", "help": "A light shade from your site's theme." },
-        { "value": "bold", "label": "Bold", "help": "A strong colour from your site's theme." }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "soft",
+          "label": "Soft",
+          "help": "A light shade from your site's theme."
+        },
+        {
+          "value": "bold",
+          "label": "Bold",
+          "help": "A strong colour from your site's theme."
+        }
       ],
       "default": "soft"
     },

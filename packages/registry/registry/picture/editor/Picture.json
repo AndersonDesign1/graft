@@ -4,7 +4,7 @@
   "titleProp": "alt",
   "linkProp": "src",
   "hideProps": ["width"],
-  "snippet": "<Picture src=\"\" alt=\"\" width=\"800\">\n\nA short caption, or leave this empty.\n\n</Picture>",
+  "snippet": "<Picture src=\"\" alt=\"\" width=\"800\">\nA short caption, or leave this empty.\n</Picture>",
   "settings": [
     {
       "kind": "link",
@@ -29,7 +29,10 @@
       "step": 20,
       "presets": [320, 480, 640, 720, 800],
       "default": 800,
-      "full": { "value": "full", "label": "Full width" }
+      "full": {
+        "value": "full",
+        "label": "Full width"
+      }
     }
   ]
 }

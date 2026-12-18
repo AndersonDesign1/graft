@@ -4,10 +4,11 @@ MDX block at `components/Button.tsx`, registered in the generated
 `components/mdx-components.ts` map. The body is the button's words:
 
     <Button link="/contact" variant="filled" align="left">
-
     Book a table
-
     </Button>
+
+Keep the text on the lines between the tags, with no blank line, so Studio
+shows the block as one card.
 
 `link` is a path like `/contact` or a full web address. `variant` is `filled`
 for the main thing to do or `outline` for a quieter second choice (default
