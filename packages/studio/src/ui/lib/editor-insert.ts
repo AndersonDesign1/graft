@@ -64,6 +64,21 @@ export function insertBlock(mdx: string, at: InsertAt = "selection"): boolean {
 }
 
 /**
+ * The edit for a snippet as the editor's parser returned it, or null when it
+ * read as nothing: the parser gives back no document, or one with no content,
+ * for markdown it cannot make sense of. Null means the document stays as it
+ * was and the caller reports that nothing went in.
+ */
+export function insertParsed(
+  state: EditorState,
+  parsed: ProseNode | null | undefined,
+  at: InsertAt,
+): Transaction | null {
+  if (!parsed || parsed.content.size === 0) return null;
+  return insertTransaction(state, parsed, at);
+}
+
+/**
  * The edit that puts a parsed snippet in the document, with the block it
  * added selected so the person sees what arrived.
  *

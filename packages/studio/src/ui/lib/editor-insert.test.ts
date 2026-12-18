@@ -6,7 +6,13 @@
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { describe, expect, it } from "vitest";
-import { canInsert, insertTransaction, registerInserter, subscribeInserter } from "./editor-insert";
+import {
+  canInsert,
+  insertParsed,
+  insertTransaction,
+  registerInserter,
+  subscribeInserter,
+} from "./editor-insert";
 
 const schema = new Schema({
   nodes: {
@@ -76,6 +82,23 @@ describe("insertTransaction", () => {
     expect(outline(tr.doc)).toEqual(["Intro", "A line"]);
     // "Intro" fills 0 to 7; "A line" opens at 7 and its text ends at 14.
     expect(tr.selection.toJSON()).toEqual({ type: "text", anchor: 14, head: 14 });
+  });
+});
+
+describe("insertParsed", () => {
+  it("makes no edit when the snippet read as nothing, and leaves the document as it was", () => {
+    const start = doc(p(text("Intro")));
+    const state = EditorState.create({ doc: start });
+    expect(insertParsed(state, null, "end")).toBeNull();
+    expect(insertParsed(state, undefined, "selection")).toBeNull();
+    expect(insertParsed(state, schema.node("doc", null, []), "end")).toBeNull();
+    expect(state.doc.eq(start)).toBe(true);
+  });
+
+  it("adds a snippet that read as content", () => {
+    const state = EditorState.create({ doc: doc(p(text("Intro"))) });
+    const tr = insertParsed(state, doc(p(html(CALLOUT))), "end");
+    expect(tr && outline(tr.doc)).toEqual(["Intro", `[${CALLOUT}]`]);
   });
 });
 

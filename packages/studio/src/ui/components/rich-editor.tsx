@@ -39,7 +39,7 @@ import {
 } from "@milkdown/core";
 import { useEffect, useRef } from "react";
 import { watchEditIntent } from "../lib/edit-intent";
-import { insertTransaction, registerInserter } from "../lib/editor-insert";
+import { insertParsed, registerInserter } from "../lib/editor-insert";
 import { mdxNodeViews } from "./mdx-card";
 
 export function RichEditor({
@@ -156,11 +156,11 @@ export function RichEditor({
         unregister = registerInserter((mdx, at) =>
           instance.editor.action((ctx) => {
             const view = ctx.get(editorViewCtx);
-            const parsed = ctx.get(parserCtx)(mdx);
+            const tr = insertParsed(view.state, ctx.get(parserCtx)(mdx), at);
             // Nothing readable came back: report it, so the picker stays open.
-            if (!parsed || parsed.content.size === 0) return false;
+            if (!tr) return false;
             intent.mark();
-            view.dispatch(insertTransaction(view.state, parsed, at).scrollIntoView());
+            view.dispatch(tr.scrollIntoView());
             view.focus();
             return true;
           }),
