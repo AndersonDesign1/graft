@@ -3909,29 +3909,31 @@ p {
   width: 100%;
 }
 
-/* Text with a size, alignment or colour */
-.text-small {
+/* Text with a size, alignment or colour. Doubled classes beat the page's own text rules. */
+.blk .text-small p,
+.blk .text-small div.editable {
   font-size: 0.9375rem;
 }
 
-.text-large {
-  font-size: 1.25rem;
-  line-height: 1.55;
+.blk .text-large p,
+.blk .text-large div.editable {
+  font-size: 1.3125rem;
+  line-height: 1.6;
 }
 
-.text-large h2 {
-  font-size: 2rem;
+.blk .text-large h2 {
+  font-size: 2.125rem;
 }
 
-.text-large h3 {
+.blk .text-large h3 {
   font-size: 1.5rem;
 }
 
-.text-small h2 {
+.blk .text-small h2 {
   font-size: 1.25rem;
 }
 
-.text-small h3 {
+.blk .text-small h3 {
   font-size: 1.0625rem;
 }
 
@@ -3943,12 +3945,14 @@ p {
   text-align: right;
 }
 
-.text-tone-soft {
+.blk .text-tone-soft,
+.blk .text-tone-soft * {
   color: var(--muted-foreground);
 }
 
-.text-tone-accent {
-  color: var(--primary);
+.blk .text-tone-accent,
+.blk .text-tone-accent * {
+  color: var(--callout-note);
 }
 
 /* The Settings button stands out in every block's tools */
