@@ -12,4 +12,4 @@ Baked before seven and sold until it runs out.
 </Hero>
 ```
 
-A link that would run script, such as `javascript:`, renders with no link. The button's look is set with `variant`, because Graft drops `style` attributes from MDX it does not fully trust.
+A link that would run script, such as `javascript:`, renders with no link. An attribute written without a value, such as `<Hero title />`, counts as empty, and a size or width below the minimum, negative ones included, becomes the minimum. The button's look is set with `variant`, because Graft drops `style` attributes from MDX it does not fully trust.

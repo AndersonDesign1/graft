@@ -30,12 +30,25 @@ export interface PictureProps {
 
 const WIDTH = { min: 160, max: 960, fallback: 800, full: "full" };
 
-/** A width in pixels from `800`, `"800"` or `"800px"`, kept between min and max, or "full". */
-function pictureWidth(value: string | number | undefined): number | "full" {
-  if (typeof value === "string" && value.trim().toLowerCase() === WIDTH.full) return "full";
-  const match =
-    typeof value === "number" ? null : /^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i.exec(value ?? "");
-  const parsed = typeof value === "number" ? value : match ? Number(match[1]) : Number.NaN;
+/**
+ * The words in a text prop. MDX passes an attribute written without a value,
+ * such as `<Picture src />`, as `true`, so anything but a string counts as empty.
+ */
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** A number from `800`, `"800"`, `"800px"` or `"-5"`, or NaN for anything else. */
+function pixels(value: unknown): number {
+  if (typeof value === "number") return value;
+  const match = /^([+-]?\d+(?:\.\d+)?)\s*(?:px)?$/i.exec(text(value));
+  return match ? Number(match[1]) : Number.NaN;
+}
+
+/** A width in pixels, kept between min and max, or "full". */
+function pictureWidth(value: unknown): number | "full" {
+  if (text(value).toLowerCase() === WIDTH.full) return "full";
+  const parsed = pixels(value);
   if (!Number.isFinite(parsed)) return WIDTH.fallback;
   return Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, parsed)));
 }
@@ -45,8 +58,8 @@ function pictureWidth(value: string | number | undefined): number | "full" {
  * and a key becomes a path in the public folder. Any other scheme, such as
  * `javascript:` or `data:`, gets no picture.
  */
-function pictureUrl(src: string | undefined): string | undefined {
-  const value = src?.trim();
+function pictureUrl(src: unknown): string | undefined {
+  const value = text(src);
   if (!value) return undefined;
   const bare = [...value].filter((char) => char.charCodeAt(0) > 32).join("");
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(bare)?.[1]?.toLowerCase();
@@ -72,7 +85,7 @@ export function Picture({ src, alt, width, children }: PictureProps) {
         src={url}
         // An empty alt tells screen readers to skip the picture, which is
         // right for decoration and wrong for anything else: write one.
-        alt={alt?.trim() ?? ""}
+        alt={text(alt)}
         loading="lazy"
         decoding="async"
         style={{ display: "block", width: "100%", height: "auto" }}

@@ -35,11 +35,24 @@ const SIZE = { min: 20, max: 96, fallback: 52 };
 /** Below this screen width the heading shrinks, down to 60% of its size on a phone. */
 const FULL_SIZE_FROM = 760;
 
-/** A size in pixels from `52` or `"52"` or `"52px"`, kept between min and max. */
-function headingSize(value: string | number | undefined): number {
-  const match =
-    typeof value === "number" ? null : /^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i.exec(value ?? "");
-  const parsed = typeof value === "number" ? value : match ? Number(match[1]) : Number.NaN;
+/**
+ * The words in a text prop. MDX passes an attribute written without a value,
+ * such as `<Hero title />`, as `true`, so anything but a string counts as empty.
+ */
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** A number from `52`, `"52"`, `"52px"` or `"-5"`, or NaN for anything else. */
+function pixels(value: unknown): number {
+  if (typeof value === "number") return value;
+  const match = /^([+-]?\d+(?:\.\d+)?)\s*(?:px)?$/i.exec(text(value));
+  return match ? Number(match[1]) : Number.NaN;
+}
+
+/** A size in pixels, kept between min and max. */
+function headingSize(value: unknown): number {
+  const parsed = pixels(value);
   if (!Number.isFinite(parsed)) return SIZE.fallback;
   return Math.round(Math.min(SIZE.max, Math.max(SIZE.min, parsed)));
 }
@@ -49,8 +62,8 @@ function headingSize(value: string | number | undefined): number {
  * address. MDX passes attribute values through as they are, so a
  * `javascript:` link would run when clicked. It gets no link instead.
  */
-function safeHref(link: string | undefined): string | undefined {
-  const value = link?.trim();
+function safeHref(link: unknown): string | undefined {
+  const value = text(link);
   if (!value) return undefined;
   // Browsers drop tabs, newlines and spaces inside a scheme, so check without them.
   const bare = [...value].filter((char) => char.charCodeAt(0) > 32).join("");
@@ -65,8 +78,8 @@ export function Hero({ title, size, align, background, button, link, children }:
   // "start" is left on a left-to-right page and right on a right-to-left one.
   const textAlign = side === "left" ? "start" : "center";
   const fill: HeroBackground = background === "none" || background === "bold" ? background : "soft";
-  const heading = title?.trim();
-  const words = button?.trim();
+  const heading = text(title);
+  const words = text(button);
   if (!heading && !children && !words) return null;
 
   // A heading at 28px or less is already small enough for a phone.

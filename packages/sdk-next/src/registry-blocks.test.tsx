@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MdxBody, type MdxComponents } from "./mdx";
@@ -78,7 +78,15 @@ describe("Hero", () => {
   });
 
   it("keeps a size inside 20 to 96, and falls back to the default for anything else", async () => {
-    const cases = { "200": "96", "5": "20", big: "52", "": "52" };
+    const cases = {
+      "200": "96",
+      "5": "20",
+      "-5": "20",
+      "-5px": "20",
+      "+60": "60",
+      big: "52",
+      "": "52",
+    };
     for (const [size, px] of Object.entries(cases)) {
       const html = await render(`<Hero title="T" size="${size}" />`);
       expect(/data-size="(\d+)"/.exec(html)?.[1], size).toBe(px);
@@ -110,6 +118,19 @@ describe("Hero", () => {
   it("renders nothing when it has nothing to show", async () => {
     expect(await render('<Hero title="  " size="52" />')).toBe("");
   });
+
+  it("treats an attribute written without a value as empty", async () => {
+    expect(await render("<Hero title />")).toBe("");
+    expect(await render('<Hero title="T" size button="Go" link />')).toBe(
+      '<section class="hero hero-center hero-bg-soft" data-align="center" data-background="soft" style="text-align:center">' +
+        '<h2 class="hero-title" data-size="52" style="font-size:clamp(31px, 6.84vw, 52px);overflow-wrap:break-word">T</h2>' +
+        '<p class="hero-actions"><a class="button-link button-link-filled">Go</a></p></section>',
+    );
+    expect(await render('<Hero title="T" button />')).toBe(
+      '<section class="hero hero-center hero-bg-soft" data-align="center" data-background="soft" style="text-align:center">' +
+        `${HERO_52}T</h2></section>`,
+    );
+  });
 });
 
 describe("Picture", () => {
@@ -130,7 +151,15 @@ describe("Picture", () => {
   });
 
   it("sets the width in pixels, inside 160 to 960, or the full width", async () => {
-    const cases = { "480": "480", "2000": "960", "10": "160", wide: "800", full: "full" };
+    const cases = {
+      "480": "480",
+      "2000": "960",
+      "10": "160",
+      "-5": "160",
+      "-480px": "160",
+      wide: "800",
+      full: "full",
+    };
     for (const [width, expected] of Object.entries(cases)) {
       const html = await render(`<Picture src="a.jpg" width="${width}" />`);
       expect(/data-width="(\w+)"/.exec(html)?.[1], width).toBe(expected);
@@ -147,6 +176,14 @@ describe("Picture", () => {
     expect(await src("https://example.com/a.jpg")).toBe("https://example.com/a.jpg");
     expect(await render('<Picture src="javascript:alert(1)" />')).toBe("");
     expect(await render('<Picture src="data:image/svg+xml,x" />')).toBe("");
+  });
+
+  it("treats an attribute written without a value as empty", async () => {
+    expect(await render("<Picture src />")).toBe("");
+    expect(await render('<Picture src="a.jpg" alt width />')).toBe(
+      '<figure class="picture" data-width="800" style="max-width:800px;margin-inline:auto">' +
+        '<img class="picture-img" src="/a.jpg" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:auto"/></figure>',
+    );
   });
 });
 
@@ -183,6 +220,38 @@ describe("Button", () => {
       '<div class="button-row button-row-left" data-align="left" style="text-align:start">' +
         '<a class="button-link button-link-filled" data-variant="filled" href="/menu">' +
         "See the menu and prices</a></div>",
+    );
+  });
+
+  it("keeps words in a site's own paragraph component on one line", async () => {
+    const withParagraph: MdxComponents = {
+      ...components,
+      p: ({ children }: { children?: ReactNode }) => <p className="prose">{children}</p>,
+    };
+    const html = renderToStaticMarkup(
+      await MdxBody({
+        source: '<Button link="/menu">\n\nSee the **menu**\n\nand prices\n\n</Button>',
+        components: withParagraph,
+      }),
+    );
+    expect(html).toBe(
+      '<div class="button-row button-row-left" data-align="left" style="text-align:start">' +
+        '<a class="button-link button-link-filled" data-variant="filled" href="/menu">' +
+        "See the <strong>menu</strong> and prices</a></div>",
+    );
+  });
+
+  it("keeps inline formatting written on the same line as the tag", async () => {
+    expect(await render("<Button>Go **now**</Button>")).toBe(
+      '<div class="button-row button-row-left" data-align="left" style="text-align:start">' +
+        '<a class="button-link button-link-filled" data-variant="filled">Go <strong>now</strong></a></div>',
+    );
+  });
+
+  it("treats a link written without a value as no link", async () => {
+    expect(await render("<Button link>Go</Button>")).toBe(
+      '<div class="button-row button-row-left" data-align="left" style="text-align:start">' +
+        '<a class="button-link button-link-filled" data-variant="filled">Go</a></div>',
     );
   });
 

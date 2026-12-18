@@ -36,8 +36,10 @@ export interface ButtonProps {
  * address. MDX passes attribute values through as they are, so a
  * `javascript:` link would run when clicked. It gets no link instead.
  */
-function safeHref(link: string | undefined): string | undefined {
-  const value = link?.trim();
+function safeHref(link: unknown): string | undefined {
+  // MDX passes an attribute written without a value, such as `<Button link>`,
+  // as `true`, so anything but a string counts as no link.
+  const value = typeof link === "string" ? link.trim() : "";
   if (!value) return undefined;
   // Browsers drop tabs, newlines and spaces inside a scheme, so check without them.
   const bare = [...value].filter((char) => char.charCodeAt(0) > 32).join("");
@@ -46,17 +48,32 @@ function safeHref(link: string | undefined): string | undefined {
   return ["http", "https", "mailto", "tel"].includes(scheme) ? value : undefined;
 }
 
+/** Tags that sit inside a line of text, such as `strong` or `code`. */
+const INLINE = new Set([
+  ..."a abbr b bdi bdo br cite code data del dfn em i img ins kbd mark".split(" "),
+  ..."q s samp small span strong sub sup time u var wbr".split(" "),
+]);
+
+const isInline = (child: ReactNode): boolean =>
+  typeof child === "string" ||
+  typeof child === "number" ||
+  (isValidElement(child) && typeof child.type === "string" && INLINE.has(child.type));
+
 /**
  * The words without the paragraphs MDX puts around a body written on its own
  * lines. A paragraph inside a link would break the button's line, so two
- * paragraphs become one line of words.
+ * paragraphs become one line of words. A site can give MDX its own `p`
+ * component, so a paragraph is any part that is not inline: when the body has
+ * no inline part at its top, each part is a wrapper and its words are inside.
  */
 function words(children: ReactNode): ReactNode[] {
-  const parts = Children.toArray(children).flatMap((child) => {
+  const top = Children.toArray(children).filter(
+    (child) => !(typeof child === "string" && !child.trim()),
+  );
+  const wrapped = top.length > 0 && !top.some(isInline);
+  const parts = top.flatMap((child) => {
     const inner =
-      isValidElement<{ children?: ReactNode }>(child) && child.type === "p"
-        ? child.props.children
-        : child;
+      wrapped && isValidElement<{ children?: ReactNode }>(child) ? child.props.children : child;
     if (inner === undefined || inner === null || typeof inner === "boolean") return [];
     if (typeof inner === "string") return inner.trim() ? [inner.trim()] : [];
     return [inner];
