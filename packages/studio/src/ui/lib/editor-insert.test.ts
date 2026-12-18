@@ -91,7 +91,7 @@ describe("insertParsed", () => {
     const state = EditorState.create({ doc: start });
     expect(insertParsed(state, null, "end")).toBeNull();
     expect(insertParsed(state, undefined, "selection")).toBeNull();
-    expect(insertParsed(state, schema.node("doc", null, []), "end")).toBeNull();
+    expect(insertParsed(state, schema.nodes.doc.create(null, []), "end")).toBeNull();
     expect(state.doc.eq(start)).toBe(true);
   });
 
