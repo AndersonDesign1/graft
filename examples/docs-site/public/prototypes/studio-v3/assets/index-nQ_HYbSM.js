@@ -13225,6 +13225,7 @@ function lineDiff(a, b) {
 	return out;
 }
 var NAMES = {
+	Text: "text",
 	Callout: "note",
 	Steps: "steps",
 	Tabs: "tabs",
@@ -13612,6 +13613,7 @@ function blockName(item) {
 	if (item.kind === "heading") return "Heading";
 	if (item.kind === "paragraph") return "Text";
 	return {
+		Text: "Text",
 		Callout: "Note",
 		Steps: "Steps",
 		Tabs: "Tabs",
@@ -14087,6 +14089,78 @@ function FormatBar() {
 		})
 	}), document.body);
 }
+// src/textblock.ts
+/**
+* Size, alignment and colour for text and headings.
+*
+* Plain Markdown has no sizes, so a paragraph stays plain Markdown until someone
+* changes one of these. Then it is wrapped in a <Text> block that carries the
+* choice, and set back to everything default it becomes plain Markdown again.
+*/
+var DEFAULT = {
+	size: "normal",
+	align: "left",
+	tone: "normal"
+};
+var isTextItem = (item) => item.kind !== "component" || item.name === "Text";
+/** The body of a text item: its Markdown, heading marks included. */
+function bodyOf(item) {
+	if (item.name === "Text") return (block(item)?.body ?? "").trim();
+	return cut(item.source)[0];
+}
+function styleOfBody(body) {
+	const m = /^(#{1,6}) /.exec(body);
+	if (!m) return "paragraph";
+	return m[1].length <= 2 ? "h2" : "h3";
+}
+function lookOf(item) {
+	const body = bodyOf(item);
+	const b = item.name === "Text" ? block(item) : null;
+	const p = (name) => b && propValue(b, name) || DEFAULT[name];
+	return {
+		style: styleOfBody(body),
+		size: p("size"),
+		align: p("align"),
+		tone: p("tone")
+	};
+}
+/** The words, without heading marks. */
+function wordsOf(item) {
+	if (item.name !== "Text") return textOf(item);
+	return bodyOf(item).replace(/^#{1,6} /, "");
+}
+var withStyle = (words, style) => style === "paragraph" ? words : `${style === "h2" ? "##" : "###"} ${words.replace(/\n/g, " ")}`;
+function withLook(item, next) {
+	const body = withStyle(wordsOf(item), next.style);
+	const [, trail] = cut(item.source);
+	if (next.size === DEFAULT.size && next.align === DEFAULT.align && next.tone === DEFAULT.tone) return {
+		...item,
+		kind: next.style === "paragraph" ? "paragraph" : "heading",
+		name: void 0,
+		source: body + (trail || "\n\n")
+	};
+	const props = {
+		size: next.size === DEFAULT.size ? null : next.size,
+		align: next.align === DEFAULT.align ? null : next.align,
+		tone: next.tone === DEFAULT.tone ? null : next.tone
+	};
+	if (item.name === "Text") {
+		let out = setProps(item, props);
+		if (bodyOf(out) !== body) out = setBody(out, body);
+		return out;
+	}
+	const attrs = Object.entries(props).filter(([, v]) => v).map(([k, v]) => ` ${k}="${v}"`).join("");
+	return {
+		id: item.id || newId(),
+		kind: "component",
+		name: "Text",
+		source: `<Text${attrs}>\n\n${body}\n\n</Text>${trail || "\n\n"}`
+	};
+}
+/** New words typed into a wrapped text block. */
+function withWords(item, words) {
+	return setBody(item, withStyle(words, lookOf(item).style));
+}
 // src/views.tsx
 /** How the page-building blocks look in the editor and in the preview. */
 var prop = (item, name, fallback = "") => {
@@ -14102,6 +14176,27 @@ function Missing({ children: text }) {
 			" ",
 			text
 		]
+	});
+}
+function TextView({ item, ro, onChange }) {
+	const look = lookOf(item);
+	const words = wordsOf(item);
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: `text-look text-${look.size} text-align-${look.align} text-tone-${look.tone}`,
+		children: look.style === "paragraph" ? /* @__PURE__ */ import_jsx_runtime.jsx(RichText, {
+			label: "Text",
+			readOnly: ro,
+			placeholder: "Type here",
+			value: words,
+			onChange: (v) => onChange(withWords(item, v))
+		}) : /* @__PURE__ */ import_jsx_runtime.jsx(Editable, {
+			as: look.style === "h2" ? "h2" : "h3",
+			label: "Heading",
+			single: true,
+			readOnly: ro,
+			value: words,
+			onChange: (v) => onChange(withWords(item, v))
+		})
 	});
 }
 function HeroView({ item, ro, onChange }) {
@@ -14598,6 +14693,11 @@ function BlockView(props) {
 		ro,
 		onChange
 	});
+	if (item.name === "Text" && b) return /* @__PURE__ */ import_jsx_runtime.jsx(TextView, {
+		item,
+		ro,
+		onChange
+	});
 	if (item.name === "Hero" && b) return /* @__PURE__ */ import_jsx_runtime.jsx(HeroView, {
 		item,
 		ro,
@@ -14973,9 +15073,111 @@ var SPECS = [
 		settings: []
 	}
 ];
-var specOf = (item) => item.kind === "component" ? SPECS.find((s) => s.name === item.name) : SPECS.find((s) => s.kind === item.kind);
+var specOf = (item) => isTextItem(item) ? SPECS.find((s) => s.kind === (lookOf(item).style === "paragraph" ? "paragraph" : "heading")) : SPECS.find((s) => s.name === item.name);
+var TEXT_SETTINGS = [
+	{
+		key: "style",
+		label: "Kind of text",
+		options: [
+			{
+				value: "paragraph",
+				label: "Text"
+			},
+			{
+				value: "h2",
+				label: "Large heading"
+			},
+			{
+				value: "h3",
+				label: "Small heading"
+			}
+		]
+	},
+	{
+		key: "size",
+		label: "Size",
+		options: [
+			{
+				value: "small",
+				label: "Small"
+			},
+			{
+				value: "normal",
+				label: "Normal"
+			},
+			{
+				value: "large",
+				label: "Large"
+			}
+		]
+	},
+	{
+		key: "align",
+		label: "Alignment",
+		options: [
+			{
+				value: "left",
+				label: "Left"
+			},
+			{
+				value: "center",
+				label: "Centre"
+			},
+			{
+				value: "right",
+				label: "Right"
+			}
+		]
+	},
+	{
+		key: "tone",
+		label: "Colour",
+		help: "Colours come from your site's theme, so every page matches.",
+		options: [
+			{
+				value: "normal",
+				label: "Normal"
+			},
+			{
+				value: "soft",
+				label: "Soft"
+			},
+			{
+				value: "accent",
+				label: "Accent"
+			}
+		]
+	}
+];
+function TextSettings({ item, onChange }) {
+	const look = lookOf(item);
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "form",
+		children: [TEXT_SETTINGS.map((s, i) => /* @__PURE__ */ import_jsx_runtime.jsx(Field, {
+			label: s.label,
+			help: s.help,
+			children: /* @__PURE__ */ import_jsx_runtime.jsx(Segmented, {
+				label: s.label,
+				value: look[s.key],
+				options: s.options,
+				onChange: (v) => onChange(withLook(item, {
+					...look,
+					[s.key]: v
+				})),
+				autoFocus: i === 0
+			})
+		}, s.key)), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+			className: "form-tip",
+			children: "For bold, italic or a link, select the words on the page."
+		})]
+	});
+}
 /** The settings form for any block, built from its declaration. Changes apply as you make them. */
 function SettingsForm({ item, onChange }) {
+	if (isTextItem(item)) return /* @__PURE__ */ import_jsx_runtime.jsx(TextSettings, {
+		item,
+		onChange
+	});
 	const spec = specOf(item);
 	if (!spec) return /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 		className: "muted",
@@ -15502,8 +15704,12 @@ var TOPICS = [
 		words: "add block section hero picture image faq button new"
 	},
 	{
-		q: "Change a section's size, colour or layout",
-		a: ["Click the section, then press Settings in its tools.", "Changes show on the page as you make them. Press Done when it looks right."],
+		q: "Change the size, alignment or colour of anything",
+		a: [
+			"Click any block on the page, text included. A bar of tools appears above it.",
+			"Press Settings, the first highlighted button in that bar.",
+			"Pick a size, alignment or colour. The page changes as you pick. Press Done when it looks right."
+		],
 		words: "size colour color background align layout settings style"
 	},
 	{
@@ -16411,22 +16617,11 @@ function PublishDialog(props) {
 		})
 	});
 }
-var styleOf = (item) => item.kind === "paragraph" ? "Text" : headingLevel(item) <= 2 ? "Large heading" : "Small heading";
-/** Turn text into a heading, or back. The words stay as they are. */
-function restyle(item, level) {
-	const text = textOf(item);
-	const [, trail] = cut(item.source);
-	if (level === 0) return {
-		...item,
-		kind: "paragraph",
-		source: text + trail
-	};
-	return {
-		...item,
-		kind: "heading",
-		source: `${"#".repeat(level)} ${text.replace(/\n/g, " ")}${trail}`
-	};
-}
+var STYLE_WORD = {
+	paragraph: "Text",
+	h2: "Large heading",
+	h3: "Small heading"
+};
 /** Adding, moving and removing blocks, and the code dialog: the same in both versions. */
 function useBlockTools(s) {
 	const [insert, setInsert] = import_react.useState(null);
@@ -16509,46 +16704,42 @@ function useBlockTools(s) {
 		"aria-label": `${blockName(item)} tools`,
 		onMouseDown: (e) => e.preventDefault(),
 		children: [
-			item.kind === "component" ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "blk-bar-name",
-				children: blockName(item)
-			}) : /* @__PURE__ */ import_jsx_runtime.jsx(Menu, {
+			isTextItem(item) ? /* @__PURE__ */ import_jsx_runtime.jsx(Menu, {
 				trigger: (t) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					className: "bar-btn",
 					"aria-label": "Text style",
 					...t,
 					children: [
-						styleOf(item),
+						STYLE_WORD[lookOf(item).style],
 						" ",
 						/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { size: 14 })
 					]
 				}),
 				items: [
-					{
-						label: "Text",
-						onSelect: () => s.setDoc(replaceItem(s.doc, restyle(item, 0))),
-						checked: styleOf(item) === "Text"
-					},
-					{
-						label: "Large heading",
-						onSelect: () => s.setDoc(replaceItem(s.doc, restyle(item, 2))),
-						checked: styleOf(item) === "Large heading"
-					},
-					{
-						label: "Small heading",
-						onSelect: () => s.setDoc(replaceItem(s.doc, restyle(item, 3))),
-						checked: styleOf(item) === "Small heading"
-					}
-				]
+					"paragraph",
+					"h2",
+					"h3"
+				].map((style) => ({
+					label: STYLE_WORD[style],
+					onSelect: () => s.setDoc(replaceItem(s.doc, withLook(item, {
+						...lookOf(item),
+						style
+					}))),
+					checked: lookOf(item).style === style
+				}))
+			}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "blk-bar-name",
+				children: blockName(item)
 			}),
-			item.kind === "component" && onSettings && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+			onSettings && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
-				className: "bar-btn",
+				className: "bar-btn bar-settings",
+				"data-tour": "settings",
 				onClick: () => onSettings(item),
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Settings2, { size: 16 }), " Settings"]
 			}),
-			item.kind === "component" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+			item.kind === "component" && item.name !== "Text" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
 				className: "bar-btn",
 				"aria-label": "Edit code",
@@ -17001,8 +17192,8 @@ var STEPS = [
 	},
 	{
 		target: "[data-tour=\"block\"]",
-		title: "Every section has settings",
-		body: "Click a section, then Settings. Size, alignment, colour and links change on the page as you pick them.",
+		title: "Every block has settings",
+		body: "Click any block, text included, then press Settings in the bar above it. Size, alignment and colour change on the page as you pick them.",
 		demo: "live"
 	},
 	{
@@ -17508,7 +17699,7 @@ function SettingsPop(props) {
 			/* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
 				className: "pop-foot",
 				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					item.kind === "component" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						className: "btn btn-quiet btn-small",
 						onClick: props.onCode,

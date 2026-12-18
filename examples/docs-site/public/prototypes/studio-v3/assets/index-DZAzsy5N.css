@@ -3908,3 +3908,57 @@ p {
 .picker-example .page {
   width: 100%;
 }
+
+/* Text with a size, alignment or colour */
+.text-small {
+  font-size: 0.9375rem;
+}
+
+.text-large {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+
+.text-large h2 {
+  font-size: 2rem;
+}
+
+.text-large h3 {
+  font-size: 1.5rem;
+}
+
+.text-small h2 {
+  font-size: 1.25rem;
+}
+
+.text-small h3 {
+  font-size: 1.0625rem;
+}
+
+.text-align-center {
+  text-align: center;
+}
+
+.text-align-right {
+  text-align: right;
+}
+
+.text-tone-soft {
+  color: var(--muted-foreground);
+}
+
+.text-tone-accent {
+  color: var(--primary);
+}
+
+/* The Settings button stands out in every block's tools */
+.blk-bar .bar-settings {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.form-tip {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
