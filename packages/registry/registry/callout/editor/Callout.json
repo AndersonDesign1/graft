@@ -11,5 +11,12 @@
     }
   },
   "hideProps": ["type"],
-  "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>"
+  "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+  "about": "A box that sets one point apart from the text around it.",
+  "useFor": "A tip, a warning or a fact readers must not miss.",
+  "howTo": [
+    "Type your point inside the box.",
+    "Select the box to change its type: info, warning or tip.",
+    "Keep it to a sentence or two."
+  ]
 }

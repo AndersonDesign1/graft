@@ -6,9 +6,18 @@
  * from that moment the operator's copy is the only one that counts — which is
  * what makes it owned code rather than a plugin's opinion.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { EditorComponentSpec } from "@usegraft/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { createStudioHandler } from "./handler";
@@ -118,5 +127,40 @@ describe("GET /editor-components", () => {
       }),
       expect.objectContaining({ component: "Older", howTo: [] }),
     ]);
+  });
+});
+
+/**
+ * The declarations Graft ships, from the registry and the docs site. Their
+ * help words are what an editor reads in the Add a block picker, so they keep
+ * to its limits: at most four steps, short lines, no em dashes.
+ */
+describe("shipped editor declarations", () => {
+  const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const registry = join(repo, "packages", "registry", "registry");
+  const files = [
+    ...readdirSync(registry).flatMap((item) => {
+      const dir = join(registry, item, "editor");
+      return existsSync(dir) ? readdirSync(dir).map((name) => join(dir, name)) : [];
+    }),
+    ...readdirSync(join(repo, "examples", "docs-site", "graft", "editor")).map((name) =>
+      join(repo, "examples", "docs-site", "graft", "editor", name),
+    ),
+  ].filter((file) => file.endsWith(".json"));
+
+  it("finds them", () => {
+    expect(files.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(files)("%s says what the block is, when to use it and how", (file) => {
+    const spec = EditorComponentSpec.parse(JSON.parse(readFileSync(file, "utf8")));
+    expect(spec.about).toMatch(/^[A-Z].*\.$/);
+    expect(spec.useFor).toMatch(/^[A-Z].*\.$/);
+    expect(spec.howTo.length).toBeGreaterThan(0);
+    expect(spec.howTo.length).toBeLessThanOrEqual(4);
+    for (const line of [spec.about!, spec.useFor!, ...spec.howTo]) {
+      expect(line.length).toBeLessThanOrEqual(90);
+      expect(line).not.toContain("\u2014");
+    }
   });
 });

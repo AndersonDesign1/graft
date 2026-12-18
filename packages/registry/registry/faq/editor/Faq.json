@@ -1,5 +1,12 @@
 {
   "component": "Faq",
   "label": "FAQ",
-  "titleProp": "title"
+  "titleProp": "title",
+  "about": "A list of questions, each with its answer.",
+  "useFor": "The questions people ask before they buy, sign up or get in touch.",
+  "howTo": [
+    "Write each question the way a visitor would ask it.",
+    "Answer in one or two sentences.",
+    "Put the most common question first."
+  ]
 }

@@ -11,5 +11,12 @@
     }
   },
   "hideProps": ["label"],
-  "snippet": "<Callout label=\"note\">\nSomething worth pulling out of the paragraph.\n</Callout>"
+  "snippet": "<Callout label=\"note\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+  "about": "A box that sets one point apart from the text around it.",
+  "useFor": "A point the reader must not miss, such as a warning.",
+  "howTo": [
+    "Type the point inside the box.",
+    "Press Edit source and make its label a sentence that states the point.",
+    "Use at most two on a page."
+  ]
 }
