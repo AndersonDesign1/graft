@@ -21,6 +21,8 @@ describe("withListDefaults", () => {
 
   it("drops entries without a component name and reads a missing list as none", () => {
     expect(withListDefaults(undefined)).toEqual([]);
-    expect(withListDefaults([{} as never, { component: "Hero" }])).toHaveLength(1);
+    // SAFETY: a malformed entry on purpose, the case the reader must survive.
+    const malformed = {} as never;
+    expect(withListDefaults([malformed, { component: "Hero" }])).toHaveLength(1);
   });
 });

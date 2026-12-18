@@ -21,6 +21,8 @@ export function withListDefaults(
     )
     .map(
       (spec) =>
+        // SAFETY: the filter checked `component`; every list field is set just
+        // below; the rest of a declaration is optional.
         ({
           ...spec,
           hideProps: list(spec.hideProps),
