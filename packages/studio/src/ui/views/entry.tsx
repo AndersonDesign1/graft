@@ -23,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
@@ -37,7 +38,7 @@ import type { SchemaFieldDto } from "../../types";
 import { useConfirm } from "../components/ui/confirm";
 import { Inspector, useInspector } from "../components/inspector";
 import { Tooltip } from "../components/ui/tooltip";
-import { ReasonedButton } from "../components/ui/button";
+import { Button, ReasonedButton } from "../components/ui/button";
 import { listHref } from "../lib/route";
 import { FieldRow } from "../components/fields";
 import {
@@ -47,6 +48,7 @@ import {
   IconLink,
   IconInspector,
   IconMore,
+  IconPlus,
   IconRevert,
   IconTrash,
   IconWarning,
@@ -59,6 +61,7 @@ import { useAutosave } from "../lib/autosave";
 import { labelOf, problemsFromServer, problemsIn, titleField } from "../lib/fields";
 import { compareRoundTrip, describeFidelity, type FidelityResult } from "../lib/fidelity";
 import { relativeTime } from "../lib/format";
+import { canInsert, subscribeInserter } from "../lib/editor-insert";
 import { shortcut } from "../lib/keys";
 import { entryPublishBody } from "../lib/reviewed";
 import { buildForm, composeData, sameValue } from "../lib/schema-form";
@@ -110,7 +113,8 @@ function EditorLoading() {
 type Mode = "form" | "source";
 
 export function EntryView({ collection, slug }: { collection: string; slug: string }) {
-  const { schema, workspace, drafts, publish, navigate, openPublish } = useStudio();
+  const { schema, workspace, drafts, publish, navigate, openPublish, blocks, openBlockPicker } =
+    useStudio();
   const confirm = useConfirm();
   const [inspectorOpen, toggleInspector, setInspectorOpen] = useInspector();
   const fields = useMemo<SchemaFieldDto[]>(
@@ -140,6 +144,8 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
   const [conflict, setConflict] = useState(false);
   const [fidelity, setFidelity] = useState<FidelityResult | null>(null);
   const [showAllProblems, setShowAllProblems] = useState(false);
+  // Hooks stay above the early returns below.
+  const editorReady = useSyncExternalStore(subscribeInserter, canInsert, () => false);
 
   const form = useMemo(() => buildForm(fields, entry?.data ?? {}), [fields, entry]);
   const data = useMemo(
@@ -836,6 +842,18 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
                       />
                     </EditorSlot>
                   )}
+                  {!bodyAsSource && !readOnly && blocks.length > 0 ? (
+                    <Button
+                      variant="outline"
+                      className="add-block"
+                      // The editor takes inserts only once it has loaded.
+                      disabled={!editorReady}
+                      onClick={() => openBlockPicker({ at: "end" })}
+                    >
+                      <IconPlus />
+                      Add a block
+                    </Button>
+                  ) : null}
                 </section>
               </>
             )}

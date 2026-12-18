@@ -6,9 +6,11 @@
  * every form is built from. They live in one context so a save anywhere can
  * refresh the count everywhere.
  */
+import type { EditorComponentSpec } from "@usegraft/contracts";
 import { createContext, useContext, type ReactNode } from "react";
 import type { DraftsDto, PublishAction, WorkspaceDto } from "../../editor-types";
 import type { SchemaCollectionDto, SchemaList } from "../../types";
+import type { InsertAt } from "./editor-insert";
 import type { Route } from "./route";
 import { useResource, type Resource } from "./use-resource";
 
@@ -25,6 +27,16 @@ export interface StudioState {
   navigate: (route: Route) => void;
   openPublish: () => void;
   openCreate: (collection: string) => void;
+  /** The project's components an editor can add: the declared ones with a snippet. */
+  blocks: readonly EditorComponentSpec[];
+  /** Open the Add a block picker, on one block if `component` names it. */
+  openBlockPicker: (request: BlockPickerRequest) => void;
+}
+
+/** Where the picked block goes, and which block the picker opens on. */
+export interface BlockPickerRequest {
+  at: InsertAt;
+  component?: string;
 }
 
 const Context = createContext<StudioState | null>(null);

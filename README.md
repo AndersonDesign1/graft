@@ -102,9 +102,10 @@ own the copy and edit it like the rest of your code. No version of it sits in
 graft add commerce
 ```
 
-Available today: `seo`, `callout`, `faq`, `scoped-access`, `comments`, and
-`commerce` (file-authoritative products, database-authoritative orders, and the
-place, list, update, and cancel functions).
+Available today: `seo`, `callout`, `faq`, `hero`, `picture`, `button`,
+`scoped-access`, `comments`, and `commerce` (file-authoritative products,
+database-authoritative orders, and the place, list, update, and cancel
+functions).
 
 ## Read it from your framework
 

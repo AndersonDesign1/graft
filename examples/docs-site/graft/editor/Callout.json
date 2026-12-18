@@ -3,13 +3,52 @@
   "label": "Callout",
   "titleProp": "label",
   "tone": {
-    "prop": "label",
+    "prop": "type",
     "map": {
-      "invariant": "info",
-      "gotcha": "warn",
-      "note": "neutral"
+      "note": "neutral",
+      "warning": "warn",
+      "danger": "danger"
     }
   },
-  "hideProps": ["label"],
-  "snippet": "<Callout label=\"note\">\nSomething worth pulling out of the paragraph.\n</Callout>"
+  "hideProps": ["type"],
+  "snippet": "<Callout label=\"Deletes cannot be undone\" type=\"warning\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+  "about": "A box that sets one point apart from the text around it.",
+  "useFor": "A point the reader must not miss, such as a warning.",
+  "howTo": [
+    "Type the point inside the box.",
+    "Select the box and pick Note, Warning or Danger in the bar above it.",
+    "Use at most two on a page."
+  ],
+  "settings": [
+    {
+      "kind": "choice",
+      "prop": "type",
+      "label": "Kind",
+      "options": [
+        {
+          "value": "note",
+          "label": "Note",
+          "help": "Something worth knowing"
+        },
+        {
+          "value": "warning",
+          "label": "Warning",
+          "help": "Something that can go wrong"
+        },
+        {
+          "value": "danger",
+          "label": "Danger",
+          "help": "Something that can't be undone"
+        }
+      ],
+      "default": "note"
+    },
+    {
+      "kind": "text",
+      "prop": "label",
+      "label": "Label",
+      "help": "The point, as a sentence.",
+      "placeholder": "Deletes cannot be undone"
+    }
+  ]
 }

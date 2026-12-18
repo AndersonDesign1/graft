@@ -1,0 +1,45 @@
+{
+  "component": "Picture",
+  "label": "Picture",
+  "about": "One image with an optional caption under it.",
+  "useFor": "A photo, a screenshot or a diagram that helps the text around it.",
+  "howTo": [
+    "Select the block and add the image address under Details.",
+    "Describe the image in the alt text for people who cannot see it.",
+    "Set the width in pixels, or pick Full width."
+  ],
+  "titleProp": "alt",
+  "linkProp": "src",
+  "hideProps": ["width"],
+  "snippet": "<Picture src=\"\" alt=\"\" width=\"800\">\nA short caption, or leave this empty.\n</Picture>",
+  "settings": [
+    {
+      "kind": "link",
+      "prop": "src",
+      "label": "Picture",
+      "help": "A file from Media, like pages/home/shopfront.jpg, or a full web address.",
+      "placeholder": "pages/home/shopfront.jpg"
+    },
+    {
+      "kind": "text",
+      "prop": "alt",
+      "label": "Description",
+      "help": "Say what the picture shows. Screen readers read it to people who can't see it.",
+      "placeholder": "The green shop front on Market Street"
+    },
+    {
+      "kind": "px",
+      "prop": "width",
+      "label": "Width",
+      "min": 160,
+      "max": 960,
+      "step": 20,
+      "presets": [320, 480, 640, 720, 800],
+      "default": 800,
+      "full": {
+        "value": "full",
+        "label": "Full width"
+      }
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 {
   "component": "DocCards",
   "label": "Doc cards",
-  "snippet": "<DocCards>\n  <DocCard title=\"First\" href=\"/docs/first\">What it covers.</DocCard>\n  <DocCard title=\"Second\" href=\"/docs/second\">What it covers.</DocCard>\n</DocCards>"
+  "snippet": "<DocCards>\n  <DocCard title=\"First\" href=\"/docs/first\">What it covers.</DocCard>\n  <DocCard title=\"Second\" href=\"/docs/second\">What it covers.</DocCard>\n</DocCards>",
+  "about": "A row of cards that link to other pages.",
+  "useFor": "The next steps at the end of a page.",
+  "howTo": [
+    "Give each card a title and the page it opens.",
+    "Say in one line what that page covers.",
+    "Press Edit source to add or remove a card."
+  ]
 }

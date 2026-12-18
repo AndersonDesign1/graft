@@ -28,6 +28,7 @@ import {
   type IconComponent,
 } from "./components/icons";
 import { setEditorComponentSpecs } from "./components/mdx-card";
+import { BlockPicker, addableBlocks } from "./components/block-picker";
 import { CommandPalette } from "./components/palette";
 import { PublishSheet } from "./components/publish-sheet";
 import { ListPane } from "./components/list-pane";
@@ -61,6 +62,7 @@ import {
   editableCollections,
   publishVerb,
   useStudioResources,
+  type BlockPickerRequest,
   type StudioState,
 } from "./lib/studio";
 import { useTheme, type Theme } from "./lib/theme";
@@ -130,6 +132,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
   useEffect(() => setNavOpen(false), [route]);
   const [publishOpen, setPublishOpen] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
+  const [picking, setPicking] = useState<BlockPickerRequest | null>(null);
   const resources = useStudioResources();
   const { workspace, drafts, schema } = resources;
   const developer = (DEV_VIEWS as readonly string[]).includes(route.view);
@@ -160,6 +163,10 @@ function Shell({ initialBranch }: { initialBranch: string }) {
   useEffect(() => {
     setEditorComponentSpecs(editorComponents.data?.components ?? []);
   }, [editorComponents.data]);
+  const blocks = useMemo(
+    () => addableBlocks(editorComponents.data?.components ?? []),
+    [editorComponents.data],
+  );
 
   const selectBranch = useCallback((name: string) => {
     setBranch(name);
@@ -184,9 +191,11 @@ function Shell({ initialBranch }: { initialBranch: string }) {
       navigate,
       openPublish: () => setPublishOpen(true),
       openCreate: (collection: string) => setCreating(collection),
+      blocks,
+      openBlockPicker: (request: BlockPickerRequest) => setPicking({ ...request }),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [resources.workspace, resources.drafts, resources.schema, navigate],
+    [resources.workspace, resources.drafts, resources.schema, navigate, blocks],
   );
 
   const collections = editableCollections(schema.data);
@@ -464,11 +473,8 @@ function Shell({ initialBranch }: { initialBranch: string }) {
               onOpenChange={(open) => !open && setCreating(null)}
               onCreated={drafts.refresh}
             />
-            <CommandPalette
-              open={paletteOpen}
-              onOpenChange={setPaletteOpen}
-              components={editorComponents.data?.components ?? []}
-            />
+            <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} components={blocks} />
+            <BlockPicker request={picking} components={blocks} onClose={() => setPicking(null)} />
           </div>
         </TooltipProvider>
       </ConfirmProvider>
