@@ -339,11 +339,11 @@ describe("the block's settings bar", () => {
     select();
     expect(sizeBox().value).toBe("32");
 
-    click(button("Common size sizes"));
+    click(button("Size: common sizes"));
     click(option("48"));
     expect(block().attrs.value).toBe('<Hero size="48" />');
 
-    click(button("Common size sizes"));
+    click(button("Size: common sizes"));
     click(option("Full width"));
     expect(block().attrs.value).toBe('<Hero size="full" />');
     expect(sizeBox().value).toBe("Full width");
