@@ -5,8 +5,10 @@
  * attribute holds the raw bytes. That is a gift: a node view can change what the
  * block *looks* like without touching what it *is*, so the serialiser still
  * writes the author's exact source and the round trip stays byte-identical by
- * construction. Nothing here can corrupt a file — the only path that writes is
- * the explicit source edit below, and it writes precisely what the operator typed.
+ * construction. Nothing here can corrupt a file. Two paths write: the explicit
+ * source edit below, which writes precisely what the operator typed, and the
+ * settings bar, which splices one prop's value with `writeBlock` and leaves
+ * every other byte alone.
  *
  * A block that the parser cannot fully understand keeps its old raw rendering.
  * Falling back is always safe; a card that quietly hid part of a document is not.
@@ -18,6 +20,7 @@
 import type { EditorComponentSpec } from "@usegraft/contracts";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView, NodeView, NodeViewConstructor } from "@milkdown/kit/prose/view";
+import { readBlock } from "../lib/component-block";
 import {
   elementSummary,
   parseInline,
@@ -25,6 +28,7 @@ import {
   type MdxElement,
   type MdxNode,
 } from "../lib/mdx-element";
+import { mountBlockBar, type MountedBlockBar } from "./block-bar";
 
 /** Attributes that read as the element's label rather than as configuration. */
 const TITLE_ATTRS = ["title", "label", "name", "heading"];
@@ -163,6 +167,18 @@ function renderAttributes(attributes: MdxElement["attributes"]): HTMLElement {
   return list;
 }
 
+/** The bar's height and the gap under it, in pixels: what it needs above a block. */
+const BAR_ROOM = 56;
+
+/** The nearest box that scrolls this element, or null for the page itself. */
+function scrollerOf(node: HTMLElement): HTMLElement | null {
+  let scroller = node.parentElement;
+  while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
+    scroller = scroller.parentElement;
+  }
+  return scroller;
+}
+
 /**
  * The node view. Read-only as a card; "Edit source" swaps in a textarea holding
  * the block's own source, which is a far smaller surface than sending the
@@ -171,6 +187,11 @@ function renderAttributes(attributes: MdxElement["attributes"]): HTMLElement {
 class MdxCardView implements NodeView {
   dom: HTMLElement;
   private editing = false;
+  private selected = false;
+  /** What `render` replaces. The bar's host sits beside it, so a re-render never moves focus out of the bar. */
+  private readonly content: HTMLElement;
+  /** The settings bar, while the block is selected and its declaration lists settings. */
+  private bar: { host: HTMLElement; view: MountedBlockBar; stop: () => void } | null = null;
 
   constructor(
     private node: ProseNode,
@@ -185,6 +206,8 @@ class MdxCardView implements NodeView {
     // An atom's interior is not editable text; without this ProseMirror would
     // try to place a cursor inside the card's markup.
     this.dom.contentEditable = "false";
+    this.content = el("div");
+    this.dom.append(this.content);
     this.render();
   }
 
@@ -193,8 +216,131 @@ class MdxCardView implements NodeView {
   }
 
   private render(): void {
-    this.dom.replaceChildren();
-    this.dom.append(this.editing ? this.renderEditor() : this.renderCard());
+    this.content.replaceChildren(this.editing ? this.renderEditor() : this.renderCard());
+    this.syncBar();
+  }
+
+  /**
+   * Show the bar while the block is selected, not being edited as source,
+   * the editor is editable, and its declaration lists settings the block's
+   * source can take. Otherwise the card is exactly what it was before.
+   */
+  private syncBar(): void {
+    const settings = specFor(this.element.name)?.settings ?? [];
+    const show =
+      this.selected &&
+      !this.editing &&
+      this.view.editable &&
+      settings.length > 0 &&
+      readBlock(this.source()) !== null;
+    if (!show) {
+      this.unmountBar();
+      return;
+    }
+    if (!this.bar) {
+      // The bar lives outside the editor's markup, laid over the block. A
+      // dropdown marks the rest of the page inert while it is open, and inside
+      // the editor those marks land on its paragraphs: ProseMirror reads them
+      // as edits, moves the selection off this block and the bar closes.
+      const host = el("div", "mdx-card-bar");
+      // A press in the bar must not move the editor's selection or focus.
+      // Fields keep their press so they can take focus.
+      host.addEventListener("mousedown", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target?.closest("input, textarea, select")) event.preventDefault();
+      });
+      this.dom.ownerDocument.body.append(host);
+      this.bar = { host, view: mountBlockBar(host), stop: this.followBlock(host) };
+    }
+    this.bar.view.render({
+      source: this.source(),
+      name: labelOf(this.element),
+      settings,
+      onChange: (next) => this.write(next),
+      onLeave: () => this.view.focus(),
+    });
+  }
+
+  /**
+   * Keep the bar on the block: above it, or below it when the block sits at
+   * the top of what scrolls; hidden while the block is scrolled out of view.
+   * Tab from the selected block moves into the bar, so it can be reached
+   * without a pointer. Returns what stops all of it.
+   */
+  private followBlock(host: HTMLElement): () => void {
+    const scroller = scrollerOf(this.dom);
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const block = this.dom.getBoundingClientRect();
+      const box = scroller?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+      const below = block.top - box.top < BAR_ROOM;
+      host.classList.toggle("is-below", below);
+      host.style.left = `${block.left}px`;
+      host.style.width = `${block.width}px`;
+      host.style.top = `${below ? block.bottom : block.top}px`;
+      host.hidden = block.bottom < box.top || block.top > box.bottom;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.shiftKey || !this.selected) return;
+      const first = host.querySelector<HTMLElement>("button, input");
+      if (!first) return;
+      event.preventDefault();
+      first.focus();
+    };
+    place();
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resize?.observe(this.dom);
+    resize?.observe(this.view.dom);
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
+    this.view.dom.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize?.disconnect();
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+      this.view.dom.removeEventListener("keydown", onKey);
+    };
+  }
+
+  private unmountBar(): void {
+    if (!this.bar) return;
+    this.bar.stop();
+    this.bar.view.unmount();
+    this.bar.host.remove();
+    this.bar = null;
+  }
+
+  /**
+   * Write a new source for this block. An attribute step rather than
+   * `setNodeMarkup`: that replaces a leaf node outright, which drops the
+   * selection and with it the bar the editor is using.
+   */
+  private write(next: string): void {
+    if (next === this.source()) return;
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    this.view.dispatch(this.view.state.tr.setNodeAttribute(pos, "value", next));
+  }
+
+  selectNode(): void {
+    this.selected = true;
+    this.dom.classList.add("ProseMirror-selectednode");
+    this.syncBar();
+  }
+
+  deselectNode(): void {
+    this.selected = false;
+    this.dom.classList.remove("ProseMirror-selectednode");
+    this.unmountBar();
+  }
+
+  destroy(): void {
+    this.unmountBar();
   }
 
   private renderCard(): HTMLElement {
@@ -265,7 +411,10 @@ class MdxCardView implements NodeView {
     return wrap;
   }
 
-  /** Keep the DOM out of ProseMirror's way while the textarea has focus. */
+  /**
+   * Keep ProseMirror out of the textarea while it is open. The bar sits
+   * outside the editor, so keys typed there never reach its keymap.
+   */
   stopEvent(): boolean {
     return this.editing;
   }
@@ -319,3 +468,32 @@ const nodeViews: Record<string, FallbackNodeViewConstructor> = {
 };
 
 export const mdxNodeViews = nodeViews as Record<string, NodeViewConstructor>;
+
+/**
+ * The card a component block becomes in the canvas, built from its source
+ * alone: the Add a block picker shows it as the example of what lands on the
+ * page. Read-only, so it has no Edit source button. Null when the source is
+ * not exactly one component, which is when the canvas shows raw source too.
+ */
+export function renderComponentPreview(source: string): HTMLElement | null {
+  const element = parseMdxElement(source);
+  if (!element) return null;
+  const card = el("div", "mdx-card");
+  card.setAttribute("data-mdx-component", element.name);
+  const tone = toneOf(element);
+  if (tone) card.dataset.tone = tone;
+
+  const body = el("div", "mdx-card-body");
+  const head = el("div", "mdx-card-head");
+  head.append(el("span", "mdx-card-name", labelOf(element)));
+  body.append(head);
+  const rest = restAttributes(element);
+  if (rest.length > 0) body.append(renderAttributes(rest));
+  if (element.children.length > 0) {
+    const children = el("div", "mdx-card-children");
+    for (const child of element.children) children.append(renderChild(child));
+    body.append(children);
+  }
+  card.append(body);
+  return card;
+}

@@ -8,6 +8,7 @@
  */
 import { Menu as MenuPrimitive } from "@base-ui-components/react/menu";
 import { cx } from "../../lib/cn";
+import { IconCheck } from "../icons";
 
 export const Menu = MenuPrimitive.Root;
 
@@ -74,6 +75,31 @@ export function MenuSection({
       </MenuPrimitive.GroupLabel>
       {children}
     </MenuPrimitive.Group>
+  );
+}
+
+/**
+ * One choice among several, with a check on the current one. Base UI keeps
+ * the value and the `menuitemradio` roles; the check only shows when the
+ * item is the group's value.
+ */
+export function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
+  return <MenuPrimitive.RadioGroup data-slot="menu-radio-group" {...props} />;
+}
+
+export function MenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioItem.Props) {
+  return (
+    <MenuPrimitive.RadioItem
+      data-slot="menu-radio-item"
+      className={cx("menu-item", className)}
+      closeOnClick
+      {...props}
+    >
+      {children}
+      <MenuPrimitive.RadioItemIndicator className="menu-item-check">
+        <IconCheck aria-hidden />
+      </MenuPrimitive.RadioItemIndicator>
+    </MenuPrimitive.RadioItem>
   );
 }
 

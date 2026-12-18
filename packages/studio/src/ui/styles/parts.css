@@ -615,3 +615,291 @@
   color: var(--ink);
   resize: vertical;
 }
+
+/* ==========================================================================
+   A block's settings bar
+   ========================================================================== */
+
+/* The bar floats over the line above the block, so showing it moves nothing. */
+.rich .ProseMirror .mdx-card {
+  position: relative;
+}
+
+.rich .ProseMirror .mdx-card.ProseMirror-selectednode {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* A selected block is shown by its outline, not by the browser's text
+   highlight across its label and the bar's buttons. The source textarea
+   keeps its own selection. */
+.rich .ProseMirror .mdx-card :not(textarea)::selection,
+.mdx-card-bar ::selection {
+  background: transparent;
+}
+
+/*
+ * Laid over the block from outside the editor: the script sets top, left
+ * and width from the block. As wide as the block and no wider; only the bar
+ * itself takes clicks.
+ */
+.mdx-card-bar {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  pointer-events: none;
+  transform: translateY(calc(-100% - var(--space-2)));
+}
+
+.mdx-card-bar.is-below {
+  transform: translateY(var(--space-2));
+}
+
+.mdx-card-bar[hidden] {
+  display: none;
+}
+
+.mdx-card-bar.is-below .block-bar {
+  transform-origin: top left;
+}
+
+/* Popup material. Concentric: 10px outside, 4px padding, 6px controls. */
+.block-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-outer);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-sm);
+  /* Room for accents and tall scripts in a value cut off with an ellipsis. */
+  line-height: 1.5;
+  color: var(--ink);
+  /* Too many settings for the block's width scroll inside the bar. */
+  overflow-x: auto;
+  scrollbar-width: thin;
+  pointer-events: auto;
+  transform-origin: bottom left;
+  transition:
+    opacity var(--duration-open) var(--ease-out),
+    transform var(--duration-open) var(--ease-out);
+}
+
+@starting-style {
+  .block-bar {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.block-bar-select,
+.block-bar-step {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+/* 32px in a toolbar, 40px to the pointer. Only upward and downward, so
+   neighbours never share a hit area. */
+.block-bar-select::before,
+.block-bar-step::before {
+  position: absolute;
+  inset: calc(var(--space-1) * -1) 0;
+  content: "";
+}
+
+.block-bar-select {
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+
+.block-bar-step {
+  width: 2rem;
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .block-bar-select:hover,
+  .block-bar-step:hover:not(:disabled) {
+    background: var(--wash);
+    color: var(--ink);
+  }
+}
+
+.block-bar-select[data-popup-open],
+.block-bar-step[data-popup-open] {
+  background: var(--wash-strong);
+  color: var(--ink);
+}
+
+.block-bar-select[aria-disabled="true"] {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.block-bar-step:disabled {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.block-bar-key {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+.block-bar-select[aria-disabled="true"] .block-bar-key {
+  color: inherit;
+}
+
+/* A long value ends in an ellipsis; the list shows it whole. */
+.block-bar-value {
+  min-width: 0;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-medium);
+}
+
+.block-bar-caret {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+/* A size in pixels: label, minus, the box, plus, common sizes. */
+.block-bar-px {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding-inline-start: var(--space-2);
+}
+
+.block-bar-px .block-bar-key {
+  margin-inline-end: var(--space-1);
+}
+
+.block-bar-px-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  height: 1.75rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-inner);
+  background: var(--paper);
+  line-height: calc(1.75rem - 2px);
+  cursor: text;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.block-bar-px-field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.block-bar-px-input {
+  width: auto;
+  min-width: 2ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+
+.block-bar-unit {
+  color: var(--ink-faint);
+  font-size: var(--text-2xs);
+}
+
+/* The lists: a choice's options with their one line of help, or sizes. */
+.block-bar-list {
+  max-width: min(20rem, calc(100vw - var(--space-8)));
+}
+
+.block-bar-list .menu-item {
+  padding-block: var(--space-1);
+}
+
+.block-bar-option {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.block-bar-option-help {
+  color: var(--ink-faint);
+  font-size: var(--text-2xs);
+}
+
+.block-bar-sizes {
+  min-width: 8rem;
+}
+
+.block-bar-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The words panel: narrow, just under its button. */
+.block-bar-words {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 20rem;
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-3);
+}
+
+/* Under 768px the bar sits at the foot of the screen, in thumb reach, with
+   44px targets. */
+@media (max-width: 47.99rem) {
+  .block-bar.is-docked {
+    position: fixed;
+    right: var(--space-3);
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    left: var(--space-3);
+    z-index: 60;
+    max-width: none;
+    transform-origin: bottom center;
+  }
+
+  .block-bar.is-docked .block-bar-select,
+  .block-bar.is-docked .block-bar-step {
+    height: 2.75rem;
+  }
+
+  .block-bar.is-docked .block-bar-step {
+    width: 2.75rem;
+  }
+
+  .block-bar.is-docked .block-bar-select::before,
+  .block-bar.is-docked .block-bar-step::before {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .block-bar {
+      transform: none;
+    }
+  }
+}

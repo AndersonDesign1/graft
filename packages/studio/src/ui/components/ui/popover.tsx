@@ -13,16 +13,19 @@ export const PopoverClose = PopoverPrimitive.Close;
 export function PopoverContent({
   className,
   align = "start",
+  side,
   sideOffset = 6,
   ...props
 }: PopoverPrimitive.Popup.Props & {
   align?: PopoverPrimitive.Positioner.Props["align"];
+  side?: PopoverPrimitive.Positioner.Props["side"];
   sideOffset?: number;
 }) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
         align={align}
+        {...(side ? { side } : {})}
         sideOffset={sideOffset}
         className="menu-positioner"
       >

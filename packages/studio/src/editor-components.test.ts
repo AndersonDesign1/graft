@@ -6,9 +6,18 @@
  * from that moment the operator's copy is the only one that counts — which is
  * what makes it owned code rather than a plugin's opinion.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { EditorComponentSpec } from "@usegraft/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { createStudioHandler } from "./handler";
@@ -96,5 +105,96 @@ describe("GET /editor-components", () => {
       tone: { prop: "type", map: { danger: "hotpink" } },
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it("serves a block's help words, and parses a declaration written before them", async () => {
+    const root = project({
+      "graft/editor/Callout.json": JSON.stringify({
+        component: "Callout",
+        snippet: "<Callout>\nText.\n</Callout>",
+        about: "A box that sets one point apart.",
+        useFor: "A warning.",
+        howTo: ["Type the point."],
+      }),
+      "graft/editor/Older.json": JSON.stringify({ component: "Older", snippet: "<Older />" }),
+    });
+    expect((await get(root)).components).toEqual([
+      expect.objectContaining({
+        component: "Callout",
+        about: "A box that sets one point apart.",
+        useFor: "A warning.",
+        howTo: ["Type the point."],
+      }),
+      expect.objectContaining({ component: "Older", howTo: [] }),
+    ]);
+  });
+});
+
+/**
+ * The declarations Graft ships, from the registry and the docs site. Their
+ * help words are what an editor reads in the Add a block picker, so they keep
+ * to its limits: at most four steps, short lines, no em dashes.
+ */
+describe("shipped editor declarations", () => {
+  const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const registry = join(repo, "packages", "registry", "registry");
+  const files = [
+    ...readdirSync(registry).flatMap((item) => {
+      const dir = join(registry, item, "editor");
+      return existsSync(dir) ? readdirSync(dir).map((name) => join(dir, name)) : [];
+    }),
+    ...readdirSync(join(repo, "examples", "docs-site", "graft", "editor")).map((name) =>
+      join(repo, "examples", "docs-site", "graft", "editor", name),
+    ),
+  ]
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => relative(repo, file));
+
+  it("finds them", () => {
+    expect(files.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(files)("%s says what the block is, when to use it and how", (file) => {
+    const spec = EditorComponentSpec.parse(JSON.parse(readFileSync(join(repo, file), "utf8")));
+    expect(spec.about).toMatch(/^[A-Z].*\.$/);
+    expect(spec.useFor).toMatch(/^[A-Z].*\.$/);
+    expect(spec.howTo.length).toBeGreaterThan(0);
+    expect(spec.howTo.length).toBeLessThanOrEqual(4);
+    for (const line of [spec.about!, spec.useFor!, ...spec.howTo]) {
+      expect(line.length).toBeLessThanOrEqual(90);
+      expect(line).not.toContain("\u2014");
+    }
+  });
+});
+
+describe("the declarations the repository ships", () => {
+  // A declaration that fails the schema is skipped without a word, so the
+  // block loses its card and its settings bar. Check every shipped copy.
+  const repo = fileURLToPath(new URL("../../../", import.meta.url));
+  const dirs = [
+    ...readdirSync(join(repo, "packages/registry/registry")).map((item) =>
+      join(repo, "packages/registry/registry", item, "editor"),
+    ),
+    ...readdirSync(join(repo, "examples")).map((example) =>
+      join(repo, "examples", example, "graft/editor"),
+    ),
+  ];
+  const files = dirs.flatMap((dir) => {
+    try {
+      return readdirSync(dir)
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => join(dir, name));
+    } catch {
+      return [];
+    }
+  });
+
+  it("finds them", () => {
+    expect(files.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(files)("%s parses", (file) => {
+    const parsed = EditorComponentSpec.safeParse(JSON.parse(readFileSync(file, "utf8")));
+    expect(parsed.error?.issues ?? []).toEqual([]);
   });
 });
