@@ -11596,7 +11596,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-down.mjs
-var __iconData$49 = {
+var __iconData$50 = {
 	name: "arrow-down",
 	size: 24,
 	node: [["path", {
@@ -11607,10 +11607,10 @@ var __iconData$49 = {
 		key: "1idqje"
 	}]]
 };
-__iconData$49.node;
-var ArrowDown = createLucideIcon(__iconData$49);
+__iconData$50.node;
+var ArrowDown = createLucideIcon(__iconData$50);
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-var __iconData$48 = {
+var __iconData$49 = {
 	name: "arrow-left",
 	size: 24,
 	node: [["path", {
@@ -11621,10 +11621,10 @@ var __iconData$48 = {
 		key: "x3x0zl"
 	}]]
 };
-__iconData$48.node;
-var ArrowLeft = createLucideIcon(__iconData$48);
+__iconData$49.node;
+var ArrowLeft = createLucideIcon(__iconData$49);
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$47 = {
+var __iconData$48 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -11635,10 +11635,10 @@ var __iconData$47 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$47.node;
-var ArrowUp = createLucideIcon(__iconData$47);
+__iconData$48.node;
+var ArrowUp = createLucideIcon(__iconData$48);
 // ../proto/node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$46 = {
+var __iconData$47 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -11646,10 +11646,10 @@ var __iconData$46 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$46.node;
-var Check = createLucideIcon(__iconData$46);
+__iconData$47.node;
+var Check = createLucideIcon(__iconData$47);
 // ../proto/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$45 = {
+var __iconData$46 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -11657,10 +11657,10 @@ var __iconData$45 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$45.node;
-var ChevronDown = createLucideIcon(__iconData$45);
+__iconData$46.node;
+var ChevronDown = createLucideIcon(__iconData$46);
 // ../proto/node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$44 = {
+var __iconData$45 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -11668,10 +11668,10 @@ var __iconData$44 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$44.node;
-var ChevronLeft = createLucideIcon(__iconData$44);
+__iconData$45.node;
+var ChevronLeft = createLucideIcon(__iconData$45);
 // ../proto/node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-var __iconData$43 = {
+var __iconData$44 = {
 	name: "circle-exclamation-point",
 	size: 24,
 	node: [
@@ -11698,10 +11698,10 @@ var __iconData$43 = {
 	],
 	aliases: ["alert-circle", "circle-alert"]
 };
-__iconData$43.node;
-var CircleExclamationPoint = createLucideIcon(__iconData$43);
+__iconData$44.node;
+var CircleExclamationPoint = createLucideIcon(__iconData$44);
 // ../proto/node_modules/lucide-react/dist/esm/icons/circle-question-mark.mjs
-var __iconData$42 = {
+var __iconData$43 = {
 	name: "circle-question-mark",
 	size: 24,
 	node: [
@@ -11722,10 +11722,10 @@ var __iconData$42 = {
 	],
 	aliases: ["help-circle", "circle-help"]
 };
-__iconData$42.node;
-var CircleQuestionMark = createLucideIcon(__iconData$42);
+__iconData$43.node;
+var CircleQuestionMark = createLucideIcon(__iconData$43);
 // ../proto/node_modules/lucide-react/dist/esm/icons/code.mjs
-var __iconData$41 = {
+var __iconData$42 = {
 	name: "code",
 	size: 24,
 	node: [["path", {
@@ -11736,10 +11736,10 @@ var __iconData$41 = {
 		key: "ppft3o"
 	}]]
 };
-__iconData$41.node;
-var Code = createLucideIcon(__iconData$41);
+__iconData$42.node;
+var Code = createLucideIcon(__iconData$42);
 // ../proto/node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData$40 = {
+var __iconData$41 = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -11764,10 +11764,10 @@ var __iconData$40 = {
 	],
 	aliases: ["more-horizontal"]
 };
-__iconData$40.node;
-var Ellipsis = createLucideIcon(__iconData$40);
+__iconData$41.node;
+var Ellipsis = createLucideIcon(__iconData$41);
 // ../proto/node_modules/lucide-react/dist/esm/icons/eye.mjs
-var __iconData$39 = {
+var __iconData$40 = {
 	name: "eye",
 	size: 24,
 	node: [["path", {
@@ -11780,10 +11780,10 @@ var __iconData$39 = {
 		key: "1v7zrd"
 	}]]
 };
-__iconData$39.node;
-var Eye = createLucideIcon(__iconData$39);
+__iconData$40.node;
+var Eye = createLucideIcon(__iconData$40);
 // ../proto/node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData$38 = {
+var __iconData$39 = {
 	name: "file-text",
 	size: 24,
 	node: [
@@ -11809,10 +11809,10 @@ var __iconData$38 = {
 		}]
 	]
 };
-__iconData$38.node;
-var FileText = createLucideIcon(__iconData$38);
+__iconData$39.node;
+var FileText = createLucideIcon(__iconData$39);
 // ../proto/node_modules/lucide-react/dist/esm/icons/heading-2.mjs
-var __iconData$37 = {
+var __iconData$38 = {
 	name: "heading-2",
 	size: 24,
 	node: [
@@ -11834,10 +11834,10 @@ var __iconData$37 = {
 		}]
 	]
 };
-__iconData$37.node;
-var Heading2 = createLucideIcon(__iconData$37);
+__iconData$38.node;
+var Heading2 = createLucideIcon(__iconData$38);
 // ../proto/node_modules/lucide-react/dist/esm/icons/house.mjs
-var __iconData$36 = {
+var __iconData$37 = {
 	name: "house",
 	size: 24,
 	node: [["path", {
@@ -11849,10 +11849,10 @@ var __iconData$36 = {
 	}]],
 	aliases: ["home"]
 };
-__iconData$36.node;
-var House = createLucideIcon(__iconData$36);
+__iconData$37.node;
+var House = createLucideIcon(__iconData$37);
 // ../proto/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData$35 = {
+var __iconData$36 = {
 	name: "image",
 	size: 24,
 	node: [
@@ -11877,10 +11877,10 @@ var __iconData$35 = {
 		}]
 	]
 };
-__iconData$35.node;
-var Image = createLucideIcon(__iconData$35);
+__iconData$36.node;
+var Image = createLucideIcon(__iconData$36);
 // ../proto/node_modules/lucide-react/dist/esm/icons/inbox.mjs
-var __iconData$34 = {
+var __iconData$35 = {
 	name: "inbox",
 	size: 24,
 	node: [["polyline", {
@@ -11891,10 +11891,10 @@ var __iconData$34 = {
 		key: "1gpv7n"
 	}]]
 };
-__iconData$34.node;
-var Inbox = createLucideIcon(__iconData$34);
+__iconData$35.node;
+var Inbox = createLucideIcon(__iconData$35);
 // ../proto/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData$33 = {
+var __iconData$34 = {
 	name: "info",
 	size: 24,
 	node: [
@@ -11914,10 +11914,10 @@ var __iconData$33 = {
 		}]
 	]
 };
-__iconData$33.node;
-var Info = createLucideIcon(__iconData$33);
+__iconData$34.node;
+var Info = createLucideIcon(__iconData$34);
 // ../proto/node_modules/lucide-react/dist/esm/icons/italic.mjs
-var __iconData$32 = {
+var __iconData$33 = {
 	name: "italic",
 	size: 24,
 	node: [
@@ -11944,10 +11944,10 @@ var __iconData$32 = {
 		}]
 	]
 };
-__iconData$32.node;
-var Italic = createLucideIcon(__iconData$32);
+__iconData$33.node;
+var Italic = createLucideIcon(__iconData$33);
 // ../proto/node_modules/lucide-react/dist/esm/icons/laptop.mjs
-var __iconData$31 = {
+var __iconData$32 = {
 	name: "laptop",
 	size: 24,
 	node: [["path", {
@@ -11958,10 +11958,10 @@ var __iconData$31 = {
 		key: "14rxg9"
 	}]]
 };
-__iconData$31.node;
-var Laptop = createLucideIcon(__iconData$31);
+__iconData$32.node;
+var Laptop = createLucideIcon(__iconData$32);
 // ../proto/node_modules/lucide-react/dist/esm/icons/letter-b.mjs
-var __iconData$30 = {
+var __iconData$31 = {
 	name: "letter-b",
 	size: 24,
 	node: [["path", {
@@ -11970,10 +11970,10 @@ var __iconData$30 = {
 	}]],
 	aliases: ["bold"]
 };
-__iconData$30.node;
-var LetterB = createLucideIcon(__iconData$30);
+__iconData$31.node;
+var LetterB = createLucideIcon(__iconData$31);
 // ../proto/node_modules/lucide-react/dist/esm/icons/link-horizontal-off.mjs
-var __iconData$29 = {
+var __iconData$30 = {
 	name: "link-horizontal-off",
 	size: 24,
 	node: [
@@ -12002,10 +12002,10 @@ var __iconData$29 = {
 	],
 	aliases: ["link-2-off"]
 };
-__iconData$29.node;
-var LinkHorizontalOff = createLucideIcon(__iconData$29);
+__iconData$30.node;
+var LinkHorizontalOff = createLucideIcon(__iconData$30);
 // ../proto/node_modules/lucide-react/dist/esm/icons/link-horizontal.mjs
-var __iconData$28 = {
+var __iconData$29 = {
 	name: "link-horizontal",
 	size: 24,
 	node: [
@@ -12027,10 +12027,10 @@ var __iconData$28 = {
 	],
 	aliases: ["link-2"]
 };
-__iconData$28.node;
-var LinkHorizontal = createLucideIcon(__iconData$28);
+__iconData$29.node;
+var LinkHorizontal = createLucideIcon(__iconData$29);
 // ../proto/node_modules/lucide-react/dist/esm/icons/list-checks.mjs
-var __iconData$27 = {
+var __iconData$28 = {
 	name: "list-checks",
 	size: 24,
 	node: [
@@ -12056,10 +12056,10 @@ var __iconData$27 = {
 		}]
 	]
 };
-__iconData$27.node;
-var ListChecks = createLucideIcon(__iconData$27);
+__iconData$28.node;
+var ListChecks = createLucideIcon(__iconData$28);
 // ../proto/node_modules/lucide-react/dist/esm/icons/list-ordered.mjs
-var __iconData$26 = {
+var __iconData$27 = {
 	name: "list-ordered",
 	size: 24,
 	node: [
@@ -12089,10 +12089,10 @@ var __iconData$26 = {
 		}]
 	]
 };
-__iconData$26.node;
-var ListOrdered = createLucideIcon(__iconData$26);
+__iconData$27.node;
+var ListOrdered = createLucideIcon(__iconData$27);
 // ../proto/node_modules/lucide-react/dist/esm/icons/menu.mjs
-var __iconData$25 = {
+var __iconData$26 = {
 	name: "menu",
 	size: 24,
 	node: [
@@ -12110,8 +12110,19 @@ var __iconData$25 = {
 		}]
 	]
 };
+__iconData$26.node;
+var Menu$1 = createLucideIcon(__iconData$26);
+// ../proto/node_modules/lucide-react/dist/esm/icons/minus.mjs
+var __iconData$25 = {
+	name: "minus",
+	size: 24,
+	node: [["path", {
+		d: "M5 12h14",
+		key: "1ays0h"
+	}]]
+};
 __iconData$25.node;
-var Menu$1 = createLucideIcon(__iconData$25);
+var Minus = createLucideIcon(__iconData$25);
 // ../proto/node_modules/lucide-react/dist/esm/icons/monitor.mjs
 var __iconData$24 = {
 	name: "monitor",
@@ -13157,9 +13168,9 @@ var SNIPPETS = {
 	callout: "<Callout label=\"Worth knowing\" type=\"note\">\n\nWrite the note here.\n\n</Callout>",
 	steps: "<Steps>\n\n<Step title=\"First step\">\n\nWhat to do first.\n\n</Step>\n\n<Step title=\"Second step\">\n\nWhat to do next.\n\n</Step>\n\n</Steps>",
 	tabs: "<Tabs labels=\"First, Second\">\n\n<Tab>\n\nWhat the first tab says.\n\n</Tab>\n\n<Tab>\n\nWhat the second tab says.\n\n</Tab>\n\n</Tabs>",
-	hero: "<Hero title=\"Say what you do in a few words\" size=\"large\" align=\"center\" background=\"soft\" button=\"See what we offer\" link=\"\">\n\nOne or two sentences that tell people why they should stay.\n\n</Hero>",
+	hero: "<Hero title=\"Say what you do in a few words\" size=\"52\" align=\"center\" background=\"soft\" button=\"See what we offer\" link=\"\">\n\nOne or two sentences that tell people why they should stay.\n\n</Hero>",
 	faq: "<Faq title=\"Questions people ask\">\n\n<Question q=\"Write a question people ask you\">\n\nAnswer it in a sentence or two.\n\n</Question>\n\n<Question q=\"Add another question\">\n\nAnd its answer.\n\n</Question>\n\n</Faq>",
-	picture: "<Picture src=\"shopfront\" alt=\"\" width=\"wide\">\n\nA short caption, or leave this empty.\n\n</Picture>",
+	picture: "<Picture src=\"shopfront\" alt=\"\" width=\"800\">\n\nA short caption, or leave this empty.\n\n</Picture>",
 	button: "<Button link=\"\" style=\"filled\" align=\"left\">\n\nBook a table\n\n</Button>"
 };
 function makeItem(kind) {
@@ -14149,11 +14160,32 @@ function FormatBar() {
 * changes one of these. Then it is wrapped in a <Text> block that carries the
 * choice, and set back to everything default it becomes plain Markdown again.
 */
+/** An empty size means the theme's own size for that kind of text. */
 var DEFAULT = {
-	size: "normal",
+	size: "",
 	align: "left",
 	tone: "normal"
 };
+/** The theme's size, in pixels, for each kind of text. */
+var BASE_PX = {
+	paragraph: 17,
+	h2: 24,
+	h3: 19
+};
+/** Older words for sizes, read as pixels. */
+var WORD_PX = {
+	small: .88,
+	normal: 1,
+	large: 1.25
+};
+/** The size in pixels that a text item shows at. */
+function pxOf(look) {
+	const base = BASE_PX[look.style];
+	if (!look.size) return base;
+	const n = Number.parseInt(look.size, 10);
+	if (Number.isFinite(n)) return n;
+	return Math.round(base * (WORD_PX[look.size] ?? 1));
+}
 var isTextItem = (item) => item.kind !== "component" || item.name === "Text";
 /** The body of a text item: its Markdown, heading marks included. */
 function bodyOf(item) {
@@ -14185,6 +14217,10 @@ var withStyle = (words, style) => style === "paragraph" ? words : `${style === "
 function withLook(item, next) {
 	const body = withStyle(wordsOf(item), next.style);
 	const [, trail] = cut(item.source);
+	if (next.size && Number.parseInt(next.size, 10) === BASE_PX[next.style]) next = {
+		...next,
+		size: ""
+	};
 	if (next.size === DEFAULT.size && next.align === DEFAULT.align && next.tone === DEFAULT.tone) return {
 		...item,
 		kind: next.style === "paragraph" ? "paragraph" : "heading",
@@ -14234,7 +14270,8 @@ function TextView({ item, ro, onChange }) {
 	const look = lookOf(item);
 	const words = wordsOf(item);
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: `text-look text-${look.size} text-align-${look.align} text-tone-${look.tone}`,
+		className: `text-look${look.size ? " text-sized" : ""} text-align-${look.align} text-tone-${look.tone}`,
+		style: look.size ? { "--text-size": `${pxOf(look)}px` } : void 0,
 		children: look.style === "paragraph" ? /* @__PURE__ */ import_jsx_runtime.jsx(RichText, {
 			label: "Text",
 			readOnly: ro,
@@ -14251,11 +14288,33 @@ function TextView({ item, ro, onChange }) {
 		})
 	});
 }
+/** Hero heading size in pixels. Older words still read: small, medium, large. */
+var HERO_WORDS = {
+	small: 28,
+	medium: 40,
+	large: 52
+};
+var heroPx = (item) => {
+	const v = prop(item, "size", "52");
+	return HERO_WORDS[v] ?? (Number.parseInt(v, 10) || 52);
+};
+var heroPad = (px) => px < 34 ? "small" : px < 46 ? "medium" : "large";
+/** Picture width in pixels, or the whole width of the screen. */
+var PICTURE_WORDS = {
+	normal: 720,
+	wide: 800,
+	full: "full"
+};
+var pictureWidth = (item) => {
+	const v = prop(item, "width", "800");
+	return PICTURE_WORDS[v] ?? (Number.parseInt(v, 10) || 800);
+};
 function HeroView({ item, ro, onChange }) {
 	const b = block(item);
 	const button = prop(item, "button");
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
-		className: `hero hero-${prop(item, "size", "large")} hero-${prop(item, "align", "center")} hero-bg-${prop(item, "background", "soft")}`,
+		className: `hero hero-${heroPad(heroPx(item))} hero-${prop(item, "align", "center")} hero-bg-${prop(item, "background", "soft")}`,
+		style: { "--hero-size": `${heroPx(item)}px` },
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx(Editable, {
 				as: "h2",
@@ -14367,7 +14426,8 @@ function FaqView({ item, ro, onChange }) {
 function PictureView({ item, ro, onChange }) {
 	const b = block(item);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("figure", {
-		className: `picture picture-${prop(item, "width", "wide")}`,
+		className: `picture ${pictureWidth(item) === "full" ? "picture-full" : "picture-sized"}`,
+		style: pictureWidth(item) === "full" ? void 0 : { "--pic-w": `${pictureWidth(item)}px` },
 		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "picture-frame",
 			children: [ART[prop(item, "src", "shopfront")] ?? ART.shopfront, !ro && !prop(item, "alt") && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -14852,28 +14912,27 @@ var SPECS = [
 		useFor: "The top of a home page or a landing page.",
 		howTo: [
 			"Write the heading and text on the page.",
-			"Pick the size, alignment and background in the bar above it.",
+			"Set the heading size in pixels, the alignment and the background in the bar above it.",
 			"Press Button in that bar to give the button a link."
 		],
 		settings: [
 			{
 				prop: "size",
-				label: "Size",
-				kind: "choice",
-				options: [
-					{
-						value: "small",
-						label: "Small"
-					},
-					{
-						value: "medium",
-						label: "Medium"
-					},
-					{
-						value: "large",
-						label: "Large"
-					}
-				]
+				label: "Heading",
+				kind: "px",
+				px: {
+					min: 20,
+					max: 96,
+					step: 2,
+					presets: [
+						28,
+						36,
+						44,
+						52,
+						64,
+						72
+					]
+				}
 			},
 			{
 				prop: "align",
@@ -14968,21 +15027,20 @@ var SPECS = [
 			{
 				prop: "width",
 				label: "Width",
-				kind: "choice",
-				options: [
-					{
-						value: "normal",
-						label: "Text width"
-					},
-					{
-						value: "wide",
-						label: "Wide"
-					},
-					{
-						value: "full",
-						label: "Full width"
-					}
-				]
+				kind: "px",
+				px: {
+					min: 160,
+					max: 960,
+					step: 20,
+					presets: [
+						320,
+						480,
+						640,
+						720,
+						800
+					],
+					full: "Full width"
+				}
 			}
 		]
 	},
@@ -15153,24 +15211,6 @@ var TEXT_SETTINGS = [
 		]
 	},
 	{
-		key: "size",
-		label: "Size",
-		options: [
-			{
-				value: "small",
-				label: "Small"
-			},
-			{
-				value: "normal",
-				label: "Normal"
-			},
-			{
-				value: "large",
-				label: "Large"
-			}
-		]
-	},
-	{
 		key: "align",
 		label: "Alignment",
 		options: [
@@ -15247,30 +15287,77 @@ function barOptions(prop, options) {
 		icon: prop === "align" ? ALIGN_ICON[o.value] : prop === "tone" || prop === "background" ? swatch(prop, o.value) : void 0
 	}));
 }
-/** Every one-of-a-few setting of a block, shown as a dropdown in the block's own bar. */
+var TEXT_PX = {
+	min: 10,
+	max: 96,
+	step: 1,
+	presets: [
+		12,
+		14,
+		15,
+		16,
+		17,
+		18,
+		20,
+		24,
+		28,
+		32,
+		40,
+		48,
+		64
+	]
+};
+/** Every setting of a block that fits the bar: dropdowns for choices, pixel boxes for sizes. */
 function barChoices(item) {
 	if (isTextItem(item)) {
 		const look = lookOf(item);
-		return TEXT_SETTINGS.map((s) => ({
+		const pick = (s) => ({
+			kind: "select",
 			key: s.key,
 			label: s.label,
 			value: look[s.key],
 			options: barOptions(s.key, s.options),
 			apply: (v) => withLook(item, {
 				...look,
-				[s.key]: v
+				[s.key]: v,
+				...s.key === "style" ? { size: "" } : {}
 			}),
 			bare: s.key === "style",
 			iconOnly: s.key === "align"
-		}));
+		});
+		const [style, ...rest] = TEXT_SETTINGS;
+		return [
+			pick(style),
+			{
+				kind: "px",
+				key: "size",
+				label: "Size",
+				value: pxOf(look),
+				...TEXT_PX,
+				apply: (v) => withLook(item, {
+					...look,
+					size: String(v)
+				})
+			},
+			...rest.map(pick)
+		];
 	}
 	const spec = specOf(item);
 	const b = block(item);
 	if (!spec) return [];
-	return spec.settings.filter((s) => s.kind === "choice" && s.options).map((s) => {
+	return spec.settings.filter((s) => s.kind === "choice" && s.options || s.kind === "px").map((s) => {
+		if (s.kind === "px") return {
+			kind: "px",
+			key: s.prop,
+			label: s.label,
+			value: s.prop === "width" ? pictureWidth(item) : heroPx(item),
+			...s.px,
+			apply: (v) => setProps(item, { [s.prop]: String(v) })
+		};
 		const v = (b && propValue(b, s.prop)) ?? "";
 		const current = s.options.find((o) => o.value === v) ?? s.options[0];
 		return {
+			kind: "select",
 			key: s.prop,
 			label: s.label,
 			value: current.value,
@@ -15311,7 +15398,7 @@ function SettingsForm({ item, onChange, wordsOnly }) {
 	const value = (prop) => (b && propValue(b, prop)) ?? "";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "form",
-		children: [spec.settings.filter((s) => !wordsOnly || s.kind !== "choice").map((s, i) => {
+		children: [spec.settings.filter((s) => !wordsOnly || s.kind !== "choice" && s.kind !== "px").map((s, i) => {
 			const v = value(s.prop);
 			if (s.kind === "choice" && s.options) {
 				const current = s.options.find((o) => o.value === v) ?? s.options[0];
@@ -15337,7 +15424,7 @@ function SettingsForm({ item, onChange, wordsOnly }) {
 					className: "input",
 					value: v,
 					placeholder: s.placeholder,
-					inputMode: s.kind === "link" ? "url" : void 0,
+					inputMode: s.kind === "link" ? "url" : s.kind === "px" ? "numeric" : void 0,
 					autoFocus: i === 0,
 					onChange: (e) => onChange(setProps(item, { [s.prop]: e.target.value }))
 				})
@@ -15725,7 +15812,7 @@ description: Fresh bread, coffee and cakes on Market Street.
 section: Main menu
 ---
 
-<Hero title="Fresh bread, every morning" size="large" align="center" background="soft" button="See the menu" link="/menu">
+<Hero title="Fresh bread, every morning" size="52" align="center" background="soft" button="See the menu" link="/menu">
 
 We bake on Market Street from six, and the doors open at seven.
 
@@ -15733,7 +15820,7 @@ We bake on Market Street from six, and the doors open at seven.
 
 We started with one oven and a market stall. Five years on, the oven is **bigger** and the stall is a shop. Come in for coffee, stay for a slice of cake, or [order a cake](/cakes) for a birthday.
 
-<Picture src="shopfront" alt="The bakery's green shop front on Market Street" width="wide">
+<Picture src="shopfront" alt="The bakery's green shop front on Market Street" width="800">
 
 Our shop on Market Street.
 
@@ -15827,10 +15914,10 @@ var TOPICS = [
 		q: "Change the size, alignment or colour of anything",
 		a: [
 			"Click any block on the page, text included. A bar of tools appears above it.",
-			"Open the Size, alignment or Colour dropdown in that bar.",
-			"Pick an option. The page changes as you pick."
+			"Type a size in pixels in its Size box, or press minus and plus. The arrow beside it lists common sizes.",
+			"Alignment and Colour are dropdowns next to it. The page changes as you go."
 		],
-		words: "size colour color background align layout settings style"
+		words: "size pixels px font colour color background align layout settings style width"
 	},
 	{
 		q: "Turn text into a heading",
@@ -15955,7 +16042,7 @@ var LAYOUTS = [
 			"pic",
 			"btn"
 		],
-		body: "<Hero title=\"Say what you do in a few words\" size=\"large\" align=\"center\" background=\"soft\" button=\"Find out more\" link=\"\">\n\nOne or two sentences that tell people why they should stay.\n\n</Hero>\n\nTell people a little more here.\n\n<Picture src=\"bread\" alt=\"\" width=\"wide\">\n\n</Picture>\n\n<Button link=\"\" style=\"filled\" align=\"left\">\n\nGet in touch\n\n</Button>\n"
+		body: "<Hero title=\"Say what you do in a few words\" size=\"52\" align=\"center\" background=\"soft\" button=\"Find out more\" link=\"\">\n\nOne or two sentences that tell people why they should stay.\n\n</Hero>\n\nTell people a little more here.\n\n<Picture src=\"bread\" alt=\"\" width=\"800\">\n\n</Picture>\n\n<Button link=\"\" style=\"filled\" align=\"left\">\n\nGet in touch\n\n</Button>\n"
 	},
 	{
 		id: "faq",
@@ -16177,16 +16264,13 @@ function LivePreview(props) {
 * opens in a layer of its own so the bar never clips it, and every pick shows
 * on the page straight away.
 */
-function BarSelect(props) {
-	const [open, setOpen] = import_react.useState(false);
+/** Keeps a floating list under (or above) the control that opened it, and closes it on Escape or a click elsewhere. */
+function useFloating(open, close, anchor, list) {
 	const [pos, setPos] = import_react.useState(null);
-	const button = import_react.useRef(null);
-	const list = import_react.useRef(null);
-	const current = props.options.find((o) => o.value === props.value) ?? props.options[0];
 	import_react.useLayoutEffect(() => {
 		if (!open) return setPos(null);
 		const place = () => {
-			const b = button.current?.getBoundingClientRect();
+			const b = anchor.current?.getBoundingClientRect();
 			const el = list.current;
 			if (!b || !el) return;
 			const w = el.offsetWidth;
@@ -16207,18 +16291,21 @@ function BarSelect(props) {
 			scroller?.removeEventListener("scroll", place);
 			window.removeEventListener("resize", place);
 		};
-	}, [open]);
+	}, [
+		open,
+		anchor,
+		list
+	]);
 	import_react.useEffect(() => {
 		if (!open) return;
 		const onDown = (e) => {
 			const t = e.target;
-			if (!list.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+			if (!list.current?.contains(t) && !anchor.current?.contains(t)) close();
 		};
 		const onKey = (e) => {
 			if (e.key !== "Escape") return;
 			e.stopPropagation();
-			setOpen(false);
-			button.current?.focus();
+			close();
 		};
 		document.addEventListener("mousedown", onDown);
 		window.addEventListener("keydown", onKey, true);
@@ -16226,16 +16313,36 @@ function BarSelect(props) {
 			document.removeEventListener("mousedown", onDown);
 			window.removeEventListener("keydown", onKey, true);
 		};
-	}, [open]);
+	}, [
+		open,
+		close,
+		anchor,
+		list
+	]);
+	return pos ? {
+		top: pos.top,
+		left: pos.left
+	} : {
+		visibility: "hidden",
+		top: 0,
+		left: 0
+	};
+}
+var arrowKeys = (list) => (e) => {
+	if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+	e.preventDefault();
+	const all = [...list.current?.querySelectorAll("[role=\"option\"]") ?? []];
+	all[(all.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
+};
+function BarSelect(props) {
+	const [open, setOpen] = import_react.useState(false);
+	const button = import_react.useRef(null);
+	const list = import_react.useRef(null);
+	const current = props.options.find((o) => o.value === props.value) ?? props.options[0];
+	const style = useFloating(open, import_react.useCallback(() => setOpen(false), []), button, list);
 	const pick = (value) => {
 		props.onChange(value);
 		setOpen(false);
-	};
-	const onListKey = (e) => {
-		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-		e.preventDefault();
-		const all = [...list.current?.querySelectorAll("[role=\"option\"]") ?? []];
-		all[(all.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 		ref: button,
@@ -16277,16 +16384,9 @@ function BarSelect(props) {
 		className: "bar-list",
 		role: "listbox",
 		"aria-label": props.label,
-		style: pos ? {
-			top: pos.top,
-			left: pos.left
-		} : {
-			visibility: "hidden",
-			top: 0,
-			left: 0
-		},
+		style,
 		onMouseDown: (e) => e.preventDefault(),
-		onKeyDown: onListKey,
+		onKeyDown: arrowKeys(list),
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 			className: "bar-list-head",
 			children: props.label
@@ -16318,6 +16418,149 @@ function BarSelect(props) {
 			]
 		}, o.value))]
 	}), document.body)] });
+}
+/**
+* A size in pixels, like the font size box in a spreadsheet: type a number,
+* step it with minus and plus or the arrow keys, or pick a common size.
+*/
+function NumberBox(props) {
+	const { value, min, max, step } = props;
+	const [open, setOpen] = import_react.useState(false);
+	const [draft, setDraft] = import_react.useState(null);
+	const box = import_react.useRef(null);
+	const list = import_react.useRef(null);
+	const input = import_react.useRef(null);
+	const style = useFloating(open, import_react.useCallback(() => setOpen(false), []), box, list);
+	const shown = draft ?? (value === "full" ? "Full" : String(value));
+	const clamp = (n) => Math.min(max, Math.max(min, Math.round(n)));
+	const base = value === "full" ? max : value;
+	const commit = (text) => {
+		setDraft(null);
+		const n = Number.parseInt(text, 10);
+		if (Number.isFinite(n) && clamp(n) !== value) props.onChange(clamp(n));
+	};
+	const nudge = (by) => {
+		setDraft(null);
+		const next = clamp(base + by);
+		if (next !== value) props.onChange(next);
+	};
+	const pick = (v) => {
+		setDraft(null);
+		setOpen(false);
+		if (v !== value) props.onChange(v);
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		ref: box,
+		className: "num-box",
+		role: "group",
+		"aria-label": props.label,
+		"data-tour": props.tour,
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "bs-key",
+				children: props.label
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				className: "nb-step",
+				"aria-label": `Smaller ${props.label.toLowerCase()}`,
+				disabled: value !== "full" && value <= min,
+				onClick: () => nudge(-step),
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, { size: 14 })
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+				className: "nb-field",
+				onClick: () => input.current?.focus(),
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+					ref: input,
+					className: "nb-input",
+					"aria-label": `${props.label} in pixels`,
+					inputMode: "numeric",
+					value: shown,
+					size: Math.max(2, shown.length),
+					onFocus: (e) => {
+						e.currentTarget.select();
+						setOpen(true);
+					},
+					onChange: (e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)),
+					onBlur: (e) => draft !== null && commit(e.target.value),
+					onKeyDown: (e) => {
+						if (e.key === "Enter") {
+							e.preventDefault();
+							commit(e.currentTarget.value);
+							setOpen(false);
+							e.currentTarget.blur();
+						} else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+							e.preventDefault();
+							nudge((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? step * 10 : step));
+						} else if (e.key === "Escape") setDraft(null);
+					}
+				}), value !== "full" && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "nb-unit",
+					children: "px"
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				className: "nb-step",
+				"aria-label": `Bigger ${props.label.toLowerCase()}`,
+				disabled: value !== "full" && value >= max,
+				onClick: () => nudge(step),
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, { size: 14 })
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				className: "nb-open",
+				"aria-label": `Common ${props.label.toLowerCase()}s`,
+				"aria-haspopup": "listbox",
+				"aria-expanded": open,
+				onClick: () => setOpen((o) => !o),
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { size: 14 })
+			}),
+			open && import_react_dom.createPortal(/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				ref: list,
+				className: "bar-list nb-list",
+				role: "listbox",
+				"aria-label": `Common ${props.label.toLowerCase()}s`,
+				style,
+				onMouseDown: (e) => e.preventDefault(),
+				onKeyDown: arrowKeys(list),
+				children: [props.presets.map((n) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					role: "option",
+					"aria-selected": n === value,
+					className: "bar-option",
+					onClick: () => pick(n),
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "bo-text",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "bo-label",
+							children: n
+						})
+					}), n === value && /* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+						size: 16,
+						className: "bo-check"
+					})]
+				}, n)), props.fullLabel && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					role: "option",
+					"aria-selected": value === "full",
+					className: "bar-option",
+					onClick: () => pick("full"),
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "bo-text",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "bo-label",
+							children: props.fullLabel
+						})
+					}), value === "full" && /* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+						size: 16,
+						className: "bo-check"
+					})]
+				})]
+			}), document.body)
+		]
+	});
 }
 // src/shell.tsx
 /**
@@ -16965,13 +17208,23 @@ function useBlockTools(s) {
 		className: "blk-bar",
 		role: "toolbar",
 		"aria-label": `${blockName(item)} tools`,
-		onMouseDown: (e) => e.preventDefault(),
+		onMouseDown: (e) => e.target.tagName !== "INPUT" && e.preventDefault(),
 		children: [
 			!isTextItem(item) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 				className: "blk-bar-name",
 				children: blockName(item)
 			}),
-			barChoices(item).map((c, i) => /* @__PURE__ */ import_jsx_runtime.jsx(BarSelect, {
+			barChoices(item).map((c, i) => c.kind === "px" ? /* @__PURE__ */ import_jsx_runtime.jsx(NumberBox, {
+				label: c.label,
+				value: c.value,
+				min: c.min,
+				max: c.max,
+				step: c.step,
+				presets: c.presets,
+				fullLabel: c.full,
+				tour: i === 0 ? "settings" : void 0,
+				onChange: (v) => s.setDoc(replaceItem(s.doc, c.apply(v)))
+			}, c.key) : /* @__PURE__ */ import_jsx_runtime.jsx(BarSelect, {
 				label: c.label,
 				value: c.value,
 				options: c.options,
@@ -17448,7 +17701,7 @@ var STEPS = [
 	{
 		target: "[data-tour=\"block\"]",
 		title: "Settings sit right on the block",
-		body: "Click any block, text included. Its size, alignment and colour are dropdowns in the bar above it, and the page changes as you pick.",
+		body: "Click any block, text included. Type a size in pixels in the bar above it, or pick alignment and colour from its dropdowns. The page changes as you go.",
 		demo: "live"
 	},
 	{

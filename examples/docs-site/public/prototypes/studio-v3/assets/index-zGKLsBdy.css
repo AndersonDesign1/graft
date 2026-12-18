@@ -4103,3 +4103,136 @@ p {
   color: var(--muted-foreground);
   font-size: 0.875rem;
 }
+
+/* Sizes in pixels, like the font size box in a spreadsheet */
+.num-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.num-box .bs-key {
+  margin-right: 6px;
+}
+
+.nb-step,
+.nb-open {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.nb-step:disabled {
+  opacity: 0.35;
+}
+
+.nb-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  cursor: text;
+  line-height: 30px;
+}
+
+.nb-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
+}
+
+.nb-input {
+  width: auto;
+  min-width: 2ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+
+.nb-unit {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.nb-list {
+  min-width: 140px;
+  max-height: min(360px, calc(100dvh - 120px));
+  overflow-y: auto;
+}
+
+.nb-list .bo-label {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .nb-step:hover:not(:disabled),
+  .nb-open:hover {
+    background: var(--primary-tint);
+    color: var(--foreground);
+  }
+}
+
+/* Text at a size someone typed */
+.blk .text-sized p,
+.blk .text-sized div.editable,
+.blk .text-sized h2,
+.blk .text-sized h3 {
+  font-size: var(--text-size);
+}
+
+.blk .text-sized h2,
+.blk .text-sized h3 {
+  line-height: 1.2;
+}
+
+/* Hero heading at its size in pixels */
+.hero .hero-title,
+.hero-large .hero-title,
+.hero-small .hero-title {
+  font-size: var(--hero-size, 2.25rem);
+}
+
+/* A picture at its width in pixels, centred, and allowed a little past the text */
+.picture-sized .picture-frame {
+  position: relative;
+  left: 50%;
+  width: min(var(--pic-w), 124%);
+  transform: translateX(-50%);
+}
+
+.live-phone .hero .hero-title {
+  font-size: calc(var(--hero-size, 2.25rem) * 0.6);
+}
+
+.live-phone .picture-sized .picture-frame {
+  width: min(var(--pic-w), 100%);
+}
+
+@media (max-width: 760px) {
+  .hero .hero-title {
+    font-size: calc(var(--hero-size, 2.25rem) * 0.6);
+  }
+  .picture-sized .picture-frame {
+    width: min(var(--pic-w), 100%);
+  }
+  .num-box {
+    padding-left: 4px;
+  }
+}
