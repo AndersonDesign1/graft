@@ -45,6 +45,7 @@ import {
   MenuTrigger,
 } from "./components/ui/menu";
 import { TooltipProvider } from "./components/ui/tooltip";
+import { withListDefaults } from "./lib/editor-specs";
 import { MOD_KEY } from "./lib/keys";
 import { SIGNED_OUT_EVENT, qs } from "./lib/api";
 import {
@@ -160,13 +161,14 @@ function Shell({ initialBranch }: { initialBranch: string }) {
 
   // How this project's components present in the canvas.
   const editorComponents = useResource<EditorComponentList>("/editor-components");
-  useEffect(() => {
-    setEditorComponentSpecs(editorComponents.data?.components ?? []);
-  }, [editorComponents.data]);
-  const blocks = useMemo(
-    () => addableBlocks(editorComponents.data?.components ?? []),
+  const componentSpecs = useMemo(
+    () => withListDefaults(editorComponents.data?.components),
     [editorComponents.data],
   );
+  useEffect(() => {
+    setEditorComponentSpecs(componentSpecs);
+  }, [componentSpecs]);
+  const blocks = useMemo(() => addableBlocks(componentSpecs), [componentSpecs]);
 
   const selectBranch = useCallback((name: string) => {
     setBranch(name);
