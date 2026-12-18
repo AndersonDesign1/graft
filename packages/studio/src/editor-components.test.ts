@@ -166,3 +166,35 @@ describe("shipped editor declarations", () => {
     }
   });
 });
+
+describe("the declarations the repository ships", () => {
+  // A declaration that fails the schema is skipped without a word, so the
+  // block loses its card and its settings bar. Check every shipped copy.
+  const repo = fileURLToPath(new URL("../../../", import.meta.url));
+  const dirs = [
+    ...readdirSync(join(repo, "packages/registry/registry")).map((item) =>
+      join(repo, "packages/registry/registry", item, "editor"),
+    ),
+    ...readdirSync(join(repo, "examples")).map((example) =>
+      join(repo, "examples", example, "graft/editor"),
+    ),
+  ];
+  const files = dirs.flatMap((dir) => {
+    try {
+      return readdirSync(dir)
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => join(dir, name));
+    } catch {
+      return [];
+    }
+  });
+
+  it("finds them", () => {
+    expect(files.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(files)("%s parses", (file) => {
+    const parsed = EditorComponentSpec.safeParse(JSON.parse(readFileSync(file, "utf8")));
+    expect(parsed.error?.issues ?? []).toEqual([]);
+  });
+});

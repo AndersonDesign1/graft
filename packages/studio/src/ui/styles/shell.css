@@ -895,6 +895,14 @@ kbd {
   font-size: var(--text-xs);
 }
 
+/* The check on the chosen item of a one-of-several list. */
+.menu-item-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--ink);
+}
+
 .menu-item-danger,
 .menu-item-danger > svg {
   color: var(--danger);

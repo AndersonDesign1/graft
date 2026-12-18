@@ -8,5 +8,13 @@
     "Write each question the way a visitor would ask it.",
     "Answer in one or two sentences.",
     "Put the most common question first."
+  ],
+  "settings": [
+    {
+      "kind": "text",
+      "prop": "title",
+      "label": "Title",
+      "help": "Shown above the questions. Change the questions with Edit source."
+    }
   ]
 }

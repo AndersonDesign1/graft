@@ -16,7 +16,38 @@
   "useFor": "A tip, a warning or a fact readers must not miss.",
   "howTo": [
     "Type your point inside the box.",
-    "Select the box to change its type: info, warning or tip.",
+    "Select the box and pick Note, Warning or Tip in the bar above it.",
     "Keep it to a sentence or two."
+  ],
+  "settings": [
+    {
+      "kind": "choice",
+      "prop": "type",
+      "label": "Kind",
+      "options": [
+        {
+          "value": "info",
+          "label": "Note",
+          "help": "Something worth knowing"
+        },
+        {
+          "value": "warning",
+          "label": "Warning",
+          "help": "Something that can go wrong"
+        },
+        {
+          "value": "tip",
+          "label": "Tip",
+          "help": "A shortcut or a better way"
+        }
+      ],
+      "default": "info"
+    },
+    {
+      "kind": "text",
+      "prop": "title",
+      "label": "Title",
+      "help": "Leave it empty to show the kind's name."
+    }
   ]
 }
