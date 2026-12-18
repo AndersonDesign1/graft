@@ -24,14 +24,31 @@ export type InsertAt = "selection" | "end";
 export type InsertFn = (mdx: string, at: InsertAt) => void;
 
 let active: InsertFn | null = null;
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
 
 /** Called by the editor on mount. Returns the teardown. */
 export function registerInserter(fn: InsertFn): () => void {
   active = fn;
+  notify();
   return () => {
     // Only clear if we are still the current one: a remount for a new document
     // registers the replacement before the old instance tears down.
-    if (active === fn) active = null;
+    if (active === fn) {
+      active = null;
+      notify();
+    }
+  };
+}
+
+/** Hear when an editor starts or stops taking inserts, for `useSyncExternalStore`. */
+export function subscribeInserter(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
   };
 }
 

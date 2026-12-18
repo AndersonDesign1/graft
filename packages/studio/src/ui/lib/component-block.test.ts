@@ -201,6 +201,14 @@ describe("writeBlock", () => {
     expect(splitSegments(`${source}after\n`).map((s) => s.kind)).toEqual(["component", "markdown"]);
   });
 
+  it("steps over an escaped quote inside an expression prop", () => {
+    const source = '<Callout meta={"a\\" }"} type="warning">\nText.\n</Callout>\n';
+    expect(readBlock(source)?.props.map((p) => p.name)).toEqual(["meta", "type"]);
+    expect(writeBlock(source, { props: { type: "tip" } })).toBe(
+      '<Callout meta={"a\\" }"} type="tip">\nText.\n</Callout>\n',
+    );
+  });
+
   it("refuses to overwrite an expression", () => {
     const source = "<Callout open={true}>\nx\n</Callout>\n";
     expect(writeBlock(source, { props: { open: "false" } })).toBeNull();

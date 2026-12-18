@@ -228,6 +228,26 @@ describe("the block's settings bar", () => {
     expect(view.state.selection).toBeInstanceOf(NodeSelection);
   });
 
+  it("keeps the phone bar inside the host that follows the block", () => {
+    const real = globalThis.matchMedia;
+    globalThis.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof matchMedia;
+    try {
+      mount('<Callout type="warning" title="Careful">\nMind the gap.\n</Callout>');
+      select();
+      const barHost = document.querySelector<HTMLElement>(".mdx-card-bar")!;
+      expect(bar()?.classList.contains("is-docked")).toBe(true);
+      // Hiding the host, as scrolling the block away does, hides the bar too.
+      expect(barHost.contains(bar())).toBe(true);
+    } finally {
+      globalThis.matchMedia = real;
+    }
+  });
+
   it("leaves a block with no settings as it was", () => {
     mount("<Plain>\nWords.\n</Plain>");
     select();
