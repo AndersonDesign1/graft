@@ -41,7 +41,9 @@
 .top {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr);
+  /* The end column never gets narrower than its buttons; when the bar is
+     tight, search gives up the room instead of sitting under them. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-4);
   padding-inline: var(--space-4) var(--space-4);
@@ -267,6 +269,30 @@
   color: var(--ink-muted);
   font-size: var(--text-sm);
   text-wrap: pretty;
+}
+
+/* Below 64rem View live becomes an icon, 32px with the 40px target, so
+   search keeps its room; its name stays for screen readers. `.btn.top-live`
+   so the zero padding wins over the button's own. */
+@media (width < 64rem) {
+  .btn.top-live {
+    position: relative;
+    width: 2rem;
+    padding: 0;
+  }
+
+  .btn.top-live::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    translate: -50% -50%;
+  }
+
+  .top-live-label {
+    display: none;
+  }
 }
 
 /* ---- sidebar ---- */
@@ -563,26 +589,6 @@
 
   .top-end {
     gap: var(--space-2);
-  }
-
-  /* View live becomes an icon, 32px with the 40px target, so search keeps
-     its room; its name stays for screen readers. */
-  .top-live {
-    width: 2rem;
-    padding: 0;
-  }
-
-  .top-live::after {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: 2.5rem;
-    height: 2.5rem;
-    translate: -50% -50%;
-  }
-
-  .top-live-label {
-    display: none;
   }
 }
 
