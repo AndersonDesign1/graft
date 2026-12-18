@@ -263,6 +263,23 @@ export const EditorComponentSpec = z.object({
    * and is left to the block's source.
    */
   settings: z.array(EditorSetting).default([]),
+  /**
+   * One sentence on what the block is, for someone who has never seen it:
+   * "A box that sets one point apart from the text around it." Shown beside
+   * the block's name in the Add a block picker.
+   */
+  about: z.string().min(1).optional(),
+  /**
+   * One line on when to reach for it, shown as "Use it for: …" in the picker.
+   * "A tip, a warning or a fact readers must not miss."
+   */
+  useFor: z.string().min(1).optional(),
+  /**
+   * The steps for filling the block in once it is on the page, shown in the
+   * picker under its example. Keep it to four short ones: the picker shows
+   * every step, and a longer list reads as a manual.
+   */
+  howTo: z.array(z.string().min(1)).default([]),
 });
 export type EditorComponentSpec = z.infer<typeof EditorComponentSpec>;
 

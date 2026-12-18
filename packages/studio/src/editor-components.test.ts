@@ -97,4 +97,26 @@ describe("GET /editor-components", () => {
     });
     expect(parsed.success).toBe(false);
   });
+
+  it("serves a block's help words, and parses a declaration written before them", async () => {
+    const root = project({
+      "graft/editor/Callout.json": JSON.stringify({
+        component: "Callout",
+        snippet: "<Callout>\nText.\n</Callout>",
+        about: "A box that sets one point apart.",
+        useFor: "A warning.",
+        howTo: ["Type the point."],
+      }),
+      "graft/editor/Older.json": JSON.stringify({ component: "Older", snippet: "<Older />" }),
+    });
+    expect((await get(root)).components).toEqual([
+      expect.objectContaining({
+        component: "Callout",
+        about: "A box that sets one point apart.",
+        useFor: "A warning.",
+        howTo: ["Type the point."],
+      }),
+      expect.objectContaining({ component: "Older", howTo: [] }),
+    ]);
+  });
 });
