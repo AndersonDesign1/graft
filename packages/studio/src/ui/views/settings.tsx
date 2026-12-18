@@ -31,7 +31,7 @@ import { HooksPanel, SitePanel } from "./site";
 import { NeedsDatabase, Pill } from "../components/primitives";
 import { ListSkeleton } from "../components/skeletons";
 import type { Theme } from "../lib/theme";
-import { useResource } from "../lib/use-resource";
+import type { Resource } from "../lib/use-resource";
 import { plural } from "../lib/format";
 import { MOD_KEY } from "../lib/keys";
 
@@ -179,11 +179,14 @@ export function SettingsView({
   theme,
   setTheme,
   tree,
+  site,
 }: {
   branch: string;
   theme: Theme;
   setTheme: (next: Theme) => void;
   tree: ContentTree | null;
+  /** The site settings, read once by the shell, which View live shares. */
+  site: Resource<SiteDto>;
 }) {
   const prefersReducedMotion =
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -198,8 +201,13 @@ export function SettingsView({
     ? !workspace.data.user || workspace.data.user.scopes.includes("studio:settings")
     : false;
   const hasDatabase = workspace.data?.database;
-  const site = useResource<SiteDto>(canManageSite && hasDatabase ? "/site" : null, [hasDatabase]);
   const database = workspace.data?.storage === "database";
+  // The shell read the site settings when Studio opened; read them again here,
+  // so each hook's last answer is from after the latest publish.
+  const refreshSite = site.refresh;
+  useEffect(() => {
+    if (canManageSite && hasDatabase) refreshSite();
+  }, [canManageSite, hasDatabase, refreshSite]);
   // Your own account, when you signed in as one rather than with a link.
   const [account, setAccount] = useState<{
     email: string;

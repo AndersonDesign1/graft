@@ -297,7 +297,10 @@ starts `npx graft mcp` itself.
 ## Site and deploy hooks
 
 **Settings, Site** holds the site's name and address. Studio shows them, and
-agents can read them.
+agents can read them. With an address set, **View live** in the top bar opens
+the site in a new tab. It opens the address itself on every screen, since
+Studio doesn't know which page each entry becomes. The address is kept in
+Postgres, so a Studio without a database explains this instead.
 
 **Settings, Deploy hooks** lists URLs called with a `POST` after every publish:
 a host's build hook, so a static site rebuilds, or the site's own revalidate
