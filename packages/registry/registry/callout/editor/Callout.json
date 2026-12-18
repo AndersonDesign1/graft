@@ -11,5 +11,24 @@
     }
   },
   "hideProps": ["type"],
-  "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>"
+  "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+  "settings": [
+    {
+      "kind": "choice",
+      "prop": "type",
+      "label": "Kind",
+      "options": [
+        { "value": "info", "label": "Note", "help": "Something worth knowing" },
+        { "value": "warning", "label": "Warning", "help": "Something that can go wrong" },
+        { "value": "tip", "label": "Tip", "help": "A shortcut or a better way" }
+      ],
+      "default": "info"
+    },
+    {
+      "kind": "text",
+      "prop": "title",
+      "label": "Title",
+      "help": "Leave it empty to show the kind's name."
+    }
+  ]
 }

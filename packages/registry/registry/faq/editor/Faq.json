@@ -1,5 +1,13 @@
 {
   "component": "Faq",
   "label": "FAQ",
-  "titleProp": "title"
+  "titleProp": "title",
+  "settings": [
+    {
+      "kind": "text",
+      "prop": "title",
+      "label": "Title",
+      "help": "Shown above the questions. Change the questions with Edit source."
+    }
+  ]
 }
