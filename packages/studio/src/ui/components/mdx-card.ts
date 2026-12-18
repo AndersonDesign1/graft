@@ -468,3 +468,32 @@ const nodeViews: Record<string, FallbackNodeViewConstructor> = {
 };
 
 export const mdxNodeViews = nodeViews as Record<string, NodeViewConstructor>;
+
+/**
+ * The card a component block becomes in the canvas, built from its source
+ * alone: the Add a block picker shows it as the example of what lands on the
+ * page. Read-only, so it has no Edit source button. Null when the source is
+ * not exactly one component, which is when the canvas shows raw source too.
+ */
+export function renderComponentPreview(source: string): HTMLElement | null {
+  const element = parseMdxElement(source);
+  if (!element) return null;
+  const card = el("div", "mdx-card");
+  card.setAttribute("data-mdx-component", element.name);
+  const tone = toneOf(element);
+  if (tone) card.dataset.tone = tone;
+
+  const body = el("div", "mdx-card-body");
+  const head = el("div", "mdx-card-head");
+  head.append(el("span", "mdx-card-name", labelOf(element)));
+  body.append(head);
+  const rest = restAttributes(element);
+  if (rest.length > 0) body.append(renderAttributes(rest));
+  if (element.children.length > 0) {
+    const children = el("div", "mdx-card-children");
+    for (const child of element.children) children.append(renderChild(child));
+    body.append(children);
+  }
+  card.append(body);
+  return card;
+}

@@ -12,15 +12,34 @@
   },
   "hideProps": ["type"],
   "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+  "about": "A box that sets one point apart from the text around it.",
+  "useFor": "A tip, a warning or a fact readers must not miss.",
+  "howTo": [
+    "Type your point inside the box.",
+    "Select the box and pick Note, Warning or Tip in the bar above it.",
+    "Keep it to a sentence or two."
+  ],
   "settings": [
     {
       "kind": "choice",
       "prop": "type",
       "label": "Kind",
       "options": [
-        { "value": "info", "label": "Note", "help": "Something worth knowing" },
-        { "value": "warning", "label": "Warning", "help": "Something that can go wrong" },
-        { "value": "tip", "label": "Tip", "help": "A shortcut or a better way" }
+        {
+          "value": "info",
+          "label": "Note",
+          "help": "Something worth knowing"
+        },
+        {
+          "value": "warning",
+          "label": "Warning",
+          "help": "Something that can go wrong"
+        },
+        {
+          "value": "tip",
+          "label": "Tip",
+          "help": "A shortcut or a better way"
+        }
       ],
       "default": "info"
     },

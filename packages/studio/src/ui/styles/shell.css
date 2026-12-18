@@ -1191,6 +1191,212 @@ kbd {
 }
 
 /* ==========================================================================
+   Add a block
+   ========================================================================== */
+
+/* The list and the chosen block side by side; under 48rem, one at a time. */
+.dialog.block-picker {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: min(85vh, 44rem);
+  overflow: hidden;
+}
+
+/* A steady height, so moving through the list never resizes the dialog. It
+   gives way on a short window; the panes scroll inside it. */
+.block-picker-body {
+  display: grid;
+  flex: 0 1 30rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-height: 0;
+}
+
+.block-picker-empty {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: var(--leading-body);
+}
+
+.block-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 0;
+  overflow-y: auto;
+  margin: calc(var(--space-1) * -1);
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  outline: none;
+}
+
+.block-picker-list:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.block-picker-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.block-picker-option > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .block-picker-option:hover {
+    background: var(--wash);
+  }
+}
+
+.block-picker-option[aria-selected="true"] {
+  background: var(--wash-strong);
+}
+
+.block-picker-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.block-picker-option-label {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+/* One line in the list; the detail shows the whole sentence. */
+.block-picker-option-about {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block-picker-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.block-picker-back {
+  display: none;
+  align-self: flex-start;
+}
+
+/* The example: the canvas's own card, on the page colour, never clickable.
+   A tall one is scaled down from the top left (block-picker.tsx). */
+.block-example {
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+  pointer-events: none;
+}
+
+.block-example-fit {
+  overflow: hidden;
+}
+
+.block-example-stage {
+  transform-origin: top left;
+}
+
+.block-example .rich .ProseMirror .mdx-card {
+  margin: 0;
+}
+
+.block-example-source {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-2xs);
+  white-space: pre-wrap;
+}
+
+.block-picker-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+.block-picker-about,
+.block-picker-use {
+  margin: 0;
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+.block-picker-use-lead {
+  font-weight: var(--weight-medium);
+}
+
+.block-picker-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--ink-muted);
+  line-height: var(--leading-body);
+}
+
+.block-picker-foot {
+  flex-shrink: 0;
+}
+
+.block-picker-add {
+  max-width: 100%;
+}
+
+.block-picker-add-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 48rem) {
+  .dialog.block-picker {
+    height: calc(100dvh - 2rem);
+    max-height: none;
+  }
+
+  .block-picker-body {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .block-picker[data-step="list"] .block-picker-detail,
+  .block-picker[data-step="list"] .block-picker-foot,
+  .block-picker[data-step="detail"] .block-picker-list {
+    display: none;
+  }
+
+  .block-picker-back {
+    display: inline-flex;
+  }
+}
+
+/* Under the canvas: the way to add a block without knowing about the palette. */
+.add-block {
+  margin-top: var(--space-6);
+}
+
+/* ==========================================================================
    Tooltip
    ========================================================================== */
 

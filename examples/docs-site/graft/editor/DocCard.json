@@ -2,5 +2,8 @@
   "component": "DocCard",
   "label": "Card",
   "titleProp": "title",
-  "linkProp": "href"
+  "linkProp": "href",
+  "about": "One card in a row of doc cards, linking to a page.",
+  "useFor": "One next step inside Doc cards.",
+  "howTo": ["Give it a title and the page it opens.", "Say in one line what that page covers."]
 }

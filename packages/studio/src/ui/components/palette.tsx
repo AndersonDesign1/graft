@@ -1,9 +1,9 @@
 import { Command } from "cmdk";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { EditorComponentSpec } from "@usegraft/contracts";
 import type { EntryList, EntrySummary } from "../../editor-types";
 import { api, qs } from "../lib/api";
-import { canInsert, insertBlock } from "../lib/editor-insert";
+import { canInsert } from "../lib/editor-insert";
 import type { DevView } from "../lib/route";
 import {
   collectionLabel,
@@ -55,18 +55,23 @@ export function CommandPalette({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The project's component declarations, for the insert group. */
+  /** The blocks an editor can add: declarations with a snippet. */
   components: readonly EditorComponentSpec[];
 }) {
-  const { schema, drafts, publish, workspace, navigate, openPublish, openCreate } = useStudio();
+  const { schema, drafts, publish, workspace, navigate, openPublish, openCreate, openBlockPicker } =
+    useStudio();
   const user = workspace.data?.user;
   const canManageAgents = workspace.data ? !user || user.scopes.includes("studio:settings") : false;
   const collections = editableCollections(schema.data);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<EntrySummary[]>([]);
+  // Set when a command hands over to another dialog (the block picker), so
+  // closing leaves focus to that dialog instead of returning it to the page.
+  const handedOver = useRef(false);
 
   useEffect(() => {
     if (!open) setQuery("");
+    else handedOver.current = false;
   }, [open]);
 
   useEffect(() => {
@@ -94,7 +99,7 @@ export function CommandPalette({
 
   // Recomputed on open: whether an editor is mounted changes as the person
   // moves around, and `canInsert()` is not React state.
-  const insertable = open ? components.filter((spec) => spec.snippet && canInsert()) : [];
+  const insertable = open && canInsert() ? components : [];
   const unpublished = drafts.data?.changes.length ?? 0;
 
   const go = (fn: () => void): void => {
@@ -104,7 +109,7 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="palette" close={false}>
+      <DialogContent className="palette" close={false} finalFocus={() => !handedOver.current}>
         <DialogTitle className="sr-only">Search and commands</DialogTitle>
         <Command label="Search and commands" loop shouldFilter={true}>
           <div className="palette-input">
@@ -148,16 +153,24 @@ export function CommandPalette({
             </Command.Group>
 
             {insertable.length > 0 ? (
-              <Command.Group heading="Insert into content" className="palette-group">
+              <Command.Group heading="Add a block" className="palette-group">
                 {insertable.map((spec) => (
                   <Command.Item
                     key={spec.component}
-                    value={`insert ${spec.component} ${spec.label ?? ""}`}
+                    value={`add block insert ${spec.component} ${spec.label ?? ""}`}
                     className="palette-item"
-                    onSelect={() => go(() => insertBlock(spec.snippet ?? ""))}
+                    onSelect={() =>
+                      go(() => {
+                        // The picker shows the block's example and how to use
+                        // it before anything lands in the text.
+                        handedOver.current = true;
+                        openBlockPicker({ at: "selection", component: spec.component });
+                      })
+                    }
                   >
                     <IconComponentBlock />
                     <span className="palette-item-label">{spec.label ?? spec.component}</span>
+                    <span className="palette-item-hint">Add at the cursor</span>
                   </Command.Item>
                 ))}
               </Command.Group>
