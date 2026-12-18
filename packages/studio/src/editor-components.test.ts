@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EditorComponentSpec } from "@usegraft/contracts";
 import { afterEach, describe, expect, it } from "vitest";
@@ -146,14 +146,16 @@ describe("shipped editor declarations", () => {
     ...readdirSync(join(repo, "examples", "docs-site", "graft", "editor")).map((name) =>
       join(repo, "examples", "docs-site", "graft", "editor", name),
     ),
-  ].filter((file) => file.endsWith(".json"));
+  ]
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => relative(repo, file));
 
   it("finds them", () => {
     expect(files.length).toBeGreaterThanOrEqual(5);
   });
 
   it.each(files)("%s says what the block is, when to use it and how", (file) => {
-    const spec = EditorComponentSpec.parse(JSON.parse(readFileSync(file, "utf8")));
+    const spec = EditorComponentSpec.parse(JSON.parse(readFileSync(join(repo, file), "utf8")));
     expect(spec.about).toMatch(/^[A-Z].*\.$/);
     expect(spec.useFor).toMatch(/^[A-Z].*\.$/);
     expect(spec.howTo.length).toBeGreaterThan(0);
