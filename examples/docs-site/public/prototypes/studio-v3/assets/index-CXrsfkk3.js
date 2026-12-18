@@ -11596,7 +11596,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
 	return Component;
 }
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-down.mjs
-var __iconData$46 = {
+var __iconData$49 = {
 	name: "arrow-down",
 	size: 24,
 	node: [["path", {
@@ -11607,10 +11607,10 @@ var __iconData$46 = {
 		key: "1idqje"
 	}]]
 };
-__iconData$46.node;
-var ArrowDown = createLucideIcon(__iconData$46);
+__iconData$49.node;
+var ArrowDown = createLucideIcon(__iconData$49);
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-var __iconData$45 = {
+var __iconData$48 = {
 	name: "arrow-left",
 	size: 24,
 	node: [["path", {
@@ -11621,10 +11621,10 @@ var __iconData$45 = {
 		key: "x3x0zl"
 	}]]
 };
-__iconData$45.node;
-var ArrowLeft = createLucideIcon(__iconData$45);
+__iconData$48.node;
+var ArrowLeft = createLucideIcon(__iconData$48);
 // ../proto/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
-var __iconData$44 = {
+var __iconData$47 = {
 	name: "arrow-up",
 	size: 24,
 	node: [["path", {
@@ -11635,10 +11635,10 @@ var __iconData$44 = {
 		key: "x0mq9r"
 	}]]
 };
-__iconData$44.node;
-var ArrowUp = createLucideIcon(__iconData$44);
+__iconData$47.node;
+var ArrowUp = createLucideIcon(__iconData$47);
 // ../proto/node_modules/lucide-react/dist/esm/icons/check.mjs
-var __iconData$43 = {
+var __iconData$46 = {
 	name: "check",
 	size: 24,
 	node: [["path", {
@@ -11646,10 +11646,10 @@ var __iconData$43 = {
 		key: "1gmf2c"
 	}]]
 };
-__iconData$43.node;
-var Check = createLucideIcon(__iconData$43);
+__iconData$46.node;
+var Check = createLucideIcon(__iconData$46);
 // ../proto/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-var __iconData$42 = {
+var __iconData$45 = {
 	name: "chevron-down",
 	size: 24,
 	node: [["path", {
@@ -11657,10 +11657,10 @@ var __iconData$42 = {
 		key: "qrunsl"
 	}]]
 };
-__iconData$42.node;
-var ChevronDown = createLucideIcon(__iconData$42);
+__iconData$45.node;
+var ChevronDown = createLucideIcon(__iconData$45);
 // ../proto/node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
-var __iconData$41 = {
+var __iconData$44 = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", {
@@ -11668,10 +11668,10 @@ var __iconData$41 = {
 		key: "1wnfg3"
 	}]]
 };
-__iconData$41.node;
-var ChevronLeft = createLucideIcon(__iconData$41);
+__iconData$44.node;
+var ChevronLeft = createLucideIcon(__iconData$44);
 // ../proto/node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-var __iconData$40 = {
+var __iconData$43 = {
 	name: "circle-exclamation-point",
 	size: 24,
 	node: [
@@ -11698,10 +11698,10 @@ var __iconData$40 = {
 	],
 	aliases: ["alert-circle", "circle-alert"]
 };
-__iconData$40.node;
-var CircleExclamationPoint = createLucideIcon(__iconData$40);
+__iconData$43.node;
+var CircleExclamationPoint = createLucideIcon(__iconData$43);
 // ../proto/node_modules/lucide-react/dist/esm/icons/circle-question-mark.mjs
-var __iconData$39 = {
+var __iconData$42 = {
 	name: "circle-question-mark",
 	size: 24,
 	node: [
@@ -11722,10 +11722,10 @@ var __iconData$39 = {
 	],
 	aliases: ["help-circle", "circle-help"]
 };
-__iconData$39.node;
-var CircleQuestionMark = createLucideIcon(__iconData$39);
+__iconData$42.node;
+var CircleQuestionMark = createLucideIcon(__iconData$42);
 // ../proto/node_modules/lucide-react/dist/esm/icons/code.mjs
-var __iconData$38 = {
+var __iconData$41 = {
 	name: "code",
 	size: 24,
 	node: [["path", {
@@ -11736,10 +11736,10 @@ var __iconData$38 = {
 		key: "ppft3o"
 	}]]
 };
-__iconData$38.node;
-var Code = createLucideIcon(__iconData$38);
+__iconData$41.node;
+var Code = createLucideIcon(__iconData$41);
 // ../proto/node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData$37 = {
+var __iconData$40 = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -11764,10 +11764,10 @@ var __iconData$37 = {
 	],
 	aliases: ["more-horizontal"]
 };
-__iconData$37.node;
-var Ellipsis = createLucideIcon(__iconData$37);
+__iconData$40.node;
+var Ellipsis = createLucideIcon(__iconData$40);
 // ../proto/node_modules/lucide-react/dist/esm/icons/eye.mjs
-var __iconData$36 = {
+var __iconData$39 = {
 	name: "eye",
 	size: 24,
 	node: [["path", {
@@ -11780,10 +11780,10 @@ var __iconData$36 = {
 		key: "1v7zrd"
 	}]]
 };
-__iconData$36.node;
-var Eye = createLucideIcon(__iconData$36);
+__iconData$39.node;
+var Eye = createLucideIcon(__iconData$39);
 // ../proto/node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData$35 = {
+var __iconData$38 = {
 	name: "file-text",
 	size: 24,
 	node: [
@@ -11809,10 +11809,10 @@ var __iconData$35 = {
 		}]
 	]
 };
-__iconData$35.node;
-var FileText = createLucideIcon(__iconData$35);
+__iconData$38.node;
+var FileText = createLucideIcon(__iconData$38);
 // ../proto/node_modules/lucide-react/dist/esm/icons/heading-2.mjs
-var __iconData$34 = {
+var __iconData$37 = {
 	name: "heading-2",
 	size: 24,
 	node: [
@@ -11834,10 +11834,10 @@ var __iconData$34 = {
 		}]
 	]
 };
-__iconData$34.node;
-var Heading2 = createLucideIcon(__iconData$34);
+__iconData$37.node;
+var Heading2 = createLucideIcon(__iconData$37);
 // ../proto/node_modules/lucide-react/dist/esm/icons/house.mjs
-var __iconData$33 = {
+var __iconData$36 = {
 	name: "house",
 	size: 24,
 	node: [["path", {
@@ -11849,10 +11849,10 @@ var __iconData$33 = {
 	}]],
 	aliases: ["home"]
 };
-__iconData$33.node;
-var House = createLucideIcon(__iconData$33);
+__iconData$36.node;
+var House = createLucideIcon(__iconData$36);
 // ../proto/node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData$32 = {
+var __iconData$35 = {
 	name: "image",
 	size: 24,
 	node: [
@@ -11877,10 +11877,10 @@ var __iconData$32 = {
 		}]
 	]
 };
-__iconData$32.node;
-var Image = createLucideIcon(__iconData$32);
+__iconData$35.node;
+var Image = createLucideIcon(__iconData$35);
 // ../proto/node_modules/lucide-react/dist/esm/icons/inbox.mjs
-var __iconData$31 = {
+var __iconData$34 = {
 	name: "inbox",
 	size: 24,
 	node: [["polyline", {
@@ -11891,10 +11891,10 @@ var __iconData$31 = {
 		key: "1gpv7n"
 	}]]
 };
-__iconData$31.node;
-var Inbox = createLucideIcon(__iconData$31);
+__iconData$34.node;
+var Inbox = createLucideIcon(__iconData$34);
 // ../proto/node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData$30 = {
+var __iconData$33 = {
 	name: "info",
 	size: 24,
 	node: [
@@ -11914,10 +11914,10 @@ var __iconData$30 = {
 		}]
 	]
 };
-__iconData$30.node;
-var Info = createLucideIcon(__iconData$30);
+__iconData$33.node;
+var Info = createLucideIcon(__iconData$33);
 // ../proto/node_modules/lucide-react/dist/esm/icons/italic.mjs
-var __iconData$29 = {
+var __iconData$32 = {
 	name: "italic",
 	size: 24,
 	node: [
@@ -11944,10 +11944,10 @@ var __iconData$29 = {
 		}]
 	]
 };
-__iconData$29.node;
-var Italic = createLucideIcon(__iconData$29);
+__iconData$32.node;
+var Italic = createLucideIcon(__iconData$32);
 // ../proto/node_modules/lucide-react/dist/esm/icons/laptop.mjs
-var __iconData$28 = {
+var __iconData$31 = {
 	name: "laptop",
 	size: 24,
 	node: [["path", {
@@ -11958,10 +11958,10 @@ var __iconData$28 = {
 		key: "14rxg9"
 	}]]
 };
-__iconData$28.node;
-var Laptop = createLucideIcon(__iconData$28);
+__iconData$31.node;
+var Laptop = createLucideIcon(__iconData$31);
 // ../proto/node_modules/lucide-react/dist/esm/icons/letter-b.mjs
-var __iconData$27 = {
+var __iconData$30 = {
 	name: "letter-b",
 	size: 24,
 	node: [["path", {
@@ -11970,10 +11970,10 @@ var __iconData$27 = {
 	}]],
 	aliases: ["bold"]
 };
-__iconData$27.node;
-var LetterB = createLucideIcon(__iconData$27);
+__iconData$30.node;
+var LetterB = createLucideIcon(__iconData$30);
 // ../proto/node_modules/lucide-react/dist/esm/icons/link-horizontal-off.mjs
-var __iconData$26 = {
+var __iconData$29 = {
 	name: "link-horizontal-off",
 	size: 24,
 	node: [
@@ -12002,10 +12002,10 @@ var __iconData$26 = {
 	],
 	aliases: ["link-2-off"]
 };
-__iconData$26.node;
-var LinkHorizontalOff = createLucideIcon(__iconData$26);
+__iconData$29.node;
+var LinkHorizontalOff = createLucideIcon(__iconData$29);
 // ../proto/node_modules/lucide-react/dist/esm/icons/link-horizontal.mjs
-var __iconData$25 = {
+var __iconData$28 = {
 	name: "link-horizontal",
 	size: 24,
 	node: [
@@ -12027,10 +12027,10 @@ var __iconData$25 = {
 	],
 	aliases: ["link-2"]
 };
-__iconData$25.node;
-var LinkHorizontal = createLucideIcon(__iconData$25);
+__iconData$28.node;
+var LinkHorizontal = createLucideIcon(__iconData$28);
 // ../proto/node_modules/lucide-react/dist/esm/icons/list-checks.mjs
-var __iconData$24 = {
+var __iconData$27 = {
 	name: "list-checks",
 	size: 24,
 	node: [
@@ -12056,10 +12056,10 @@ var __iconData$24 = {
 		}]
 	]
 };
-__iconData$24.node;
-var ListChecks = createLucideIcon(__iconData$24);
+__iconData$27.node;
+var ListChecks = createLucideIcon(__iconData$27);
 // ../proto/node_modules/lucide-react/dist/esm/icons/list-ordered.mjs
-var __iconData$23 = {
+var __iconData$26 = {
 	name: "list-ordered",
 	size: 24,
 	node: [
@@ -12089,10 +12089,10 @@ var __iconData$23 = {
 		}]
 	]
 };
-__iconData$23.node;
-var ListOrdered = createLucideIcon(__iconData$23);
+__iconData$26.node;
+var ListOrdered = createLucideIcon(__iconData$26);
 // ../proto/node_modules/lucide-react/dist/esm/icons/menu.mjs
-var __iconData$22 = {
+var __iconData$25 = {
 	name: "menu",
 	size: 24,
 	node: [
@@ -12110,10 +12110,10 @@ var __iconData$22 = {
 		}]
 	]
 };
-__iconData$22.node;
-var Menu$1 = createLucideIcon(__iconData$22);
+__iconData$25.node;
+var Menu$1 = createLucideIcon(__iconData$25);
 // ../proto/node_modules/lucide-react/dist/esm/icons/monitor.mjs
-var __iconData$21 = {
+var __iconData$24 = {
 	name: "monitor",
 	size: 24,
 	node: [
@@ -12141,10 +12141,10 @@ var __iconData$21 = {
 		}]
 	]
 };
-__iconData$21.node;
-var Monitor = createLucideIcon(__iconData$21);
+__iconData$24.node;
+var Monitor = createLucideIcon(__iconData$24);
 // ../proto/node_modules/lucide-react/dist/esm/icons/moon.mjs
-var __iconData$20 = {
+var __iconData$23 = {
 	name: "moon",
 	size: 24,
 	node: [["path", {
@@ -12152,10 +12152,10 @@ var __iconData$20 = {
 		key: "kfwtm"
 	}]]
 };
-__iconData$20.node;
-var Moon = createLucideIcon(__iconData$20);
+__iconData$23.node;
+var Moon = createLucideIcon(__iconData$23);
 // ../proto/node_modules/lucide-react/dist/esm/icons/mouse-pointer-2.mjs
-var __iconData$19 = {
+var __iconData$22 = {
 	name: "mouse-pointer-2",
 	size: 24,
 	node: [["path", {
@@ -12163,10 +12163,10 @@ var __iconData$19 = {
 		key: "ptkub"
 	}]]
 };
-__iconData$19.node;
-var MousePointer2 = createLucideIcon(__iconData$19);
+__iconData$22.node;
+var MousePointer2 = createLucideIcon(__iconData$22);
 // ../proto/node_modules/lucide-react/dist/esm/icons/mouse-pointer-click.mjs
-var __iconData$18 = {
+var __iconData$21 = {
 	name: "mouse-pointer-click",
 	size: 24,
 	node: [
@@ -12192,10 +12192,10 @@ var __iconData$18 = {
 		}]
 	]
 };
-__iconData$18.node;
-var MousePointerClick = createLucideIcon(__iconData$18);
+__iconData$21.node;
+var MousePointerClick = createLucideIcon(__iconData$21);
 // ../proto/node_modules/lucide-react/dist/esm/icons/newspaper.mjs
-var __iconData$17 = {
+var __iconData$20 = {
 	name: "newspaper",
 	size: 24,
 	node: [
@@ -12221,10 +12221,10 @@ var __iconData$17 = {
 		}]
 	]
 };
-__iconData$17.node;
-var Newspaper = createLucideIcon(__iconData$17);
+__iconData$20.node;
+var Newspaper = createLucideIcon(__iconData$20);
 // ../proto/node_modules/lucide-react/dist/esm/icons/octagon-exclamation-point.mjs
-var __iconData$16 = {
+var __iconData$19 = {
 	name: "octagon-exclamation-point",
 	size: 24,
 	node: [
@@ -12243,10 +12243,10 @@ var __iconData$16 = {
 	],
 	aliases: ["alert-octagon", "octagon-alert"]
 };
-__iconData$16.node;
-var OctagonExclamationPoint = createLucideIcon(__iconData$16);
+__iconData$19.node;
+var OctagonExclamationPoint = createLucideIcon(__iconData$19);
 // ../proto/node_modules/lucide-react/dist/esm/icons/panel-top.mjs
-var __iconData$15 = {
+var __iconData$18 = {
 	name: "panel-top",
 	size: 24,
 	node: [["rect", {
@@ -12261,10 +12261,25 @@ var __iconData$15 = {
 		key: "1pudct"
 	}]]
 };
-__iconData$15.node;
-var PanelTop = createLucideIcon(__iconData$15);
+__iconData$18.node;
+var PanelTop = createLucideIcon(__iconData$18);
+// ../proto/node_modules/lucide-react/dist/esm/icons/pen-line.mjs
+var __iconData$17 = {
+	name: "pen-line",
+	size: 24,
+	node: [["path", {
+		d: "M13 21h8",
+		key: "1jsn5i"
+	}], ["path", {
+		d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+		key: "1a8usu"
+	}]],
+	aliases: ["edit-3"]
+};
+__iconData$17.node;
+var PenLine = createLucideIcon(__iconData$17);
 // ../proto/node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData$14 = {
+var __iconData$16 = {
 	name: "plus",
 	size: 24,
 	node: [["path", {
@@ -12275,10 +12290,10 @@ var __iconData$14 = {
 		key: "s699le"
 	}]]
 };
-__iconData$14.node;
-var Plus = createLucideIcon(__iconData$14);
+__iconData$16.node;
+var Plus = createLucideIcon(__iconData$16);
 // ../proto/node_modules/lucide-react/dist/esm/icons/redo-2.mjs
-var __iconData$13 = {
+var __iconData$15 = {
 	name: "redo-2",
 	size: 24,
 	node: [["path", {
@@ -12289,10 +12304,10 @@ var __iconData$13 = {
 		key: "130331"
 	}]]
 };
-__iconData$13.node;
-var Redo2 = createLucideIcon(__iconData$13);
+__iconData$15.node;
+var Redo2 = createLucideIcon(__iconData$15);
 // ../proto/node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData$12 = {
+var __iconData$14 = {
 	name: "rotate-ccw",
 	size: 24,
 	node: [["path", {
@@ -12303,10 +12318,10 @@ var __iconData$12 = {
 		key: "1xhq8a"
 	}]]
 };
-__iconData$12.node;
-var RotateCcw = createLucideIcon(__iconData$12);
+__iconData$14.node;
+var RotateCcw = createLucideIcon(__iconData$14);
 // ../proto/node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData$11 = {
+var __iconData$13 = {
 	name: "search",
 	size: 24,
 	node: [["path", {
@@ -12319,39 +12334,10 @@ var __iconData$11 = {
 		key: "4ej97u"
 	}]]
 };
-__iconData$11.node;
-var Search = createLucideIcon(__iconData$11);
-// ../proto/node_modules/lucide-react/dist/esm/icons/settings-2.mjs
-var __iconData$10 = {
-	name: "settings-2",
-	size: 24,
-	node: [
-		["path", {
-			d: "M14 17H5",
-			key: "gfn3mx"
-		}],
-		["path", {
-			d: "M19 7h-9",
-			key: "6i9tg"
-		}],
-		["circle", {
-			cx: "17",
-			cy: "17",
-			r: "3",
-			key: "18b49y"
-		}],
-		["circle", {
-			cx: "7",
-			cy: "7",
-			r: "3",
-			key: "dfmy0x"
-		}]
-	]
-};
-__iconData$10.node;
-var Settings2 = createLucideIcon(__iconData$10);
+__iconData$13.node;
+var Search = createLucideIcon(__iconData$13);
 // ../proto/node_modules/lucide-react/dist/esm/icons/sliders-horizontal.mjs
-var __iconData$9 = {
+var __iconData$12 = {
 	name: "sliders-horizontal",
 	size: 24,
 	node: [
@@ -12393,10 +12379,10 @@ var __iconData$9 = {
 		}]
 	]
 };
-__iconData$9.node;
-var SlidersHorizontal = createLucideIcon(__iconData$9);
+__iconData$12.node;
+var SlidersHorizontal = createLucideIcon(__iconData$12);
 // ../proto/node_modules/lucide-react/dist/esm/icons/smartphone.mjs
-var __iconData$8 = {
+var __iconData$11 = {
 	name: "smartphone",
 	size: 24,
 	node: [["rect", {
@@ -12412,10 +12398,10 @@ var __iconData$8 = {
 		key: "mhygvu"
 	}]]
 };
-__iconData$8.node;
-var Smartphone = createLucideIcon(__iconData$8);
+__iconData$11.node;
+var Smartphone = createLucideIcon(__iconData$11);
 // ../proto/node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData$7 = {
+var __iconData$10 = {
 	name: "sparkles",
 	size: 24,
 	node: [
@@ -12440,10 +12426,10 @@ var __iconData$7 = {
 	],
 	aliases: ["stars"]
 };
-__iconData$7.node;
-var Sparkles = createLucideIcon(__iconData$7);
+__iconData$10.node;
+var Sparkles = createLucideIcon(__iconData$10);
 // ../proto/node_modules/lucide-react/dist/esm/icons/sun.mjs
-var __iconData$6 = {
+var __iconData$9 = {
 	name: "sun",
 	size: 24,
 	node: [
@@ -12487,10 +12473,10 @@ var __iconData$6 = {
 		}]
 	]
 };
-__iconData$6.node;
-var Sun = createLucideIcon(__iconData$6);
+__iconData$9.node;
+var Sun = createLucideIcon(__iconData$9);
 // ../proto/node_modules/lucide-react/dist/esm/icons/tablet.mjs
-var __iconData$5 = {
+var __iconData$8 = {
 	name: "tablet",
 	size: 24,
 	node: [["rect", {
@@ -12509,8 +12495,74 @@ var __iconData$5 = {
 		key: "1dp563"
 	}]]
 };
+__iconData$8.node;
+var Tablet = createLucideIcon(__iconData$8);
+// ../proto/node_modules/lucide-react/dist/esm/icons/text-align-center.mjs
+var __iconData$7 = {
+	name: "text-align-center",
+	size: 24,
+	node: [
+		["path", {
+			d: "M21 5H3",
+			key: "1fi0y6"
+		}],
+		["path", {
+			d: "M17 12H7",
+			key: "16if0g"
+		}],
+		["path", {
+			d: "M19 19H5",
+			key: "vjpgq2"
+		}]
+	],
+	aliases: ["align-center"]
+};
+__iconData$7.node;
+var TextAlignCenter = createLucideIcon(__iconData$7);
+// ../proto/node_modules/lucide-react/dist/esm/icons/text-align-end.mjs
+var __iconData$6 = {
+	name: "text-align-end",
+	size: 24,
+	node: [
+		["path", {
+			d: "M21 5H3",
+			key: "1fi0y6"
+		}],
+		["path", {
+			d: "M21 12H9",
+			key: "dn1m92"
+		}],
+		["path", {
+			d: "M21 19H7",
+			key: "4cu937"
+		}]
+	],
+	aliases: ["align-right"]
+};
+__iconData$6.node;
+var TextAlignEnd = createLucideIcon(__iconData$6);
+// ../proto/node_modules/lucide-react/dist/esm/icons/text-align-start.mjs
+var __iconData$5 = {
+	name: "text-align-start",
+	size: 24,
+	node: [
+		["path", {
+			d: "M21 5H3",
+			key: "1fi0y6"
+		}],
+		["path", {
+			d: "M15 12H3",
+			key: "6jk70r"
+		}],
+		["path", {
+			d: "M17 19H3",
+			key: "z6ezky"
+		}]
+	],
+	aliases: ["text", "align-left"]
+};
 __iconData$5.node;
-var Tablet = createLucideIcon(__iconData$5);
+var TextAlignStart = createLucideIcon(__iconData$5);
 // ../proto/node_modules/lucide-react/dist/esm/icons/trash.mjs
 var __iconData$4 = {
 	name: "trash",
@@ -14320,7 +14372,7 @@ function PictureView({ item, ro, onChange }) {
 			className: "picture-frame",
 			children: [ART[prop(item, "src", "shopfront")] ?? ART.shopfront, !ro && !prop(item, "alt") && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 				className: "picture-flag",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(Missing, { children: "Add a description in Settings" })
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Missing, { children: "Add a description: press Description above" })
 			})]
 		}), /* @__PURE__ */ import_jsx_runtime.jsx(RichText, {
 			as: "p",
@@ -14346,7 +14398,7 @@ function ButtonView({ item, ro, onChange }) {
 			placeholder: "Button text",
 			value: (b?.body ?? "").trim(),
 			onChange: (v) => onChange(setBody(item, v))
-		}), !ro && !prop(item, "link") && /* @__PURE__ */ import_jsx_runtime.jsx(Missing, { children: "No link yet. Add one in Settings" })]
+		}), !ro && !prop(item, "link") && /* @__PURE__ */ import_jsx_runtime.jsx(Missing, { children: "No link yet: press Link above" })]
 	});
 }
 /** Sample pictures, standing in for the media library. */
@@ -14792,6 +14844,7 @@ var SPECS = [
 	{
 		kind: "hero",
 		name: "Hero",
+		more: "Button",
 		label: "Hero",
 		group: "Page sections",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { size: 20 }),
@@ -14799,8 +14852,8 @@ var SPECS = [
 		useFor: "The top of a home page or a landing page.",
 		howTo: [
 			"Write the heading and text on the page.",
-			"Set the size, alignment and background in Settings.",
-			"Give the button a link in Settings."
+			"Pick the size, alignment and background in the bar above it.",
+			"Press Button in that bar to give the button a link."
 		],
 		settings: [
 			{
@@ -14873,13 +14926,14 @@ var SPECS = [
 	{
 		kind: "picture",
 		name: "Picture",
+		more: "Description",
 		label: "Picture",
 		group: "Page sections",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(Image, { size: 20 }),
 		about: "A photo or drawing, with an optional caption.",
 		useFor: "Showing your place, products or people.",
 		howTo: [
-			"Pick a picture in Settings.",
+			"Pick a picture in the bar above it.",
 			"Describe it for people who can't see it.",
 			"Type a caption under it, or leave that empty."
 		],
@@ -14935,6 +14989,7 @@ var SPECS = [
 	{
 		kind: "button",
 		name: "Button",
+		more: "Link",
 		label: "Button",
 		group: "Page sections",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(MousePointerClick, { size: 20 }),
@@ -14942,7 +14997,7 @@ var SPECS = [
 		useFor: "The one thing you want people to do next, like booking or ordering.",
 		howTo: [
 			"Type the button's words on the page.",
-			"Add the link in Settings.",
+			"Press Link in the bar above it to add where it goes.",
 			"Use one main button per section."
 		],
 		settings: [
@@ -14984,6 +15039,7 @@ var SPECS = [
 	{
 		kind: "faq",
 		name: "Faq",
+		more: "Questions",
 		label: "FAQ",
 		group: "Information",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(CircleQuestionMark, { size: 20 }),
@@ -14992,7 +15048,7 @@ var SPECS = [
 		howTo: [
 			"Click a question to change it.",
 			"Press the arrow to open its answer and edit it.",
-			"Add, reorder or remove questions in Settings."
+			"Press Questions in the bar to reorder or remove them."
 		],
 		settings: [{
 			prop: "title",
@@ -15010,12 +15066,13 @@ var SPECS = [
 	{
 		kind: "callout",
 		name: "Callout",
+		more: "Title",
 		label: "Note",
 		group: "Information",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(Info, { size: 20 }),
 		about: "Pulls one point out so readers see it.",
 		useFor: "A warning, a tip or something people shouldn't miss.",
-		howTo: ["Type the note on the page.", "Pick Note, Warning or Danger in Settings."],
+		howTo: ["Type the note on the page.", "Pick Note, Warning or Danger in the bar above it."],
 		settings: [{
 			prop: "type",
 			label: "Kind of note",
@@ -15047,12 +15104,13 @@ var SPECS = [
 	{
 		kind: "steps",
 		name: "Steps",
+		more: "Steps",
 		label: "Steps",
 		group: "Information",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(ListOrdered, { size: 20 }),
 		about: "Numbered things to do, in order.",
 		useFor: "Instructions, like how to order or how to find you.",
-		howTo: ["Type each step on the page.", "Add, reorder or remove steps in Settings."],
+		howTo: ["Type each step on the page.", "Press Steps in the bar to add, reorder or remove them."],
 		settings: [],
 		rows: {
 			child: "Step",
@@ -15064,12 +15122,13 @@ var SPECS = [
 	{
 		kind: "tabs",
 		name: "Tabs",
+		more: "Tabs",
 		label: "Tabs",
 		group: "Information",
 		icon: /* @__PURE__ */ import_jsx_runtime.jsx(PanelTop, { size: 20 }),
 		about: "Choices side by side, shown one at a time.",
 		useFor: "Things people compare, like weekday and weekend hours.",
-		howTo: ["Click a tab and type what it says.", "Rename, add or remove tabs in Settings."],
+		howTo: ["Click a tab and type what it says.", "Press Tabs in the bar to rename, add or remove them."],
 		settings: []
 	}
 ];
@@ -15172,8 +15231,69 @@ function TextSettings({ item, onChange }) {
 		})]
 	});
 }
+var ALIGN_ICON = {
+	left: /* @__PURE__ */ import_jsx_runtime.jsx(TextAlignStart, { size: 16 }),
+	center: /* @__PURE__ */ import_jsx_runtime.jsx(TextAlignCenter, { size: 16 }),
+	right: /* @__PURE__ */ import_jsx_runtime.jsx(TextAlignEnd, { size: 16 })
+};
+var swatch = (kind, value) => /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+	className: `swatch swatch-${kind}-${value}`,
+	"aria-hidden": "true"
+});
+/** Dress a choice's options for the bar: lines for alignment, a colour dot for colours. */
+function barOptions(prop, options) {
+	return options.map((o) => ({
+		...o,
+		icon: prop === "align" ? ALIGN_ICON[o.value] : prop === "tone" || prop === "background" ? swatch(prop, o.value) : void 0
+	}));
+}
+/** Every one-of-a-few setting of a block, shown as a dropdown in the block's own bar. */
+function barChoices(item) {
+	if (isTextItem(item)) {
+		const look = lookOf(item);
+		return TEXT_SETTINGS.map((s) => ({
+			key: s.key,
+			label: s.label,
+			value: look[s.key],
+			options: barOptions(s.key, s.options),
+			apply: (v) => withLook(item, {
+				...look,
+				[s.key]: v
+			}),
+			bare: s.key === "style",
+			iconOnly: s.key === "align"
+		}));
+	}
+	const spec = specOf(item);
+	const b = block(item);
+	if (!spec) return [];
+	return spec.settings.filter((s) => s.kind === "choice" && s.options).map((s) => {
+		const v = (b && propValue(b, s.prop)) ?? "";
+		const current = s.options.find((o) => o.value === v) ?? s.options[0];
+		return {
+			key: s.prop,
+			label: s.label,
+			value: current.value,
+			options: barOptions(s.prop, s.options),
+			apply: (next) => setProps(item, { [s.prop]: next }),
+			bare: s.prop === "type",
+			iconOnly: s.prop === "align"
+		};
+	});
+}
+/** The small panel for a block's words and links, if it has any. */
+function moreOf(item) {
+	if (isTextItem(item)) return null;
+	const spec = specOf(item);
+	if (!spec?.more) return null;
+	const hasLink = spec.settings.some((s) => s.kind === "link");
+	return {
+		label: spec.more,
+		icon: hasLink ? /* @__PURE__ */ import_jsx_runtime.jsx(LinkHorizontal, { size: 16 }) : /* @__PURE__ */ import_jsx_runtime.jsx(PenLine, { size: 16 })
+	};
+}
 /** The settings form for any block, built from its declaration. Changes apply as you make them. */
-function SettingsForm({ item, onChange }) {
+function SettingsForm({ item, onChange, wordsOnly }) {
 	if (isTextItem(item)) return /* @__PURE__ */ import_jsx_runtime.jsx(TextSettings, {
 		item,
 		onChange
@@ -15191,7 +15311,7 @@ function SettingsForm({ item, onChange }) {
 	const value = (prop) => (b && propValue(b, prop)) ?? "";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "form",
-		children: [spec.settings.map((s, i) => {
+		children: [spec.settings.filter((s) => !wordsOnly || s.kind !== "choice").map((s, i) => {
 			const v = value(s.prop);
 			if (s.kind === "choice" && s.options) {
 				const current = s.options.find((o) => o.value === v) ?? s.options[0];
@@ -15707,14 +15827,14 @@ var TOPICS = [
 		q: "Change the size, alignment or colour of anything",
 		a: [
 			"Click any block on the page, text included. A bar of tools appears above it.",
-			"Press Settings, the first highlighted button in that bar.",
-			"Pick a size, alignment or colour. The page changes as you pick. Press Done when it looks right."
+			"Open the Size, alignment or Colour dropdown in that bar.",
+			"Pick an option. The page changes as you pick."
 		],
 		words: "size colour color background align layout settings style"
 	},
 	{
 		q: "Turn text into a heading",
-		a: ["Click the text.", "Open Text style in its tools and pick Large heading or Small heading."],
+		a: ["Click the text.", "Open the first dropdown in its bar, where it says Text, and pick Large heading or Small heading."],
 		words: "heading title size bigger smaller"
 	},
 	{
@@ -16050,6 +16170,154 @@ function LivePreview(props) {
 			})
 		})]
 	});
+}
+// src/barselect.tsx
+/**
+* A small dropdown that sits in a block's bar, like "Size: Large". The list
+* opens in a layer of its own so the bar never clips it, and every pick shows
+* on the page straight away.
+*/
+function BarSelect(props) {
+	const [open, setOpen] = import_react.useState(false);
+	const [pos, setPos] = import_react.useState(null);
+	const button = import_react.useRef(null);
+	const list = import_react.useRef(null);
+	const current = props.options.find((o) => o.value === props.value) ?? props.options[0];
+	import_react.useLayoutEffect(() => {
+		if (!open) return setPos(null);
+		const place = () => {
+			const b = button.current?.getBoundingClientRect();
+			const el = list.current;
+			if (!b || !el) return;
+			const w = el.offsetWidth;
+			const h = el.offsetHeight;
+			const below = b.bottom + 8;
+			const top = below + h <= window.innerHeight - 8 ? below : Math.max(8, b.top - 8 - h);
+			const left = Math.min(Math.max(8, b.left), window.innerWidth - w - 8);
+			setPos({
+				top,
+				left
+			});
+		};
+		place();
+		const scroller = document.querySelector(".editor-scroll");
+		scroller?.addEventListener("scroll", place);
+		window.addEventListener("resize", place);
+		return () => {
+			scroller?.removeEventListener("scroll", place);
+			window.removeEventListener("resize", place);
+		};
+	}, [open]);
+	import_react.useEffect(() => {
+		if (!open) return;
+		const onDown = (e) => {
+			const t = e.target;
+			if (!list.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+		};
+		const onKey = (e) => {
+			if (e.key !== "Escape") return;
+			e.stopPropagation();
+			setOpen(false);
+			button.current?.focus();
+		};
+		document.addEventListener("mousedown", onDown);
+		window.addEventListener("keydown", onKey, true);
+		return () => {
+			document.removeEventListener("mousedown", onDown);
+			window.removeEventListener("keydown", onKey, true);
+		};
+	}, [open]);
+	const pick = (value) => {
+		props.onChange(value);
+		setOpen(false);
+	};
+	const onListKey = (e) => {
+		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+		e.preventDefault();
+		const all = [...list.current?.querySelectorAll("[role=\"option\"]") ?? []];
+		all[(all.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+		ref: button,
+		type: "button",
+		className: `bar-select${props.iconOnly ? " is-icon" : ""}`,
+		"aria-haspopup": "listbox",
+		"aria-expanded": open,
+		"aria-label": `${props.label}: ${current.label}`,
+		title: props.label,
+		"data-tour": props.tour,
+		onClick: () => setOpen((o) => !o),
+		onKeyDown: (e) => {
+			if (e.key === "ArrowDown" && !open) {
+				e.preventDefault();
+				setOpen(true);
+				requestAnimationFrame(() => list.current?.querySelector("[aria-selected=\"true\"]")?.focus());
+			}
+		},
+		children: [
+			!props.bare && !props.iconOnly && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "bs-key",
+				children: props.label
+			}),
+			current.icon && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "bs-icon",
+				children: current.icon
+			}),
+			!props.iconOnly && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "bs-value",
+				children: current.label
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
+				size: 14,
+				className: "bs-chev"
+			})
+		]
+	}), open && import_react_dom.createPortal(/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		ref: list,
+		className: "bar-list",
+		role: "listbox",
+		"aria-label": props.label,
+		style: pos ? {
+			top: pos.top,
+			left: pos.left
+		} : {
+			visibility: "hidden",
+			top: 0,
+			left: 0
+		},
+		onMouseDown: (e) => e.preventDefault(),
+		onKeyDown: onListKey,
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+			className: "bar-list-head",
+			children: props.label
+		}), props.options.map((o) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+			type: "button",
+			role: "option",
+			"aria-selected": o.value === current.value,
+			className: "bar-option",
+			onClick: () => pick(o.value),
+			children: [
+				o.icon && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "bo-icon",
+					children: o.icon
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+					className: "bo-text",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "bo-label",
+						children: o.label
+					}), o.help && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "bo-help",
+						children: o.help
+					})]
+				}),
+				o.value === current.value && /* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+					size: 16,
+					className: "bo-check"
+				})
+			]
+		}, o.value))]
+	}), document.body)] });
 }
 // src/shell.tsx
 /**
@@ -16617,11 +16885,6 @@ function PublishDialog(props) {
 		})
 	});
 }
-var STYLE_WORD = {
-	paragraph: "Text",
-	h2: "Large heading",
-	h3: "Small heading"
-};
 /** Adding, moving and removing blocks, and the code dialog: the same in both versions. */
 function useBlockTools(s) {
 	const [insert, setInsert] = import_react.useState(null);
@@ -16704,42 +16967,34 @@ function useBlockTools(s) {
 		"aria-label": `${blockName(item)} tools`,
 		onMouseDown: (e) => e.preventDefault(),
 		children: [
-			isTextItem(item) ? /* @__PURE__ */ import_jsx_runtime.jsx(Menu, {
-				trigger: (t) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					className: "bar-btn",
-					"aria-label": "Text style",
-					...t,
-					children: [
-						STYLE_WORD[lookOf(item).style],
-						" ",
-						/* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { size: 14 })
-					]
-				}),
-				items: [
-					"paragraph",
-					"h2",
-					"h3"
-				].map((style) => ({
-					label: STYLE_WORD[style],
-					onSelect: () => s.setDoc(replaceItem(s.doc, withLook(item, {
-						...lookOf(item),
-						style
-					}))),
-					checked: lookOf(item).style === style
-				}))
-			}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+			!isTextItem(item) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 				className: "blk-bar-name",
 				children: blockName(item)
 			}),
-			onSettings && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				type: "button",
-				className: "bar-btn bar-settings",
-				"data-tour": "settings",
-				onClick: () => onSettings(item),
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Settings2, { size: 16 }), " Settings"]
-			}),
-			item.kind === "component" && item.name !== "Text" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+			barChoices(item).map((c, i) => /* @__PURE__ */ import_jsx_runtime.jsx(BarSelect, {
+				label: c.label,
+				value: c.value,
+				options: c.options,
+				bare: c.bare,
+				iconOnly: c.iconOnly,
+				tour: i === 0 ? "settings" : void 0,
+				onChange: (v) => s.setDoc(replaceItem(s.doc, c.apply(v)))
+			}, c.key)),
+			onSettings && (() => {
+				const more = moreOf(item);
+				return more && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					className: "bar-btn bar-more",
+					"data-more-for": item.id,
+					onClick: () => onSettings(item),
+					children: [
+						more.icon,
+						" ",
+						more.label
+					]
+				});
+			})(),
+			item.kind === "component" && !specOf(item) && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
 				className: "bar-btn",
 				"aria-label": "Edit code",
@@ -17187,13 +17442,13 @@ var STEPS = [
 	{
 		target: "[data-tour=\"text\"]",
 		title: "Click any words to change them",
-		body: "Select words to make them bold, italic or a link. Use Text style to turn a line into a heading.",
+		body: "Select words to make them bold, italic or a link. Use the Text dropdown above it to turn a line into a heading.",
 		demo: "type"
 	},
 	{
 		target: "[data-tour=\"block\"]",
-		title: "Every block has settings",
-		body: "Click any block, text included, then press Settings in the bar above it. Size, alignment and colour change on the page as you pick them.",
+		title: "Settings sit right on the block",
+		body: "Click any block, text included. Its size, alignment and colour are dropdowns in the bar above it, and the page changes as you pick.",
 		demo: "live"
 	},
 	{
@@ -17610,39 +17865,27 @@ function VersionC() {
 		]
 	});
 }
-/** The left edge of a block, counting a wide picture that reaches past it. */
-var edge = (blk) => Math.min(blk.getBoundingClientRect().left, ...[...blk.querySelectorAll(".picture-frame, .hero")].map((el) => el.getBoundingClientRect().left));
-/** A block's settings, in a pop-up beside it. Every change shows on the page straight away. */
+/** A block's words and links, in a small panel under its bar. Every change shows on the page straight away. */
 function SettingsPop(props) {
 	const { s, item } = props;
 	const ref = import_react.useRef(null);
 	const [pos, setPos] = import_react.useState(null);
-	const spec = specOf(item);
+	const more = moreOf(item);
+	const title = !more ? `${blockName(item)} settings` : more.label === blockName(item) ? more.label : `${blockName(item)} ${more.label.toLowerCase()}`;
 	import_react.useLayoutEffect(() => {
 		const place = () => {
 			const el = ref.current;
-			const blk = document.querySelector(".blk[data-selected]");
-			if (!el || !blk) return;
+			const anchor = document.querySelector(`[data-more-for="${item.id}"]`) ?? document.querySelector(".blk[data-selected]");
+			if (!el || !anchor) return;
 			if (window.innerWidth <= 760) return setPos((p) => p ?? {
 				top: 0,
 				left: 0
 			});
-			const r = blk.getBoundingClientRect();
+			const r = anchor.getBoundingClientRect();
 			const w = el.offsetWidth;
 			const h = el.offsetHeight;
-			const room = window.innerWidth - r.right;
-			let top;
-			let left;
-			if (room >= w + 24) {
-				left = r.right + 16;
-				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
-			} else if (edge(blk) - w - 16 >= 12) {
-				left = edge(blk) - w - 16;
-				top = Math.max(84, Math.min(r.top, window.innerHeight - h - 16));
-			} else {
-				left = Math.min(Math.max(16, r.left), window.innerWidth - w - 16);
-				top = r.bottom + 12 + h <= window.innerHeight - 16 ? r.bottom + 12 : Math.max(84, window.innerHeight - h - 16);
-			}
+			const left = Math.min(Math.max(16, r.left), window.innerWidth - w - 16);
+			const top = r.bottom + 8 + h <= window.innerHeight - 16 ? r.bottom + 8 : Math.max(84, r.top - 8 - h);
 			setPos((p) => p && Math.abs(p.top - top) < 1 && Math.abs(p.left - left) < 1 ? p : {
 				top,
 				left
@@ -17662,7 +17905,7 @@ function SettingsPop(props) {
 		const onKey = (e) => e.key === "Escape" && onClose();
 		const onDown = (e) => {
 			const t = e.target;
-			if (ref.current?.contains(t) || t.closest(".blk[data-selected], .menu, .dialog, .scrim")) return;
+			if (ref.current?.contains(t) || t.closest(".blk[data-selected], .menu, .bar-list, .dialog, .scrim")) return;
 			onClose();
 		};
 		window.addEventListener("keydown", onKey);
@@ -17674,25 +17917,23 @@ function SettingsPop(props) {
 	}, [onClose]);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		ref,
-		className: "pop",
+		className: "pop pop-words",
 		role: "dialog",
-		"aria-label": `${blockName(item)} settings`,
+		"aria-label": title,
 		style: pos ? {
 			top: pos.top,
 			left: pos.left
 		} : { visibility: "hidden" },
 		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
+			/* @__PURE__ */ import_jsx_runtime.jsx("header", {
 				className: "pop-head",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", { children: [blockName(item), " settings"] }), spec && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "pop-about",
-					children: spec.about
-				})]
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("h2", { children: title })
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "pop-body",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx(SettingsForm, {
 					item,
+					wordsOnly: true,
 					onChange: (next) => s.setDoc(replaceItem(s.doc, next))
 				})
 			}),

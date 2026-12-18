@@ -3955,11 +3955,149 @@ p {
   color: var(--callout-note);
 }
 
-/* The Settings button stands out in every block's tools */
-.blk-bar .bar-settings {
-  background: var(--foreground);
-  color: var(--background);
+/* Settings live in the block's own bar as small dropdowns */
+.bar-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bar-select.is-icon {
+  padding: 0 10px;
+}
+
+.bar-select[aria-expanded="true"],
+.blk-bar .bar-more {
+  background: var(--primary-tint);
+}
+
+@media (hover: hover) {
+  .bar-select:hover,
+  .bar-option:hover {
+    background: var(--primary-tint);
+  }
+}
+
+.bs-key,
+.bs-chev {
+  color: var(--muted-foreground);
+}
+
+.bs-icon,
+.bo-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+.bar-list {
+  position: fixed;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-floating);
+  animation: pop 140ms var(--ease-out);
+}
+
+.bar-list-head {
+  padding: 8px 12px 6px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.bar-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.bar-option:focus-visible {
+  outline: none;
+  background: var(--primary-tint);
+}
+
+.bar-option[aria-selected="true"] {
   font-weight: 600;
+}
+
+.bo-icon {
+  width: 18px;
+}
+
+.bo-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.bo-help {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.swatch-tone-normal,
+.swatch-background-bold {
+  background: var(--foreground);
+}
+
+.swatch-tone-soft {
+  background: var(--muted-foreground);
+}
+
+.swatch-tone-accent {
+  background: var(--callout-note);
+}
+
+.swatch-background-none {
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+}
+
+.swatch-background-soft {
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.pop-words {
+  width: 340px;
+}
+
+/* On a phone the bar shows the values alone, and each list says what it's for. */
+@media (max-width: 640px) {
+  .bs-key {
+    display: none;
+  }
 }
 
 .form-tip {
