@@ -1,5 +1,23 @@
 # @usegraft/sdk-astro
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/sdk-core@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

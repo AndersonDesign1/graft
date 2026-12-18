@@ -1,5 +1,81 @@
 # @usegraft/cli
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: **BREAKING:** Studio refuses an approval decision from a request with no signed-in person, instead of recording it under a fixed identity. Sign in to Studio, or run `graft approve`, which trusts whoever holds the database credential.
+- af56d82: Text from sites, publishers and documents is printed with control and escape characters replaced, so it cannot rewrite the terminal.
+- af56d82: **BREAKING:** `GRAFT_TOKEN` is now sent only to the site `GRAFT_URL` names. With `--remote` and no `GRAFT_URL`, the CLI uses the token saved for the default site.
+- af56d82: Static dev tokens are compared in constant time.
+- af56d82: `graft serve` and `graft studio` on a loopback address, and the stdio `graft mcp`, still call deploy hooks on `localhost`. Bound anywhere else, they call only hooks at public addresses.
+- 59faf2b: **BREAKING:** Every actor now lists its scopes, and no list never means all. A token from a trusted issuer with no scope claim holds the read scopes only, so it can read but is refused writes and mutations until the provider adds a `scope` claim. `FunctionActor.scopes` and `StudioPrincipal.scopes` are required. The dev token of `graft serve` and `graft mcp` holds the operator scopes, exported as `OPERATOR_SCOPES` from `@usegraft/auth` with `READ_SCOPES`.
+- af56d82: **BREAKING:** The MCP read tools and document resources now need a read scope (`studio:read`, `content:read`, `content:write` or `content:publish`). `write_content` on a project with no GitHub or database store, where a write goes live at once, needs `content:publish`. `discard_drafts` on database-backed drafts, which are shared, needs `content:publish`. `list_approvals` hides each request's input unless the token holds `approvals:decide`. `graft mcp` now grants its local agent `content:publish`.
+- a9f7729: **BREAKING:** The browser build of a Nuxt site reads its collections from `graft.collections.ts`, next to `graft.config.ts`, and fails with a fix if it would include `graft.config.ts`. Move your `defineCollection` calls into `graft.collections.ts`, export `collections`, and import them in `graft.config.ts`. `graft create` writes both files for a Nuxt site. This holds for a config at another path set by `graft.config` in nuxt.config.ts too. `graft dev` reloads the config when `graft.collections.ts` changes.
+- deadd65: A primitive's collections are now in the browser. `comments` and `commerce` keep their collections in `graft/<name>.collections.ts`, which holds no functions, and their functions in `graft/<name>.ts`. `graft add`, `graft init`, `graft create` and `graft import-v0` also write `graft/index.collections.ts`, which merges only those collections files. A new Nuxt project's `graft.collections.ts` merges it with the site's own collections, so a client-side read of `comments` works. `graft.config.ts` still merges everything once. A project that already ran `graft add` keeps working on the server; see Owned primitives for moving its collection into the browser.
+- af56d82: Studio's wrong-password limit no longer counts a loopback or private address as one visitor, so a reverse proxy in front of `graft serve` does not pause sign-in for everyone. `graft serve` reads `GRAFT_TRUSTED_PROXY_HOPS` and passes it to Studio sign-in, the functions handler and the content API, so each visitor behind your proxies gets their own limit. `@usegraft/contracts` exports `isPrivateAddress`.
+- 36b40b5: The Nuxt template renders each body with `<GraftMdx :tree>` from a tree that `prepareMdx` returns. The `@usegraft/mdx-safety` docs now list Next.js and Vue among the renderers of the shared tree.
+- aefba3b: `createGraft` takes an optional `mdxTrust` (default `"restricted"`), the value `graft compile` reads from graft.config.ts. The instance gains `prepareMdx`, which uses it unless the call passes `trust`, and in Next.js a `MdxBody` that does the same. In Nuxt, the auto-imported `prepareMdx` reads `mdxTrust` from graft.config.ts. The standalone `prepareMdx` and `MdxBody` are unchanged. New projects from `graft create` export `mdxTrust` and pass it on.
+- af56d82: **BREAKING:** `graft serve` and `graft studio` on a loopback address no longer treat a request that carries `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` or `X-Real-IP` as local. Such a request must authenticate as on a network bind, and creating the Studio owner needs the setup code. A reverse proxy on the same host now needs a Studio secret and tokens.
+- 2f0e352: A new Next.js, SvelteKit, Astro, React Router or TanStack Start site keeps its collections in `graft.collections.ts`, as a new Nuxt site does, and its pages import them from there. `graft.config.ts` imports that file and merges the primitives, and only the server module that reads the content imports `graft.config.ts`. A SvelteKit, React Router or TanStack Start page no longer pulls the config, and every function, into the browser bundle. The AGENTS.md written into a new site says where the collections are.
+- af56d82: **BREAKING:** Trusted issuers now need an audience. With `GRAFT_TRUSTED_ISSUERS` (or `NUXT_GRAFT_TRUSTED_ISSUERS`) set and no `GRAFT_TRUSTED_AUDIENCE` or `GRAFT_MCP_PUBLIC_URL`, `graft serve` refuses to start and the Nuxt routes refuse to build their resolver. A plain `http://` issuer is refused unless the host is `localhost` or `127.0.0.1`.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [deadd65]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [4706d25]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [aefba3b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3f3ca1d]
+- Updated dependencies [af56d82]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/mcp@1.0.0-beta.13
+  - @usegraft/content-api@1.0.0-beta.13
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/studio@1.0.0-beta.13
+  - @usegraft/assets@1.0.0-beta.13
+  - @usegraft/auth@1.0.0-beta.13
+  - @usegraft/compiler@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/registry@1.0.0-beta.13
+  - @usegraft/content-migrations@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

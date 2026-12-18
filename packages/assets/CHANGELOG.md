@@ -1,5 +1,35 @@
 # @usegraft/assets
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- af56d82: **BREAKING:** `presignPut` returns `{ url, headers }` instead of a URL. `headers` are exactly the headers signed into the link (`content-type`, and `if-none-match` unless you overwrite), and the upload must send them.
+
+  ```ts
+  // Before
+  const url = await storage.presignPut("images/cover.png");
+  await fetch(url, { method: "PUT", body });
+
+  // After
+  const { url, headers } = await storage.presignPut("images/cover.png");
+  await fetch(url, { method: "PUT", headers, body });
+  ```
+
+### Patch Changes
+
+- af56d82: **BREAKING:** The asset folder store now writes only raster images, PDF and video. It refuses SVG and any other type, because the site serves that folder from its own origin. Convert SVGs to PNG or WebP, or use a bucket store.
+- af56d82: **BREAKING:** `put_asset` now takes the content type from the key's extension, as Studio does. It refuses a `contentType` that disagrees and a key with an extension Graft has no type for, and `overwrite: true` needs the `content:publish` scope. `@usegraft/assets` exports `resolveUploadType` and `assertCanOverwrite` for both.
+- af56d82: `presignPut` now signs the content type from the key's extension and `If-None-Match: *` (pass `overwrite: true` to replace), and caps the link at 15 minutes (`MAX_PRESIGN_PUT_SECONDS`).
+- af56d82: The S3 store now refuses keys with an empty, `.` or `..` part, a leading slash or a backslash.
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Patch Changes

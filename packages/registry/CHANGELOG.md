@@ -1,5 +1,55 @@
 # @usegraft/registry
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- 4706d25: `graft add hero`, `graft add picture` and `graft add button` add three page blocks. Each copies an MDX component into `components/` and its editor declaration into `graft/editor/`, so Studio shows its settings above the block: a heading size or picture width in pixels, and dropdowns for alignment, background and button style.
+
+  ```mdx
+  <Hero title="Fresh bread, every morning" size="52" button="See the menu" link="/menu">
+
+  Baked before seven and sold until it runs out.
+
+  </Hero>
+  ```
+
+  A link that would run script, such as `javascript:`, renders with no link. An attribute written without a value, such as `<Hero title />`, counts as empty, and a size or width below the minimum, negative ones included, becomes the minimum. The button's look is set with `variant`, because Graft drops `style` attributes from MDX it does not fully trust.
+
+### Patch Changes
+
+- deadd65: A primitive's collections are now in the browser. `comments` and `commerce` keep their collections in `graft/<name>.collections.ts`, which holds no functions, and their functions in `graft/<name>.ts`. `graft add`, `graft init`, `graft create` and `graft import-v0` also write `graft/index.collections.ts`, which merges only those collections files. A new Nuxt project's `graft.collections.ts` merges it with the site's own collections, so a client-side read of `comments` works. `graft.config.ts` still merges everything once. A project that already ran `graft add` keeps working on the server; see Owned primitives for moving its collection into the browser.
+- 3d47947: The `callout` and `faq` items' editor declarations now say what each block is, when to use it and how to fill it in, so Studio's Add a block picker explains them. A project that added either item before keeps its own copy: copy `about`, `useFor` and `howTo` into its `graft/editor/*.json` to get them.
+- 25c9683: Select a component block in Studio's editor and its settings show in a small bar above it. A declaration in `graft/editor/<Component>.json` lists them under `settings`: a `choice` is a dropdown, a `px` size is a number box with common sizes, and `text` and `link` props open in a small panel under one button. Each change rewrites that one prop and leaves every other byte of the file as it was. A prop written as code (`size={big}`) shows as set by code and is changed with Edit source. A declaration that contradicts itself is skipped like any malformed one: a `px` size whose `min` is above its `max`, or whose default or common sizes fall outside them, or a `choice` whose default is not one of its options.
+
+  ```json
+  {
+    "component": "Callout",
+    "settings": [
+      {
+        "kind": "choice",
+        "prop": "type",
+        "label": "Kind",
+        "options": [
+          { "value": "info", "label": "Note" },
+          { "value": "warning", "label": "Warning" }
+        ]
+      },
+      { "kind": "text", "prop": "title", "label": "Title" }
+    ]
+  }
+  ```
+
+  The Callout and FAQ declarations that `graft add` copies now list their settings. A project that added them earlier keeps its own copy, so add a `settings` list to it like the one above.
+
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Patch Changes
