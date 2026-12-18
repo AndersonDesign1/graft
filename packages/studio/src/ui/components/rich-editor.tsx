@@ -153,16 +153,18 @@ export function RichEditor({
       // edit-intent guard has to be told a human asked for it, or the change is
       // suppressed exactly the way a mount-time re-serialisation is.
       if (!readOnly) {
-        unregister = registerInserter((mdx, at) => {
-          intent.mark();
+        unregister = registerInserter((mdx, at) =>
           instance.editor.action((ctx) => {
             const view = ctx.get(editorViewCtx);
             const parsed = ctx.get(parserCtx)(mdx);
-            if (!parsed) return;
+            // Nothing readable came back: report it, so the picker stays open.
+            if (!parsed || parsed.content.size === 0) return false;
+            intent.mark();
             view.dispatch(insertTransaction(view.state, parsed, at).scrollIntoView());
             view.focus();
-          });
-        });
+            return true;
+          }),
+        );
       }
     });
 

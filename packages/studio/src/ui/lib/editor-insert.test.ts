@@ -83,10 +83,10 @@ describe("registerInserter", () => {
   it("tells listeners when an editor starts and stops taking inserts", () => {
     const heard: boolean[] = [];
     const stop = subscribeInserter(() => heard.push(canInsert()));
-    const unregister = registerInserter(() => {});
+    const unregister = registerInserter(() => true);
     unregister();
     stop();
-    registerInserter(() => {})();
+    registerInserter(() => true)();
     expect(heard).toEqual([true, false]);
   });
 });
