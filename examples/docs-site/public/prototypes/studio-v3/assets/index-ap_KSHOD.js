@@ -16122,6 +16122,7 @@ function TopBar(props) {
 						type: "button",
 						className: "btn btn-outline top-live",
 						"data-tour": "live",
+						"aria-label": "View live",
 						onClick: props.onPreview,
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx(Eye, { size: 18 }),
