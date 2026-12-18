@@ -293,7 +293,7 @@ function PxControl({
       </button>
       {(setting.presets.length > 0 || setting.full) && (
         <Menu modal={false}>
-          <MenuTrigger className="block-bar-step" aria-label={`Common ${lower} sizes`}>
+          <MenuTrigger className="block-bar-step" aria-label={`${setting.label}: common sizes`}>
             <IconCaretDown size={14} aria-hidden />
           </MenuTrigger>
           <MenuContent side={side} className="block-bar-list block-bar-sizes">
