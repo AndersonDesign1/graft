@@ -1309,6 +1309,10 @@ kbd {
   pointer-events: none;
 }
 
+.block-example-fit {
+  overflow: hidden;
+}
+
 .block-example-stage {
   transform-origin: top left;
 }

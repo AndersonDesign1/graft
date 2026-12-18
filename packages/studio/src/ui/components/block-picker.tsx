@@ -81,6 +81,9 @@ export function BlockPicker({
   const list = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const ids = useId();
+  // The detail's first control, the one a phone's detail step starts on.
+  const backButton = (): HTMLElement | null =>
+    detail.current?.querySelector<HTMLElement>(".block-picker-back") ?? null;
 
   const spec = blocks.find((candidate) => candidate.component === current) ?? blocks[0];
   const optionId = (component: string): string => `${ids}-${component}`;
@@ -108,8 +111,7 @@ export function BlockPicker({
     setCurrent(component);
     setStep("detail");
     // Only a phone hides the list; there, focus follows the step that shows.
-    if (window.matchMedia?.(PHONE).matches)
-      requestAnimationFrame(() => detail.current?.querySelector("button")?.focus());
+    if (window.matchMedia?.(PHONE).matches) requestAnimationFrame(() => backButton()?.focus());
   };
 
   const showList = (): void => {
@@ -136,6 +138,10 @@ export function BlockPicker({
     if (to !== undefined) {
       event.preventDefault();
       setCurrent(blocks[Math.min(Math.max(to, 0), blocks.length - 1)]!.component);
+    } else if (event.key === "ArrowRight" && spec) {
+      // The keyboard's way to the detail a phone hides behind the list.
+      event.preventDefault();
+      showDetail(spec.component);
     } else if (event.key === "Enter" && spec) {
       event.preventDefault();
       add(spec);
@@ -147,7 +153,9 @@ export function BlockPicker({
       <DialogContent
         className="block-picker"
         data-step={step}
-        initialFocus={list}
+        // Opened on a block's detail on a phone, the list is hidden: start on
+        // the detail's first control instead.
+        initialFocus={() => (step === "detail" ? backButton() : list.current)}
         finalFocus={() =>
           added.current
             ? (document.querySelector<HTMLElement>('[data-slot="rich-editor"] .ProseMirror') ??
@@ -174,6 +182,7 @@ export function BlockPicker({
               className="block-picker-list"
               role="listbox"
               aria-label="Blocks"
+              aria-describedby={`${ids}-keys`}
               tabIndex={0}
               aria-activedescendant={spec ? optionId(spec.component) : undefined}
               onKeyDown={onListKey}
@@ -198,6 +207,9 @@ export function BlockPicker({
                 </div>
               ))}
             </div>
+            <span id={`${ids}-keys`} className="sr-only">
+              Right arrow shows a block's details. Enter adds it.
+            </span>
 
             {spec ? (
               <section ref={detail} className="block-picker-detail" aria-label={nameOf(spec)}>
@@ -246,12 +258,16 @@ export function BlockPicker({
  */
 function BlockExample({ spec }: { spec: EditorComponentSpec }) {
   const frame = useRef<HTMLDivElement>(null);
+  // The frame's unpadded inside. Its height is the scaled card's, so the
+  // frame's own padding and border add to it rather than eat into it.
+  const fitted = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const host = stage.current;
     const box = frame.current;
-    if (!host || !box) return;
+    const inner = fitted.current;
+    if (!host || !box || !inner) return;
     const card = renderComponentPreview(spec.snippet ?? "");
     if (card) {
       host.replaceChildren(card);
@@ -267,14 +283,14 @@ function BlockExample({ spec }: { spec: EditorComponentSpec }) {
     const fit = (): void => {
       host.style.width = "";
       host.style.transform = "";
-      box.style.height = "";
+      inner.style.height = "";
       const natural = host.offsetHeight;
       // Zero while hidden (the phone's list step); measured again once shown.
       if (natural <= FIT) return;
       const scale = Math.max(MIN_SCALE, FIT / natural);
       host.style.width = `${100 / scale}%`;
       host.style.transform = `scale(${scale})`;
-      box.style.height = `${host.offsetHeight * scale}px`;
+      inner.style.height = `${host.offsetHeight * scale}px`;
     };
     fit();
 
@@ -294,7 +310,7 @@ function BlockExample({ spec }: { spec: EditorComponentSpec }) {
   return (
     // Inert: an example to look at, with nothing to click or tab to.
     <div ref={frame} className="block-example" inert>
-      <div className="rich">
+      <div ref={fitted} className="rich block-example-fit">
         <div ref={stage} className="ProseMirror block-example-stage" />
       </div>
     </div>

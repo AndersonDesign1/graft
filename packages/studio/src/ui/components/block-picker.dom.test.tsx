@@ -165,6 +165,56 @@ describe("BlockPicker", () => {
     ]);
   });
 
+  describe("on a phone, where the list and the detail are two steps", () => {
+    beforeEach(() => {
+      // jsdom has no matchMedia; the picker reads only `matches`.
+      Reflect.set(window, "matchMedia", (query: string) => ({
+        matches: query === "(max-width: 48rem)",
+      }));
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(window, "matchMedia");
+    });
+
+    const step = () => document.querySelector(".block-picker")?.getAttribute("data-step");
+    const back = () => document.querySelector<HTMLButtonElement>(".block-picker-back")!;
+    /** One frame, the one the picker moves focus in. */
+    const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+
+    it("opens the highlighted block's detail on the right arrow, and Back returns to the list", async () => {
+      open({ at: "end" });
+      expect(step()).toBe("list");
+      press("ArrowDown");
+      press("ArrowRight");
+      await frame();
+      expect(step()).toBe("detail");
+      expect(addLabel()).toBe("Add Note");
+      expect(document.activeElement).toBe(back());
+      expect(inserted).toEqual([]);
+
+      act(() => back().click());
+      await frame();
+      expect(step()).toBe("list");
+      expect(document.activeElement).toBe(listbox());
+      expect(listbox().getAttribute("aria-activedescendant")).toBe(
+        document.querySelectorAll('[role="option"]')[1]!.id,
+      );
+    });
+
+    it("tells a screen reader which keys open and add a block", () => {
+      open({ at: "end" });
+      const hint = document.getElementById(listbox().getAttribute("aria-describedby")!);
+      expect(hint?.textContent).toBe("Right arrow shows a block's details. Enter adds it.");
+    });
+
+    it("starts focus on the detail when opened on one block from the palette", async () => {
+      open({ at: "selection", component: "Note" });
+      expect(step()).toBe("detail");
+      await frame();
+      expect(document.activeElement).toBe(back());
+    });
+  });
+
   it("lists a component declared twice once, as the later file has it", () => {
     const later = Spec.parse({ component: "Callout", label: "Notice", snippet: NOTE_SNIPPET });
     open({ at: "end" }, [...components, later]);
