@@ -144,6 +144,8 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
   const [conflict, setConflict] = useState(false);
   const [fidelity, setFidelity] = useState<FidelityResult | null>(null);
   const [showAllProblems, setShowAllProblems] = useState(false);
+  // Hooks stay above the early returns below.
+  const editorReady = useSyncExternalStore(subscribeInserter, canInsert, () => false);
 
   const form = useMemo(() => buildForm(fields, entry?.data ?? {}), [fields, entry]);
   const data = useMemo(
@@ -583,7 +585,6 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
     : entry.status;
   const others = fields.filter((field) => field !== headline);
   const bodyAsSource = fidelity !== null && !fidelity.lossless;
-  const editorReady = useSyncExternalStore(subscribeInserter, canInsert, () => false);
   const action = publish;
   const saveLabel = saveText(
     autosave.state,
