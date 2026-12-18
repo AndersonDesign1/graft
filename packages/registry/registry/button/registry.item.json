@@ -1,0 +1,13 @@
+{
+  "name": "button",
+  "type": "block",
+  "description": "MDX Button block. A link that looks like a button, for the thing you want people to do next.",
+  "graftVersion": "*",
+  "dependencies": {},
+  "registryDependencies": [],
+  "files": [
+    { "source": "components/Button.tsx", "target": "components/Button.tsx", "role": "component" },
+    { "source": "editor/Button.json", "target": "graft/editor/Button.json", "role": "editor" }
+  ],
+  "llms": "components/button.llms.txt"
+}

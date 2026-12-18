@@ -1,0 +1,13 @@
+{
+  "name": "picture",
+  "type": "block",
+  "description": "MDX Picture block. A photo or drawing at a width you choose, with an optional caption.",
+  "graftVersion": "*",
+  "dependencies": {},
+  "registryDependencies": [],
+  "files": [
+    { "source": "components/Picture.tsx", "target": "components/Picture.tsx", "role": "component" },
+    { "source": "editor/Picture.json", "target": "graft/editor/Picture.json", "role": "editor" }
+  ],
+  "llms": "components/picture.llms.txt"
+}

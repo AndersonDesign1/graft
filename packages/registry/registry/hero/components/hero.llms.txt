@@ -1,0 +1,21 @@
+## hero (primitive)
+
+MDX block at `components/Hero.tsx`, registered in the generated
+`components/mdx-components.ts` map. Put it at the top of a page:
+
+    <Hero title="Fresh bread, every morning" size="52" align="center" background="soft" button="See the menu" link="/menu">
+    Baked before seven and sold until it runs out.
+    </Hero>
+
+Keep the text on the lines between the tags, with no blank line, so Studio
+shows the block as one card.
+
+`size` is the heading size in pixels, from 20 to 96 (default 52). `align` is
+`left` or `center` (default `center`), and `background` is `none`, `soft` or
+`bold` (default `soft`).
+
+`button` holds the button's words, and leaving it out removes the button.
+`link` is a path like `/menu` or a full web address.
+
+Style via `.hero`, `.hero-bg-soft`, `.hero-bg-bold` and `.button-link`. The
+heading size and alignment are set inline, so they work before you add any.

@@ -1,0 +1,79 @@
+{
+  "component": "Hero",
+  "label": "Hero",
+  "about": "A big opening headline with a short line under it and an optional button.",
+  "useFor": "The top of a home page or any page that needs a strong start.",
+  "howTo": [
+    "Type the line under the headline inside the block.",
+    "Select the block to set the headline size, alignment and background.",
+    "Add button text and a link under Details, or leave them empty."
+  ],
+  "titleProp": "title",
+  "linkProp": "link",
+  "hideProps": ["size", "align", "background", "button"],
+  "snippet": "<Hero title=\"Say what you do in a few words\" size=\"52\" align=\"center\" background=\"soft\" button=\"Find out more\" link=\"\">\nOne or two sentences that tell people why they should stay.\n</Hero>",
+  "settings": [
+    {
+      "kind": "px",
+      "prop": "size",
+      "label": "Heading size",
+      "min": 20,
+      "max": 96,
+      "step": 2,
+      "presets": [28, 36, 44, 52, 64, 72],
+      "default": 52
+    },
+    {
+      "kind": "choice",
+      "prop": "align",
+      "label": "Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Centre"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "kind": "choice",
+      "prop": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "soft",
+          "label": "Soft",
+          "help": "A light shade from your site's theme."
+        },
+        {
+          "value": "bold",
+          "label": "Bold",
+          "help": "A strong colour from your site's theme."
+        }
+      ],
+      "default": "soft"
+    },
+    {
+      "kind": "text",
+      "prop": "button",
+      "label": "Button text",
+      "help": "Leave it empty for no button.",
+      "placeholder": "See the menu"
+    },
+    {
+      "kind": "link",
+      "prop": "link",
+      "label": "Button link",
+      "help": "A page on your site, like /menu, or a full web address.",
+      "placeholder": "/menu"
+    }
+  ]
+}
