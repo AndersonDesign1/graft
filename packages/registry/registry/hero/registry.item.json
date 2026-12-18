@@ -1,0 +1,13 @@
+{
+  "name": "hero",
+  "type": "block",
+  "description": "MDX Hero block. A page's opening, with a large heading, a sentence or two and an optional button.",
+  "graftVersion": "*",
+  "dependencies": {},
+  "registryDependencies": [],
+  "files": [
+    { "source": "components/Hero.tsx", "target": "components/Hero.tsx", "role": "component" },
+    { "source": "editor/Hero.json", "target": "graft/editor/Hero.json", "role": "editor" }
+  ],
+  "llms": "components/hero.llms.txt"
+}

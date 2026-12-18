@@ -1,0 +1,17 @@
+## button (primitive)
+
+MDX block at `components/Button.tsx`, registered in the generated
+`components/mdx-components.ts` map. The body is the button's words:
+
+    <Button link="/contact" variant="filled" align="left">
+
+    Book a table
+
+    </Button>
+
+`link` is a path like `/contact` or a full web address. `variant` is `filled`
+for the main thing to do or `outline` for a quieter second choice (default
+`filled`).
+
+`align` is `left` or `center` (default `left`). Style via `.button-link`,
+`.button-link-filled` and `.button-link-outline`.

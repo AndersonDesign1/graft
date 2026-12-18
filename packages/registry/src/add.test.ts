@@ -16,10 +16,13 @@ afterEach(() => {
 describe("bundled registry", () => {
   it("lists the bundled items", () => {
     expect(listItemNames()).toEqual([
+      "button",
       "callout",
       "comments",
       "commerce",
       "faq",
+      "hero",
+      "picture",
       "scoped-access",
       "seo",
     ]);
@@ -41,7 +44,17 @@ describe("bundled registry", () => {
         code: "REGISTRY_ITEM_NOT_FOUND",
         details: {
           name: "nope",
-          available: ["callout", "comments", "commerce", "faq", "scoped-access", "seo"],
+          available: [
+            "button",
+            "callout",
+            "comments",
+            "commerce",
+            "faq",
+            "hero",
+            "picture",
+            "scoped-access",
+            "seo",
+          ],
         },
       }),
     );
@@ -169,6 +182,44 @@ describe("planAdd / applyPlan", () => {
     expect(spec).toMatchObject({ component: "Callout", titleProp: "title" });
     // An editor declaration is not a graft/ module, so it must not reach the barrel.
     expect(plan.barrel?.content ?? "").not.toContain("editor/Callout");
+  });
+
+  it("adds hero, picture and button with their declarations, and maps all three", () => {
+    const plan = planAdd(["hero", "picture", "button"], { targetDir: dir });
+    expect(plan.items.map((i) => i.name)).toEqual(["hero", "picture", "button"]);
+    expect(plan.files.map((f) => f.relPath)).toEqual([
+      "components/Hero.tsx",
+      "graft/editor/Hero.json",
+      "components/Picture.tsx",
+      "graft/editor/Picture.json",
+      "components/Button.tsx",
+      "graft/editor/Button.json",
+    ]);
+    expect(plan.npmDependencies).toEqual({});
+    // A declaration is not a graft/ module, so the barrel stays without one.
+    expect(plan.barrel.content).not.toContain("editor/");
+
+    applyPlan(plan);
+    const map = readFileSync(join(dir, "components", "mdx-components.ts"), "utf8");
+    expect(map).toContain('import { Button } from "./Button";');
+    expect(map).toContain('import { Hero } from "./Hero";');
+    expect(map).toContain('import { Picture } from "./Picture";');
+
+    // The project gets the declarations Studio reads, byte for byte.
+    for (const name of ["Hero", "Picture", "Button"]) {
+      const item = name.toLowerCase();
+      expect(readFileSync(join(dir, "graft", "editor", `${name}.json`), "utf8"), name).toBe(
+        readFileSync(join(loadItem(item).dir, "editor", `${name}.json`), "utf8"),
+      );
+    }
+    expect(
+      JSON.parse(readFileSync(join(dir, "graft", "editor", "Hero.json"), "utf8")),
+    ).toMatchObject({ component: "Hero", titleProp: "title", linkProp: "link" });
+
+    const llms = readFileSync(join(dir, "llms.txt"), "utf8");
+    expect(llms).toContain("## hero (primitive)");
+    expect(llms).toContain("## picture (primitive)");
+    expect(llms).toContain("## button (primitive)");
   });
 
   it("refuses to overwrite a DIFFERING file unless --overwrite, then replaces it", () => {
