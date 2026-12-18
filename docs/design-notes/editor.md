@@ -105,6 +105,14 @@ theme roles. A declaration chooses a _meaning_, never a colour, so no
 third-party component can introduce a hue the theme does not own or land
 unreadable in one scheme.
 
+**Settings are declared too.** `settings` lists the props an editor can change
+from the block's own bar when the block is selected: a `choice` is a dropdown,
+a `px` size is a number box with common sizes, and `text` and `link` props sit
+in a small panel under one button. Every change is a splice of that one prop
+(`writeBlock`), so the file keeps every byte nobody touched. A prop the source
+writes as an expression can't be set from the bar; it stays a job for Edit
+source. A declaration with no settings keeps the plain card.
+
 Everything is optional and failure is local: a component with no declaration
 gets the generic card, and a malformed declaration is skipped rather than fatal —
 one bad file costs one styled card, not the editor.
