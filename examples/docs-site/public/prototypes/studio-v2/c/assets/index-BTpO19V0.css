@@ -2761,6 +2761,14 @@ p {
   align-self: flex-start;
 }
 
+.panel .segmented {
+  flex-direction: column;
+}
+
+.panel .segment {
+  justify-content: flex-start;
+}
+
 .panel-kind {
   font-size: 1.0625rem;
   font-weight: 600;
@@ -2838,6 +2846,12 @@ p {
     box-shadow: var(--shadow-floating);
     transform: translateX(-104%);
     transition: transform var(--duration-base) var(--ease-out);
+  }
+  .side:not([data-open]) {
+    visibility: hidden;
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      visibility 0s var(--duration-base);
   }
   .side[data-open] {
     transform: none;
@@ -2940,8 +2954,11 @@ p {
   .table-search {
     width: auto;
   }
-  .t-headrow {
+  .t-row.t-headrow {
     display: none;
+  }
+  .table-head .btn {
+    align-self: flex-start;
   }
   .t-row {
     display: flex;

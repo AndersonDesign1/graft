@@ -14135,6 +14135,7 @@ function TopBar(props) {
 				type: "button",
 				className: "search-pill",
 				"data-tour": "search",
+				"aria-label": "Search pages",
 				onClick: props.onSearch,
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx(Search, { size: 17 }),
@@ -15053,7 +15054,7 @@ function VersionC() {
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 						className: "list",
-						"aria-label": `${COLLECTION_NAME(collection)} pages`,
+						"aria-label": `${COLLECTION_NAME(collection)} list`,
 						"data-tour": "list",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
@@ -15367,6 +15368,7 @@ function VersionD() {
 		setCollection(entry(id).collection);
 		setView("editor");
 		setTab("page");
+		if (narrow) setPanel(false);
 	};
 	const rows = ENTRIES.filter((e) => e.collection === collection && titleOf(s, e.id).toLowerCase().includes(q.toLowerCase()) && (filter === "all" || filter === "drafts" === s.isDraft(e.id)));
 	const colName = COLLECTIONS.find((c) => c.id === collection).name;
@@ -15476,7 +15478,7 @@ function VersionD() {
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "table",
 							role: "table",
-							"aria-label": `${colName} pages`,
+							"aria-label": `${colName} list`,
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "t-row t-headrow",
@@ -15527,7 +15529,7 @@ function VersionD() {
 										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											role: "cell",
 											className: "t-muted",
-											children: s.isDraft(e.id) ? "Just now" : e.updated
+											children: s.isDraft(e.id) ? "Just now" : e.updated.charAt(0).toUpperCase() + e.updated.slice(1)
 										})
 									]
 								}, e.id)),
