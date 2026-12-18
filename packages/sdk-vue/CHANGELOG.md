@@ -1,5 +1,29 @@
 # @usegraft/sdk-vue
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: `MdxBody` and `MdxContent` give a compiled body its component map with no prototype, so a tag such as `<constructor.constructor />` reports a missing component instead of resolving to a built-in.
+- af56d82: **BREAKING:** under restricted trust, `style` attributes are dropped from rendered MDX, on HTML elements and components alike. Full trust keeps them.
+- 36b40b5: `MdxContent` renders a Markdown element through the `components` entry for its tag, as compiled MDX does, so `components={{ a: Link, h1: Heading }}` replaces links and headings. An element the renderer drops, such as `<script>`, is never rendered through an entry. In Vue, a component with no content gets no default slot, so its own fallback shows.
+- 36b40b5: **BREAKING:** `prepareMdx` from `@usegraft/sdk-vue/server` (and the one Nuxt auto-imports) is now synchronous and returns a tree of plain data, and `MdxContent` (`<GraftMdx>` in Nuxt) takes it as `tree` instead of a compiled string as `code`. `MdxContent` evaluates nothing, so a page needs no `'unsafe-eval'` in its Content-Security-Policy. A body with `{expressions}`, `import`, `export` or spread attributes is now refused under every trust level, including `trust: "full"`. `@usegraft/sdk-vue` no longer depends on `@mdx-js/mdx` or `remark-gfm`.
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/content-api@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/sdk-core@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

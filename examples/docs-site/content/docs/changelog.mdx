@@ -15,7 +15,299 @@ below covers all of them. Each change names the packages it touched and links to
 its commit. To move a project across a breaking change, follow
 [Upgrading](/docs/upgrading), which says what to change for each one.
 
-There are 16 releases and 157 changes on this page.
+There are 17 releases and 213 changes on this page.
+
+## 1.0.0-beta.13
+
+Released December 18, 2026.
+
+### Breaking changes
+
+- **BREAKING:** `presignPut` returns `{ url, headers }` instead of a URL. `headers` are exactly the headers signed into the link (`content-type`, and `if-none-match` unless you overwrite), and the upload must send them.
+
+  ```ts
+  // Before
+  const url = await storage.presignPut("images/cover.png");
+  await fetch(url, { method: "PUT", body });
+
+  // After
+  const { url, headers } = await storage.presignPut("images/cover.png");
+  await fetch(url, { method: "PUT", headers, body });
+  ```
+
+  `assets` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** The asset folder store now writes only raster images, PDF and video. It refuses SVG and any other type, because the site serves that folder from its own origin. Convert SVGs to PNG or WebP, or use a bucket store.
+
+  `assets` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** `put_asset` now takes the content type from the key's extension, as Studio does. It refuses a `contentType` that disagrees and a key with an extension Graft has no type for, and `overwrite: true` needs the `content:publish` scope. `@usegraft/assets` exports `resolveUploadType` and `assertCanOverwrite` for both.
+
+  `assets`, `mcp`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** Every actor now lists its scopes, and no list never means all. A token from a trusted issuer with no scope claim holds the read scopes only, so it can read but is refused writes and mutations until the provider adds a `scope` claim. `FunctionActor.scopes` and `StudioPrincipal.scopes` are required. The dev token of `graft serve` and `graft mcp` holds the operator scopes, exported as `OPERATOR_SCOPES` from `@usegraft/auth` with `READ_SCOPES`.
+
+  `auth`, `cli`, `core`, `mcp`, `studio` · [59faf2b](https://github.com/AndersonDesign1/graft/commit/59faf2b)
+
+- **BREAKING:** Trusted issuers now need an audience. With `GRAFT_TRUSTED_ISSUERS` (or `NUXT_GRAFT_TRUSTED_ISSUERS`) set and no `GRAFT_TRUSTED_AUDIENCE` or `GRAFT_MCP_PUBLIC_URL`, `graft serve` refuses to start and the Nuxt routes refuse to build their resolver. A plain `http://` issuer is refused unless the host is `localhost` or `127.0.0.1`.
+
+  `auth`, `cli`, `sdk-nuxt` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** Studio refuses an approval decision from a request with no signed-in person, instead of recording it under a fixed identity. Sign in to Studio, or run `graft approve`, which trusts whoever holds the database credential.
+
+  `cli`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** `GRAFT_TOKEN` is now sent only to the site `GRAFT_URL` names. With `--remote` and no `GRAFT_URL`, the CLI uses the token saved for the default site.
+
+  `cli` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** The MCP read tools and document resources now need a read scope (`studio:read`, `content:read`, `content:write` or `content:publish`). `write_content` on a project with no GitHub or database store, where a write goes live at once, needs `content:publish`. `discard_drafts` on database-backed drafts, which are shared, needs `content:publish`. `list_approvals` hides each request's input unless the token holds `approvals:decide`. `graft mcp` now grants its local agent `content:publish`.
+
+  `cli`, `mcp` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** The browser build of a Nuxt site reads its collections from `graft.collections.ts`, next to `graft.config.ts`, and fails with a fix if it would include `graft.config.ts`. Move your `defineCollection` calls into `graft.collections.ts`, export `collections`, and import them in `graft.config.ts`. `graft create` writes both files for a Nuxt site. This holds for a config at another path set by `graft.config` in nuxt.config.ts too. `graft dev` reloads the config when `graft.collections.ts` changes.
+
+  `cli`, `sdk-nuxt` · [a9f7729](https://github.com/AndersonDesign1/graft/commit/a9f7729)
+
+- **BREAKING:** `graft serve` and `graft studio` on a loopback address no longer treat a request that carries `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` or `X-Real-IP` as local. Such a request must authenticate as on a network bind, and creating the Studio owner needs the setup code. A reverse proxy on the same host now needs a Studio secret and tokens.
+
+  `cli` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** A deploy hook is refused when its host resolves to a private, loopback, link-local, unique-local, shared (CGNAT) or unspecified address, at save and again at delivery. A hook on `localhost` over http is accepted only when Studio itself runs on this machine with no sign-in; `deployHookUrlProblem` and `fireDeployHooks` take an `allowLoopback` option, and `deployHookHostProblem` is new.
+
+  `compiler`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** a granted approval now expires after 24 hours and can only be spent by the caller that asked for it, on the branch it was asked on. Migration 0014 replaces `graft_consume_approval` with a five-argument version, so run `graft db migrate` before the new server starts.
+
+  Agent actors can no longer decide approvals, whatever scopes they hold. One caller can hold at most 20 pending requests, and `listPendingApprovals` takes `limit` and `offset`. `graft harden` now revokes every right on the Graft tables from the role before it grants, and the container entrypoint quotes the role name and password it passes to Postgres.
+
+  `core`, `db` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** A mutation with no `access` rule now also refuses a token whose listed scopes hold neither `content:write` nor `studio:write`. Anonymous callers were already refused, and a token that lists no scopes is unchanged. Give the function an `access` rule to accept other callers.
+
+  `core` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** MDX bodies can no longer use `<meta>`, `<link>`, `<form>`, `<style>`, or the SVG elements `<animate>`, `<set>`, `<animateMotion>` and `<animateTransform>`. The checker and the tree renderers now read one shared list, exported as `BLOCKED_ELEMENTS`.
+
+  `mdx-safety` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** under restricted trust, `style` attributes are dropped from rendered MDX, on HTML elements and components alike. Full trust keeps them.
+
+  `mdx-safety`, `sdk-next`, `sdk-vue` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- **BREAKING:** `prepareMdx` from `@usegraft/sdk-next` is now synchronous and returns a tree of plain data, and `MdxContent` from `@usegraft/sdk-next/mdx` takes it as `tree` instead of a compiled string as `code`. `MdxContent` evaluates nothing, so a page needs no `'unsafe-eval'` in its Content-Security-Policy. A body with `{expressions}`, `import`, `export` or spread attributes is now refused under every trust level, including `trust: "full"`. `MdxBody` in the App Router is unchanged.
+
+  `sdk-next` · [36b40b5](https://github.com/AndersonDesign1/graft/commit/36b40b5)
+
+- **BREAKING:** `prepareMdx` from `@usegraft/sdk-vue/server` (and the one Nuxt auto-imports) is now synchronous and returns a tree of plain data, and `MdxContent` (`<GraftMdx>` in Nuxt) takes it as `tree` instead of a compiled string as `code`. `MdxContent` evaluates nothing, so a page needs no `'unsafe-eval'` in its Content-Security-Policy. A body with `{expressions}`, `import`, `export` or spread attributes is now refused under every trust level, including `trust: "full"`. `@usegraft/sdk-vue` no longer depends on `@mdx-js/mdx` or `remark-gfm`.
+
+  `sdk-nuxt`, `sdk-vue` · [36b40b5](https://github.com/AndersonDesign1/graft/commit/36b40b5)
+
+- **BREAKING:** On a Studio that saves to local files, saving, creating, duplicating, deleting and bulk-editing entries need the `studio:publish` scope, because each of those goes live at once. A contributor (`studio:write` only) is refused with `UNAUTHORIZED`; give them the editor role, or connect GitHub or a database so their changes wait for review.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+### Features
+
+- `createGraft` takes an optional `mdxTrust` (default `"restricted"`), the value `graft compile` reads from graft.config.ts. The instance gains `prepareMdx`, which uses it unless the call passes `trust`, and in Next.js a `MdxBody` that does the same. In Nuxt, the auto-imported `prepareMdx` reads `mdxTrust` from graft.config.ts. The standalone `prepareMdx` and `MdxBody` are unchanged. New projects from `graft create` export `mdxTrust` and pass it on.
+
+  `cli`, `compiler`, `sdk-next`, `sdk-nuxt`, `sdk-react-router`, `sdk-sveltekit`, `sdk-tanstack-start` · [aefba3b](https://github.com/AndersonDesign1/graft/commit/aefba3b)
+
+- An editor declaration (`graft/editor/<Component>.json`) can now say what its block is for. Three optional fields: `about` is one sentence on what the block is, `useFor` is one line on when to use it, and `howTo` is up to four short steps for filling it in. Studio shows them when someone adds the block. A declaration without them still works, and its block is offered with only its example.
+
+  ```json
+  {
+    "component": "Callout",
+    "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+    "about": "A box that sets one point apart from the text around it.",
+    "useFor": "A tip, a warning or a fact readers must not miss.",
+    "howTo": ["Type your point inside the box.", "Keep it to a sentence or two."]
+  }
+  ```
+
+  `contracts` · [3d47947](https://github.com/AndersonDesign1/graft/commit/3d47947)
+
+- Select a component block in Studio's editor and its settings show in a small bar above it. A declaration in `graft/editor/<Component>.json` lists them under `settings`: a `choice` is a dropdown, a `px` size is a number box with common sizes, and `text` and `link` props open in a small panel under one button. Each change rewrites that one prop and leaves every other byte of the file as it was. A prop written as code (`size={big}`) shows as set by code and is changed with Edit source. A declaration that contradicts itself is skipped like any malformed one: a `px` size whose `min` is above its `max`, or whose default or common sizes fall outside them, or a `choice` whose default is not one of its options.
+
+  ```json
+  {
+    "component": "Callout",
+    "settings": [
+      {
+        "kind": "choice",
+        "prop": "type",
+        "label": "Kind",
+        "options": [
+          { "value": "info", "label": "Note" },
+          { "value": "warning", "label": "Warning" }
+        ]
+      },
+      { "kind": "text", "prop": "title", "label": "Title" }
+    ]
+  }
+  ```
+
+  The Callout and FAQ declarations that `graft add` copies now list their settings. A project that added them earlier keeps its own copy, so add a `settings` list to it like the one above.
+
+  `contracts`, `registry`, `studio` · [25c9683](https://github.com/AndersonDesign1/graft/commit/25c9683)
+
+- `graft add hero`, `graft add picture` and `graft add button` add three page blocks. Each copies an MDX component into `components/` and its editor declaration into `graft/editor/`, so Studio shows its settings above the block: a heading size or picture width in pixels, and dropdowns for alignment, background and button style.
+
+  ```mdx
+  <Hero title="Fresh bread, every morning" size="52" button="See the menu" link="/menu">
+
+  Baked before seven and sold until it runs out.
+
+  </Hero>
+  ```
+
+  A link that would run script, such as `javascript:`, renders with no link. An attribute written without a value, such as `<Hero title />`, counts as empty, and a size or width below the minimum, negative ones included, becomes the minimum. The button's look is set with `variant`, because Graft drops `style` attributes from MDX it does not fully trust.
+
+  `registry` · [4706d25](https://github.com/AndersonDesign1/graft/commit/4706d25)
+
+- Studio has an Add a block button under the content of every entry. It opens a list of the project's blocks, and shows the highlighted one as it will look on the page, with what it is, what to use it for and how. Add puts it at the end of the page and selects it. The arrow keys move through the list, Enter adds and Escape closes; on a phone the list and the block are two steps. Choosing a block in the ⌘K palette opens the same picker, and the block goes where the cursor was.
+
+  `studio` · [3d47947](https://github.com/AndersonDesign1/graft/commit/3d47947)
+
+- Studio's top bar has **View live**, beside Commit or Publish. It opens the
+  site's address from **Settings, Site** in a new tab, so you can see the site as
+  visitors do. It opens that address from every screen: Studio doesn't know which
+  page an entry becomes. Without an address, it says where to set one; without a
+  database, it says the address needs one. Below 48rem it is an icon.
+
+  Long tooltips now wrap inside the window instead of running off it.
+
+  `studio` · [3f3ca1d](https://github.com/AndersonDesign1/graft/commit/3f3ca1d)
+
+### Fixes
+
+- `presignPut` now signs the content type from the key's extension and `If-None-Match: *` (pass `overwrite: true` to replace), and caps the link at 15 minutes (`MAX_PRESIGN_PUT_SECONDS`).
+
+  `assets` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The S3 store now refuses keys with an empty, `.` or `..` part, a leading slash or a backslash.
+
+  `assets` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Static dev tokens are compared in constant time.
+
+  `auth`, `cli` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Text from sites, publishers and documents is printed with control and escape characters replaced, so it cannot rewrite the terminal.
+
+  `cli` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- `graft serve` and `graft studio` on a loopback address, and the stdio `graft mcp`, still call deploy hooks on `localhost`. Bound anywhere else, they call only hooks at public addresses.
+
+  `cli` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- A primitive's collections are now in the browser. `comments` and `commerce` keep their collections in `graft/<name>.collections.ts`, which holds no functions, and their functions in `graft/<name>.ts`. `graft add`, `graft init`, `graft create` and `graft import-v0` also write `graft/index.collections.ts`, which merges only those collections files. A new Nuxt project's `graft.collections.ts` merges it with the site's own collections, so a client-side read of `comments` works. `graft.config.ts` still merges everything once. A project that already ran `graft add` keeps working on the server; see Owned primitives for moving its collection into the browser.
+
+  `cli`, `registry`, `sdk-nuxt` · [deadd65](https://github.com/AndersonDesign1/graft/commit/deadd65)
+
+- Studio's wrong-password limit no longer counts a loopback or private address as one visitor, so a reverse proxy in front of `graft serve` does not pause sign-in for everyone. `graft serve` reads `GRAFT_TRUSTED_PROXY_HOPS` and passes it to Studio sign-in, the functions handler and the content API, so each visitor behind your proxies gets their own limit. `@usegraft/contracts` exports `isPrivateAddress`.
+
+  `cli`, `contracts`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The Nuxt template renders each body with `<GraftMdx :tree>` from a tree that `prepareMdx` returns. The `@usegraft/mdx-safety` docs now list Next.js and Vue among the renderers of the shared tree.
+
+  `cli`, `mdx-safety` · [36b40b5](https://github.com/AndersonDesign1/graft/commit/36b40b5)
+
+- A new Next.js, SvelteKit, Astro, React Router or TanStack Start site keeps its collections in `graft.collections.ts`, as a new Nuxt site does, and its pages import them from there. `graft.config.ts` imports that file and merges the primitives, and only the server module that reads the content imports `graft.config.ts`. A SvelteKit, React Router or TanStack Start page no longer pulls the config, and every function, into the browser bundle. The AGENTS.md written into a new site says where the collections are.
+
+  `cli` · [2f0e352](https://github.com/AndersonDesign1/graft/commit/2f0e352)
+
+- A deploy hook now connects to the address that was checked. When a hook fires, its host is resolved once, every address is checked, and the call goes to one of them with the hook's own Host header and TLS server name. A redirect from a hook is no longer followed; its 3xx status is recorded as the answer.
+
+  `compiler` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The GitHub mirror and review list only use pull requests whose branch lives in this repository, and the mirror merges only the commit it made.
+
+  `compiler` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- A database publish accepts an `expected` draft version for each path and refuses with CONTENT_CONFLICT when the draft changed since, so a review approves the version it showed.
+
+  `compiler` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Submitting drafts for review, and publishing from a local Studio, now refuse a draft that changed after the person reviewed it, as a direct publish already did.
+
+  `compiler`, `db`, `studio` · [fb32a09](https://github.com/AndersonDesign1/graft/commit/fb32a09)
+
+- A publish can now name a reviewed deletion, with `null` in `expected`, and is refused with `CONTENT_CONFLICT` when the draft has content by then. The GitHub store checks `expected` against the draft it publishes, retries included, and commits nothing when it differs. Every Studio publish button sends the draft versions it showed.
+
+  `compiler`, `mcp`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Unexpected failures in a function, the content API or the engine start now answer callers with an error code and a generic message. The detail goes to the server log, and a function failure names its correlation id.
+
+  `content-api`, `core`, `sdk-nuxt` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Rate limits count an IPv6 caller by its /64 prefix. The content API limiter sweeps expired callers once per window and caps how many it tracks. A function call over its rate limit is now refused before input validation and the access rule run.
+
+  `content-api`, `contracts`, `core` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Full-text search clamps its row cap to `MAX_RECORD_LIMIT`, the same ceiling `listRecords` uses. The constant now lives in `@usegraft/contracts` and `@usegraft/core` still exports it.
+
+  `contracts`, `core`, `db` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error. `GET /approvals` reports `cannotDecide`: why this caller cannot decide here (the database login, no sign-in, or a role without `approvals:decide`), or `null` when they can. Studio's inbox shows Approve and Deny only on `null`, and otherwise one line on how the request gets decided. `canDecideApprovals` in `@usegraft/db` reads the privilege once per connection.
+
+  `contracts`, `db`, `mcp`, `studio` · [89388ec](https://github.com/AndersonDesign1/graft/commit/89388ec)
+
+- A Studio agent token is now identified by its own id, so two tokens with the same name no longer share history and approvals. A draft made through an issuer's token is keyed by the issuer and the subject, so it no longer shares a branch with a person of the same name. Entries recorded under the old `token:<name>` id keep it.
+
+  `db`, `mcp` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Removing someone from People now ends their open invitations and reset links, and a link made before the removal no longer brings the account back.
+
+  `db` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Publishing a review in Studio now sends the draft versions the reviewer saw, and `publish_drafts` accepts an optional `expected` map of path to draft version. A draft that changed since is refused with CONTENT_CONFLICT and nothing is published. The inbox shows the error's message.
+
+  `mcp`, `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- `MdxBody` now renders a body under any trust other than `"full"` from a tree of plain data (`prepareMdx` and `MdxContent`), so a restricted body is never compiled or run on the server. Only `trust: "full"` compiles and runs the body. Rendered markup is unchanged. To keep that, `prepareMdx` now drops the paragraph around JSX written alone on a line, writes table cell alignment as `text-align`, and marks elements written as JSX so a component map's entry for a tag (such as `a`) replaces only the elements Markdown makes. `MdxContent` in `@usegraft/sdk-react` and `@usegraft/sdk-next/mdx` follows that, and now also applies a `wrapper` entry around the body and resolves a namespaced name such as `UI.Card` through nested entries, as compiled MDX does.
+
+  `mdx-safety`, `sdk-next`, `sdk-react` · [2be6994](https://github.com/AndersonDesign1/graft/commit/2be6994)
+
+- The `callout` and `faq` items' editor declarations now say what each block is, when to use it and how to fill it in, so Studio's Add a block picker explains them. A project that added either item before keeps its own copy: copy `about`, `useFor` and `howTo` into its `graft/editor/*.json` to get them.
+
+  `registry` · [3d47947](https://github.com/AndersonDesign1/graft/commit/3d47947)
+
+- `MdxBody` and `MdxContent` give a compiled body its component map with no prototype, so a tag such as `<constructor.constructor />` reports a missing component instead of resolving to a built-in.
+
+  `sdk-next`, `sdk-vue` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The Host header now only sets the host of the request URL. A value that is not a host or host:port is treated as missing, so it can no longer change the path or query a Graft handler sees.
+
+  `sdk-nitro` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- `MdxContent` renders a Markdown element through the `components` entry for its tag, as compiled MDX does, so `components={{ a: Link, h1: Heading }}` replaces links and headings. An element the renderer drops, such as `<script>`, is never rendered through an entry. In Vue, a component with no content gets no default slot, so its own fallback shows.
+
+  `sdk-react`, `sdk-vue` · [36b40b5](https://github.com/AndersonDesign1/graft/commit/36b40b5)
+
+- `MdxContent` now lets an entry in `components` keyed by an HTML tag (`a`, `h1`, `img`) replace that element, as the React and Vue renderers do. Dropped tags such as `script` still never render.
+
+  `sdk-sveltekit` · [05fa94c](https://github.com/AndersonDesign1/graft/commit/05fa94c)
+
+- Studio history, version and diff routes only read paths inside a collection's folder, including when the GitHub content path is the repository root.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The editor card now reads inline markdown in a single pass, so a very long line of component text no longer slows the editor.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Sign-in only returns to a path on this Studio, and refuses control characters and backslashes in it. Password sign-in also pauses for a client address after 20 wrong passwords, and a locked account answers exactly like a wrong password. GitHub sign-in that falls back to repository access no longer admits someone whose account in People was disabled, under any of their verified emails.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- The pending approvals list shows each request's input only to a caller who can decide approvals. Studio answers every request with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
+
+- Studio reads every path it hands to Git literally, and refuses content paths that start with `:`.
+
+  `studio` · [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82)
 
 ## 1.0.0-beta.12
 

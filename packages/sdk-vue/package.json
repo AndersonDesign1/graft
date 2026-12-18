@@ -1,6 +1,6 @@
 {
   "name": "@usegraft/sdk-vue",
-  "version": "1.0.0-beta.12",
+  "version": "1.0.0-beta.13",
   "description": "Vue client: typed reads over the content API, composables that run them, and MDX rendering for Vue.",
   "keywords": [
     "agent",

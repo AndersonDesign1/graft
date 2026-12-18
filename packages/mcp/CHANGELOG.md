@@ -1,5 +1,55 @@
 # @usegraft/mcp
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: A Studio agent token is now identified by its own id, so two tokens with the same name no longer share history and approvals. A draft made through an issuer's token is keyed by the issuer and the subject, so it no longer shares a branch with a person of the same name. Entries recorded under the old `token:<name>` id keep it.
+- af56d82: **BREAKING:** `put_asset` now takes the content type from the key's extension, as Studio does. It refuses a `contentType` that disagrees and a key with an extension Graft has no type for, and `overwrite: true` needs the `content:publish` scope. `@usegraft/assets` exports `resolveUploadType` and `assertCanOverwrite` for both.
+- 59faf2b: **BREAKING:** Every actor now lists its scopes, and no list never means all. A token from a trusted issuer with no scope claim holds the read scopes only, so it can read but is refused writes and mutations until the provider adds a `scope` claim. `FunctionActor.scopes` and `StudioPrincipal.scopes` are required. The dev token of `graft serve` and `graft mcp` holds the operator scopes, exported as `OPERATOR_SCOPES` from `@usegraft/auth` with `READ_SCOPES`.
+- af56d82: **BREAKING:** The MCP read tools and document resources now need a read scope (`studio:read`, `content:read`, `content:write` or `content:publish`). `write_content` on a project with no GitHub or database store, where a write goes live at once, needs `content:publish`. `discard_drafts` on database-backed drafts, which are shared, needs `content:publish`. `list_approvals` hides each request's input unless the token holds `approvals:decide`. `graft mcp` now grants its local agent `content:publish`.
+- af56d82: Publishing a review in Studio now sends the draft versions the reviewer saw, and `publish_drafts` accepts an optional `expected` map of path to draft version. A draft that changed since is refused with CONTENT_CONFLICT and nothing is published. The inbox shows the error's message.
+- af56d82: A publish can now name a reviewed deletion, with `null` in `expected`, and is refused with `CONTENT_CONFLICT` when the draft has content by then. The GitHub store checks `expected` against the draft it publishes, retries included, and commits nothing when it differs. Every Studio publish button sends the draft versions it showed.
+- 89388ec: Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error. `GET /approvals` reports `cannotDecide`: why this caller cannot decide here (the database login, no sign-in, or a role without `approvals:decide`), or `null` when they can. Studio's inbox shows Approve and Deny only on `null`, and otherwise one line on how the request gets decided. `canDecideApprovals` in `@usegraft/db` reads the privilege once per connection.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [deadd65]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [4706d25]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [aefba3b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/assets@1.0.0-beta.13
+  - @usegraft/compiler@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/registry@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

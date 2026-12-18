@@ -1,5 +1,25 @@
 # @usegraft/auth
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: Static dev tokens are compared in constant time.
+- 59faf2b: **BREAKING:** Every actor now lists its scopes, and no list never means all. A token from a trusted issuer with no scope claim holds the read scopes only, so it can read but is refused writes and mutations until the provider adds a `scope` claim. `FunctionActor.scopes` and `StudioPrincipal.scopes` are required. The dev token of `graft serve` and `graft mcp` holds the operator scopes, exported as `OPERATOR_SCOPES` from `@usegraft/auth` with `READ_SCOPES`.
+- af56d82: **BREAKING:** Trusted issuers now need an audience. With `GRAFT_TRUSTED_ISSUERS` (or `NUXT_GRAFT_TRUSTED_ISSUERS`) set and no `GRAFT_TRUSTED_AUDIENCE` or `GRAFT_MCP_PUBLIC_URL`, `graft serve` refuses to start and the Nuxt routes refuse to build their resolver. A plain `http://` issuer is refused unless the host is `localhost` or `127.0.0.1`.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Patch Changes
