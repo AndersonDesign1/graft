@@ -17210,7 +17210,7 @@ function useBlockTools(s) {
 		"aria-label": `${blockName(item)} tools`,
 		onMouseDown: (e) => e.target.tagName !== "INPUT" && e.preventDefault(),
 		children: [
-			!isTextItem(item) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+			!isTextItem(item) && barChoices(item).length === 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 				className: "blk-bar-name",
 				children: blockName(item)
 			}),

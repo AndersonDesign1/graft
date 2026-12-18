@@ -3961,7 +3961,7 @@ p {
   align-items: center;
   gap: 6px;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -4108,9 +4108,9 @@ p {
 .num-box {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   height: 40px;
-  padding: 0 4px 0 12px;
+  padding: 0 2px 0 10px;
   border-radius: 999px;
   white-space: nowrap;
   font-size: 0.875rem;
@@ -4235,4 +4235,9 @@ p {
   .num-box {
     padding-left: 4px;
   }
+}
+
+/* The bar never reaches past its block; extra tools scroll inside it. */
+.blk .blk-bar {
+  max-width: 100%;
 }
