@@ -91,8 +91,9 @@ export function insertTransaction(
 
 /**
  * Select the component block (Milkdown's `html` atom) the transaction added
- * between `from` and `to`. A snippet that is plain markdown leaves the
- * selection where the edit put it.
+ * between `from` and `to`. A snippet that is plain markdown gets the cursor at
+ * its end, so typing carries on after what arrived: `replaceWith` would
+ * otherwise leave the cursor wherever it was in the old text.
  */
 function selectInserted(tr: Transaction, from: number, to: number): Transaction {
   let block: number | undefined;
@@ -101,10 +102,9 @@ function selectInserted(tr: Transaction, from: number, to: number): Transaction 
     if (node.type.name === "html" && pos >= from) block = pos;
     return true;
   });
-  if (block === undefined) return tr;
-  return tr.setSelection(
-    selectionClass(tr.selection).fromJSON(tr.doc, { type: "node", anchor: block }),
-  );
+  const kind = selectionClass(tr.selection);
+  if (block === undefined) return tr.setSelection(kind.near(tr.doc.resolve(to), -1));
+  return tr.setSelection(kind.fromJSON(tr.doc, { type: "node", anchor: block }));
 }
 
 /**

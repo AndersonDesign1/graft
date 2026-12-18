@@ -65,10 +65,16 @@ describe("insertTransaction", () => {
     expect(tr.doc.nodeAt(tr.selection.from)?.attrs.value).toBe(CALLOUT);
   });
 
-  it("leaves the cursor after a snippet that is plain markdown", () => {
-    const state = EditorState.create({ doc: doc(p(text("Intro"))) });
+  it("moves the cursor to the end of a plain markdown snippet added at the end", () => {
+    const start = doc(p(text("Intro")));
+    const state = EditorState.create({
+      doc: start,
+      // The cursor inside "Intro", where typing must not carry on.
+      selection: TextSelection.create(start, 3),
+    });
     const tr = insertTransaction(state, doc(p(text("A line"))), "end");
     expect(outline(tr.doc)).toEqual(["Intro", "A line"]);
-    expect(tr.selection.toJSON().type).toBe("text");
+    // "Intro" fills 0 to 7; "A line" opens at 7 and its text ends at 14.
+    expect(tr.selection.toJSON()).toEqual({ type: "text", anchor: 14, head: 14 });
   });
 });
