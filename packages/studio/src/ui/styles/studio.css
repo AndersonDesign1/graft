@@ -111,15 +111,17 @@ h3 {
   color: var(--ink-muted);
 }
 
+/* Drift is the one place chrome borrows a state colour: it IS a state. */
 .drift {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--state-drifted-border);
   border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink);
+  background: var(--state-drifted-bg);
+  color: var(--state-drifted-text);
+  font-size: var(--text-xs);
   cursor: pointer;
   transition:
     background var(--duration-fast) var(--ease-out),
@@ -127,23 +129,8 @@ h3 {
     transform var(--duration-press) var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .drift:hover {
-    background: var(--nav-hover-bg);
-    border-color: var(--hairline-strong);
-  }
-}
-
 .drift:active {
   transform: scale(var(--press-scale));
-}
-
-/* Drift is the one place chrome borrows a state colour: it IS a state. */
-.drift {
-  border-color: var(--state-drifted-border);
-  background: var(--state-drifted-bg);
-  color: var(--state-drifted-text);
-  font-size: var(--text-xs);
 }
 
 @media (hover: hover) and (pointer: fine) {

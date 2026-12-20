@@ -92,7 +92,7 @@ export function BlockPicker({
   useEffect(() => {
     if (!spec) return;
     document.getElementById(optionId(spec.component))?.scrollIntoView?.({ block: "nearest" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scroll only when the highlighted option changes, not on every render
   }, [spec?.component]);
 
   const add = (pick: EditorComponentSpec): void => {
@@ -208,7 +208,7 @@ export function BlockPicker({
               ))}
             </div>
             <span id={`${ids}-keys`} className="sr-only">
-              Right arrow shows a block's details. Enter adds it.
+              Right arrow shows a block’s details. Enter adds it.
             </span>
 
             {spec ? (

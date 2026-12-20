@@ -142,7 +142,7 @@ export function MdxEditor({
     // `value` is intentionally excluded — it seeds the document, and syncing
     // it here would fight the user's typing. External replacement is handled
     // by the effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- value only seeds the document, as the comment above says
   }, [readOnly, showLineNumbers, placeholder, ariaLabel]);
 
   // Adopt a new document only when it genuinely differs, so switching files
