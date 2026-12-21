@@ -33,7 +33,7 @@ You can also print it yourself: `GRAFT_STUDIO_SECRET=<your secret> npx graft stu
 
 ```sh
 npm install
-npx wrangler hyperdrive create graft --connection-string="postgres://user:password@host:5432/db"
+npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
 # Put the id it prints in wrangler.jsonc, under "hyperdrive".
 npx wrangler secret put GRAFT_STUDIO_SECRET
 npx wrangler deploy

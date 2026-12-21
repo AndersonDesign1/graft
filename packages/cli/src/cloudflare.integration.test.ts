@@ -8,7 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineCollection, field } from "@usegraft/core";
+import { defineCollection, defineFunction, field } from "@usegraft/core";
 import { createDb, type DbHandle } from "@usegraft/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createGraftWorker, type GraftWorkerEnv } from "./cloudflare";
@@ -27,6 +27,14 @@ const posts = defineCollection({
   name: "posts",
   description: "Posts.",
   fields: { title: field.string({ description: "Title." }) },
+});
+
+const echo = defineFunction({
+  name: "echo",
+  kind: "query",
+  public: true,
+  input: { message: field.string() },
+  handler: ({ input }) => ({ echoed: input.message }),
 });
 
 describe.skipIf(!runIntegration)("the Graft Worker (live)", () => {
@@ -75,6 +83,38 @@ describe.skipIf(!runIntegration)("the Graft Worker (live)", () => {
       );
       expect(documents.status).toBe(200);
       expect(await documents.json()).toMatchObject({ rows: [] });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "holds requests to GRAFT_MAX_BODY_BYTES, as graft serve does",
+    async () => {
+      process.env.GRAFT_MAX_BODY_BYTES = "64";
+      try {
+        const limited = createGraftWorker({
+          project: {
+            collections: { posts },
+            functions: { echo },
+            content: { source: "database" },
+          },
+          studio: false,
+        });
+        const call = (message: string) =>
+          limited.fetch(
+            new Request("https://cms.example.com/api/fn/echo", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ message }),
+            }),
+            env,
+            ctx,
+          );
+        expect((await call("hi")).status).toBe(200);
+        expect((await call("x".repeat(200))).status).toBe(413);
+      } finally {
+        delete process.env.GRAFT_MAX_BODY_BYTES;
+      }
     },
     TIMEOUT,
   );

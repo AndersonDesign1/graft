@@ -67,6 +67,15 @@ It asks for two things:
 - **`GRAFT_STUDIO_SECRET`.** Any long random string, such as the output of
   `openssl rand -hex 32`.
 
+<Callout label="Turn off Hyperdrive's query caching" type="warning">
+
+Hyperdrive caches reads for a minute by default, and it does not clear them
+when Graft writes, so a publish or a sign-in could read rows from before it.
+After the deploy, open the Hyperdrive configuration in the dashboard and turn
+caching off, or run `npx wrangler hyperdrive update <id> --caching-disabled`.
+
+</Callout>
+
 The Worker creates Graft's tables on its first request, so the database can be
 empty, and it starts with no entries. The setup code is in the Worker's logs:
 open them in the dashboard, or run `npx wrangler tail`.

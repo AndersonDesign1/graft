@@ -23,7 +23,10 @@
     {
       "binding": "HYPERDRIVE",
       // Replaced with your configuration's id when you deploy with the button,
-      // or by hand: `npx wrangler hyperdrive create graft --connection-string="postgres://…"`.
+      // or by hand: `npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://…"`.
+      // Keep caching off: Hyperdrive does not clear a cached read when Graft
+      // writes. For a configuration the button made, run
+      // `npx wrangler hyperdrive update <id> --caching-disabled`.
       "id": "00000000000000000000000000000000",
       // `wrangler dev` connects here directly instead of through Hyperdrive.
       "localConnectionString": "postgres://postgres:postgres@localhost:5432/graft",

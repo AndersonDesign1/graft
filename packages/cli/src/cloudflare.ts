@@ -23,12 +23,23 @@
  *
  * Content must live in the database (`content = { source: "database" }`):
  * a Worker has no checkout to read files from or write them to.
+ *
+ * Turn Hyperdrive's query caching off for this configuration. Hyperdrive
+ * does not clear a cached read when the Worker writes, so with caching on a
+ * publish, a sign-in or a save could read rows from up to a minute before.
+ * `wrangler hyperdrive create … --caching-disabled`, or `update <id>
+ * --caching-disabled` for one that exists.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { GraftError, setRequestPeer } from "@usegraft/contracts";
 import type { Database, DbHandle } from "@usegraft/db";
 import { configFromModule } from "./config-module";
-import { createGraftRuntime, type GraftRuntime, type UiFileReader } from "./runtime";
+import {
+  createGraftRuntime,
+  maxBodyBytesFrom,
+  type GraftRuntime,
+  type UiFileReader,
+} from "./runtime";
 
 /** The bindings the Worker reads. Name them this way in wrangler.jsonc. */
 export interface GraftWorkerEnv {
@@ -141,6 +152,8 @@ export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
       branch,
       loopback: false,
       studio: options.studio ?? process.env.GRAFT_STUDIO === "1",
+      // GRAFT_MAX_BODY_BYTES, as under `graft serve`; unset, each route keeps its own.
+      maxBodyBytes: maxBodyBytesFrom(undefined, process.env),
       trustedProxyHops: 0,
       gitSha: process.env.GRAFT_DEPLOYED_SHA,
       mirrorSchedule: false,
@@ -164,7 +177,7 @@ export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
       throw new GraftError({
         code: "ENV_VAR_MISSING",
         message: "The Worker has no Hyperdrive binding named HYPERDRIVE.",
-        fix: 'Add `"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<your Hyperdrive id>" }]` to wrangler.jsonc. `npx wrangler hyperdrive create graft --connection-string="postgres://…"` makes one and prints the id.',
+        fix: 'Add `"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<your Hyperdrive id>" }]` to wrangler.jsonc. `npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://…"` makes one and prints the id.',
         details: { binding: "HYPERDRIVE" },
       });
     }
