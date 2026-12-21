@@ -48,7 +48,7 @@ import {
 import { TooltipProvider } from "./components/ui/tooltip";
 import { withListDefaults } from "./lib/editor-specs";
 import { MOD_KEY } from "./lib/keys";
-import { SIGNED_OUT_EVENT, qs } from "./lib/api";
+import { SIGNED_OUT_EVENT, api, qs } from "./lib/api";
 import {
   DEV_VIEWS,
   currentBranch,
@@ -105,6 +105,18 @@ export function StudioApp({ branch: initialBranch = "main" }: { branch?: string 
   }, []);
   // An invitation link opens Studio with ?invite=, signed in or not.
   const [invite] = useState(() => new URLSearchParams(window.location.search).get("invite"));
+  // Ask once whether this visitor may use Studio before drawing the shell.
+  // Drawn first, the shell showed a signed-out visitor as "Local editor"
+  // until its own requests came back refused and swapped in the sign-in.
+  const [checked, setChecked] = useState(Boolean(invite));
+  useEffect(() => {
+    if (invite) return;
+    // A refusal fires SIGNED_OUT_EVENT inside api(); any other failure is
+    // the shell's to show, so either way the check is done.
+    api("/workspace")
+      .catch(() => undefined)
+      .finally(() => setChecked(true));
+  }, [invite]);
 
   return (
     // One place decides icon size and stroke: Lucide at 16px and 1.75, as in
@@ -114,7 +126,7 @@ export function StudioApp({ branch: initialBranch = "main" }: { branch?: string 
         <AcceptInvite token={invite} />
       ) : signedOut ? (
         <SignIn />
-      ) : (
+      ) : !checked ? null : (
         <ErrorBoundary scope="page">
           <Shell initialBranch={initialBranch} />
         </ErrorBoundary>
