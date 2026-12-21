@@ -69,9 +69,8 @@ header#nd-subnav::before {
   inset-block: 0;
   inset-inline: calc(-1 * var(--doc-gutter));
   z-index: -1;
-  background-color: color-mix(in oklch, var(--paper) 85%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  /* Opaque, not frosted: Graft's surfaces are flat (DESIGN.md, no glass). */
+  background-color: var(--paper);
   border-block-end: 1px solid var(--hairline);
 }
 
@@ -279,6 +278,11 @@ kbd {
 
 #nd-page .prose :is(strong, b, h2, h3, h4) {
   color: var(--ink);
+}
+
+/* Bold is 600, the heaviest weight the system allows. */
+#nd-page .prose :is(strong, b) {
+  font-weight: var(--weight-semibold);
 }
 
 /* iOS keeps :active after a tap, so the press state is for fine pointers. */
@@ -677,37 +681,17 @@ kbd {
   margin-bottom: 0.2rem;
 }
 
-.doc-card-icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-inner);
-  border: 1px solid var(--hairline-strong);
-  flex-shrink: 0;
-  transition:
-    transform 160ms ease,
-    border-color 160ms ease;
-}
-
-@media (hover: hover) {
-  .doc-card:hover .doc-card-icon-wrap {
-    transform: translateY(-1px);
-    border-color: var(--mark);
-  }
-}
-
 .doc-card-icon {
-  width: 22px;
-  height: 22px;
+  /* A mark sits beside the name it stands for, at the text's height. */
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
 }
 
 .doc-card-title {
   font-family: var(--font-sans);
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
   color: var(--ink);
   line-height: 1.2;
@@ -1099,10 +1083,7 @@ kbd {
 /* TierBadge — a binary answer the reader is usually scanning for. */
 .tier-badge {
   display: inline-block;
-  padding: 0.1em 0.5em;
-  border-radius: 999px;
-  border: 1px solid var(--hairline-strong);
-  background: var(--paper-sunken);
+  /* Metadata, so plain text: pills are for actions. */
   font-family: var(--font-sans);
   font-size: var(--type-meta);
   font-weight: var(--weight-medium);
@@ -1112,7 +1093,6 @@ kbd {
 }
 
 .tier-badge.tier-postgres {
-  border-color: color-mix(in oklch, var(--mark) 40%, var(--hairline-strong));
   color: var(--mark);
 }
 
