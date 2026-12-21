@@ -1,4 +1,9 @@
-<h1 align="center">Graft</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="examples/docs-site/public/brand/graft-lockup-bright.svg">
+    <img alt="Graft" src="examples/docs-site/public/brand/graft-lockup-ink.svg" height="56">
+  </picture>
+</h1>
 
 <p align="center">
   <strong>The agent-native CMS.</strong><br>

@@ -272,12 +272,23 @@ html.motion .lab .icon-swap > .icon {
   height: 100%;
 }
 
+/* The seamed period sits before the wordmark, in the bar and the footer, as
+   in Studio's top bar: 0.93em square, 0.28em from the g. */
 .lab-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
   color: var(--foreground);
   font-size: var(--type-wordmark);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wordmark);
   text-decoration: none;
+}
+
+.lab-wordmark-mark {
+  flex-shrink: 0;
+  width: 0.93em;
+  height: 0.93em;
 }
 
 .lab-nav-links {

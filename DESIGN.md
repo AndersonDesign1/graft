@@ -85,8 +85,10 @@ output, approval gates. Show it.
   30 degrees and joined again. Ink on light, bright on dark, never in a
   colour. Under 24px use the small version, which has a wider cut. The files
   are in `examples/docs-site/public/brand/`; Studio draws it from
-  `brand-mark.tsx`. It sits before `graft.` in Studio's top bar at 20px, and
-  it is the favicon everywhere.
+  `brand-mark.tsx`. It sits before `graft.` wherever the wordmark is shown:
+  the landing nav and footer, the docs header, Studio's top bar and sign-in
+  card, at 0.93em with 0.28em to the g, and on the social cards. It is the
+  favicon and the app icon everywhere.
 - **Wordmark:** `graft.` lowercase, with the period, IBM Plex Sans 600,
   tracking -0.035em, 19px (`--type-wordmark`, `--tracking-wordmark`). A
   surface name follows after a faint slash: `graft. / Docs`. The stage

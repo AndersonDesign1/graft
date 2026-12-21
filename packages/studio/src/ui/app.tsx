@@ -48,7 +48,8 @@ import {
 import { TooltipProvider } from "./components/ui/tooltip";
 import { withListDefaults } from "./lib/editor-specs";
 import { MOD_KEY } from "./lib/keys";
-import { SIGNED_OUT_EVENT, qs } from "./lib/api";
+import { qs } from "./lib/api";
+import { useSessionCheck } from "./lib/session-check";
 import {
   DEV_VIEWS,
   currentBranch,
@@ -97,14 +98,9 @@ const THEME: Record<Theme, { label: string; Icon: IconComponent }> = {
 };
 
 export function StudioApp({ branch: initialBranch = "main" }: { branch?: string }) {
-  const [signedOut, setSignedOut] = useState(false);
-  useEffect(() => {
-    const onSignedOut = (): void => setSignedOut(true);
-    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
-  }, []);
   // An invitation link opens Studio with ?invite=, signed in or not.
   const [invite] = useState(() => new URLSearchParams(window.location.search).get("invite"));
+  const session = useSessionCheck(Boolean(invite));
 
   return (
     // One place decides icon size and stroke: Lucide at 16px and 1.75, as in
@@ -112,9 +108,9 @@ export function StudioApp({ branch: initialBranch = "main" }: { branch?: string 
     <LucideProvider size={16} strokeWidth={1.75}>
       {invite ? (
         <AcceptInvite token={invite} />
-      ) : signedOut ? (
+      ) : session === "signed-out" ? (
         <SignIn />
-      ) : (
+      ) : session === "checking" ? null : (
         <ErrorBoundary scope="page">
           <Shell initialBranch={initialBranch} />
         </ErrorBoundary>

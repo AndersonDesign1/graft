@@ -23,6 +23,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { docSourcePath } from "../lib/doc-source";
 import { AnthropicMark, OpenAIMark } from "./brand-icons";
+import { MARK_PATH } from "../lib/brand-mark";
 import { PoweredByGraft } from "./powered-by-graft";
 import SearchDialog from "./search";
 import { TOCRail } from "./toc-rail";
@@ -189,7 +190,17 @@ export function DocsShell({
           // never in a box.
           title: (
             <span className="doc-brand">
-              <span className="doc-wordmark">graft.</span>
+              <span className="doc-wordmark">
+                <svg
+                  className="doc-wordmark-mark"
+                  viewBox="0 0 64 64"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path fill="currentColor" d={MARK_PATH} />
+                </svg>
+                graft.
+              </span>
               <span className="doc-brand-sep" aria-hidden="true">
                 /
               </span>

@@ -5,6 +5,7 @@
  * not work.
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { BrandMark } from "./brand-mark";
 import { GitHubMark, GoogleMark } from "./brand-marks";
 import { Button } from "./ui/button";
 
@@ -81,6 +82,7 @@ function Card({ title, lede, children }: { title: string; lede: string; children
     <main className="signin">
       <div className="signin-card">
         <p className="signin-brand wordmark">
+          <BrandMark />
           graft.
           <span className="wordmark-sep" aria-hidden="true">
             /
@@ -240,20 +242,23 @@ export function SignIn() {
   );
 
   if (sessionWouldBeDropped()) return <PlainHttp />;
-  if (session?.setup) return <Setup needsCode={session.setup.needsCode} />;
+  // Until the server says how to sign in, draw nothing: a guess drew the
+  // link-only card first and then swapped in the password form.
+  if (!session) return null;
+  if (session.setup) return <Setup needsCode={session.setup.needsCode} />;
 
   // Keep the query (the branch being edited), minus the sign-in reason.
   const query = new URLSearchParams(window.location.search);
   query.delete("signin");
   const search = query.toString();
   const returnTo = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
-  const password = Boolean(session?.methods.password);
-  const oidc = session?.methods.oidc ?? null;
-  const google = Boolean(session?.methods.google);
+  const password = Boolean(session.methods.password);
+  const oidc = session.methods.oidc ?? null;
+  const google = Boolean(session.methods.google);
   // The first way to sign in is the primary button, when there's no password form.
   const lead = password
     ? null
-    : session?.methods.github
+    : session.methods.github
       ? "github"
       : google
         ? "google"
@@ -287,7 +292,7 @@ export function SignIn() {
           </Button>
         </form>
       ) : null}
-      {session?.methods.github ? (
+      {session.methods.github ? (
         <a
           className="btn signin-provider"
           data-variant={lead === "github" ? "primary" : undefined}
@@ -319,7 +324,7 @@ export function SignIn() {
       <p className="signin-invite">
         {password
           ? "No account? Ask whoever runs the site to invite you. Forgotten your password? An admin can send you a link to set a new one."
-          : `${session?.methods.github || google || oidc ? "Or open" : "Open"} the sign-in link you were sent, in this browser. Links come from whoever runs the site.`}
+          : `${session.methods.github || google || oidc ? "Or open" : "Open"} the sign-in link you were sent, in this browser. Links come from whoever runs the site.`}
       </p>
     </Card>
   );

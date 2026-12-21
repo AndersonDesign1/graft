@@ -12,13 +12,7 @@ export const getStaticPaths: GetStaticPaths = () =>
   Object.entries(MARKETING_CARDS).map(([page, card]) => ({ params: { page }, props: card }));
 
 export const GET: APIRoute = async ({ props }) => {
-  const png = await renderOgCard({
-    title: String(props.title),
-    description: String(props.description),
-    section: String(props.section),
-    brand: "graft.",
-    footer: "graft.page",
-  });
+  const png = await renderOgCard({ title: String(props.title) });
   return new Response(new Uint8Array(png), {
     headers: { "content-type": "image/png" },
   });
