@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EditorComponentList } from "@usegraft/contracts";
 import type { SiteDto } from "../editor-types";
 import type { ContentTree } from "../types";
+import { BrandMark } from "./components/brand-mark";
 import { CollectionMark } from "./components/collection-icon";
 import { CreateDialog } from "./components/create-dialog";
 import { ErrorBoundary } from "./components/error-boundary";
@@ -318,6 +319,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
                   <IconMenu />
                 </button>
                 <a href="#/" className="wordmark" aria-label="graft. Studio home">
+                  <BrandMark />
                   graft.
                   <span className="wordmark-sep" aria-hidden="true">
                     /
@@ -452,6 +454,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
               <DialogContent className="drawer" aria-label="Navigation">
                 <div className="drawer-head">
                   <a href="#/" className="wordmark" onClick={() => setNavOpen(false)}>
+                    <BrandMark />
                     graft.
                     <span className="wordmark-sep" aria-hidden="true">
                       /
