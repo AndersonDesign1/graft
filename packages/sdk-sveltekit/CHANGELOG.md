@@ -1,5 +1,29 @@
 # @usegraft/sdk-sveltekit
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- aefba3b: `createGraft` takes an optional `mdxTrust` (default `"restricted"`), the value `graft compile` reads from graft.config.ts. The instance gains `prepareMdx`, which uses it unless the call passes `trust`, and in Next.js a `MdxBody` that does the same. In Nuxt, the auto-imported `prepareMdx` reads `mdxTrust` from graft.config.ts. The standalone `prepareMdx` and `MdxBody` are unchanged. New projects from `graft create` export `mdxTrust` and pass it on.
+
+### Patch Changes
+
+- 05fa94c: `MdxContent` now lets an entry in `components` keyed by an HTML tag (`a`, `h1`, `img`) replace that element, as the React and Vue renderers do. Dropped tags such as `script` still never render.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/sdk-core@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

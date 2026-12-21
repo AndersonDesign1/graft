@@ -1,6 +1,6 @@
 {
   "name": "@usegraft/sdk-nuxt",
-  "version": "1.0.0-beta.12",
+  "version": "1.0.0-beta.13",
   "description": "Nuxt module: typed server reads, server-rendered content composables, and the content API, functions and MCP routes, on Nuxt 4 and Nuxt 5.",
   "keywords": [
     "agent",

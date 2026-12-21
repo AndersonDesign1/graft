@@ -1,5 +1,21 @@
 # @usegraft/mdx-safety
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: **BREAKING:** MDX bodies can no longer use `<meta>`, `<link>`, `<form>`, `<style>`, or the SVG elements `<animate>`, `<set>`, `<animateMotion>` and `<animateTransform>`. The checker and the tree renderers now read one shared list, exported as `BLOCKED_ELEMENTS`.
+- af56d82: **BREAKING:** under restricted trust, `style` attributes are dropped from rendered MDX, on HTML elements and components alike. Full trust keeps them.
+- 2be6994: `MdxBody` now renders a body under any trust other than `"full"` from a tree of plain data (`prepareMdx` and `MdxContent`), so a restricted body is never compiled or run on the server. Only `trust: "full"` compiles and runs the body. Rendered markup is unchanged. To keep that, `prepareMdx` now drops the paragraph around JSX written alone on a line, writes table cell alignment as `text-align`, and marks elements written as JSX so a component map's entry for a tag (such as `a`) replaces only the elements Markdown makes. `MdxContent` in `@usegraft/sdk-react` and `@usegraft/sdk-next/mdx` follows that, and now also applies a `wrapper` entry around the body and resolves a namespaced name such as `UI.Card` through nested entries, as compiled MDX does.
+- 36b40b5: The Nuxt template renders each body with `<GraftMdx :tree>` from a tree that `prepareMdx` returns. The `@usegraft/mdx-safety` docs now list Next.js and Vue among the renderers of the shared tree.
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

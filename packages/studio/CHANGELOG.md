@@ -1,5 +1,99 @@
 # @usegraft/studio
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- d2ad2d0: Graft runs on a Cloudflare Worker, with Postgres reached through Hyperdrive. `createGraftWorker` from `@usegraft/cli/cloudflare` serves what `graft serve` serves: functions, MCP, the content API, `/healthz` and Studio. Each isolate applies Graft's pending schema migrations on its first request, and a Cron Trigger runs `content.mirror = { mode: "batch" }`. The project's content must live in the database. `deploy/cloudflare` is a template with a Deploy to Cloudflare button that asks only for a Postgres connection string and the Studio secret.
+
+  `@usegraft/db` adds `createHyperdriveDb`, a client with Hyperdrive's options that prepares the queries Drizzle sends unprepared, and `runBundledMigrations`, which applies the shipped migrations from data, for a runtime with no filesystem. `@usegraft/studio`'s `createStudioHandler` takes `readUiFile` to serve its screens from somewhere other than `dist/ui`.
+
+- 3d47947: Studio has an Add a block button under the content of every entry. It opens a list of the project's blocks, and shows the highlighted one as it will look on the page, with what it is, what to use it for and how. Add puts it at the end of the page and selects it. The arrow keys move through the list, Enter adds and Escape closes; on a phone the list and the block are two steps. Choosing a block in the ⌘K palette opens the same picker, and the block goes where the cursor was.
+- 25c9683: Select a component block in Studio's editor and its settings show in a small bar above it. A declaration in `graft/editor/<Component>.json` lists them under `settings`: a `choice` is a dropdown, a `px` size is a number box with common sizes, and `text` and `link` props open in a small panel under one button. Each change rewrites that one prop and leaves every other byte of the file as it was. A prop written as code (`size={big}`) shows as set by code and is changed with Edit source. A declaration that contradicts itself is skipped like any malformed one: a `px` size whose `min` is above its `max`, or whose default or common sizes fall outside them, or a `choice` whose default is not one of its options.
+
+  ```json
+  {
+    "component": "Callout",
+    "settings": [
+      {
+        "kind": "choice",
+        "prop": "type",
+        "label": "Kind",
+        "options": [
+          { "value": "info", "label": "Note" },
+          { "value": "warning", "label": "Warning" }
+        ]
+      },
+      { "kind": "text", "prop": "title", "label": "Title" }
+    ]
+  }
+  ```
+
+  The Callout and FAQ declarations that `graft add` copies now list their settings. A project that added them earlier keeps its own copy, so add a `settings` list to it like the one above.
+
+- 3f3ca1d: Studio's top bar has **View live**, beside Commit or Publish. It opens the
+  site's address from **Settings, Site** in a new tab, so you can see the site as
+  visitors do. It opens that address from every screen: Studio doesn't know which
+  page an entry becomes. Without an address, it says where to set one; without a
+  database, it says the address needs one. Below 48rem it is an icon.
+
+  Long tooltips now wrap inside the window instead of running off it.
+
+### Patch Changes
+
+- af56d82: **BREAKING:** Studio refuses an approval decision from a request with no signed-in person, instead of recording it under a fixed identity. Sign in to Studio, or run `graft approve`, which trusts whoever holds the database credential.
+- af56d82: **BREAKING:** `put_asset` now takes the content type from the key's extension, as Studio does. It refuses a `contentType` that disagrees and a key with an extension Graft has no type for, and `overwrite: true` needs the `content:publish` scope. `@usegraft/assets` exports `resolveUploadType` and `assertCanOverwrite` for both.
+- af56d82: **BREAKING:** A deploy hook is refused when its host resolves to a private, loopback, link-local, unique-local, shared (CGNAT) or unspecified address, at save and again at delivery. A hook on `localhost` over http is accepted only when Studio itself runs on this machine with no sign-in; `deployHookUrlProblem` and `fireDeployHooks` take an `allowLoopback` option, and `deployHookHostProblem` is new.
+- 59faf2b: **BREAKING:** Every actor now lists its scopes, and no list never means all. A token from a trusted issuer with no scope claim holds the read scopes only, so it can read but is refused writes and mutations until the provider adds a `scope` claim. `FunctionActor.scopes` and `StudioPrincipal.scopes` are required. The dev token of `graft serve` and `graft mcp` holds the operator scopes, exported as `OPERATOR_SCOPES` from `@usegraft/auth` with `READ_SCOPES`.
+- af56d82: Studio history, version and diff routes only read paths inside a collection's folder, including when the GitHub content path is the repository root.
+- af56d82: The editor card now reads inline markdown in a single pass, so a very long line of component text no longer slows the editor.
+- ac56001: Studio reads a block declaration with no how-to, settings or hidden props as having none, so an older server's reply no longer stops Studio. The Add a block picker also stays open and says so when the editor cannot read a block's snippet.
+- af56d82: Studio's wrong-password limit no longer counts a loopback or private address as one visitor, so a reverse proxy in front of `graft serve` does not pause sign-in for everyone. `graft serve` reads `GRAFT_TRUSTED_PROXY_HOPS` and passes it to Studio sign-in, the functions handler and the content API, so each visitor behind your proxies gets their own limit. `@usegraft/contracts` exports `isPrivateAddress`.
+- af56d82: Publishing a review in Studio now sends the draft versions the reviewer saw, and `publish_drafts` accepts an optional `expected` map of path to draft version. A draft that changed since is refused with CONTENT_CONFLICT and nothing is published. The inbox shows the error's message.
+- fb32a09: Submitting drafts for review, and publishing from a local Studio, now refuse a draft that changed after the person reviewed it, as a direct publish already did.
+- af56d82: A publish can now name a reviewed deletion, with `null` in `expected`, and is refused with `CONTENT_CONFLICT` when the draft has content by then. The GitHub store checks `expected` against the draft it publishes, retries included, and commits nothing when it differs. Every Studio publish button sends the draft versions it showed.
+- af56d82: Sign-in only returns to a path on this Studio, and refuses control characters and backslashes in it. Password sign-in also pauses for a client address after 20 wrong passwords, and a locked account answers exactly like a wrong password. GitHub sign-in that falls back to repository access no longer admits someone whose account in People was disabled, under any of their verified emails.
+- af56d82: The pending approvals list shows each request's input only to a caller who can decide approvals. Studio answers every request with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`.
+- 89388ec: Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error. `GET /approvals` reports `cannotDecide`: why this caller cannot decide here (the database login, no sign-in, or a role without `approvals:decide`), or `null` when they can. Studio's inbox shows Approve and Deny only on `null`, and otherwise one line on how the request gets decided. `canDecideApprovals` in `@usegraft/db` reads the privilege once per connection.
+- af56d82: Studio reads every path it hands to Git literally, and refuses content paths that start with `:`.
+- af56d82: **BREAKING:** On a Studio that saves to local files, saving, creating, duplicating, deleting and bulk-editing entries need the `studio:publish` scope, because each of those goes live at once. A contributor (`studio:write` only) is refused with `UNAUTHORIZED`; give them the editor role, or connect GitHub or a database so their changes wait for review.
+- 2bea8e0: Studio says more to screen readers and voice control. The arrow between an old and a new value is announced as "changed to", the wordmark link is named "graft. Studio home" to match what it shows, and the banner on a deleted entry and a new invite link are announced when they appear. Studio's copy now uses curly apostrophes.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [aefba3b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/assets@1.0.0-beta.13
+  - @usegraft/compiler@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

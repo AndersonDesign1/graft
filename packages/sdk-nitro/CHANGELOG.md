@@ -1,5 +1,25 @@
 # @usegraft/sdk-nitro
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: The Host header now only sets the host of the request URL. A value that is not a host or host:port is treated as missing, so it can no longer change the path or query a Graft handler sees.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/sdk-core@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

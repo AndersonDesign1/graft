@@ -1,5 +1,39 @@
 # @usegraft/compiler
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- af56d82: **BREAKING:** A deploy hook is refused when its host resolves to a private, loopback, link-local, unique-local, shared (CGNAT) or unspecified address, at save and again at delivery. A hook on `localhost` over http is accepted only when Studio itself runs on this machine with no sign-in; `deployHookUrlProblem` and `fireDeployHooks` take an `allowLoopback` option, and `deployHookHostProblem` is new.
+- af56d82: A deploy hook now connects to the address that was checked. When a hook fires, its host is resolved once, every address is checked, and the call goes to one of them with the hook's own Host header and TLS server name. A redirect from a hook is no longer followed; its 3xx status is recorded as the answer.
+- af56d82: The GitHub mirror and review list only use pull requests whose branch lives in this repository, and the mirror merges only the commit it made.
+- af56d82: A database publish accepts an `expected` draft version for each path and refuses with CONTENT_CONFLICT when the draft changed since, so a review approves the version it showed.
+- fb32a09: Submitting drafts for review, and publishing from a local Studio, now refuse a draft that changed after the person reviewed it, as a direct publish already did.
+- af56d82: A publish can now name a reviewed deletion, with `null` in `expected`, and is refused with `CONTENT_CONFLICT` when the draft has content by then. The GitHub store checks `expected` against the draft it publishes, retries included, and commits nothing when it differs. Every Studio publish button sends the draft versions it showed.
+- aefba3b: `createGraft` takes an optional `mdxTrust` (default `"restricted"`), the value `graft compile` reads from graft.config.ts. The instance gains `prepareMdx`, which uses it unless the call passes `trust`, and in Next.js a `MdxBody` that does the same. In Nuxt, the auto-imported `prepareMdx` reads `mdxTrust` from graft.config.ts. The standalone `prepareMdx` and `MdxBody` are unchanged. New projects from `graft create` export `mdxTrust` and pass it on.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes
