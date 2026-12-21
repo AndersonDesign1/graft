@@ -48,7 +48,8 @@ import {
 import { TooltipProvider } from "./components/ui/tooltip";
 import { withListDefaults } from "./lib/editor-specs";
 import { MOD_KEY } from "./lib/keys";
-import { SIGNED_OUT_EVENT, api, qs } from "./lib/api";
+import { qs } from "./lib/api";
+import { useSessionCheck } from "./lib/session-check";
 import {
   DEV_VIEWS,
   currentBranch,
@@ -97,26 +98,9 @@ const THEME: Record<Theme, { label: string; Icon: IconComponent }> = {
 };
 
 export function StudioApp({ branch: initialBranch = "main" }: { branch?: string }) {
-  const [signedOut, setSignedOut] = useState(false);
-  useEffect(() => {
-    const onSignedOut = (): void => setSignedOut(true);
-    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
-  }, []);
   // An invitation link opens Studio with ?invite=, signed in or not.
   const [invite] = useState(() => new URLSearchParams(window.location.search).get("invite"));
-  // Ask once whether this visitor may use Studio before drawing the shell.
-  // Drawn first, the shell showed a signed-out visitor as "Local editor"
-  // until its own requests came back refused and swapped in the sign-in.
-  const [checked, setChecked] = useState(Boolean(invite));
-  useEffect(() => {
-    if (invite) return;
-    // A refusal fires SIGNED_OUT_EVENT inside api(); any other failure is
-    // the shell's to show, so either way the check is done.
-    api("/workspace")
-      .catch(() => undefined)
-      .finally(() => setChecked(true));
-  }, [invite]);
+  const session = useSessionCheck(Boolean(invite));
 
   return (
     // One place decides icon size and stroke: Lucide at 16px and 1.75, as in
@@ -124,9 +108,9 @@ export function StudioApp({ branch: initialBranch = "main" }: { branch?: string 
     <LucideProvider size={16} strokeWidth={1.75}>
       {invite ? (
         <AcceptInvite token={invite} />
-      ) : signedOut ? (
+      ) : session === "signed-out" ? (
         <SignIn />
-      ) : !checked ? null : (
+      ) : session === "checking" ? null : (
         <ErrorBoundary scope="page">
           <Shell initialBranch={initialBranch} />
         </ErrorBoundary>
