@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createElement, type CSSProperties, type ReactNode } from "react";
 import satori from "satori";
+import { markSvg } from "./brand-mark";
 import sharp from "sharp";
 
 const require = createRequire(import.meta.url);
@@ -25,6 +26,7 @@ const INK = "#f2f2ef"; // --n-9
 const MUTED = "#d1d1cf"; // --n-8
 const FAINT = "#bcbcb9"; // --n-7
 const STAGE = "#000000"; // --n-0
+const MARK = `data:image/svg+xml;base64,${Buffer.from(markSvg(INK)).toString("base64")}`;
 
 const el = (type: string, style: CSSProperties, children?: ReactNode | ReactNode[]): ReactNode =>
   createElement(type, { style }, children);
@@ -54,7 +56,22 @@ export async function renderOgCard(card: {
         fontFamily: "Plex",
       },
       [
-        el("div", { display: "flex", fontSize: 30, fontWeight: 600, color: INK }, brand),
+        el(
+          "div",
+          {
+            display: "flex",
+            alignItems: "center",
+            gap: 9,
+            fontSize: 30,
+            fontWeight: 600,
+            color: INK,
+          },
+          [
+            // The seamed period, as in every other place the wordmark appears.
+            createElement("img", { key: "mark", src: MARK, width: 28, height: 28 }),
+            el("div", { display: "flex" }, brand),
+          ],
+        ),
         el("div", { display: "flex", flexDirection: "column", gap: 24 }, [
           el("div", { display: "flex", fontSize: 26, color: FAINT }, card.section),
           el(

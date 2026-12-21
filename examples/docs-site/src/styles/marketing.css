@@ -280,6 +280,21 @@ html.motion .lab .icon-swap > .icon {
   text-decoration: none;
 }
 
+/* The seamed period before the wordmark in the bar, as in Studio's top bar:
+   0.93em square, 0.28em from the g. Not in the footer, where the wordmark
+   is too small for the mark to read. */
+.lab-nav .lab-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+}
+
+.lab-wordmark-mark {
+  flex-shrink: 0;
+  width: 0.93em;
+  height: 0.93em;
+}
+
 .lab-nav-links {
   display: flex;
   gap: var(--space-6);

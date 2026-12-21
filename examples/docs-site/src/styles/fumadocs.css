@@ -1660,12 +1660,25 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 }
 
 .doc-wordmark {
+  display: inline-flex;
+  /* Baseline, so "graft." still lines up with "/ Docs"; the mark centres
+     itself on the letters. */
+  align-items: baseline;
+  gap: 0.28em;
   font-family: var(--font-sans);
   font-size: var(--type-wordmark);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wordmark);
   line-height: 1;
   color: var(--ink);
+}
+
+/* The seamed period before the wordmark, as in Studio and on the landing. */
+.doc-wordmark-mark {
+  align-self: center;
+  flex-shrink: 0;
+  width: 0.93em;
+  height: 0.93em;
 }
 
 .doc-brand-sep {

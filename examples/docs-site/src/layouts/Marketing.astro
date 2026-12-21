@@ -22,6 +22,7 @@ import { ClientRouter } from "astro:transitions";
 import AgentSetup from "../components/marketing/AgentSetup.astro";
 import { cardFor } from "../lib/marketing-cards";
 import Mark from "../components/marketing/Mark.astro";
+import { MARK_PATH } from "../lib/brand-mark";
 
 interface Props {
   title: string;
@@ -95,6 +96,8 @@ const links = [
     <meta property="og:image:alt" content={title} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" as="font" type="font/woff2" href={plexSans500} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={plexSans400} crossorigin />
     <script is:inline>
@@ -131,7 +134,9 @@ const links = [
         {/* The bar's few pages are fetched as soon as it is on screen, so a
             click lands at once and the view transition has the next page
             ready. Every other link on the site prefetches on hover. */}
-        <a class="lab-wordmark" href="/" data-astro-prefetch="viewport">graft.</a>
+        <a class="lab-wordmark" href="/" data-astro-prefetch="viewport">
+          <svg class="lab-wordmark-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path fill="currentColor" d={MARK_PATH} /></svg>graft.
+        </a>
         <ul class="lab-nav-links">
           {
             links.map((link) => (
