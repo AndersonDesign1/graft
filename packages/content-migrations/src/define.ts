@@ -56,7 +56,7 @@ export function defineContentMigration<TCollection extends AnyCollection>(
   if (options.collection.authority === "db-authoritative") {
     throw new GraftError({
       code: "AUTHORITY_MISMATCH",
-      message: `Content migrations transform files, but collection "${options.collection.name}" is db-authoritative — its records are Postgres rows.`,
+      message: `Content migrations transform files, but collection "${options.collection.name}" is db-authoritative: its records are Postgres rows.`,
       fix: `Use defineDataMigration from "@usegraft/core" for db-authoritative collections; defineContentMigration is only for collections whose documents are files.`,
       details: { collection: options.collection.name, authority: options.collection.authority },
     });

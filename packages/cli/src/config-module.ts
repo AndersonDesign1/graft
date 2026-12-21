@@ -360,7 +360,7 @@ function assertStaticSupports(
 
   throw new GraftError({
     code: "NEEDS_DATABASE",
-    message: `${configPath} uses the static index, but declares ${needs.join(" and ")} — those live in Postgres, not in the compiled artifact.`,
+    message: `${configPath} uses the static index, but declares ${needs.join(" and ")}, and those live in Postgres, not in the compiled artifact.`,
     fix: 'Upgrade this project to the Postgres tier: set DATABASE_URL in .env, change graft.config to `export const index = "postgres"`, run `graft db migrate`, then `graft compile`. To stay service-free instead, remove the db-authoritative collections and functions (a `graft add` primitive that brought them can be deleted from graft/).',
     details: { dbCollections, functions: functionNames },
   });
@@ -382,7 +382,7 @@ function parseIndexConfig(value: unknown, projectDir: string, configPath: string
   throw new GraftError({
     code: "CONFIG_INVALID",
     message: `${configPath} exports an invalid \`index\` setting.`,
-    fix: `Use \`export const index = "static"\` (SQLite artifact, zero services), \`"postgres"\` (DATABASE_URL — the default when omitted), or { driver: "static", path: "…" }.`,
+    fix: `Use \`export const index = "static"\` (SQLite artifact, zero services), \`"postgres"\` (DATABASE_URL, the default when omitted), or { driver: "static", path: "…" }.`,
     details: { index: value },
   });
 }

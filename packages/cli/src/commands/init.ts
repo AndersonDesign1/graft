@@ -182,7 +182,7 @@ export function initCommand(options: { targetDir: string; driver?: InitDriver })
       throw new GraftError({
         code: "ALREADY_INITIALIZED",
         message: `${name} already exists in ${projectDir}.`,
-        fix: "This is already a Graft project — evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory.",
+        fix: "This is already a Graft project. Evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory.",
       });
     }
   }

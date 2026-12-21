@@ -238,7 +238,7 @@ export function assertSafeMdx(source: string, options: AssertSafeMdxOptions = {}
     if (!(error instanceof UncheckableMdxError)) throw error;
     throw new GraftError({
       code: "INPUT_VALIDATION_FAILED",
-      message: `MDX could not be parsed${where}, so it cannot be checked for executable source — ${error.message}`,
+      message: `MDX could not be parsed${where}, so it cannot be checked for executable source: ${error.message}`,
       fix: "Fix the MDX syntax and retry. Source the checker cannot read is refused rather than accepted, because the renderer's parser is not this one and the gap between them is exactly where executable source would sit.",
       details: { label: options.label, reason: error.message },
     });
@@ -257,7 +257,7 @@ export function assertSafeMdx(source: string, options: AssertSafeMdxOptions = {}
 
   throw new GraftError({
     code: "INPUT_VALIDATION_FAILED",
-    message: `Executable MDX is not accepted${where} — found ${listed}${more}.`,
+    message: `Executable MDX is not accepted${where}. Found ${listed}${more}.`,
     fix: "Write prose, Markdown and components with literal attributes. `{…}` expressions, `import`, `export` and spread attributes are refused because rendering evaluates them as JavaScript on the server. `<script>`-like elements, `<meta>`, `<link>`, `<form>`, `<style>`, SVG `<animate>` and `<set>`, `on…` handlers and `innerHTML`, `outerHTML` or `dangerouslySetInnerHTML` are refused even with a literal value, because the browser runs them: put the markup in the body as Markdown or a component instead. If this content is operator-authored and needs full MDX, commit it to the repository instead, where code review is the control.",
     details: { found: found.length, nodes: found.slice(0, 20) },
   });

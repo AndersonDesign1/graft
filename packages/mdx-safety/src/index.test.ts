@@ -84,7 +84,7 @@ describe("assertSafeMdx", () => {
     // contract: kind, line and source for each, capped at five.
     const body = ["{a}", "{b}", "{c}", "{d}", "{e}", "{f}", "{g}"].join("\n\n");
     expect(() => assertSafeMdx(body, { label: "pages/many" })).toThrowError(
-      "Executable MDX is not accepted in pages/many — found " +
+      "Executable MDX is not accepted in pages/many. Found " +
         "a `{…}` expression (line 1): a; a `{…}` expression (line 3): b; " +
         "a `{…}` expression (line 5): c; a `{…}` expression (line 7): d; " +
         "a `{…}` expression (line 9): e …and 2 more.",

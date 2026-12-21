@@ -145,7 +145,7 @@ export function parseDocument(
     throw new GraftError({
       code: "SCHEMA_VALIDATION_FAILED",
       message: `${sourcePath} does not match collection "${collection.name}"`,
-      fix: `Update the frontmatter to satisfy the "${collection.name}" schema — ${issues}`,
+      fix: `Update the frontmatter to satisfy the "${collection.name}" schema: ${issues}`,
       details: { sourcePath, issues: result.error.issues },
     });
   }

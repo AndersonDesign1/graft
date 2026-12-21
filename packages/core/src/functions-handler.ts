@@ -168,7 +168,7 @@ const APPROVAL_FIX: Record<string, string> = {
   not_found:
     "No approval exists with that id. Call again WITHOUT the x-graft-approval header to request a fresh one.",
   pending:
-    "The approval has not been decided yet. A human must run `graft approve <id>` first — wait for them; do not retry until they have.",
+    "The approval has not been decided yet. A human must run `graft approve <id>` first. Wait for them, and do not retry until they have.",
   denied: "A human denied this operation. Do not retry it; ask the operator why it was refused.",
   already_consumed:
     "Approvals are one-shot and this one was already used. Call again WITHOUT the x-graft-approval header to request a fresh one.",
@@ -319,7 +319,7 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
             new GraftError({
               code: "RATE_LIMITED",
               message: `"${name}" allows ${rateLimit.limit} calls per ${rateLimit.windowSeconds}s per caller; this caller has made ${used}.`,
-              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries — every attempt, including rejected ones, counts against the limit.`,
+              fix: `Wait for the window to pass (Retry-After is set) before retrying. Do not tight-loop retries: every attempt, including rejected ones, counts against the limit.`,
               details: {
                 function: name,
                 limit: rateLimit.limit,

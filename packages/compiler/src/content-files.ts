@@ -94,7 +94,7 @@ export function findDoc(
     fix:
       slugs.length > 0
         ? `Existing slugs: ${slugs.join(", ")}. Use one of those,${author || " or create it."}`
-        : `Collection "${collectionName}" has no documents yet —${author || " create the first one."}`,
+        : `Collection "${collectionName}" has no documents yet:${author || " create the first one."}`,
     details: { collection: collectionName, slug, existing: slugs },
   });
 }

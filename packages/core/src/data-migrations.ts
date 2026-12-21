@@ -51,7 +51,7 @@ export function defineDataMigration<TCollection extends AnyCollection>(
   if (options.collection.authority !== "db-authoritative") {
     throw new GraftError({
       code: "AUTHORITY_MISMATCH",
-      message: `Data migrations transform Postgres rows, but collection "${options.collection.name}" is ${options.collection.authority} — its documents are files.`,
+      message: `Data migrations transform Postgres rows, but collection "${options.collection.name}" is ${options.collection.authority}, so its documents are files.`,
       fix: `Use defineContentMigration from "@usegraft/content-migrations" for file-authoritative collections; defineDataMigration is only for collections defined with authority: "db-authoritative".`,
       details: { collection: options.collection.name, authority: options.collection.authority },
     });
@@ -124,7 +124,7 @@ export async function runDataMigration(
         const issues = validated.error.issues
           .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
           .join("; ");
-        failures.push({ id: row.id, reason: `transformed data fails the schema — ${issues}` });
+        failures.push({ id: row.id, reason: `transformed data fails the schema: ${issues}` });
         continue;
       }
       // Persist what the SCHEMA produced, not the raw transform output: Zod

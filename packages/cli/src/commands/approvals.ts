@@ -68,7 +68,7 @@ export async function decideCommand(options: DecideCommandOptions): Promise<Appr
     if (!row) {
       throw new GraftError({
         code: "APPROVAL_INVALID",
-        message: `No PENDING approval "${options.id}" exists — it may already be decided, consumed, or mistyped.`,
+        message: `No PENDING approval "${options.id}" exists. It may already be decided, consumed, or mistyped.`,
         fix: "Run `graft approvals` to see what is actually pending; only pending approvals can be approved or denied.",
         details: { id: options.id },
       });

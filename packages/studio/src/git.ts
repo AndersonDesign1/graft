@@ -579,7 +579,7 @@ export async function commitChanges(
     throw new GraftError({
       code: "INPUT_VALIDATION_FAILED",
       message: "A commit needs a message.",
-      fix: "Describe the change in a sentence — it is what the history will show.",
+      fix: "Describe the change in a sentence. It is what the history will show.",
     });
   }
   if (options.paths.length === 0) {
@@ -608,7 +608,7 @@ export async function commitChanges(
       throw new GraftError({
         code: "INPUT_VALIDATION_FAILED",
         message: `"${path}" is not in the current change set.`,
-        fix: "Reopen Changes to reload the list — the file may already be committed, or reverted.",
+        fix: "Reopen Changes to reload the list. The file may already be committed, or reverted.",
         details: { path },
       });
     }

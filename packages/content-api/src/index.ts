@@ -472,7 +472,7 @@ export function createContentApiHandler(options: ContentApiHandlerOptions): Cont
           throw new GraftError({
             code: "RATE_LIMITED",
             message: `This content endpoint allows ${options.rateLimit.limit} requests per ${options.rateLimit.windowSeconds}s per caller.`,
-            fix: `Wait ${retryAfter}s — the Retry-After header says how long — then retry. Cache reads at your CDN if you need a higher sustained rate.`,
+            fix: `Wait ${retryAfter}s, as the Retry-After header says, then retry. Cache reads at your CDN if you need a higher sustained rate.`,
             details: {
               limit: options.rateLimit.limit,
               windowSeconds: options.rateLimit.windowSeconds,

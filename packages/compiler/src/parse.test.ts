@@ -84,7 +84,7 @@ describe("parseDocument", () => {
       expect.objectContaining({
         code: "SCHEMA_VALIDATION_FAILED",
         fix:
-          'Update the frontmatter to satisfy the "profile" schema — ' +
+          'Update the frontmatter to satisfy the "profile" schema: ' +
           'site: must be a full http or https address, like "https://example.com"; ' +
           'contact: must be an email address, like "ada@example.com"; ' +
           "accent: Invalid input: expected string, received null " +
@@ -120,7 +120,7 @@ describe("parseDocument", () => {
     expect(() => parseDocument(raw, brand, "brand/main.mdx")).toThrow(
       expect.objectContaining({
         fix:
-          'Update the frontmatter to satisfy the "brand" schema — ' +
+          'Update the frontmatter to satisfy the "brand" schema: ' +
           `theme.accent: ${quote("#3b82f6")}; ` +
           `palette.1: ${quote("#f0a")}; ` +
           `swatches.0.fill: ${quote("#111")}; ` +

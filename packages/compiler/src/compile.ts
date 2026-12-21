@@ -171,7 +171,7 @@ export function validateDocuments(
             : `${sourcePath} sits at the content root; documents must live in a collection folder`,
         fix:
           segments.length > 1
-            ? `Register it — defineCollection({ name: "${collectionName}", fields: { … } }) and pass it to compile() — or move the file into one of: ${known}.`
+            ? `Register it with defineCollection({ name: "${collectionName}", fields: { … } }) and pass it to compile(), or move the file into one of: ${known}.`
             : `Move it to <contentDir>/<collection>/${sourcePath}. Registered collections: ${known}.`,
         details: { sourcePath, collection: collectionName, registered: Object.keys(collections) },
       });
@@ -180,7 +180,7 @@ export function validateDocuments(
     if (collection.authority === "db-authoritative") {
       throw new GraftError({
         code: "AUTHORITY_MISMATCH",
-        message: `${sourcePath} is a file, but collection "${collectionName}" is db-authoritative — its records live in Postgres, not in the content tree.`,
+        message: `${sourcePath} is a file, but collection "${collectionName}" is db-authoritative: its records live in Postgres, not in the content tree.`,
         fix: `Remove the file and write the data through the collection's functions instead (insertRecord via a defineFunction mutation). Files are only for file-authoritative collections.`,
         details: { sourcePath, collection: collectionName, authority: collection.authority },
       });

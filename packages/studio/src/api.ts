@@ -195,7 +195,7 @@ function decodeRouteId(raw: string): string {
   } catch {
     throw new GraftError({
       code: "INPUT_VALIDATION_FAILED",
-      message: `"${raw}" is not a valid id — it contains malformed percent-encoding.`,
+      message: `"${raw}" is not a valid id: it contains malformed percent-encoding.`,
       fix: "Use an id exactly as the API reported it; percent-escapes must be well formed.",
       details: { id: raw },
     });

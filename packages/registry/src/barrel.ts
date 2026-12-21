@@ -88,7 +88,7 @@ function mergeSource(
     throw new GraftError({
       code: "REGISTRY_ITEM_INVALID",
       message: `Modules under graft/ collide when converted to identifiers: ${described}.`,
-      fix: "Rename one of each colliding pair so their camelCase forms differ — graft/index.ts imports each module under that name, and two imports cannot share one binding.",
+      fix: "Rename one of each colliding pair so their camelCase forms differ. graft/index.ts imports each module under that name, and two imports cannot share one binding.",
       details: { collisions: Object.fromEntries(collisions) },
     });
   }

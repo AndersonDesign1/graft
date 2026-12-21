@@ -278,7 +278,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
           if (collection.authority === "db-authoritative") {
             throw new GraftError({
               code: "AUTHORITY_MISMATCH",
-              message: `Collection "${name}" is db-authoritative — its records live in Postgres, not as MDX files.`,
+              message: `Collection "${name}" is db-authoritative: its records live in Postgres, not as MDX files.`,
               fix: `Write this data through the collection's function endpoint (POST /api/fn/<name>, see llms.txt) instead of write_content. write_content is only for file-authoritative collections.`,
               details: { collection: name, authority: collection.authority },
             });
@@ -289,7 +289,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
             throw new GraftError({
               code: "INVALID_SLUG",
               message: `data.slug ("${String(frontmatterSlug)}") conflicts with the slug argument ("${slug}")`,
-              fix: "Omit `slug` from data — the slug argument names the file and the document.",
+              fix: "Omit `slug` from data. The slug argument names the file and the document.",
               details: { slug, frontmatterSlug },
             });
           }
@@ -404,8 +404,8 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
         if (collection.authority === "db-authoritative") {
           throw new GraftError({
             code: "AUTHORITY_MISMATCH",
-            message: `Collection "${name}" is db-authoritative — its records live in Postgres, not as MDX files.`,
-            fix: "Delete records through the collection's typed functions (a destructive defineFunction over deleteRecord — see list_functions), not delete_content. delete_content is only for file-authoritative collections.",
+            message: `Collection "${name}" is db-authoritative: its records live in Postgres, not as MDX files.`,
+            fix: "Delete records through the collection's typed functions (a destructive defineFunction over deleteRecord; see list_functions), not delete_content. delete_content is only for file-authoritative collections.",
             details: { collection: name, authority: collection.authority },
           });
         }

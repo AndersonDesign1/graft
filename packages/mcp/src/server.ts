@@ -153,7 +153,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
       throw new GraftError({
         code: "CONFIG_INVALID",
         message: `${tool} cannot be authorized: this server has an actor resolver but was given no connectionActor.`,
-        fix: "Pass `connectionActor` alongside `actor` when building the server — createGraftMcpHandler does this for you from the bearer it verified. Without it every scope check passes and write tools are ungated.",
+        fix: "Pass `connectionActor` alongside `actor` when building the server. createGraftMcpHandler does this for you from the bearer it verified. Without it every scope check passes and write tools are ungated.",
         details: { tool, required: scopes[0] },
       });
     }
@@ -477,7 +477,7 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
       // do it the way git already makes safe: delete the file and recompile.
       db: requireDb(
         "delete_content",
-        "Its human approval gate is a Postgres table, and dropping the gate would make the delete ungated. In a static project, delete the file and recompile — git is authoritative, so the file IS the document and git history is the undo.",
+        "Its human approval gate is a Postgres table, and dropping the gate would make the delete ungated. In a static project, delete the file and recompile. Git is authoritative, so the file IS the document and git history is the undo.",
       ),
       functions: { delete_content: deleteContentFn },
       branch: branchId,
