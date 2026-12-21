@@ -20,6 +20,15 @@ export interface StudioHandlerOptions extends StudioApiOptions {
    * browser is shown the sign-in screen instead of a wall of 401s.
    */
   editors?: Omit<EditorAuthOptions, "uiBasePath">;
+  /**
+   * Where the UI's files come from, for a runtime with no filesystem to read
+   * dist/ui from, such as a Cloudflare Worker serving them as static assets.
+   * Given a path inside dist/ui (`index.html`, `assets/app-1a2b.js`), the
+   * file's bytes, or null when there is no such file. The path is checked
+   * before the call: it never climbs out of dist/ui. Omitted, Studio reads
+   * dist/ui beside this module.
+   */
+  readUiFile?: (path: string) => Promise<BodyInit | null>;
 }
 
 function uiRoot(): string {
@@ -53,15 +62,14 @@ function contentType(path: string): string {
 }
 
 /**
- * Resolve a request path to a file inside dist/ui, or null if it escapes.
+ * A request path as a path inside dist/ui, or null if it would leave it.
  *
- * Vite emits hashed assets under `assets/`, so the old flat "no slashes"
- * allowlist can't be used. Confinement is enforced by resolving the candidate
- * and checking it still lives under the root — which also covers `..`,
- * absolute paths, and Windows separators.
+ * Vite emits hashed assets under `assets/`, so a flat "no slashes" allowlist
+ * can't be used. Any `..` segment, backslash or NUL is refused outright, which
+ * also covers absolute paths, so the result is safe to join under any root,
+ * on disk or in a Worker's static assets.
  */
-function resolveUiFile(rel: string): string | null {
-  const root = resolve(uiRoot());
+function cleanUiPath(rel: string): string | null {
   // A malformed escape used to throw URIError straight out of the handler, and
   // the adapter reported it as a 500 "the adapter should never throw". It is a
   // bad request for a file that cannot exist: 404.
@@ -72,13 +80,30 @@ function resolveUiFile(rel: string): string | null {
     return null;
   }
   const cleaned = decoded.replace(/^\/+/, "");
-  if (!cleaned || cleaned.includes("\0")) return null;
-  const candidate = resolve(root, normalize(cleaned));
-  if (candidate !== root && !candidate.startsWith(root + sep)) return null;
-  return candidate;
+  if (!cleaned || cleaned.includes("\0") || cleaned.includes("\\")) return null;
+  const segments = cleaned.split("/");
+  if (segments.some((segment) => segment === ".." || segment === ".")) return null;
+  return cleaned;
 }
 
-function serveUiAsset(pathname: string, uiBase: string): Response | null {
+/** dist/ui beside this module: the files a Node host serves Studio's UI from. */
+async function readUiFileFromDisk(path: string): Promise<BodyInit | null> {
+  const root = resolve(uiRoot());
+  const candidate = resolve(root, normalize(path));
+  // Belt and braces over cleanUiPath: the resolved file is still under the root.
+  if (candidate !== root && !candidate.startsWith(root + sep)) return null;
+  try {
+    return readFileSync(candidate);
+  } catch {
+    return null;
+  }
+}
+
+async function serveUiAsset(
+  pathname: string,
+  uiBase: string,
+  readUiFile: (path: string) => Promise<BodyInit | null>,
+): Promise<Response | null> {
   let rel: string;
   if (uiBase && (pathname === uiBase || pathname === `${uiBase}/`)) {
     rel = "index.html";
@@ -93,37 +118,33 @@ function serveUiAsset(pathname: string, uiBase: string): Response | null {
   }
   if (rel === "" || rel.endsWith("/")) rel = `${rel}index.html`;
 
-  const file = resolveUiFile(rel);
-  if (!file) return null;
-
-  try {
-    const body = readFileSync(file);
-    const isHtml = rel.endsWith(".html");
-    return new Response(body, {
-      status: 200,
-      headers: {
-        "content-type": contentType(rel),
-        // Hashed filenames are immutable; the shell must never be cached.
-        "cache-control": isHtml
-          ? "no-cache"
-          : rel.startsWith("assets/")
-            ? "public, max-age=31536000, immutable"
-            : "public, max-age=3600",
-      },
-    });
-  } catch {
-    if (rel === "index.html") {
-      return new Response(
-        JSON.stringify({
-          error: "CONFIG_INVALID",
-          message: "Studio UI assets are missing from the @usegraft/studio package build.",
-          fix: "Rebuild @usegraft/studio (pnpm --filter @usegraft/studio build).",
-        }),
-        { status: 500, headers: { "content-type": "application/json" } },
-      );
-    }
-    return null;
+  const file = cleanUiPath(rel);
+  if (file === null) return null;
+  const body = await readUiFile(file);
+  if (body === null) {
+    if (rel !== "index.html") return null;
+    return new Response(
+      JSON.stringify({
+        error: "CONFIG_INVALID",
+        message: "Studio UI assets are missing from the @usegraft/studio package build.",
+        fix: "Rebuild @usegraft/studio (pnpm --filter @usegraft/studio build). On a Cloudflare Worker, copy its dist/ui into the static assets the Worker serves Studio from.",
+      }),
+      { status: 500, headers: { "content-type": "application/json" } },
+    );
   }
+  const isHtml = rel.endsWith(".html");
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": contentType(rel),
+      // Hashed filenames are immutable; the shell must never be cached.
+      "cache-control": isHtml
+        ? "no-cache"
+        : rel.startsWith("assets/")
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=3600",
+    },
+  });
 }
 
 /**
@@ -132,6 +153,7 @@ function serveUiAsset(pathname: string, uiBase: string): Response | null {
  */
 export function createStudioHandler(options: StudioHandlerOptions): StudioFetchHandler {
   const uiBase = (options.uiBasePath ?? "").replace(/\/$/, "");
+  const readUiFile = options.readUiFile ?? readUiFileFromDisk;
   const editors = options.editors
     ? createEditorAuth({
         ...options.editors,
@@ -200,7 +222,7 @@ export function createStudioHandler(options: StudioHandlerOptions): StudioFetchH
       }
     }
 
-    const asset = serveUiAsset(pathname, uiBase);
+    const asset = await serveUiAsset(pathname, uiBase, readUiFile);
     if (asset) return asset;
 
     return new Response(

@@ -1,19 +1,21 @@
 # Deploying Graft (P7.3)
 
 Two topologies, decided in
-[`docs/design-notes/packaging.md`](../docs/design-notes/packaging.md) — pick by
-where your compute runs:
+[`docs/design-notes/packaging.md`](../docs/design-notes/packaging.md), plus a
+Worker that builds the container's routes per isolate — pick by where your
+compute runs:
 
-| Adapter                 | Topology  | Runs                                                                                |
-| ----------------------- | --------- | ----------------------------------------------------------------------------------- |
-| [Render](./render.md)   | container | the same image with a Render Postgres; a Deploy to Render button (`render.yaml`)    |
-| [Railway](./railway.md) | container | the `deploy/docker` image (`GRAFT_MODE=serve`) + managed Postgres/R2                |
-| [Fly.io](./fly.md)      | container | the same image on Fly Machines; Tigris or R2 for assets                             |
-| [VPS](./vps.md)         | container | the split compose (`db`/`storage`/`graft`) behind a reverse proxy                   |
-| [Vercel](./vercel.md)   | embedded  | your Next app mounts the handlers (no container — Vercel compute is request-scoped) |
+| Adapter                              | Topology  | Runs                                                                                                    |
+| ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------- |
+| [Render](./render.md)                | container | the same image with a Render Postgres; a Deploy to Render button (`render.yaml`)                        |
+| [Railway](./railway.md)              | container | the `deploy/docker` image (`GRAFT_MODE=serve`) + managed Postgres/R2                                    |
+| [Fly.io](./fly.md)                   | container | the same image on Fly Machines; Tigris or R2 for assets                                                 |
+| [VPS](./vps.md)                      | container | the split compose (`db`/`storage`/`graft`) behind a reverse proxy                                       |
+| [Vercel](./vercel.md)                | embedded  | your Next app mounts the handlers (no container — Vercel compute is request-scoped)                     |
+| [Cloudflare](./cloudflare/README.md) | worker    | `@usegraft/cli/cloudflare` on a Worker, your Postgres through Hyperdrive; a Deploy to Cloudflare button |
 
-Both topologies serve identical bytes: `graft serve` and an app route mount the
-same stateless `Request → Response` handlers.
+All three serve identical bytes: `graft serve`, an app route and the Worker
+mount the same stateless `Request → Response` handlers.
 
 ## One-click Studio
 

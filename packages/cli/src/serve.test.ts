@@ -15,16 +15,16 @@ import {
   defineProtectedResource,
 } from "@usegraft/mcp";
 import { afterEach, describe, expect, it } from "vitest";
+import { createNodeListener } from "./commands/serve";
 import {
   byLocality,
-  createNodeListener,
   createServeRouter,
   maxBodyBytesFrom,
   trustedProxyHopsFrom,
   protectedResourceFromEnv,
   trustedIssuersFromEnv,
   type FetchHandler,
-} from "./commands/serve";
+} from "./runtime";
 
 const echo =
   (label: string): FetchHandler =>
