@@ -27,9 +27,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { GraftError, setRequestPeer } from "@usegraft/contracts";
 import type { Database, DbHandle } from "@usegraft/db";
-import type { StudioHandlerOptions } from "@usegraft/studio";
 import { configFromModule } from "./config-module";
-import { createGraftRuntime, type GraftRuntime } from "./runtime";
+import { createGraftRuntime, type GraftRuntime, type UiFileReader } from "./runtime";
 
 /** The bindings the Worker reads. Name them this way in wrangler.jsonc. */
 export interface GraftWorkerEnv {
@@ -99,7 +98,7 @@ function requestScopedDatabase(current: AsyncLocalStorage<Database>): Database {
 }
 
 /** Studio's UI files, from the copy in the Worker's static assets. */
-function assetReader(env: GraftWorkerEnv): NonNullable<StudioHandlerOptions["readUiFile"]> {
+function assetReader(env: GraftWorkerEnv): UiFileReader {
   return async (path) => {
     if (!env.ASSETS) return null;
     const response = await env.ASSETS.fetch(

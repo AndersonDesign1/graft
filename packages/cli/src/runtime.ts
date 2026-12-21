@@ -33,7 +33,6 @@ import {
 import { bodyLimit, GraftError } from "@usegraft/contracts";
 import type { BranchHandle, Database } from "@usegraft/db";
 import type { defineProtectedResource, ProtectedResource } from "@usegraft/mcp";
-import type { StudioHandlerOptions } from "@usegraft/studio";
 import type { ProjectConfig } from "./config-module";
 import { databaseStoreFor, mirrorFor, startMirrorSchedule } from "./content-source";
 
@@ -232,6 +231,15 @@ export function protectedResourceFromEnv(
   return resource;
 }
 
+/**
+ * Studio's `readUiFile`: a file inside its dist/ui by path, or null. Stated
+ * here rather than imported from @usegraft/studio, which the CLI reaches only
+ * through `import()` and does not build before itself (turbo.json).
+ */
+export type UiFileReader = (
+  path: string,
+) => Promise<ReadableStream<Uint8Array> | Uint8Array | string | null>;
+
 export interface GraftRuntimeOptions {
   config: ProjectConfig;
   /**
@@ -261,7 +269,7 @@ export interface GraftRuntimeOptions {
    */
   mirrorSchedule: boolean;
   /** Where Studio's UI files come from on a host with no filesystem. See createStudioHandler. */
-  readUiFile?: StudioHandlerOptions["readUiFile"];
+  readUiFile?: UiFileReader;
 }
 
 export interface GraftRuntime {
