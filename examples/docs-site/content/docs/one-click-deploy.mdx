@@ -1,6 +1,6 @@
 ---
 title: Deploy with one click
-description: "Get a hosted Studio with its own Postgres database on Render from a button, or on Fly.io from the command line, with no GitHub setup."
+description: "Get a hosted Studio with its own Postgres database on Render or Cloudflare from a button, or on Fly.io from the command line, with no GitHub setup."
 section: Deploy & operate
 order: 7
 ---
@@ -26,16 +26,16 @@ Your website reads the published content from the same server, through the
 | Render | The button below | Studio and a Postgres database | Free web service (512 MB) stops after 15 minutes idle and takes about a minute to wake. Free Postgres has 1 GB and expires after 30 days | About $13 a month: $7 for the service, $6 for the database |
 | Railway | By hand for now (see below) | Studio and a Postgres database | Free plan: $5 of usage a month, 0.5 GB of memory per service | Hobby plan: $5 a month, which includes $5 of usage |
 | Fly.io | A few commands | Studio on a Machine that stops when idle, and Managed Postgres | Free plan: $5 of usage a month once you add a card. That covers the $4 database and some Machine time | About $8 a month: $3.69 for a 512 MB Machine running all month, $4 for the database |
+| Cloudflare | The button below | Studio on a Worker, reaching your own Postgres through Hyperdrive | None: the free plan's 10 ms of CPU a request is too little for Studio's password check | Workers Paid, $5 a month, plus a Postgres host such as Neon's free plan |
 
 Prices are each host's own list prices in December 2026. Check the host's
 pricing page before you rely on them.
 
-Vercel and Cloudflare have no button. Studio is served by `graft serve`, a
-Node.js server, and Graft has no way yet to mount Studio inside a framework
-app. Vercel runs functions, not a server you start. Cloudflare can run the
-container only on its paid Workers plan, and neither host makes a Postgres
-database for you. If your site is on Vercel, host Studio on one of the hosts
-above and read the content from your site with the Content API.
+Vercel has no button. Studio is served by `graft serve`, a Node.js server,
+and Graft has no way yet to mount Studio inside a framework app. Vercel runs
+functions, not a server you start, and makes no Postgres database for you. If
+your site is on Vercel, host Studio on one of the hosts above and read the
+content from your site with the Content API.
 
 ## Deploy on Render
 
@@ -52,6 +52,28 @@ Render's free Postgres expires 30 days after it is made, and Render deletes it
 keep the site.
 
 </Callout>
+
+## Deploy on Cloudflare
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/AndersonDesign1/graft/tree/main/deploy/cloudflare)
+
+The button copies `deploy/cloudflare` into a new repository of yours and
+deploys it with Workers Builds, so every push to that repository redeploys.
+It asks for two things:
+
+- **Your Postgres connection string.** Cloudflare makes a Hyperdrive
+  configuration from it, which keeps a pool of connections to your database
+  near the Worker. Any Postgres reachable over the internet works.
+- **`GRAFT_STUDIO_SECRET`.** Any long random string, such as the output of
+  `openssl rand -hex 32`.
+
+The Worker creates Graft's tables on its first request, so the database can be
+empty, and it starts with no entries. The setup code is in the Worker's logs:
+open them in the dashboard, or run `npx wrangler tail`.
+
+The template is `@usegraft/cli/cloudflare` with a starter `graft.config.ts`.
+To run it on an existing Cloudflare project instead, see the template's
+[README](https://github.com/AndersonDesign1/graft/tree/main/deploy/cloudflare).
 
 ## Deploy on Railway
 
@@ -108,7 +130,8 @@ can see.
 <Step title="Find the setup code in the logs">
 
 Open the deploy's logs: **Logs** on Render, the deployment's logs on Railway,
-or `fly logs -a your-app`. Look for this line:
+`fly logs -a your-app`, or the Worker's logs on Cloudflare, which show the
+line after the first visit. Look for this line:
 
 <CodeBlock title="Deploy logs">
 
@@ -123,7 +146,7 @@ Studio has no accounts yet. Open /studio and create the owner with setup code XV
 <Step title="Create the owner">
 
 Open `https://<your-site>/studio`, enter your name, email, a password and the
-code. You see the four starter entries.
+code. You see the four starter entries, or none on Cloudflare.
 
 </Step>
 
@@ -145,7 +168,7 @@ These need an account or a decision that only you have:
 | Upload images and files | Set `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` and `S3_BUCKET` on the service. Any S3-compatible bucket works, such as R2. Until then, Studio says uploads need them |
 | Let people sign in with GitHub or Google | Create the OAuth app and set its variables. See [Host Studio for your team](/docs/studio-hosting#2-let-people-sign-in) |
 | Keep content as files in Git instead | Create a GitHub App or token and set the `GRAFT_GITHUB_*` variables. See [Host Studio for your team](/docs/studio-hosting#1-give-studio-access-to-the-repository) |
-| Change the collections | Fork the repository, edit `deploy/starter/graft.config.ts`, and deploy your fork |
+| Change the collections | Fork the repository, edit `deploy/starter/graft.config.ts`, and deploy your fork. On Cloudflare, edit `graft.config.ts` in the repository the button made |
 | Serve with a database login that cannot approve | Set `GRAFT_RUNTIME_PASSWORD`. See [Hardening](/docs/hardening) |
 | Use your own domain | Add it in the host's settings, and set `GRAFT_STUDIO_URL` to it, such as `https://cms.example.com`, so invitation links use it |
 

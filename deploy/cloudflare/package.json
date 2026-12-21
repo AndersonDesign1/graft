@@ -1,0 +1,30 @@
+{
+  "name": "graft-cloudflare",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Graft Studio, the content API and MCP on a Cloudflare Worker, with Postgres through Hyperdrive.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "graft": "graft"
+  },
+  "dependencies": {
+    "@usegraft/cli": "^1.0.0-beta.13",
+    "@usegraft/core": "^1.0.0-beta.13",
+    "@usegraft/studio": "^1.0.0-beta.13"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "HYPERDRIVE": {
+        "description": "Your Postgres connection string, from Neon, Supabase, Railway or any Postgres reachable over the internet. Graft creates its tables on the first request."
+      },
+      "GRAFT_STUDIO_SECRET": {
+        "description": "Signs Studio's sessions. Any long random string: run `openssl rand -hex 32` and paste the result."
+      }
+    }
+  }
+}
