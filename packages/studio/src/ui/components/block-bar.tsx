@@ -11,7 +11,6 @@
  * itself when it runs out of room, never clips them.
  */
 import type { EditorSetting } from "@usegraft/contracts";
-import { Menu as MenuPrimitive } from "@base-ui-components/react/menu";
 import { LucideProvider } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -32,7 +31,14 @@ import {
 } from "../lib/block-settings";
 import { IconCaretDown, IconMinus, IconPlus } from "./icons";
 import { Field, FieldDescription, FieldLabel, Input } from "./ui/field";
-import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./ui/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSection,
+  MenuTrigger,
+} from "./ui/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Tooltip } from "./ui/tooltip";
 
@@ -171,10 +177,7 @@ function ChoiceControl({
         <IconCaretDown size={14} aria-hidden className="block-bar-caret" />
       </MenuTrigger>
       <MenuContent side={side} className="block-bar-list">
-        <MenuPrimitive.Group>
-          <MenuPrimitive.GroupLabel className="menu-label">
-            {setting.label}
-          </MenuPrimitive.GroupLabel>
+        <MenuSection label={setting.label}>
           <MenuRadioGroup value={shown.listed ? shown.value : null} onValueChange={onPick}>
             {setting.options.map((option) => (
               <MenuRadioItem key={option.value} value={option.value} label={option.label}>
@@ -185,7 +188,7 @@ function ChoiceControl({
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
-        </MenuPrimitive.Group>
+        </MenuSection>
       </MenuContent>
     </Menu>
   );
@@ -296,10 +299,7 @@ function PxControl({
             <IconCaretDown size={14} aria-hidden />
           </MenuTrigger>
           <MenuContent side={side} className="block-bar-list block-bar-sizes">
-            <MenuPrimitive.Group>
-              <MenuPrimitive.GroupLabel className="menu-label">
-                {setting.label}
-              </MenuPrimitive.GroupLabel>
+            <MenuSection label={setting.label}>
               <MenuRadioGroup
                 value={listValue}
                 onValueChange={(value: string) => {
@@ -319,7 +319,7 @@ function PxControl({
                   </MenuRadioItem>
                 )}
               </MenuRadioGroup>
-            </MenuPrimitive.Group>
+            </MenuSection>
           </MenuContent>
         </Menu>
       )}

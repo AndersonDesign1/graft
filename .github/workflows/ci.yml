@@ -73,6 +73,9 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-verify-
       - run: pnpm format:check
       - run: pnpm lint
+      # Stylelint: invalid values, deprecated properties, duplicate selectors.
+      # Token use is check:design's job, below.
+      - run: pnpm lint:css
       # `graft add` copies primitives into a project, so the example's copies
       # are the ones readers see. A fix that lands in only one of the two is how
       # a patched vulnerability ships unpatched.

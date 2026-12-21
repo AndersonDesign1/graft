@@ -15,6 +15,7 @@ import { emptyValue, labelOf, problemsFromServer, problemsIn, titleField } from 
 import { singular, useStudio } from "../lib/studio";
 import { FieldRow } from "./fields";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
 
 export function CreateDialog({
   collection,
@@ -63,7 +64,7 @@ export function CreateDialog({
       setShowProblems(false);
       setServerProblems(new Map());
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- required derives from fields; the form resets only when another collection opens
   }, [collection, fields]);
 
   const problems = useMemo(() => {
@@ -162,22 +163,17 @@ export function CreateDialog({
                 }}
               />
               <p className="fr-help">
-                Part of the page's address. It can't be changed later without breaking links.
+                Part of the page’s address. It can’t be changed later without breaking links.
               </p>
             </div>
           </div>
           <footer className="create-foot">
-            <button
-              type="button"
-              className="btn"
-              data-variant="ghost"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
-            </button>
-            <button type="submit" className="btn" data-variant="primary" disabled={busy}>
+            </Button>
+            <Button type="submit" variant="primary" disabled={busy}>
               {busy ? "Creating…" : `Create ${noun}`}
-            </button>
+            </Button>
           </footer>
         </form>
       </DialogContent>

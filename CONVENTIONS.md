@@ -74,6 +74,49 @@ bundles FTS5 from there), so on 22.16–22.17 `pnpm lint` needs
 Never silence a rule to get a green run. Either fix the finding, or change the setting
 here and write down why.
 
+### UI rules
+
+`.oxlintrc.json` extends [Outtrue](https://github.com/jakubkrehel/outtrue)'s `strict`
+preset: accessibility, motion, typography and design-system rules for JSX. Its
+primitives are Studio's `packages/studio/src/ui/components/ui/`, listed in that
+folder's `INDEX.md` (one line per file; `outtrue/index-in-sync` fails when a file
+is missing from it). Studio is plain CSS on `@usegraft/tokens`, and most of
+Outtrue's class rules read Tailwind utilities, so four are calibrated:
+
+| Rule                            | Setting | Why                                                                                                                                                                                                                           |
+| ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `outtrue/layout-only-classname` | off     | A Studio primitive takes its look from a semantic class at the call site (`drawer`, `block-picker`), which is how its stylesheets are written. The rule reads every class that is not a Tailwind layout utility as restyling. |
+| `outtrue/text-wrap`             | off     | It asks for `text-balance` and `text-pretty` classes. Wrapping belongs in the stylesheets, which the rule can't read.                                                                                                         |
+| `outtrue/no-template-classname` | off     | It guards against Tailwind classes clashing without `tailwind-merge`. Registry components ship without a class helper, and plain class names don't clash.                                                                     |
+| `outtrue/no-rebuilt-primitives` | warn    | Every `<button className="btn">` is now `<Button>`. The 41 raw buttons left are chips, rows, tabs and icon buttons with looks of their own, not `Button`. Ratchet them down by adding primitives for them.                    |
+
+Brand marks keep their brand colors, so `outtrue/no-raw-values` is off for
+`packages/studio/src/ui/components/brand-marks.tsx` and the docs site's
+framework icons, and on everywhere else.
+
+React files (`*.tsx` and Studio's `src/ui/**/*.ts`) also get oxlint's `react`
+and `jsx-a11y` plugins, with `react-hooks/rules-of-hooks` and
+`react-hooks/exhaustive-deps` as errors. They are scoped to those files because
+Vue composables and plain functions named `use…` are not hooks.
+`jsx-a11y/prefer-tag-over-role` is off: Studio's listboxes, radio groups and
+live regions use roles on purpose, where `<select>` or `<output>` would not fit.
+The plugins' other rules stay at oxlint's default, warn.
+
+A disable comment says why after two dashes
+(`// oxlint-disable-next-line no-explicit-any -- the reason`);
+`outtrue/disable-needs-reason` fails one that doesn't.
+
+### CSS
+
+`pnpm lint:css` runs Stylelint (`stylelint.config.mjs`) over every stylesheet in
+`packages/` and `examples/`, with `stylelint-config-recommended` plus checks for
+unknown and deprecated values and properties. `no-descending-specificity` is off:
+it compares unrelated selectors anywhere in a file, and reported 108 pairs and
+no bugs. The marketing stylesheet's duplicate selectors and shorthand override
+are warnings, because those pages change only after a preview. Tokens are not
+Stylelint's job: `pnpm check:design` checks colors, Studio spacing and the rest
+of DESIGN.md.
+
 ## Testing
 
 - **Unit tests** (pure logic, no network/DB) run in `pnpm test` and CI — keep them

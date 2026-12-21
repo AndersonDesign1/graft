@@ -31,6 +31,7 @@ import { IconCaretDown, IconCheck, IconClose, IconFile, IconSearch, IconWarning 
 import { MediaPicker } from "../views/media";
 import { NumberField, Switch } from "./ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Button } from "./ui/button";
 
 export interface ControlProps {
   field: SchemaFieldDto;
@@ -868,19 +869,14 @@ function AssetControl({ value, onChange, disabled, inputId, describedBy }: Input
             aria-label="File"
             onChange={(e) => onChange(withAsset(value, { key: e.target.value }))}
           />
-          <button
-            type="button"
-            className="btn"
-            disabled={disabled}
-            onClick={() => setChoosing(true)}
-          >
+          <Button type="button" disabled={disabled} onClick={() => setChoosing(true)}>
             Choose…
-          </button>
+          </Button>
         </div>
         <input
           className="input"
           value={asset.alt ?? ""}
-          placeholder="Describe the image for people who can't see it"
+          placeholder="Describe the image for people who can’t see it"
           disabled={disabled}
           aria-label="Alt text"
           onChange={(e) => onChange(withAsset(value, { alt: e.target.value }))}
@@ -1193,7 +1189,7 @@ function JsonControl({ value, onChange, disabled, inputId, describedBy }: InputP
         }}
       />
       {bad ? (
-        <p className="fr-problem">This isn't valid JSON yet; it won't be saved until it is.</p>
+        <p className="fr-problem">This isn’t valid JSON yet; it won’t be saved until it is.</p>
       ) : null}
     </>
   );

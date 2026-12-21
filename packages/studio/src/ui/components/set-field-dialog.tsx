@@ -17,6 +17,7 @@ import { actionWord, singular, useStudio } from "../lib/studio";
 import { FieldRow } from "./fields";
 import { IconWarning } from "./icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
 
 export function SetFieldDialog({
   collection,
@@ -60,7 +61,6 @@ export function SetFieldDialog({
     if (!open) return;
     pick(settable[0]);
     setFailed([]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, settable]);
 
   // The field chooser is a select field of its own, so it looks and works
@@ -180,7 +180,7 @@ export function SetFieldDialog({
               <p className="set-field-failed-title">
                 <IconWarning size={14} aria-hidden="true" />
                 {failed.length === 1
-                  ? "1 entry wasn't saved"
+                  ? "1 entry wasn’t saved"
                   : `${failed.length} entries weren't saved`}
               </p>
               <ul>
@@ -193,19 +193,14 @@ export function SetFieldDialog({
             </div>
           ) : null}
           <footer className="create-foot">
-            <button
-              type="button"
-              className="btn"
-              data-variant="ghost"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {failed.length > 0 ? "Close" : "Cancel"}
-            </button>
-            <button type="submit" className="btn" data-variant="primary" disabled={busy || !field}>
+            </Button>
+            <Button type="submit" variant="primary" disabled={busy || !field}>
               {busy
                 ? "Saving…"
                 : `${removing ? "Remove" : "Set"} ${label || "field"} on ${count} ${noun}`}
-            </button>
+            </Button>
           </footer>
         </form>
       </DialogContent>

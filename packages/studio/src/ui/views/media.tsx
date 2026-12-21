@@ -24,6 +24,7 @@ import { ApiError, api, plainError, qs } from "../lib/api";
 import { absoluteTime, plural, relativeTime } from "../lib/format";
 import { collectionLabel, useDatabase, useStudio } from "../lib/studio";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 const IMAGE = /^image\//;
 
@@ -148,24 +149,23 @@ function Library({ onPick }: { onPick?: (asset: AssetDto) => void }) {
           hidden
           onChange={(e) => void upload(e)}
         />
-        <button
+        <Button
           type="button"
-          className="btn"
-          data-variant={onPick ? undefined : "primary"}
+          variant={onPick ? undefined : "primary"}
           disabled={!canWrite || uploading || list.data?.storage === false}
           onClick={() => input.current?.click()}
         >
           <IconPlus size={14} aria-hidden="true" />
           {uploading ? "Uploading…" : "Upload"}
-        </button>
+        </Button>
       </div>
 
       {list.data?.storage === false ? (
         <p className="notice" data-tone="warn">
           <IconWarning size={14} />
           <span>
-            Files can't be uploaded or shown yet:{" "}
-            {list.data.storageReason ?? "the asset store isn't set up where Studio runs."} Set all
+            Files can’t be uploaded or shown yet:{" "}
+            {list.data.storageReason ?? "the asset store isn’t set up where Studio runs."} Set all
             four of S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET (any S3-compatible
             store), and S3_PUBLIC_URL for public links.
           </span>
@@ -325,7 +325,7 @@ function AssetDetail({
               <label className="media-alt">
                 <span className="fr-label">Alt text</span>
                 <span className="fr-help">
-                  What the image shows, for someone who can't see it. Image fields start from this
+                  What the image shows, for someone who can’t see it. Image fields start from this
                   when the file is picked.
                 </span>
                 <textarea
@@ -336,22 +336,21 @@ function AssetDetail({
                   onChange={(e) => setAlt(e.target.value)}
                 />
                 <span>
-                  <button
+                  <Button
                     type="button"
-                    className="btn"
-                    data-size="sm"
+                    size="sm"
                     disabled={!canWrite || busy || alt === null || alt === (asset.alt ?? "")}
                     onClick={saveAlt}
                   >
                     Save alt text
-                  </button>
+                  </Button>
                 </span>
               </label>
             ) : (
               <p className="muted">
                 {asset.bytes !== null
                   ? "Its alt text lives in each entry that uses it."
-                  : "This file wasn't uploaded through Studio, so its alt text lives in each entry."}
+                  : "This file wasn’t uploaded through Studio, so its alt text lives in each entry."}
               </p>
             )}
 
@@ -385,10 +384,9 @@ function AssetDetail({
 
             {asset.bytes !== null ? (
               <div className="media-detail-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn"
-                  data-variant="ghost"
+                  variant="ghost"
                   disabled={!canDelete || busy || asset.usedIn.length > 0}
                   title={
                     asset.usedIn.length > 0
@@ -399,7 +397,7 @@ function AssetDetail({
                 >
                   <IconTrash size={14} aria-hidden="true" />
                   Delete file
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
@@ -460,17 +458,16 @@ export function MediaPicker({
         ) : null}
         {onTypeInstead ? (
           <div className="media-picker-foot">
-            <button
+            <Button
               type="button"
-              className="btn"
-              data-variant="ghost"
+              variant="ghost"
               onClick={() => {
                 onTypeInstead();
                 onOpenChange(false);
               }}
             >
               Type a file key instead
-            </button>
+            </Button>
           </div>
         ) : null}
       </DialogContent>

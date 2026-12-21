@@ -1,5 +1,6 @@
 /**
- * Tabs — Base UI. The segmented controls (editor mode, list filters).
+ * Tabs — Base UI. The segmented controls (editor mode, list filters) and the
+ * inspector's tabs.
  *
  * `Tabs.Indicator` is the reason to use the primitive: Base UI measures the
  * active tab and exposes its position/size as CSS variables, so the moving
@@ -11,17 +12,35 @@ import { cx } from "../../lib/cn";
 
 export const Tabs = TabsPrimitive.Root;
 
-export function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
+/**
+ * `segmented` is the pill control. `plain` adds no look of its own, for tabs
+ * styled by the caller's class, such as the inspector's row of tabs.
+ */
+export type TabsVariant = "segmented" | "plain";
+
+export function TabsList({
+  className,
+  variant = "segmented",
+  ...props
+}: TabsPrimitive.List.Props & { variant?: TabsVariant }) {
   return (
-    <TabsPrimitive.List data-slot="tabs-list" className={cx("segmented", className)} {...props} />
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      className={cx(variant === "segmented" && "segmented", className)}
+      {...props}
+    />
   );
 }
 
-export function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+export function TabsTrigger({
+  className,
+  variant = "segmented",
+  ...props
+}: TabsPrimitive.Tab.Props & { variant?: TabsVariant }) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      className={cx("segmented-tab", className)}
+      className={cx(variant === "segmented" && "segmented-tab", className)}
       {...props}
     />
   );

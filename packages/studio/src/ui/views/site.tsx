@@ -16,6 +16,7 @@ import { useConfirm } from "../components/ui/confirm";
 import { api, plainError } from "../lib/api";
 import { absoluteTime, relativeTime } from "../lib/format";
 import type { Resource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 export function SitePanel({ site }: { site: Resource<SiteDto> }) {
   const [busy, setBusy] = useState(false);
@@ -61,14 +62,9 @@ export function SitePanel({ site }: { site: Resource<SiteDto> }) {
           />
         </Row>
         <div className="set-actions">
-          <button
-            type="submit"
-            className="btn"
-            data-variant="primary"
-            disabled={busy || !site.data}
-          >
+          <Button type="submit" variant="primary" disabled={busy || !site.data}>
             {busy ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>
@@ -114,7 +110,7 @@ function HookRow({ hook, onChanged }: { hook: DeployHookDto; onChanged: () => vo
     })
       .then((result) =>
         result.error
-          ? toast.error(`${hook.name} didn't take it: ${result.error}`)
+          ? toast.error(`${hook.name} didn’t take it: ${result.error}`)
           : toast.success(`${hook.name} answered ${result.status}`),
       )
       .catch((error: unknown) => toast.error(plainError(error)))
@@ -150,20 +146,19 @@ function HookRow({ hook, onChanged }: { hook: DeployHookDto; onChanged: () => vo
       >
         {lastCall(hook)}
       </span>
-      <button type="button" className="btn" data-size="sm" disabled={busy} onClick={test}>
+      <Button type="button" size="sm" disabled={busy} onClick={test}>
         Send a test
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="btn"
-        data-size="icon"
-        data-variant="ghost"
+        size="icon"
+        variant="ghost"
         aria-label={`Remove ${hook.name}`}
         disabled={busy}
         onClick={() => void remove()}
       >
         <IconTrash size={14} />
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -224,9 +219,9 @@ function NewHook({ onAdded }: { onAdded: () => void }) {
           aria-label="Secret"
           autoComplete="off"
         />
-        <button type="submit" className="btn" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy ? "Adding…" : "Add hook"}
-        </button>
+        </Button>
       </form>
       {problem ? (
         <p className="notice" data-tone="error" role="alert">

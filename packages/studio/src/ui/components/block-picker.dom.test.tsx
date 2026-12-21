@@ -204,7 +204,7 @@ describe("BlockPicker", () => {
     it("tells a screen reader which keys open and add a block", () => {
       open({ at: "end" });
       const hint = document.getElementById(listbox().getAttribute("aria-describedby")!);
-      expect(hint?.textContent).toBe("Right arrow shows a block's details. Enter adds it.");
+      expect(hint?.textContent).toBe("Right arrow shows a block’s details. Enter adds it.");
     });
 
     it("starts focus on the detail when opened on one block from the palette", async () => {
