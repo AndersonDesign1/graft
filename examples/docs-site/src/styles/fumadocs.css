@@ -1055,17 +1055,14 @@ kbd {
   color: var(--ink-faint);
   opacity: 0.4;
   transition: opacity var(--duration-fast) var(--ease-out);
+  /* The icon is 20px; the target around it is 44px, so the deep link is easy
+     to hit without growing the mark next to the title. */
+  position: relative;
 }
 
 .step-anchor svg {
   width: 0.9rem;
   height: 0.9rem;
-}
-
-/* The icon is 20px; the target around it is 44px, so the deep link is easy
-   to hit without growing the mark next to the title. */
-.step-anchor {
-  position: relative;
 }
 
 .step-anchor::after {

@@ -68,7 +68,7 @@ export function useResource<T>(path: string | null, deps: unknown[] = []): Resou
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller's deps are spread in, so the list can't be read statically
   }, [path, nonce, ...deps]);
 
   return { data, error, loading, refresh };

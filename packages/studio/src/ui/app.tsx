@@ -196,7 +196,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
       blocks,
       openBlockPicker: (request: BlockPickerRequest) => setPicking({ ...request }),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt when one of these resources changes, not on every render of the bag that holds them
     [resources.workspace, resources.drafts, resources.schema, navigate, blocks],
   );
 
@@ -317,7 +317,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
                 >
                   <IconMenu />
                 </button>
-                <a href="#/" className="wordmark" aria-label="Studio home">
+                <a href="#/" className="wordmark" aria-label="graft. Studio home">
                   graft.
                   <span className="wordmark-sep" aria-hidden="true">
                     /

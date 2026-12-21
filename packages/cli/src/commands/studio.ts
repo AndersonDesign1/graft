@@ -12,7 +12,8 @@ import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../c
 import { parseSiteOrigin } from "../site";
 import { databaseStoreFor } from "../content-source";
 import { assertNoStaticBranch } from "./compile";
-import { allowedHostsFor, byLocality, createNodeListener } from "./serve";
+import { byLocality } from "../runtime";
+import { allowedHostsFor, createNodeListener } from "./serve";
 
 export interface StudioCommandOptions {
   cwd: string;

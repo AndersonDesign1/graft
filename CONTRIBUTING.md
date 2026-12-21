@@ -99,7 +99,8 @@ CI runs each of these. Run them locally first.
 | Command                     | What it checks                                                  |
 | --------------------------- | --------------------------------------------------------------- |
 | `pnpm format:check`         | oxfmt formatting                                                |
-| `pnpm lint`                 | oxlint, including the vendored anti-slop rules                  |
+| `pnpm lint`                 | oxlint, including the vendored anti-slop rules and Outtrue      |
+| `pnpm lint:css`             | Stylelint over every stylesheet                                 |
 | `pnpm check:registry-drift` | A registry primitive and its copy in the example still match    |
 | `pnpm typecheck`            | `tsc --noEmit` across the workspace                             |
 | `pnpm build`                | Every package and example builds                                |

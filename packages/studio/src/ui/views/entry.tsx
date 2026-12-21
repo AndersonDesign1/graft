@@ -104,7 +104,7 @@ function EditorSlot({ children }: { children: ReactNode }) {
 /** Where an editor appears while its code loads: the canvas, already the right shape. */
 function EditorLoading() {
   return (
-    <div className="editor-loading" aria-busy="true" aria-label="Loading the editor">
+    <div className="editor-loading" role="group" aria-busy="true" aria-label="Loading the editor">
       <Skeleton rows={4} />
     </div>
   );
@@ -296,7 +296,7 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
     if (previous.current && previous.current !== key) void autosave.flush().catch(() => {});
     previous.current = key;
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autosave is new each render; only opening another entry should flush it
   }, [collection, slug, load]);
 
   // Restored somewhere else (the Publish sheet, another tab): what is loaded is
@@ -356,7 +356,7 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
           description:
             result.action === "publish"
               ? result.live
-                ? "It's live on the site now."
+                ? "It’s live on the site now."
                 : "The site updates when it redeploys."
               : undefined,
           ...(result.review?.url
@@ -557,15 +557,11 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
     return (
       <div className="entry">
         <div className="page page-empty">
-          <p className="page-empty-title">This entry can't be opened.</p>
+          <p className="page-empty-title">This entry can’t be opened.</p>
           <p className="muted">{loadError}</p>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigate({ view: "collection", collection })}
-          >
+          <Button type="button" onClick={() => navigate({ view: "collection", collection })}>
             Back to {collectionLabel(collection).toLowerCase()}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -702,23 +698,25 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
           </ReasonedButton>
         </div>
 
-        {status === "deleted" && !conflict ? (
-          <div className="banner" data-tone="conflict" role="status">
-            <IconWarning size={14} />
-            <span>
-              You deleted this {singular(collection)}. {deletionNote(action)}
-            </span>
-            <button
-              type="button"
-              className="btn"
-              data-size="sm"
-              disabled={!canWrite}
-              onClick={() => void restoreThis()}
-            >
-              Restore
-            </button>
-          </div>
-        ) : null}
+        {/* Mounted before its text, so a screen reader announces the banner when it appears. */}
+        <div role="status">
+          {status === "deleted" && !conflict ? (
+            <div className="banner" data-tone="conflict">
+              <IconWarning size={14} />
+              <span>
+                You deleted this {singular(collection)}. {deletionNote(action)}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                disabled={!canWrite}
+                onClick={() => void restoreThis()}
+              >
+                Restore
+              </Button>
+            </div>
+          ) : null}
+        </div>
 
         {conflict ? (
           <div className="banner" data-tone="conflict" role="alert">
@@ -727,14 +725,13 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
               This {singular(collection)} was changed somewhere else after you opened it. Your edits
               are still here, not saved.
             </span>
-            <button type="button" className="btn" data-size="sm" onClick={() => void load()}>
+            <Button type="button" size="sm" onClick={() => void load()}>
               Load their version
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn"
-              data-size="sm"
-              data-variant="primary"
+              size="sm"
+              variant="primary"
               onClick={() => {
                 void persist(true)
                   .then(() => toast.success("Saved your version"))
@@ -742,7 +739,7 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
               }}
             >
               Keep mine
-            </button>
+            </Button>
           </div>
         ) : null}
 

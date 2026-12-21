@@ -177,7 +177,7 @@ export function RichEditor({
     };
     // `value` seeds the document; syncing it here would fight typing. Swapping
     // documents is handled by the key the caller passes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- value only seeds the document, as the comment above says
   }, [readOnly]);
 
   return <div className="rich" ref={host} data-slot="rich-editor" />;

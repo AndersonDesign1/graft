@@ -14,6 +14,7 @@ import { useConfirm } from "../components/ui/confirm";
 import { api, plainError } from "../lib/api";
 import { absoluteTime, relativeTime } from "../lib/format";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 const ACCESS: Array<{ id: AgentAccess; label: string; can: string }> = [
   { id: "read", label: "Read", can: "Reads content, never changes it" },
@@ -37,7 +38,7 @@ export function AgentsView() {
         <div>
           <h1 className="view-title">Agents</h1>
           <p className="view-sub">
-            Tokens that let an agent work on this site's content. Give each agent its own, so you
+            Tokens that let an agent work on this site’s content. Give each agent its own, so you
             can tell what it did and switch it off alone.
           </p>
         </div>
@@ -117,7 +118,7 @@ export function AgentsView() {
               <Row label={`${fresh.name}'s token`} stack>
                 <div className="people-link" role="status">
                   <p className="set-row-hint">
-                    Copy it now and give it to the agent. This is the only time it's shown.
+                    Copy it now and give it to the agent. This is the only time it’s shown.
                   </p>
                   <div className="people-link-value">
                     <code className="set-value">{fresh.token}</code>
@@ -212,9 +213,9 @@ function NewToken({ onMade }: { onMade: (made: NewAgentTokenDto) => void }) {
           </select>
           <IconCaretDown size={14} className="fc-select-caret" aria-hidden="true" />
         </div>
-        <button type="submit" className="btn" data-variant="primary" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           {busy ? "Making…" : "Make token"}
-        </button>
+        </Button>
       </form>
       {problem ? (
         <p className="notice" data-tone="error" role="alert">
@@ -253,15 +254,9 @@ function TokenRow({ token, onRevoked }: { token: AgentTokenDto; onRevoked: () =>
       <span className="muted" title={absoluteTime(token.createdAt)}>
         Made {relativeTime(token.createdAt)}
       </span>
-      <button
-        type="button"
-        className="btn"
-        data-size="sm"
-        disabled={busy}
-        onClick={() => void revoke()}
-      >
+      <Button type="button" size="sm" disabled={busy} onClick={() => void revoke()}>
         Revoke
-      </button>
+      </Button>
     </Row>
   );
 }

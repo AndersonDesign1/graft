@@ -90,7 +90,7 @@ const openByRule = defineFunction({
 const functions = { echo, whoami, secret, boom, gone, guardedMutation, publicMutation, openByRule };
 
 /** Parse a response body loosely — tests assert the shape via expect. */
-// oxlint-disable-next-line no-explicit-any
+// oxlint-disable-next-line no-explicit-any -- each test checks the body's shape with expect
 function json(res: Response): Promise<any> {
   return res.json();
 }

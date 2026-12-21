@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Graft Studio, the content API and MCP on one Worker. The Deploy to
+  // Cloudflare button reads this file: it asks for your Postgres connection
+  // string to make the Hyperdrive configuration, and for GRAFT_STUDIO_SECRET.
+  "name": "graft-studio",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // postgres.js, AsyncLocalStorage and process.env come from Node's APIs.
+  "compatibility_flags": ["nodejs_compat"],
+  // Copies Studio's screens into public/ before every dev, deploy and build.
+  "build": { "command": "node scripts/copy-studio.mjs" },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Every request reaches the Worker first, so Studio's own headers and
+    // sign-in apply to its screens; it reads the files through ASSETS.
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none",
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replaced with your configuration's id when you deploy with the button,
+      // or by hand: `npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://…"`.
+      // Keep caching off: Hyperdrive does not clear a cached read when Graft
+      // writes. For a configuration the button made, run
+      // `npx wrangler hyperdrive update <id> --caching-disabled`.
+      "id": "00000000000000000000000000000000",
+      // `wrangler dev` connects here directly instead of through Hyperdrive.
+      "localConnectionString": "postgres://postgres:postgres@localhost:5432/graft",
+    },
+  ],
+  "vars": {
+    "GRAFT_STUDIO": "1",
+  },
+  // To copy published content into a GitHub repository on a schedule, set
+  // `mirror: { mode: "batch" }` in graft.config.ts, the GRAFT_GITHUB_* secrets,
+  // and a Cron Trigger: "triggers": { "crons": ["0 * * * *"] }
+  "observability": { "enabled": true },
+}

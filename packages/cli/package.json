@@ -30,6 +30,14 @@
     "dist"
   ],
   "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./cloudflare": {
+      "types": "./dist/cloudflare/cloudflare.d.ts",
+      "import": "./dist/cloudflare/cloudflare.js"
+    },
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "access": "public"
   },

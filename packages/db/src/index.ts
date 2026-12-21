@@ -8,6 +8,8 @@ export * from "./studio-data";
 export * from "./approvals";
 export * from "./audit";
 export * from "./branch";
+export * from "./bundled-migrate";
+export { BUNDLED_MIGRATIONS } from "./bundled-migrations";
 export * from "./client";
 export * from "./compilations";
 export * from "./content";

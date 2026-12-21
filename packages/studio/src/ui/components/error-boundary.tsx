@@ -8,6 +8,7 @@
  */
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { IconWarning } from "./icons";
+import { Button } from "./ui/button";
 
 interface Props {
   children: ReactNode;
@@ -43,16 +44,12 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="notice" data-tone="error" role="alert">
           <IconWarning size={14} aria-hidden="true" />
           <span>
-            The editor didn't load. Studio may have been updated since this page opened. The fields
+            The editor didn’t load. Studio may have been updated since this page opened. The fields
             above still save. Reload to edit the content.
           </span>
-          <button
-            type="button"
-            className="btn notice-action"
-            onClick={() => window.location.reload()}
-          >
+          <Button type="button" className="notice-action" onClick={() => window.location.reload()}>
             Reload
-          </button>
+          </Button>
         </div>
       );
     }
@@ -67,14 +64,9 @@ export class ErrorBoundary extends Component<Props, State> {
           message below.
         </p>
         <code>{error.message}</code>
-        <button
-          type="button"
-          className="btn"
-          data-variant="primary"
-          onClick={() => window.location.reload()}
-        >
+        <Button type="button" variant="primary" onClick={() => window.location.reload()}>
           Reload
-        </button>
+        </Button>
       </div>
     );
   }

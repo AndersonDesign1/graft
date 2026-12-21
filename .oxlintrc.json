@@ -1,4 +1,5 @@
 {
+  "extends": ["./node_modules/outtrue/configs/strict.json"],
   "ignorePatterns": [
     "**/dist/**",
     "**/.turbo/**",
@@ -17,6 +18,13 @@
       "specifier": "./tools/oxlint/anti-slop/index.ts"
     }
   ],
+  "settings": {
+    "outtrue": {
+      "primitives": "src/ui/components/ui",
+      "alias": { "@/": "" },
+      "functions": ["cn", "cx"]
+    }
+  },
   "rules": {
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-module-mocking": "error",
@@ -32,6 +40,10 @@
     "anti-slop/no-unsafe-dictionary-type": "off",
     "anti-slop/no-runtime-typeof": "off",
     "anti-slop/no-unknown-parameters": "off",
+    "outtrue/layout-only-classname": "off",
+    "outtrue/text-wrap": "off",
+    "outtrue/no-template-classname": "off",
+    "outtrue/no-rebuilt-primitives": "warn",
     "no-restricted-imports": [
       "error",
       {
@@ -45,6 +57,24 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["**/*.tsx", "packages/studio/src/ui/**/*.ts"],
+      "plugins": ["react", "jsx-a11y"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": [
+        "examples/docs-site/src/components/icons/**",
+        "packages/studio/src/ui/components/brand-marks.tsx"
+      ],
+      "rules": {
+        "outtrue/no-raw-values": "off"
+      }
+    },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"],
       "rules": {
