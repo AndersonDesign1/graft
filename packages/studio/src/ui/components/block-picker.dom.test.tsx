@@ -47,7 +47,10 @@ beforeEach(() => {
   setEditorComponentSpecs(components);
   inserted = [];
   closed = 0;
-  unregister = registerInserter((mdx, at) => inserted.push({ mdx, at }));
+  unregister = registerInserter((mdx, at) => {
+    inserted.push({ mdx, at });
+    return true;
+  });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -139,6 +142,23 @@ describe("BlockPicker", () => {
     press("Enter");
     expect(inserted).toEqual([]);
     expect(closed).toBe(0);
+  });
+
+  it("stays open when the editor cannot read the snippet, and can add once it does", () => {
+    unregister();
+    let reads = false;
+    unregister = registerInserter((mdx, at) => {
+      if (!reads) return false;
+      inserted.push({ mdx, at });
+      return true;
+    });
+    open({ at: "end" });
+    press("Enter");
+    expect(closed).toBe(0);
+    reads = true;
+    press("Enter");
+    expect(inserted).toEqual([{ mdx: CALLOUT_SNIPPET, at: "end" }]);
+    expect(closed).toBe(1);
   });
 
   it("says so when the project has no blocks to add", () => {

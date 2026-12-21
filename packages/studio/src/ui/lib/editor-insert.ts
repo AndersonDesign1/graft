@@ -21,7 +21,8 @@ import type { EditorState, Selection, Transaction } from "@milkdown/kit/prose/st
  */
 export type InsertAt = "selection" | "end";
 
-export type InsertFn = (mdx: string, at: InsertAt) => void;
+/** Returns false when the editor could not read the snippet, so nothing went in. */
+export type InsertFn = (mdx: string, at: InsertAt) => boolean;
 
 let active: InsertFn | null = null;
 const listeners = new Set<() => void>();
@@ -56,10 +57,25 @@ export function canInsert(): boolean {
   return active !== null;
 }
 
+/** True when the open editor took the snippet; false with no editor, or when it could not read it. */
 export function insertBlock(mdx: string, at: InsertAt = "selection"): boolean {
   if (!active) return false;
-  active(mdx, at);
-  return true;
+  return active(mdx, at);
+}
+
+/**
+ * The edit for a snippet as the editor's parser returned it, or null when it
+ * read as nothing: the parser gives back no document, or one with no content,
+ * for markdown it cannot make sense of. Null means the document stays as it
+ * was and the caller reports that nothing went in.
+ */
+export function insertParsed(
+  state: EditorState,
+  parsed: ProseNode | null | undefined,
+  at: InsertAt,
+): Transaction | null {
+  if (!parsed || parsed.content.size === 0) return null;
+  return insertTransaction(state, parsed, at);
 }
 
 /**
