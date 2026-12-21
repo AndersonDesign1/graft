@@ -1,5 +1,39 @@
 # @usegraft/sdk-next
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- aefba3b: `createGraft` takes an optional `mdxTrust` (default `"restricted"`), the value `graft compile` reads from graft.config.ts. The instance gains `prepareMdx`, which uses it unless the call passes `trust`, and in Next.js a `MdxBody` that does the same. In Nuxt, the auto-imported `prepareMdx` reads `mdxTrust` from graft.config.ts. The standalone `prepareMdx` and `MdxBody` are unchanged. New projects from `graft create` export `mdxTrust` and pass it on.
+
+### Patch Changes
+
+- af56d82: `MdxBody` and `MdxContent` give a compiled body its component map with no prototype, so a tag such as `<constructor.constructor />` reports a missing component instead of resolving to a built-in.
+- af56d82: **BREAKING:** under restricted trust, `style` attributes are dropped from rendered MDX, on HTML elements and components alike. Full trust keeps them.
+- 36b40b5: **BREAKING:** `prepareMdx` from `@usegraft/sdk-next` is now synchronous and returns a tree of plain data, and `MdxContent` from `@usegraft/sdk-next/mdx` takes it as `tree` instead of a compiled string as `code`. `MdxContent` evaluates nothing, so a page needs no `'unsafe-eval'` in its Content-Security-Policy. A body with `{expressions}`, `import`, `export` or spread attributes is now refused under every trust level, including `trust: "full"`. `MdxBody` in the App Router is unchanged.
+- 2be6994: `MdxBody` now renders a body under any trust other than `"full"` from a tree of plain data (`prepareMdx` and `MdxContent`), so a restricted body is never compiled or run on the server. Only `trust: "full"` compiles and runs the body. Rendered markup is unchanged. To keep that, `prepareMdx` now drops the paragraph around JSX written alone on a line, writes table cell alignment as `text-align`, and marks elements written as JSX so a component map's entry for a tag (such as `a`) replaces only the elements Markdown makes. `MdxContent` in `@usegraft/sdk-react` and `@usegraft/sdk-next/mdx` follows that, and now also applies a `wrapper` entry around the body and resolves a namespaced name such as `UI.Card` through nested entries, as compiled MDX does.
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [2be6994]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [36b40b5]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+  - @usegraft/mdx-safety@1.0.0-beta.13
+  - @usegraft/sdk-react@1.0.0-beta.13
+  - @usegraft/sdk-core@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Minor Changes

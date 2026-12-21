@@ -1,5 +1,32 @@
 # @usegraft/db
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- d2ad2d0: Graft runs on a Cloudflare Worker, with Postgres reached through Hyperdrive. `createGraftWorker` from `@usegraft/cli/cloudflare` serves what `graft serve` serves: functions, MCP, the content API, `/healthz` and Studio. Each isolate applies Graft's pending schema migrations on its first request, and a Cron Trigger runs `content.mirror = { mode: "batch" }`. The project's content must live in the database. `deploy/cloudflare` is a template with a Deploy to Cloudflare button that asks only for a Postgres connection string and the Studio secret.
+
+  `@usegraft/db` adds `createHyperdriveDb`, a client with Hyperdrive's options that prepares the queries Drizzle sends unprepared, and `runBundledMigrations`, which applies the shipped migrations from data, for a runtime with no filesystem. `@usegraft/studio`'s `createStudioHandler` takes `readUiFile` to serve its screens from somewhere other than `dist/ui`.
+
+### Patch Changes
+
+- af56d82: A Studio agent token is now identified by its own id, so two tokens with the same name no longer share history and approvals. A draft made through an issuer's token is keyed by the issuer and the subject, so it no longer shares a branch with a person of the same name. Entries recorded under the old `token:<name>` id keep it.
+- af56d82: **BREAKING:** a granted approval now expires after 24 hours and can only be spent by the caller that asked for it, on the branch it was asked on. Migration 0014 replaces `graft_consume_approval` with a five-argument version, so run `graft db migrate` before the new server starts.
+
+  Agent actors can no longer decide approvals, whatever scopes they hold. One caller can hold at most 20 pending requests, and `listPendingApprovals` takes `limit` and `offset`. `graft harden` now revokes every right on the Graft tables from the role before it grants, and the container entrypoint quotes the role name and password it passes to Postgres.
+
+- fb32a09: Submitting drafts for review, and publishing from a local Studio, now refuse a draft that changed after the person reviewed it, as a direct publish already did.
+- af56d82: Removing someone from People now ends their open invitations and reset links, and a link made before the removal no longer brings the account back.
+- af56d82: Full-text search clamps its row cap to `MAX_RECORD_LIMIT`, the same ceiling `listRecords` uses. The constant now lives in `@usegraft/contracts` and `@usegraft/core` still exports it.
+- 89388ec: Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error. `GET /approvals` reports `cannotDecide`: why this caller cannot decide here (the database login, no sign-in, or a role without `approvals:decide`), or `null` when they can. Studio's inbox shows Approve and Deny only on `null`, and otherwise one line on how the request gets decided. `canDecideApprovals` in `@usegraft/db` reads the privilege once per connection.
+- Updated dependencies [3d47947]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Patch Changes

@@ -1,5 +1,50 @@
 # @usegraft/contracts
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- 3d47947: An editor declaration (`graft/editor/<Component>.json`) can now say what its block is for. Three optional fields: `about` is one sentence on what the block is, `useFor` is one line on when to use it, and `howTo` is up to four short steps for filling it in. Studio shows them when someone adds the block. A declaration without them still works, and its block is offered with only its example.
+
+  ```json
+  {
+    "component": "Callout",
+    "snippet": "<Callout type=\"info\">\nSomething worth pulling out of the paragraph.\n</Callout>",
+    "about": "A box that sets one point apart from the text around it.",
+    "useFor": "A tip, a warning or a fact readers must not miss.",
+    "howTo": ["Type your point inside the box.", "Keep it to a sentence or two."]
+  }
+  ```
+
+- 25c9683: Select a component block in Studio's editor and its settings show in a small bar above it. A declaration in `graft/editor/<Component>.json` lists them under `settings`: a `choice` is a dropdown, a `px` size is a number box with common sizes, and `text` and `link` props open in a small panel under one button. Each change rewrites that one prop and leaves every other byte of the file as it was. A prop written as code (`size={big}`) shows as set by code and is changed with Edit source. A declaration that contradicts itself is skipped like any malformed one: a `px` size whose `min` is above its `max`, or whose default or common sizes fall outside them, or a `choice` whose default is not one of its options.
+
+  ```json
+  {
+    "component": "Callout",
+    "settings": [
+      {
+        "kind": "choice",
+        "prop": "type",
+        "label": "Kind",
+        "options": [
+          { "value": "info", "label": "Note" },
+          { "value": "warning", "label": "Warning" }
+        ]
+      },
+      { "kind": "text", "prop": "title", "label": "Title" }
+    ]
+  }
+  ```
+
+  The Callout and FAQ declarations that `graft add` copies now list their settings. A project that added them earlier keeps its own copy, so add a `settings` list to it like the one above.
+
+### Patch Changes
+
+- af56d82: Studio's wrong-password limit no longer counts a loopback or private address as one visitor, so a reverse proxy in front of `graft serve` does not pause sign-in for everyone. `graft serve` reads `GRAFT_TRUSTED_PROXY_HOPS` and passes it to Studio sign-in, the functions handler and the content API, so each visitor behind your proxies gets their own limit. `@usegraft/contracts` exports `isPrivateAddress`.
+- af56d82: Rate limits count an IPv6 caller by its /64 prefix. The content API limiter sweeps expired callers once per window and caps how many it tracks. A function call over its rate limit is now refused before input validation and the access rule run.
+- af56d82: Full-text search clamps its row cap to `MAX_RECORD_LIMIT`, the same ceiling `listRecords` uses. The constant now lives in `@usegraft/contracts` and `@usegraft/core` still exports it.
+- 89388ec: Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error. `GET /approvals` reports `cannotDecide`: why this caller cannot decide here (the database login, no sign-in, or a role without `approvals:decide`), or `null` when they can. Studio's inbox shows Approve and Deny only on `null`, and otherwise one line on how the request gets decided. `canDecideApprovals` in `@usegraft/db` reads the privilege once per connection.
+
 ## 1.0.0-beta.12
 
 ## 1.0.0-beta.11

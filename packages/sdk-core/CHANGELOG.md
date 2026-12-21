@@ -1,5 +1,27 @@
 # @usegraft/sdk-core
 
+## 1.0.0-beta.13
+
+### Patch Changes
+
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [d2ad2d0]
+- Updated dependencies [3d47947]
+- Updated dependencies [59faf2b]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [fb32a09]
+- Updated dependencies [af56d82]
+- Updated dependencies [af56d82]
+- Updated dependencies [89388ec]
+- Updated dependencies [25c9683]
+  - @usegraft/db@1.0.0-beta.13
+  - @usegraft/core@1.0.0-beta.13
+  - @usegraft/contracts@1.0.0-beta.13
+
 ## 1.0.0-beta.12
 
 ### Patch Changes
