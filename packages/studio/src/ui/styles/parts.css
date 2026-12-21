@@ -445,6 +445,9 @@
   background: var(--mdx-component-bg);
   /* Prose sets `pretty`; inside the card the content is UI, not paragraphs. */
   text-wrap: initial;
+  /* The block settings bar floats over the line above, so showing it moves
+     nothing. */
+  position: relative;
 }
 
 /* A component's declaration can map one of its own props to a tone, so
@@ -619,11 +622,6 @@
 /* ==========================================================================
    A block's settings bar
    ========================================================================== */
-
-/* The bar floats over the line above the block, so showing it moves nothing. */
-.rich .ProseMirror .mdx-card {
-  position: relative;
-}
 
 .rich .ProseMirror .mdx-card.ProseMirror-selectednode {
   outline: 2px solid var(--focus-ring);

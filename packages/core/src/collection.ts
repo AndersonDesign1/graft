@@ -71,7 +71,7 @@ export interface Collection<
  * Concrete `Collection<…>` instances are not assignable to the bare default
  * (`ZodObject` is invariant enough to reject it), but they all satisfy `any`.
  */
-// oxlint-disable-next-line no-explicit-any
+// oxlint-disable-next-line no-explicit-any -- concrete collections satisfy only `any`, as the comment above says
 export type AnyCollection = Collection<any>;
 
 /** The inferred document data type for a collection: `DocumentData<typeof posts>`. */

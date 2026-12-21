@@ -126,7 +126,7 @@ export interface GraftFunction<
  * accepting heterogeneous functions, e.g. `Record<string, AnyGraftFunction>`
  * in the handler. Mirrors AnyCollection.
  */
-// oxlint-disable-next-line no-explicit-any
+// oxlint-disable-next-line no-explicit-any -- functions with different input and output types share no narrower type
 export type AnyGraftFunction = GraftFunction<any, any>;
 
 /** The inferred, validated input type: `FunctionInput<typeof subscribe>`. */

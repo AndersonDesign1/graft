@@ -6,7 +6,13 @@
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { describe, expect, it } from "vitest";
-import { canInsert, insertTransaction, registerInserter, subscribeInserter } from "./editor-insert";
+import {
+  canInsert,
+  insertParsed,
+  insertTransaction,
+  registerInserter,
+  subscribeInserter,
+} from "./editor-insert";
 
 const schema = new Schema({
   nodes: {
@@ -79,14 +85,31 @@ describe("insertTransaction", () => {
   });
 });
 
+describe("insertParsed", () => {
+  it("makes no edit when the snippet read as nothing, and leaves the document as it was", () => {
+    const start = doc(p(text("Intro")));
+    const state = EditorState.create({ doc: start });
+    expect(insertParsed(state, null, "end")).toBeNull();
+    expect(insertParsed(state, undefined, "selection")).toBeNull();
+    expect(insertParsed(state, schema.nodes.doc.create(null, []), "end")).toBeNull();
+    expect(state.doc.eq(start)).toBe(true);
+  });
+
+  it("adds a snippet that read as content", () => {
+    const state = EditorState.create({ doc: doc(p(text("Intro"))) });
+    const tr = insertParsed(state, doc(p(html(CALLOUT))), "end");
+    expect(tr && outline(tr.doc)).toEqual(["Intro", `[${CALLOUT}]`]);
+  });
+});
+
 describe("registerInserter", () => {
   it("tells listeners when an editor starts and stops taking inserts", () => {
     const heard: boolean[] = [];
     const stop = subscribeInserter(() => heard.push(canInsert()));
-    const unregister = registerInserter(() => {});
+    const unregister = registerInserter(() => true);
     unregister();
     stop();
-    registerInserter(() => {})();
+    registerInserter(() => true)();
     expect(heard).toEqual([true, false]);
   });
 });

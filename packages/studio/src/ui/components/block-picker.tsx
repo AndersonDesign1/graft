@@ -23,7 +23,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { toast } from "sonner";
-import { insertBlock } from "../lib/editor-insert";
+import { canInsert, insertBlock } from "../lib/editor-insert";
 import type { BlockPickerRequest } from "../lib/studio";
 import { IconBack, IconComponentBlock, IconPlus } from "./icons";
 import { renderComponentPreview } from "./mdx-card";
@@ -92,7 +92,7 @@ export function BlockPicker({
   useEffect(() => {
     if (!spec) return;
     document.getElementById(optionId(spec.component))?.scrollIntoView?.({ block: "nearest" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scroll only when the highlighted option changes, not on every render
   }, [spec?.component]);
 
   const add = (pick: EditorComponentSpec): void => {
@@ -100,7 +100,12 @@ export function BlockPicker({
     // not add the block twice.
     if (!pick.snippet || request === null || added.current) return;
     if (!insertBlock(pick.snippet, request.at)) {
-      toast.error("Open an entry to add a block to it.");
+      // Stay open either way, so nothing looks added when it was not.
+      toast.error(
+        canInsert()
+          ? `${nameOf(pick)} could not be added. Its snippet in graft/editor did not read as content.`
+          : "Open an entry to add a block to it.",
+      );
       return;
     }
     added.current = true;
@@ -208,7 +213,7 @@ export function BlockPicker({
               ))}
             </div>
             <span id={`${ids}-keys`} className="sr-only">
-              Right arrow shows a block's details. Enter adds it.
+              Right arrow shows a block’s details. Enter adds it.
             </span>
 
             {spec ? (

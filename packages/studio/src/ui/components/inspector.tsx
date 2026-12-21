@@ -4,13 +4,13 @@
  * is remembered in this browser. Below 1280px it opens over the document
  * instead of beside it.
  */
-import { Tabs as TabsPrimitive } from "@base-ui-components/react/tabs";
 import { useCallback, useEffect, useState } from "react";
 import type { DraftsDto, EntryStatus, VersionDto, WorkspaceDto } from "../../editor-types";
 import type { SchemaFieldDto } from "../../types";
 import { doneWord } from "../lib/studio";
 import { DiffView } from "./diff-view";
 import { HistoryPanel } from "./history-panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { IconClose } from "./icons";
 import { shortcut } from "../lib/keys";
 
@@ -100,19 +100,19 @@ export function Inspector({
   const changed = status !== "published";
   return (
     <aside className="inspector" aria-label="About this entry">
-      <TabsPrimitive.Root defaultValue={changed ? "changes" : "details"} className="inspector-tabs">
+      <Tabs defaultValue={changed ? "changes" : "details"} className="inspector-tabs">
         <header className="pane-head inspector-head">
-          <TabsPrimitive.List className="inspector-tablist">
-            <TabsPrimitive.Tab value="details" className="inspector-tab">
+          <TabsList variant="plain" className="inspector-tablist">
+            <TabsTrigger variant="plain" value="details" className="inspector-tab">
               Details
-            </TabsPrimitive.Tab>
-            <TabsPrimitive.Tab value="changes" className="inspector-tab">
+            </TabsTrigger>
+            <TabsTrigger variant="plain" value="changes" className="inspector-tab">
               Changes
-            </TabsPrimitive.Tab>
-            <TabsPrimitive.Tab value="history" className="inspector-tab">
+            </TabsTrigger>
+            <TabsTrigger variant="plain" value="history" className="inspector-tab">
               History
-            </TabsPrimitive.Tab>
-          </TabsPrimitive.List>
+            </TabsTrigger>
+          </TabsList>
           <button
             type="button"
             className="icon-btn inspector-close"
@@ -123,7 +123,7 @@ export function Inspector({
             <IconClose />
           </button>
         </header>
-        <TabsPrimitive.Panel value="details" className="inspector-body">
+        <TabsContent value="details" className="inspector-body">
           <dl className="inspector-facts">
             <div>
               <dt>Status</dt>
@@ -142,16 +142,16 @@ export function Inspector({
               <dd className="inspector-path">{path}</dd>
             </div>
           </dl>
-        </TabsPrimitive.Panel>
-        <TabsPrimitive.Panel value="changes" className="inspector-body">
+        </TabsContent>
+        <TabsContent value="changes" className="inspector-body">
           {changed ? (
             // Keyed by version: every save is a new comparison.
             <DiffView key={version ?? "new"} path={path} fields={fields} />
           ) : (
             <p className="inspector-empty">No changes. This is the {doneWord(action)} version.</p>
           )}
-        </TabsPrimitive.Panel>
-        <TabsPrimitive.Panel value="history" className="inspector-body">
+        </TabsContent>
+        <TabsContent value="history" className="inspector-body">
           <HistoryPanel
             path={path}
             version={version}
@@ -159,8 +159,8 @@ export function Inspector({
             canRestore={canRestore}
             onRestore={onRestore}
           />
-        </TabsPrimitive.Panel>
-      </TabsPrimitive.Root>
+        </TabsContent>
+      </Tabs>
     </aside>
   );
 }

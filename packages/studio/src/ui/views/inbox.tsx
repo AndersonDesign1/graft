@@ -17,6 +17,7 @@ import { RetryNotice } from "../components/primitives";
 import { useDatabase, useStudio, useWorkspaceError } from "../lib/studio";
 import { reviewedVersions } from "../lib/reviewed";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 export function InboxView({ onDecided }: { onDecided?: () => void }) {
   const { drafts } = useStudio();
@@ -119,8 +120,8 @@ export function ApprovalQueue({ onDecided }: { onDecided?: () => void }) {
       <p className="inbox-empty">
         <IconDatabase aria-hidden="true" />
         <span>
-          Approvals need a database. An agent's request to delete something is kept in Postgres
-          until someone decides; without one, agents can't ask.
+          Approvals need a database. An agent’s request to delete something is kept in Postgres
+          until someone decides; without one, agents can’t ask.
         </span>
       </p>
     );
@@ -243,16 +244,15 @@ function ReviewRow({
             Open on GitHub
           </a>
         ) : canPublish ? (
-          <button
+          <Button
             type="button"
-            className="btn"
-            data-variant="primary"
-            data-size="sm"
+            variant="primary"
+            size="sm"
             disabled={busy}
             onClick={() => void publish()}
           >
             Publish
-          </button>
+          </Button>
         ) : (
           <span className="inbox-note">Waiting for someone who can publish</span>
         )}
@@ -345,25 +345,18 @@ function ApprovalRow({
       </div>
       {cannotDecide ? null : (
         <div className="inbox-actions">
-          <button
-            type="button"
-            className="btn"
-            data-size="sm"
-            disabled={busy}
-            onClick={() => void decide("denied")}
-          >
+          <Button type="button" size="sm" disabled={busy} onClick={() => void decide("denied")}>
             Deny
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn"
-            data-variant="primary"
-            data-size="sm"
+            variant="primary"
+            size="sm"
             disabled={busy}
             onClick={() => void decide("approved")}
           >
             Approve
-          </button>
+          </Button>
         </div>
       )}
     </li>
@@ -384,8 +377,8 @@ function DecideNote({ reason, id }: { reason: DecideBlock; id: string }) {
   }
   return (
     <p className="inbox-note">
-      This Studio's database login can't decide. Run <code>graft approve {id}</code> with the
-      operator's database URL.
+      This Studio’s database login can’t decide. Run <code>graft approve {id}</code> with the
+      operator’s database URL.
     </p>
   );
 }

@@ -14,6 +14,7 @@ import type { DocumentState } from "../../types";
 import { cn } from "../lib/cn";
 import { useDatabase, useWorkspaceError } from "../lib/studio";
 import { IconCheck, IconDatabase, IconWarning } from "./icons";
+import { Button } from "./ui/button";
 
 /* ---- state vocabulary ---------------------------------------------------- */
 
@@ -110,9 +111,9 @@ export function RetryNotice({ message, retry }: { message: string; retry: () => 
     <p className="notice" data-tone="error">
       <IconWarning size={14} />
       <span>{message}</span>
-      <button type="button" className="btn notice-action" onClick={retry}>
+      <Button type="button" className="notice-action" onClick={retry}>
         Try again
-      </button>
+      </Button>
     </p>
   );
 }
@@ -160,7 +161,7 @@ export function NeedsDatabase({ title, does }: { title: string; does: string }) 
       body={
         <>
           {does} This Studio runs without one, so you can edit and commit content, but not this. To
-          add one, set <code>DATABASE_URL</code> in the project's <code>.env</code>, remove{" "}
+          add one, set <code>DATABASE_URL</code> in the project’s <code>.env</code>, remove{" "}
           <code>export const index = "static"</code> from <code>graft.config.ts</code> if it is
           there, run <code>graft db migrate</code> and <code>graft compile</code>, then restart
           Studio.

@@ -22,7 +22,7 @@ import {
   IconWarning,
 } from "../components/icons";
 import { useConfirm } from "../components/ui/confirm";
-import { ReasonedButton } from "../components/ui/button";
+import { Button, ReasonedButton } from "../components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuSection, MenuTrigger } from "../components/ui/menu";
 import { api, plainError, qs } from "../lib/api";
 import { humanise, labelOf, settableFields, titleField } from "../lib/fields";
@@ -239,7 +239,7 @@ export function CollectionView({ collection }: { collection: string }) {
     if (draftChanges > 0) {
       void fetchPage(undefined, Math.min(MAX_PAGE, Math.max(PAGE, loaded.current)));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch when the drafts change, not when fetchPage is recreated
   }, [draftChanges]);
 
   // A selection only means something for the rows it was made on.
@@ -346,7 +346,7 @@ export function CollectionView({ collection }: { collection: string }) {
         if (first) {
           toast.error(
             refused.length === chosen.length
-              ? `Couldn't delete ${chosen.length === 1 ? noun : `any of the ${chosen.length}`}`
+              ? `Couldn’t delete ${chosen.length === 1 ? noun : `any of the ${chosen.length}`}`
               : `Deleted ${chosen.length - refused.length} of ${chosen.length}`,
             { description: `${first.item.title}: ${plainError(first.error)}` },
           );
@@ -391,10 +391,10 @@ export function CollectionView({ collection }: { collection: string }) {
           </p>
         </div>
         {canWrite ? (
-          <button type="button" className="btn" onClick={() => openCreate(collection)}>
+          <Button type="button" onClick={() => openCreate(collection)}>
             <IconPlus aria-hidden="true" />
             New {singular(collection)}
-          </button>
+          </Button>
         ) : null}
       </header>
 
@@ -594,13 +594,13 @@ export function CollectionView({ collection }: { collection: string }) {
               ? " The rows below are from before."
               : null}
           </span>
-          <button
+          <Button
             type="button"
-            className="btn notice-action"
+            className="notice-action"
             onClick={() => void fetchPage(lastCursor.current)}
           >
             Try again
-          </button>
+          </Button>
         </p>
       ) : null}
 
@@ -677,7 +677,7 @@ export function CollectionView({ collection }: { collection: string }) {
                     ) : null}
                     {item.problem ? (
                       <span className="row-problem" title={item.problem}>
-                        <IconWarning size={14} /> Can't be read
+                        <IconWarning size={14} /> Can’t be read
                       </span>
                     ) : null}
                   </a>
@@ -721,9 +721,8 @@ export function CollectionView({ collection }: { collection: string }) {
                       : `Nothing ${doneWord(drafts.data?.publish)} yet.`
                     : "Nothing matches."}
                 </p>
-                <button
+                <Button
                   type="button"
-                  className="btn"
                   onClick={() => {
                     setQ("");
                     setStatus("all");
@@ -731,20 +730,15 @@ export function CollectionView({ collection }: { collection: string }) {
                   }}
                 >
                   {onlyStatus ? "Show all" : "Clear filters"}
-                </button>
+                </Button>
               </>
             ) : (
               <>
                 <p className="listing-empty-title">No {collection} yet.</p>
                 {canWrite ? (
-                  <button
-                    type="button"
-                    className="btn"
-                    data-variant="primary"
-                    onClick={() => openCreate(collection)}
-                  >
+                  <Button type="button" variant="primary" onClick={() => openCreate(collection)}>
                     Create the first {singular(collection)}
-                  </button>
+                  </Button>
                 ) : null}
               </>
             )}
@@ -789,35 +783,32 @@ export function CollectionView({ collection }: { collection: string }) {
             {publishVerb(publish)}
           </ReasonedButton>
           {settableFields(fields).length > 0 ? (
-            <button
+            <Button
               type="button"
-              className="btn"
-              data-size="sm"
+              size="sm"
               disabled={busy || !canWrite}
               onClick={() => setSettingField(true)}
             >
               Set a field
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
             type="button"
-            className="btn"
-            data-size="sm"
+            size="sm"
             disabled={busy || !canWrite}
             onClick={() => void bulk("discard")}
           >
             Discard changes
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn"
-            data-size="sm"
-            data-variant="ghost"
+            size="sm"
+            variant="ghost"
             disabled={busy || !canWrite}
             onClick={() => void bulk("delete")}
           >
             Delete
-          </button>
+          </Button>
           <button
             type="button"
             className="icon-btn"

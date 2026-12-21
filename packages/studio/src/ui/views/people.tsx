@@ -15,6 +15,7 @@ import { CopyButton, Row } from "../components/set-row";
 import { useConfirm } from "../components/ui/confirm";
 import { api, plainError } from "../lib/api";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 const ROLES: Array<{ id: StudioRoleName; label: string; can: string }> = [
   { id: "viewer", label: "Viewer", can: "Reads everything" },
@@ -137,28 +138,31 @@ function InviteForm({ onInvited, sso }: { onInvited: () => void; sso: string | n
         />
         <input className="input" name="name" placeholder="Name (optional)" aria-label="Name" />
         <RoleSelect id="invite-role" value={role} label="Role" onChange={setRole} />
-        <button type="submit" className="btn" data-variant="primary" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           {busy ? "Inviting…" : "Invite"}
-        </button>
+        </Button>
       </form>
       {problem ? (
         <p className="notice" data-tone="error" role="alert">
           {problem}
         </p>
       ) : null}
-      {link ? (
-        <div className="people-link" role="status">
-          <p className="set-row-hint">
-            {sso
-              ? `${link.email} can now sign in with ${sso}. Or send them this link, privately, to choose a password instead. It works once, for 7 days, and this is the only time it's shown.`
-              : `Send this link to ${link.email}, privately. It works once, for 7 days, and this is the only time it's shown.`}
-          </p>
-          <div className="people-link-value">
-            <code className="set-value">{link.url}</code>
-            <CopyButton value={link.url} />
+      {/* Mounted before its text, so a screen reader announces the link when it appears. */}
+      <div role="status">
+        {link ? (
+          <div className="people-link">
+            <p className="set-row-hint">
+              {sso
+                ? `${link.email} can now sign in with ${sso}. Or send them this link, privately, to choose a password instead. It works once, for 7 days, and this is the only time it’s shown.`
+                : `Send this link to ${link.email}, privately. It works once, for 7 days, and this is the only time it’s shown.`}
+            </p>
+            <div className="people-link-value">
+              <code className="set-value">{link.url}</code>
+              <CopyButton value={link.url} />
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </Row>
   );
 }
@@ -213,9 +217,9 @@ function PersonRow({ person, onChanged }: { person: PersonDto; onChanged: () => 
     <>
       <Row label={name} hint={notes}>
         {person.you ? null : (
-          <button type="button" className="btn" data-size="sm" disabled={busy} onClick={makeReset}>
+          <Button type="button" size="sm" disabled={busy} onClick={makeReset}>
             Reset password
-          </button>
+          </Button>
         )}
         <RoleSelect
           id={`role-${person.id}`}
@@ -224,18 +228,17 @@ function PersonRow({ person, onChanged }: { person: PersonDto; onChanged: () => 
           disabled={busy}
           onChange={change}
         />
-        <button
+        <Button
           type="button"
-          className="btn"
-          data-size="icon"
-          data-variant="ghost"
+          size="icon"
+          variant="ghost"
           aria-label={`Remove ${name}`}
-          title={person.you ? "You can't remove yourself" : `Remove ${name}`}
+          title={person.you ? "You can’t remove yourself" : `Remove ${name}`}
           disabled={busy || person.you}
           onClick={() => void remove()}
         >
           <IconTrash />
-        </button>
+        </Button>
       </Row>
       {reset ? (
         <Row
@@ -260,10 +263,9 @@ function InviteRow({ invite, onChanged }: { invite: InviteDto; onChanged: () => 
       label={invite.name ? `${invite.name} (${invite.email})` : invite.email}
       hint={expires(invite)}
     >
-      <button
+      <Button
         type="button"
-        className="btn"
-        data-size="sm"
+        size="sm"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -277,7 +279,7 @@ function InviteRow({ invite, onChanged }: { invite: InviteDto; onChanged: () => 
         }}
       >
         Revoke
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -299,7 +301,7 @@ export function PeoplePanel() {
         </Row>
       ))}
       {people.error ? (
-        <Row label="Couldn't load people" hint={people.error} />
+        <Row label="Couldn’t load people" hint={people.error} />
       ) : (
         <>
           {people.data?.people.map((person) => (
@@ -389,9 +391,9 @@ export function AccountPanel({
               minLength={10}
               required
             />
-            <button type="submit" className="btn" disabled={busy}>
+            <Button type="submit" disabled={busy}>
               {busy ? "Changing…" : "Change password"}
-            </button>
+            </Button>
           </form>
           {problem ? (
             <p className="notice" data-tone="error" role="alert">

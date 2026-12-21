@@ -47,7 +47,13 @@ export function ContactForm() {
       <form onSubmit={submit}>
         <label>
           Email
-          <input name="email" type="email" required placeholder="you@example.com" />
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="you@example.com"
+          />
         </label>
         <label>
           Message

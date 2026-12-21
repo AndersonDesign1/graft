@@ -12,6 +12,7 @@ import { absoluteTime, relativeTime } from "../lib/format";
 import { useResource } from "../lib/use-resource";
 import { ChangesList } from "./diff-view";
 import { IconBack, IconWarning } from "./icons";
+import { Button } from "./ui/button";
 
 export function HistoryPanel({
   path,
@@ -136,15 +137,15 @@ function VersionDetail({
               fields={fields}
               empty="Nothing: this is what the document holds now."
             />
-            <button
+            <Button
               type="button"
-              className="btn version-restore"
-              data-size="sm"
+              className="version-restore"
+              size="sm"
               disabled={!canRestore || same}
               onClick={() => detail.raw !== null && onRestore(detail.raw, entry)}
             >
               Restore this version
-            </button>
+            </Button>
           </>
         )
       ) : null}

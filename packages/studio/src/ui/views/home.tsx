@@ -25,6 +25,7 @@ import {
   useStudio,
 } from "../lib/studio";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 export function HomeView() {
   const { schema, workspace, drafts, publish, navigate, openPublish, openCreate } = useStudio();
@@ -50,7 +51,7 @@ export function HomeView() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- collections derives from schema.data, which is the dependency
   }, [schema.data]);
 
   const changes = drafts.data?.changes ?? [];
@@ -88,7 +89,7 @@ export function HomeView() {
           {drafts.error && !drafts.data ? (
             <li>
               <span className="waiting-main">
-                <span className="waiting-title">Drafts can't be loaded right now</span>
+                <span className="waiting-title">Drafts can’t be loaded right now</span>
                 <span className="waiting-sub">{drafts.error}</span>
               </span>
             </li>
@@ -107,9 +108,9 @@ export function HomeView() {
                   {changes.length > 3 ? `, and ${changes.length - 3} more` : ""}
                 </span>
               </span>
-              <button type="button" className="btn" data-size="sm" onClick={openPublish}>
+              <Button type="button" size="sm" onClick={openPublish}>
                 Review and {verb.toLowerCase()}
-              </button>
+              </Button>
             </li>
           ) : null}
           {waiting > 0 ? (
@@ -201,11 +202,10 @@ export function HomeView() {
                 </td>
                 <td data-align="end">
                   {canWrite ? (
-                    <button
+                    <Button
                       type="button"
-                      className="btn"
-                      data-variant="ghost"
-                      data-size="sm"
+                      variant="ghost"
+                      size="sm"
                       onClick={(event) => {
                         event.stopPropagation();
                         openCreate(collection.name);
@@ -214,7 +214,7 @@ export function HomeView() {
                     >
                       <IconPlus size={14} aria-hidden="true" />
                       New
-                    </button>
+                    </Button>
                   ) : null}
                 </td>
               </tr>

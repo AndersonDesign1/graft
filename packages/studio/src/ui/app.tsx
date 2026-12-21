@@ -45,6 +45,7 @@ import {
   MenuTrigger,
 } from "./components/ui/menu";
 import { TooltipProvider } from "./components/ui/tooltip";
+import { withListDefaults } from "./lib/editor-specs";
 import { MOD_KEY } from "./lib/keys";
 import { SIGNED_OUT_EVENT, qs } from "./lib/api";
 import {
@@ -160,13 +161,14 @@ function Shell({ initialBranch }: { initialBranch: string }) {
 
   // How this project's components present in the canvas.
   const editorComponents = useResource<EditorComponentList>("/editor-components");
-  useEffect(() => {
-    setEditorComponentSpecs(editorComponents.data?.components ?? []);
-  }, [editorComponents.data]);
-  const blocks = useMemo(
-    () => addableBlocks(editorComponents.data?.components ?? []),
+  const componentSpecs = useMemo(
+    () => withListDefaults(editorComponents.data?.components),
     [editorComponents.data],
   );
+  useEffect(() => {
+    setEditorComponentSpecs(componentSpecs);
+  }, [componentSpecs]);
+  const blocks = useMemo(() => addableBlocks(componentSpecs), [componentSpecs]);
 
   const selectBranch = useCallback((name: string) => {
     setBranch(name);
@@ -194,7 +196,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
       blocks,
       openBlockPicker: (request: BlockPickerRequest) => setPicking({ ...request }),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt when one of these resources changes, not on every render of the bag that holds them
     [resources.workspace, resources.drafts, resources.schema, navigate, blocks],
   );
 
@@ -315,7 +317,7 @@ function Shell({ initialBranch }: { initialBranch: string }) {
                 >
                   <IconMenu />
                 </button>
-                <a href="#/" className="wordmark" aria-label="Studio home">
+                <a href="#/" className="wordmark" aria-label="graft. Studio home">
                   graft.
                   <span className="wordmark-sep" aria-hidden="true">
                     /

@@ -94,7 +94,7 @@ export function CommandPalette({
       cancelled = true;
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- collections derives from schema.data, which is the dependency
   }, [query, open, schema.data]);
 
   // Recomputed on open: whether an editor is mounted changes as the person

@@ -19,6 +19,7 @@ import { relativeTime, shortSha, plural } from "../lib/format";
 import type { Route } from "../lib/route";
 import { useStudio } from "../lib/studio";
 import { useResource } from "../lib/use-resource";
+import { Button } from "../components/ui/button";
 
 interface CompileResult {
   added: number;
@@ -99,9 +100,8 @@ export function OverviewView({
             )}
           </p>
         </div>
-        <button
+        <Button
           type="button"
-          className="btn"
           disabled={compiling || !canWrite || !indexed}
           onClick={() => void compileNow()}
           title={
@@ -114,7 +114,7 @@ export function OverviewView({
         >
           <IconCompile aria-hidden="true" />
           {compiling ? "Compiling…" : "Compile"}
-        </button>
+        </Button>
       </header>
 
       <Status

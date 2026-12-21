@@ -94,7 +94,7 @@ export function ChangesList({
                     ) : (
                       <>
                         <span className="changes-before">{before}</span>
-                        <span className="changes-arrow" aria-label="changed to">
+                        <span className="changes-arrow" role="img" aria-label="changed to">
                           →
                         </span>
                         <span className="changes-after">{after}</span>

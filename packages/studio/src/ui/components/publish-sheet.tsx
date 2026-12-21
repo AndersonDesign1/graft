@@ -26,6 +26,7 @@ import { RetryNotice, Skeleton } from "./primitives";
 import { IconCaretDown, IconCheck, IconExternal, IconWarning } from "./icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useConfirm } from "./ui/confirm";
+import { Button } from "./ui/button";
 
 /** One empty list for every render, so the selection effect runs when the drafts change, not each time. */
 const NO_CHANGES: DraftChangeDto[] = [];
@@ -80,7 +81,7 @@ export function PublishSheet({
       setDone(null);
       setResolve({});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens; drafts is new on every render
   }, [open]);
   const paths = useMemo(() => changes.map((change) => change.path), [changes]);
   useEffect(() => setSelected(new Set(paths)), [paths]);
@@ -188,7 +189,7 @@ export function PublishSheet({
             <DialogDescription id="publish-consequence" className="sheet-lede">
               {canPublish
                 ? consequence(action, workspace.data)
-                : "Your role saves drafts here. Committing them needs an editor: ask one to commit these, or discard the ones you don't want."}
+                : "Your role saves drafts here. Committing them needs an editor: ask one to commit these, or discard the ones you don’t want."}
             </DialogDescription>
 
             <div className="sheet-select">
@@ -325,19 +326,17 @@ export function PublishSheet({
                 />
               </label>
               <div className="sheet-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn"
-                  data-variant="ghost"
+                  variant="ghost"
                   disabled={chosen.length === 0 || busy !== null}
                   onClick={() => void discard()}
                 >
                   {busy === "discard" ? "Discarding…" : "Discard"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="btn"
-                  data-variant="primary"
+                  variant="primary"
                   disabled={
                     !canPublish || chosen.length === 0 || unresolved.length > 0 || busy !== null
                   }
@@ -357,7 +356,7 @@ export function PublishSheet({
                         ? "Committing…"
                         : "Publishing…"
                     : `${verb}${chosen.length > 1 ? ` ${chosen.length}` : ""}`}
-                </button>
+                </Button>
               </div>
             </footer>
           </>
@@ -435,7 +434,7 @@ function Done({ result, onClose }: { result: PublishResultDto; onClose: () => vo
               : result.action === "commit"
                 ? `Commit ${result.commit?.shortSha ?? ""} is on this computer. Push it to deploy.`
                 : result.live
-                  ? "They're live on the site now."
+                  ? "They’re live on the site now."
                   : "The site updates as soon as it redeploys."}
       </p>
       <div className="sheet-done-actions">
@@ -448,9 +447,9 @@ function Done({ result, onClose }: { result: PublishResultDto; onClose: () => vo
             View on GitHub
           </a>
         ) : null}
-        <button type="button" className="btn" data-variant="primary" onClick={onClose}>
+        <Button type="button" variant="primary" onClick={onClose}>
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );
