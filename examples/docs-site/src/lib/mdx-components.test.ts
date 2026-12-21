@@ -207,6 +207,15 @@ describe("table", () => {
     expect(html).toContain('tabindex="0"');
     expect(html).toContain("<table>");
   });
+
+  it("marks every header cell as a column header", async () => {
+    const html = await render(
+      ["| Framework | Package |", "| --- | --- |", "| Astro | `@usegraft/astro` |"].join("\n"),
+    );
+
+    expect(html.match(/<th scope="col"/g)).toHaveLength(2);
+    expect(html).not.toContain("<th>");
+  });
 });
 
 describe("TierBadge", () => {
