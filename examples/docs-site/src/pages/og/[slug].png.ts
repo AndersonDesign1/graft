@@ -10,16 +10,12 @@ export const getStaticPaths: GetStaticPaths = async () => {
   const docs = await getGraft().listContent("docs");
   return docs.map((doc) => ({
     params: { slug: doc.slug },
-    props: { title: doc.data.title, description: doc.data.description, section: doc.data.section },
+    props: { title: doc.data.title },
   }));
 };
 
 export const GET: APIRoute = async ({ props }) => {
-  const png = await renderOgCard({
-    title: String(props.title),
-    description: String(props.description),
-    section: String(props.section),
-  });
+  const png = await renderOgCard({ title: String(props.title), surface: "docs" });
   return new Response(new Uint8Array(png), {
     headers: { "content-type": "image/png" },
   });
