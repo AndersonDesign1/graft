@@ -5,6 +5,7 @@
  * not work.
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { BrandMark } from "./brand-mark";
 import { GitHubMark, GoogleMark } from "./brand-marks";
 import { Button } from "./ui/button";
 
@@ -81,6 +82,7 @@ function Card({ title, lede, children }: { title: string; lede: string; children
     <main className="signin">
       <div className="signin-card">
         <p className="signin-brand wordmark">
+          <BrandMark />
           graft.
           <span className="wordmark-sep" aria-hidden="true">
             /
