@@ -49,7 +49,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node --env-file=../../.env ./scripts/migrate.mjs"
+    "db:migrate": "node --env-file=../../.env ./scripts/migrate.mjs",
+    "gen:migrations": "node ./scripts/gen-bundled-migrations.mjs",
+    "check:migrations": "node ./scripts/gen-bundled-migrations.mjs --check"
   },
   "dependencies": {
     "@usegraft/contracts": "workspace:*",

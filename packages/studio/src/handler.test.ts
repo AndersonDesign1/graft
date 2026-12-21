@@ -68,6 +68,60 @@ describe("static UI serving", () => {
     }
   });
 
+  it("serves the UI from readUiFile when given one", async () => {
+    const asked: string[] = [];
+    const files: Record<string, string> = {
+      "index.html": "<!doctype html><p>shell</p>",
+      "assets/app-1a2b.js": "console.log(1)",
+    };
+    const handler = createStudioHandler({
+      ...base,
+      uiBasePath: "/studio",
+      readUiFile: async (path) => {
+        asked.push(path);
+        return files[path] ?? null;
+      },
+    });
+    const shell = await get(handler, "/studio/");
+    expect(shell.status).toBe(200);
+    expect(await shell.text()).toBe("<!doctype html><p>shell</p>");
+    expect(shell.headers.get("cache-control")).toBe("no-cache");
+    const script = await get(handler, "/studio/assets/app-1a2b.js");
+    expect(script.headers.get("content-type")).toContain("application/javascript");
+    expect(script.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect((await get(handler, "/studio/assets/missing.js")).status).toBe(404);
+    expect(asked).toEqual(["index.html", "assets/app-1a2b.js", "assets/missing.js"]);
+  });
+
+  it("never hands readUiFile a path that climbs out of the UI", async () => {
+    const asked: string[] = [];
+    const handler = createStudioHandler({
+      ...base,
+      readUiFile: async (path) => {
+        asked.push(path);
+        return null;
+      },
+    });
+    for (const path of [
+      "/../package.json",
+      "/assets/../../package.json",
+      "/..%2f..%2fpackage.json",
+      "/assets%5c..%5c..%5cpackage.json",
+    ]) {
+      expect((await get(handler, path)).status, `${path} must not resolve`).toBe(404);
+    }
+    // The URL parser folds the plain `..` paths to /package.json before Studio
+    // sees them; the encoded ones reach Studio and are refused there.
+    expect(asked).toEqual(["package.json", "package.json"]);
+  });
+
+  it("says the UI is missing when readUiFile has no shell", async () => {
+    const handler = createStudioHandler({ ...base, readUiFile: async () => null });
+    const res = await get(handler, "/");
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { error: string }).error).toBe("CONFIG_INVALID");
+  });
+
   it("redirects the bare mount path to a trailing slash", async () => {
     const handler = createStudioHandler({ ...base, uiBasePath: "/studio" });
     const res = await get(handler, "/studio");
