@@ -39,7 +39,7 @@ import {
 } from "@milkdown/core";
 import { useEffect, useRef } from "react";
 import { watchEditIntent } from "../lib/edit-intent";
-import { insertTransaction, registerInserter } from "../lib/editor-insert";
+import { insertParsed, registerInserter } from "../lib/editor-insert";
 import { mdxNodeViews } from "./mdx-card";
 
 export function RichEditor({
@@ -153,16 +153,18 @@ export function RichEditor({
       // edit-intent guard has to be told a human asked for it, or the change is
       // suppressed exactly the way a mount-time re-serialisation is.
       if (!readOnly) {
-        unregister = registerInserter((mdx, at) => {
-          intent.mark();
+        unregister = registerInserter((mdx, at) =>
           instance.editor.action((ctx) => {
             const view = ctx.get(editorViewCtx);
-            const parsed = ctx.get(parserCtx)(mdx);
-            if (!parsed) return;
-            view.dispatch(insertTransaction(view.state, parsed, at).scrollIntoView());
+            const tr = insertParsed(view.state, ctx.get(parserCtx)(mdx), at);
+            // Nothing readable came back: report it, so the picker stays open.
+            if (!tr) return false;
+            intent.mark();
+            view.dispatch(tr.scrollIntoView());
             view.focus();
-          });
-        });
+            return true;
+          }),
+        );
       }
     });
 
