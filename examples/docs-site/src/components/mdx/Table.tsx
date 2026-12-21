@@ -40,3 +40,11 @@ export function Table(props: ComponentPropsWithoutRef<"table">) {
     </div>
   );
 }
+
+/**
+ * A Markdown table's header cell. Markdown only puts `th` in the head row, so
+ * every one heads a column, and `scope` says so to a screen reader.
+ */
+export function Th(props: ComponentPropsWithoutRef<"th">) {
+  return <th scope="col" {...props} />;
+}

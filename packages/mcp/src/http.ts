@@ -146,7 +146,7 @@ export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcp
       code: "CONFIG_INVALID",
       message:
         "createGraftMcpHandler was given no way to authenticate callers, and this endpoint serves content writes, asset uploads and approval decisions.",
-      fix: "Pass `actor` — the @usegraft/auth `createActorResolver` seam, the same one the functions route uses. For a local dev server with no auth at all, pass `allowAnonymous: true` explicitly; never do that on anything reachable from a network.",
+      fix: "Pass `actor`: the @usegraft/auth `createActorResolver` seam, the same one the functions route uses. For a local dev server with no auth at all, pass `allowAnonymous: true` explicitly; never do that on anything reachable from a network.",
     });
   }
 
@@ -169,7 +169,7 @@ export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcp
       code: "CONFIG_INVALID",
       message:
         "createGraftMcpHandler cannot use `approvalElicitation`: over HTTP the client being asked to approve is the agent that made the call.",
-      fix: "Drop `approvalElicitation` from this handler. Approvals over HTTP go through the out-of-band path — the call returns DESTRUCTIVE_OP_REQUIRES_APPROVAL with an id, a human runs `graft approve <id>`, and the caller retries with it. Elicitation is for a stdio server (`createGraftMcp` / `graft mcp --elicit-approvals`) whose operator is at the machine.",
+      fix: "Drop `approvalElicitation` from this handler. Approvals over HTTP go through the out-of-band path: the call returns DESTRUCTIVE_OP_REQUIRES_APPROVAL with an id, a human runs `graft approve <id>`, and the caller retries with it. Elicitation is for a stdio server (`createGraftMcp` / `graft mcp --elicit-approvals`) whose operator is at the machine.",
     });
   }
 

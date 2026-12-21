@@ -58,7 +58,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "A collections entry that was not created with defineCollection",
     ],
     howToRecover:
-      "Fix graft.config.ts so it imports defineCollection/field from @usegraft/core and exports `collections` as a record of defineCollection results — the error message names exactly what failed to load or validate.",
+      "Fix graft.config.ts so it imports defineCollection/field from @usegraft/core and exports `collections` as a record of defineCollection results. The error message names exactly what failed to load or validate.",
   },
   ALREADY_INITIALIZED: {
     code: "ALREADY_INITIALIZED",
@@ -68,7 +68,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "Pointing init at the wrong directory",
     ],
     howToRecover:
-      "This is already a Graft project — evolve it by editing the existing graft.config.ts (add collections or fields there), or run `graft init <dir>` against an empty directory.",
+      "This is already a Graft project. Evolve it by editing the existing graft.config.ts (add collections or fields there), or run `graft init <dir>` against an empty directory.",
   },
   ENV_VAR_MISSING: {
     code: "ENV_VAR_MISSING",
@@ -108,10 +108,10 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
     typicalCauses: [
       "A slug typo",
       "The document lives in a different collection",
-      "The document was deleted (git is authoritative — the files are the truth)",
+      "The document was deleted (git is authoritative, and the files are the truth)",
     ],
     howToRecover:
-      "Call list_content for the collection to see every slug that exists, then retry with a real one — or author the document with write_content.",
+      "Call list_content for the collection to see every slug that exists, then retry with a real one, or author the document with write_content.",
   },
   FUNCTION_NOT_FOUND: {
     code: "FUNCTION_NOT_FOUND",
@@ -121,7 +121,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "The function exists in code but was not included in the exported `functions` record",
     ],
     howToRecover:
-      "The error's `details.available` lists every registered function — call one of those, or add a defineFunction to graft.config.ts and include it in the exported `functions`.",
+      "The error's `details.available` lists every registered function. Call one of those, or add a defineFunction to graft.config.ts and include it in the exported `functions`.",
   },
   INPUT_VALIDATION_FAILED: {
     code: "INPUT_VALIDATION_FAILED",
@@ -136,7 +136,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   FUNCTION_EXECUTION_FAILED: {
     code: "FUNCTION_EXECUTION_FAILED",
     meaning:
-      "The function's handler threw an unexpected (non-Graft) error — a bug in the handler or its environment, not in the caller's input.",
+      "The function's handler threw an unexpected (non-Graft) error: a bug in the handler or its environment, not in the caller's input.",
     typicalCauses: [
       "A runtime error inside the handler code",
       "The database is unreachable or a required env var is missing on the server",
@@ -152,15 +152,15 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "A client following a redirect that downgraded the method",
     ],
     howToRecover:
-      "Use the method named in the `Allow` response header — for Graft functions, POST a JSON object body to the same URL.",
+      "Use the method named in the `Allow` response header. For Graft functions, POST a JSON object body to the same URL.",
   },
   ROUTE_NOT_FOUND: {
     code: "ROUTE_NOT_FOUND",
     meaning:
-      "The Graft server (`graft serve`) has nothing mounted at the requested path — the request reached the right process but the wrong URL.",
+      "The Graft server (`graft serve`) has nothing mounted at the requested path: the request reached the right process but the wrong URL.",
     typicalCauses: [
       "A typo in the endpoint path (e.g. /api/fns instead of /api/fn/<name>)",
-      "Expecting the frontend app's routes on the headless runtime — graft serve hosts functions, MCP, authored-content reads, and health",
+      "Expecting the frontend app's routes on the headless runtime, where graft serve hosts functions, MCP, authored-content reads, and health",
     ],
     howToRecover:
       "Use POST /api/fn/<name> for typed functions, POST /api/mcp for the MCP Streamable HTTP surface, GET /api/content/v1/documents or GET /api/content/v1/search for authored content, or GET /healthz for liveness. The error's details carry the path that missed.",
@@ -179,13 +179,13 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   INDEX_OWNERSHIP: {
     code: "INDEX_OWNERSHIP",
     meaning:
-      "A projection would soft-delete every document in collections this project's schema doesn't know — the signature of two projects pointing at one DATABASE_URL. Nothing was written; the transaction rolled back.",
+      "A projection would soft-delete every document in collections this project's schema doesn't know: the signature of two projects pointing at one DATABASE_URL. Nothing was written; the transaction rolled back.",
     typicalCauses: [
       "DATABASE_URL points at another project's database (e.g. a shared repo-root .env)",
       "A collection was renamed or deleted in graft.config.ts, so its old rows look foreign",
     ],
     howToRecover:
-      "Each project needs its own database or branch: set DATABASE_URL in a .env next to graft.config.ts (it overrides parent .envs). If the schema really did drop or rename a collection, a human runs `graft compile --prune-unknown` once — the override is CLI-only by design.",
+      "Each project needs its own database or branch: set DATABASE_URL in a .env next to graft.config.ts (it overrides parent .envs). If the schema really did drop or rename a collection, a human runs `graft compile --prune-unknown` once. The override is CLI-only by design.",
   },
   NEEDS_DATABASE: {
     code: "NEEDS_DATABASE",
@@ -201,14 +201,14 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   CONTENT_TREE_READ_ONLY: {
     code: "CONTENT_TREE_READ_ONLY",
     meaning:
-      "A write reached the content tree, but the filesystem refused it. Authored content is files, so writing requires a writable checkout — serverless platforms deploy a read-only filesystem.",
+      "A write reached the content tree, but the filesystem refused it. Authored content is files, so writing requires a writable checkout, and serverless platforms deploy a read-only filesystem.",
     typicalCauses: [
       "Studio or an MCP write served from a serverless deployment (Vercel, Netlify, Cloudflare)",
       "A container with the project mounted read-only",
       "File permissions on the content directory",
     ],
     howToRecover:
-      "Run the writing surface where the checkout is writable — local `graft studio` / `graft mcp`, or a self-hosted container with the project mounted read-write — and let the deployment serve reads only. Writes then arrive as git commits, which is the model: git is authoritative for authored content.",
+      "Run the writing surface where the checkout is writable (local `graft studio` / `graft mcp`, or a self-hosted container with the project mounted read-write), and let the deployment serve reads only. Writes then arrive as git commits, which is the model: git is authoritative for authored content.",
   },
   GIT_UNAVAILABLE: {
     code: "GIT_UNAVAILABLE",
@@ -220,7 +220,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "The content directory lives outside the repository (a mount, a symlink target)",
     ],
     howToRecover:
-      "Run `git init` at the project root and make a first commit, or install git. Nothing else in Graft requires it — content still compiles and serves — but the change history, `graft compile`'s recorded SHA, and reverting all depend on it.",
+      "Run `git init` at the project root and make a first commit, or install git. Nothing else in Graft requires it (content still compiles and serves), but the change history, `graft compile`'s recorded SHA, and reverting all depend on it.",
   },
   COMMIT_FAILED: {
     code: "COMMIT_FAILED",
@@ -228,7 +228,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
     typicalCauses: [
       "No committer identity configured (user.name / user.email)",
       "A pre-commit or commit-msg hook rejected the change",
-      "Nothing to commit — the selected paths match the last commit already",
+      "Nothing to commit: the selected paths match the last commit already",
       "The repository is mid-merge or mid-rebase",
     ],
     howToRecover:
@@ -262,7 +262,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   STATIC_INDEX_NOT_FOUND: {
     code: "STATIC_INDEX_NOT_FOUND",
     meaning:
-      "A read tried to open the static index artifact (.graft/index.db by default), but the file does not exist — the project has not been compiled yet.",
+      "A read tried to open the static index artifact (.graft/index.db by default), but the file does not exist. The project has not been compiled yet.",
     typicalCauses: [
       "graft compile has never run in this checkout",
       "The artifact path in graft.config's `index` setting does not match where compile wrote it",
@@ -353,7 +353,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "A file's frontmatter is not parseable YAML",
     ],
     howToRecover:
-      "Read details.failures — each entry names the file/row and why it failed. Fix the transform (or the listed files) in migrations/<id>.ts, then re-run `graft migrate --apply`. Dry-run first with `graft migrate` to see what would change.",
+      "Read details.failures. Each entry names the file/row and why it failed. Fix the transform (or the listed files) in migrations/<id>.ts, then re-run `graft migrate --apply`. Dry-run first with `graft migrate` to see what would change.",
   },
   UNAUTHORIZED: {
     code: "UNAUTHORIZED",
@@ -369,14 +369,14 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   TOKEN_INVALID: {
     code: "TOKEN_INVALID",
     meaning:
-      "A bearer token was sent but could not be verified — different from sending no token (which makes the caller anonymous).",
+      "A bearer token was sent but could not be verified, which is different from sending no token (which makes the caller anonymous).",
     typicalCauses: [
       "An expired or not-yet-valid JWT",
       "A token issued by an issuer this deployment does not trust",
       "A wrong audience claim, a bad signature, or a malformed token",
     ],
     howToRecover:
-      "Mint a fresh token from a trusted issuer (details.reason states what failed). Do not strip the Authorization header to fall back to anonymous — fix the token instead.",
+      "Mint a fresh token from a trusted issuer (details.reason states what failed). Do not strip the Authorization header to fall back to anonymous. Fix the token instead.",
   },
   RATE_LIMITED: {
     code: "RATE_LIMITED",
@@ -387,7 +387,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "Many calls from one actor (or one IP, for anonymous callers) in a short window",
     ],
     howToRecover:
-      "Wait out the window (the Retry-After header says how long) before retrying, and fix whatever caused the burst — the limit is per caller per function, so backing off actually works.",
+      "Wait out the window (the Retry-After header says how long) before retrying, and fix whatever caused the burst. The limit is per caller per function, so backing off actually works.",
   },
   PAYLOAD_TOO_LARGE: {
     code: "PAYLOAD_TOO_LARGE",
@@ -408,18 +408,18 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
     typicalCauses: [
       "Calling a function marked `destructive: true` (deletes or irreversibly overwrites data)",
       "Calling any mutation on a deployment whose approvalPolicy is 'human'",
-      "Calling a destructive function over MCP at all — the 'unattended' policy that lifts this gate for a headless deployment is not part of the MCP surface, so there is no server setting that makes this tool call stop asking. That is deliberate, and not something to route around",
+      "Calling a destructive function over MCP at all. The 'unattended' policy that lifts this gate for a headless deployment is not part of the MCP surface, so there is no server setting that makes this tool call stop asking. That is deliberate, and not something to route around",
     ],
     howToRecover:
-      "Ask a human operator to run `graft approve <approvalId>` (they can also `graft deny` it). Once approved, retry the EXACT same call carrying the approval id — over MCP pass it as the `approval` tool argument; over raw HTTP send the `x-graft-approval: <approvalId>` header. Approvals are one-shot and bound to the exact input — never work around the gate. If you are seeing this over MCP, the server did not ask your client directly: either the mount has not opted into elicited approvals (`approvalElicitation`, off by default and intended for a local server whose operator is present) or your client did not declare the elicitation capability. Both are ordinary — the gate is the same either way, only the way the human is reached differs.",
+      "Ask a human operator to run `graft approve <approvalId>` (they can also `graft deny` it). Once approved, retry the EXACT same call carrying the approval id. Over MCP pass it as the `approval` tool argument; over raw HTTP send the `x-graft-approval: <approvalId>` header. Approvals are one-shot and bound to the exact input. Never work around the gate. If you are seeing this over MCP, the server did not ask your client directly: either the mount has not opted into elicited approvals (`approvalElicitation`, off by default and intended for a local server whose operator is present) or your client did not declare the elicitation capability. Both are ordinary: the gate is the same either way, only the way the human is reached differs.",
   },
   APPROVAL_INVALID: {
     code: "APPROVAL_INVALID",
     meaning:
-      "An approval id was supplied (the `approval` argument over MCP, the x-graft-approval header over raw HTTP), but it cannot authorize this call — details.reason says why (pending, denied, already_consumed, mismatch, or not_found).",
+      "An approval id was supplied (the `approval` argument over MCP, the x-graft-approval header over raw HTTP), but it cannot authorize this call. details.reason says why (pending, denied, already_consumed, mismatch, or not_found).",
     typicalCauses: [
       "Retrying before a human has decided (pending)",
-      "Reusing an approval — they are one-shot (already_consumed)",
+      "Reusing an approval, which is one-shot (already_consumed)",
       "Changing the input or function between request and retry (mismatch)",
       "A human refused the operation (denied)",
     ],
@@ -458,7 +458,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "Passing the requester's identity as the decider (e.g. reusing the same dev-token id)",
     ],
     howToRecover:
-      "A DIFFERENT operator must review it: they run `graft approve <id>` (or `graft deny <id>`) under their own identity. Do not retry as the requester and do not switch identities to impersonate a reviewer — the gate exists so a second party sees the exact function + input before it runs.",
+      "A DIFFERENT operator must review it: they run `graft approve <id>` (or `graft deny <id>`) under their own identity. Do not retry as the requester and do not switch identities to impersonate a reviewer. The gate exists so a second party sees the exact function + input before it runs.",
   },
   BRANCH_NOT_FOUND: {
     code: "BRANCH_NOT_FOUND",
@@ -479,7 +479,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "Two previews competing for the same name",
     ],
     howToRecover:
-      "Use the existing branch, pick a different name, or drop the existing one first. Registering a branch is idempotent only if you check first — names are unique.",
+      "Use the existing branch, pick a different name, or drop the existing one first. Registering a branch is idempotent only if you check first: names are unique.",
   },
   BRANCH_INVALID: {
     code: "BRANCH_INVALID",
@@ -504,14 +504,14 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "The branch's compute endpoint never became reachable after create",
     ],
     howToRecover:
-      "Check NEON_API_KEY and GRAFT_NEON_PROJECT_ID in the environment, then retry. If a create failed partway, the error says whether a Neon branch was left behind — delete it in the Neon console (or retry the drop) before recreating. Overlay branches never hit this: they need no external API.",
+      "Check NEON_API_KEY and GRAFT_NEON_PROJECT_ID in the environment, then retry. If a create failed partway, the error says whether a Neon branch was left behind. Delete it in the Neon console (or retry the drop) before recreating. Overlay branches never hit this: they need no external API.",
   },
   REGISTRY_ITEM_NOT_FOUND: {
     code: "REGISTRY_ITEM_NOT_FOUND",
     meaning: "`graft add` was asked for a registry item (a copy-in primitive) that does not exist.",
     typicalCauses: [
       "A typo in the item name",
-      "Expecting a community/remote item — only the bundled core registry ships today",
+      "Expecting a community/remote item, but only the bundled core registry ships today",
       "The item was renamed or removed",
     ],
     howToRecover:
@@ -527,7 +527,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "A file the manifest lists is missing from the item directory",
     ],
     howToRecover:
-      "The error names what failed (a manifest field or the version mismatch). For a version mismatch, move @usegraft/core to the range the item needs; a malformed manifest is a registry bug — fix the item or report it.",
+      "The error names what failed (a manifest field or the version mismatch). For a version mismatch, move @usegraft/core to the range the item needs; a malformed manifest is a registry bug. Fix the item or report it.",
   },
   REGISTRY_FILE_EXISTS: {
     code: "REGISTRY_FILE_EXISTS",
@@ -543,20 +543,20 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
   ASSET_EXISTS: {
     code: "ASSET_EXISTS",
     meaning:
-      "An asset upload targeted a key that already holds a binary. The store has no version history, so an overwrite would irreversibly replace it — uploads refuse unless overwrite is explicit.",
+      "An asset upload targeted a key that already holds a binary. The store has no version history, so an overwrite would irreversibly replace it, so uploads refuse unless overwrite is explicit.",
     typicalCauses: [
       "Re-uploading with the same key instead of picking a new one",
       "Two documents' assets colliding on a generic key like assets/hero.png",
     ],
     howToRecover:
-      "Pick a distinct key (e.g. prefix it with the document: pages/pricing/hero.png) — that is almost always right. Only pass `overwrite: true` (put_asset) or `--overwrite` (graft asset put) when replacing the existing binary is the actual intent; every document referencing that key will show the new bytes.",
+      "Pick a distinct key (for example, prefix it with the document: pages/pricing/hero.png). That is almost always right. Only pass `overwrite: true` (put_asset) or `--overwrite` (graft asset put) when replacing the existing binary is the actual intent; every document referencing that key will show the new bytes.",
   },
   NOT_IMPLEMENTED: {
     code: "NOT_IMPLEMENTED",
     meaning: "The capability is planned but not built yet.",
     typicalCauses: ["Calling a placeholder API from a later phase"],
     howToRecover:
-      "Use the documented alternative (the error's `fix` names it if one exists), or accomplish the task by editing files directly — git is always a valid interface.",
+      "Use the documented alternative (the error's `fix` names it if one exists), or accomplish the task by editing files directly. Git is always a valid interface.",
   },
   USAGE_INVALID: {
     code: "USAGE_INVALID",

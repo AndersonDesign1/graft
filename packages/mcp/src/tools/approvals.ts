@@ -87,7 +87,7 @@ export const registerApprovalTools: RegisterTools = (server, deps) => {
         if (!row) {
           throw new GraftError({
             code: "APPROVAL_INVALID",
-            message: `No PENDING approval "${id}" exists — it may already be decided, consumed, or mistyped.`,
+            message: `No PENDING approval "${id}" exists. It may already be decided, consumed, or mistyped.`,
             fix: "Call list_approvals and use a pending id.",
             details: { id },
           });

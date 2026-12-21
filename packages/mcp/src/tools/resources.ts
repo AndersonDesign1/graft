@@ -121,7 +121,7 @@ export const registerDocumentResources: RegisterTools = (server, deps) => {
         if (!isFileAuthoritative(collection.describe().authority)) {
           throw new GraftError({
             code: "AUTHORITY_MISMATCH",
-            message: `Collection "${collectionName}" is db-authoritative — its records live in Postgres, not as MDX files, so they have no document resource.`,
+            message: `Collection "${collectionName}" is db-authoritative: its records live in Postgres, not as MDX files, so they have no document resource.`,
             fix: "Read these through the collection's typed functions (see list_functions), not as a resource.",
             details: { collection: collectionName, authority: collection.describe().authority },
           });

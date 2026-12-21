@@ -47,7 +47,7 @@ export function neonConfigFromEnv(
   if (!apiKey) {
     throw new GraftError({
       code: "ENV_VAR_MISSING",
-      message: "NEON_API_KEY is not set — the neon branch backend needs it.",
+      message: "NEON_API_KEY is not set, and the neon branch backend needs it.",
       fix: "Create an API key at console.neon.tech → Account settings → API keys (a project-scoped key is fine) and add NEON_API_KEY=… to .env.",
       details: { variable: "NEON_API_KEY" },
     });
@@ -56,7 +56,7 @@ export function neonConfigFromEnv(
   if (!projectId) {
     throw new GraftError({
       code: "ENV_VAR_MISSING",
-      message: "GRAFT_NEON_PROJECT_ID is not set — the neon branch backend needs it.",
+      message: "GRAFT_NEON_PROJECT_ID is not set, and the neon branch backend needs it.",
       fix: "Add GRAFT_NEON_PROJECT_ID=<project id> to .env (the id from the Neon console URL, e.g. dark-pine-91155521). Keys can be project-scoped, so the project cannot be discovered by listing.",
       details: { variable: "GRAFT_NEON_PROJECT_ID" },
     });
@@ -172,7 +172,7 @@ export async function createNeonBranch(
   if (parent.backend !== "neon" && parent.name !== "main") {
     throw new GraftError({
       code: "BRANCH_INVALID",
-      message: `Cannot fork a neon branch from overlay branch "${from}" — it has no physical storage of its own.`,
+      message: `Cannot fork a neon branch from overlay branch "${from}": it has no physical storage of its own.`,
       fix: "Fork from main or from another neon branch. (Overlay and neon branches can coexist, but a physical fork can only fork a physical database.)",
       details: { name: input.name, from },
     });
@@ -283,7 +283,7 @@ export async function dropNeonBranch(
   if (meta.backend !== "neon") {
     throw new GraftError({
       code: "BRANCH_INVALID",
-      message: `Branch "${name}" is an overlay branch — dropNeonBranch only handles neon branches.`,
+      message: `Branch "${name}" is an overlay branch, and dropNeonBranch only handles neon branches.`,
       fix: "Use dropBranch (graft branch drop routes automatically).",
       details: { name },
     });

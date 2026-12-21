@@ -215,7 +215,7 @@ export function createNodeListener(handler: FetchHandler, options: NodeListenerO
         JSON.stringify({
           error: "FUNCTION_EXECUTION_FAILED",
           message: "graft serve failed to relay the request.",
-          fix: "Check the server logs; if this reproduces, file it — the adapter should never throw.",
+          fix: "Check the server logs; if this reproduces, file it. The adapter should never throw.",
         }),
       );
     }

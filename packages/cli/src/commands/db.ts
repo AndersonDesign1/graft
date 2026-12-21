@@ -36,7 +36,7 @@ export async function dbMigrateCommand(options: DbMigrateOptions): Promise<DbMig
       code: "NEEDS_DATABASE",
       message:
         "This project's content index is static (a SQLite artifact), so there is no database schema to migrate.",
-      fix: 'Static projects need no migrations — just `graft compile`. To move to the Postgres tier: set `export const index = "postgres"` in graft.config.ts and DATABASE_URL in .env, then re-run `graft db migrate` followed by `graft compile`.',
+      fix: 'Static projects need no migrations, only `graft compile`. To move to the Postgres tier: set `export const index = "postgres"` in graft.config.ts and DATABASE_URL in .env, then re-run `graft db migrate` followed by `graft compile`.',
       details: { index: config.index.driver },
     });
   }

@@ -57,6 +57,9 @@
 
 .home-section {
   display: grid;
+  /* minmax(0, 1fr), not auto: an auto column grows to the longest
+     unwrapped row, which pushed Home wider than a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -71,6 +74,7 @@
 /* What waits on the person: one bordered list, a row per thing. */
 .waiting {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   border: 1px solid var(--hairline);
@@ -119,6 +123,7 @@
 /* What was published lately: who, what, when, one line each. */
 .activity {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;

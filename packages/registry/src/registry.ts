@@ -72,7 +72,7 @@ export function loadItem(name: string, root = registryRoot()): RegistryItem {
     throw new GraftError({
       code: "REGISTRY_ITEM_INVALID",
       message: `Item "${name}" has an unparseable ${MANIFEST_FILE}: ${error instanceof Error ? error.message : String(error)}`,
-      fix: "This is a registry bug — the manifest must be valid JSON. Fix the item or report it.",
+      fix: "This is a registry bug: the manifest must be valid JSON. Fix the item or report it.",
       details: { name },
     });
   }
@@ -86,14 +86,14 @@ export function loadItem(name: string, root = registryRoot()): RegistryItem {
     throw new GraftError({
       code: "REGISTRY_ITEM_INVALID",
       message: `Item "${name}" has an invalid ${MANIFEST_FILE}.`,
-      fix: "This is a registry bug — the manifest does not match the item schema (see details.issues). Fix the item or report it.",
+      fix: "This is a registry bug: the manifest does not match the item schema (see details.issues). Fix the item or report it.",
       details: { name, issues },
     });
   }
   if (parsed.data.name !== name) {
     throw new GraftError({
       code: "REGISTRY_ITEM_INVALID",
-      message: `Item in "${name}/" declares name "${parsed.data.name}" — it must match its directory.`,
+      message: `Item in "${name}/" declares name "${parsed.data.name}". It must match its directory.`,
       fix: "Rename the directory or the manifest `name` so they agree.",
       details: { name, declared: parsed.data.name },
     });

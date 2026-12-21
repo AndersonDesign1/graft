@@ -156,7 +156,7 @@
 .lab .pv-chip {
   justify-self: start;
   margin-bottom: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: var(--type-meta);
   font-weight: var(--weight-medium);
   letter-spacing: 0.02em;
   opacity: 0.6;
@@ -383,7 +383,7 @@ html.motion .lab .cell[data-play] .pv-live::after {
 
 .lab .sr-count {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--type-meta);
   font-variant-numeric: tabular-nums;
   opacity: 0.55;
 }
@@ -631,7 +631,9 @@ html.motion .lab .cell[data-play] .sr-m2 {
   display: grid;
   align-content: space-between;
   gap: 0.25rem;
-  aspect-ratio: 16 / 9;
+  /* A floor, not a ratio: a fixed 16:9 box let the name's row collapse
+     under the icon once the cards narrowed on a phone. */
+  min-block-size: 6rem;
   min-width: 0;
   padding: 0.875rem 1rem;
 }
@@ -649,7 +651,7 @@ html.motion .lab .cell[data-play] .sr-m2 {
 }
 
 .lab .rl-can {
-  font-size: 0.75rem;
+  font-size: var(--type-meta);
   opacity: 0.6;
 }
 

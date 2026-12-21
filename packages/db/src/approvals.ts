@@ -279,7 +279,7 @@ export async function decideApproval(
 
   throw new GraftError({
     code: "APPROVAL_SELF_DECISION",
-    message: `Approval "${id}" was requested by "${pending.requestedById}" — a requester can never decide their own approval.`,
+    message: `Approval "${id}" was requested by "${pending.requestedById}", and a requester can never decide their own approval.`,
     fix: "Have a DIFFERENT operator review it: `graft approve <id>` (or `graft deny <id>`) under their own identity. Separation of duties is deliberate; do not retry as the requester.",
     details: { id, requestedBy: pending.requestedById, decision },
   });

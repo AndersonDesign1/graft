@@ -17,7 +17,7 @@ import { FieldTable } from "./FieldTable";
 import { InlineCode } from "./InlineCode";
 import { Pre } from "./Pre";
 import { Step, Steps } from "./Steps";
-import { Table } from "./Table";
+import { Table, Th } from "./Table";
 import { Tab, Tabs } from "./Tabs";
 import { TierBadge } from "./TierBadge";
 
@@ -36,4 +36,5 @@ export const mdxComponents = {
   code: InlineCode,
   pre: Pre,
   table: Table,
+  th: Th,
 };

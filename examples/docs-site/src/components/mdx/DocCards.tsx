@@ -13,7 +13,7 @@ export function DocCard({ title, href, icon, children }: DocCardProps) {
   if (typeof icon === "string") {
     const IconComp = frameworkIcons[icon.toLowerCase()];
     if (IconComp) {
-      renderedIcon = <IconComp size={22} className="doc-card-icon" />;
+      renderedIcon = <IconComp size={20} className="doc-card-icon" />;
     }
   } else if (icon) {
     renderedIcon = icon;
@@ -22,7 +22,7 @@ export function DocCard({ title, href, icon, children }: DocCardProps) {
   return (
     <a className="doc-card" href={href}>
       <div className="doc-card-header">
-        {renderedIcon ? <div className="doc-card-icon-wrap">{renderedIcon}</div> : null}
+        {renderedIcon}
         <span className="doc-card-title">{title}</span>
       </div>
       {children ? <span className="doc-card-body">{children}</span> : null}

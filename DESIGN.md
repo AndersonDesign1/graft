@@ -81,13 +81,19 @@ output, approval gates. Show it.
 
 ## Identity
 
+- **Mark:** the seamed period, the wordmark's square full stop cut once at
+  30 degrees and joined again. Ink on light, bright on dark, never in a
+  colour. Under 24px use the small version, which has a wider cut. The files
+  are in `examples/docs-site/public/brand/`; Studio draws it from
+  `brand-mark.tsx`. It sits before `graft.` in Studio's top bar at 20px, and
+  it is the favicon everywhere.
 - **Wordmark:** `graft.` lowercase, with the period, IBM Plex Sans 600,
   tracking -0.035em, 19px (`--type-wordmark`, `--tracking-wordmark`). A
   surface name follows after a faint slash: `graft. / Docs`. The stage
   (`beta`) follows as plain faint text: `graft. / Studio` in Studio. The
   landing page still draws its own and moves to this one when it is rebuilt.
 - **Docs header:** wordmark and surface name left, at most three section
-  links, GitHub icon right. 56px tall, translucent background, hairline
+  links, GitHub icon right. 56px tall, solid background (no blur), hairline
   bottom border.
 - **End of page:** last updated and the edit and report links
   (`PageMeta`), then the "Powered by Graft" badge. Nothing else.
@@ -376,7 +382,6 @@ never gates reading.
 | ------------------------------------------------------------- | ---------------------------------------- |
 | Press: `scale(0.96)` on pills, `scale(0.98)` on previous/next | `--duration-press` (140ms), `--ease-out` |
 | Hover color, border and background                            | `--duration-fast` (180ms), `--ease-out`  |
-| A DocCard lifts 1px on hover                                  | 160ms                                    |
 | Anything new that opens (a menu, a popover), from its trigger | Under 200ms in, faster out, `--ease-out` |
 
 The copy buttons swap their icon to a check with no animation, and say
@@ -442,14 +447,8 @@ component; do not copy them.
   the result in a live region, as the fence and prompt buttons do.
 - `InlineCode` also colors file paths (`graft.config.ts`, `src/`), and leaves
   `npx` and `npm` commands plain.
-- Markdown tables have no `scope` on header cells, do not right-align
-  numbers, and cannot show a framework's mark. Only `FieldTable` sets
-  `scope`.
-- Bold text in prose renders at 700, the browser's default, because
-  `DocsRoot.astro` loads Plex Sans 700 and nothing sets `strong` to 600.
-- `<DocCard>` puts its icon in a bordered tile and sizes its title at
-  1.15rem.
-- `<TierBadge>` is a pill around metadata.
+- Markdown tables do not right-align numbers and cannot show a framework's
+  mark.
 - Most fences are not wrapped in a titled `<CodeBlock>`. `check:design` only
   checks the ones that are.
 - Studio: Settings keeps its own section layout, and Branches and History use

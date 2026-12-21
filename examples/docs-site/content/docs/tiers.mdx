@@ -76,7 +76,7 @@ tells you which declaration needs Postgres:
 
 ```text
 graft.config.ts uses the static index, but declares typed function(s)
-"submitContact" — those live in Postgres, not in the compiled artifact.
+"submitContact", and those live in Postgres, not in the compiled artifact.
 ```
 
 That error is `NEEDS_DATABASE`. Its `fix` lists the steps in

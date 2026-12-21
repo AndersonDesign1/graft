@@ -131,7 +131,7 @@ export const registerAssetTools: RegisterTools = (server, deps) => {
           throw new GraftError({
             code: "INPUT_VALIDATION_FAILED",
             message: `"${key}" is not a valid asset key.`,
-            fix: 'Use a lowercase path of letters, digits, ".", "_", "-" with "/" separators, each segment starting alphanumeric — e.g. "pages/pricing/hero.png".',
+            fix: 'Use a lowercase path of letters, digits, ".", "_", "-" with "/" separators, each segment starting alphanumeric, for example "pages/pricing/hero.png".',
             details: { key },
           });
         }

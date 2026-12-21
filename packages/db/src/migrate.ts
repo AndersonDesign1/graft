@@ -45,7 +45,7 @@ export function readJournal(folder = migrationsFolder()): JournalEntry[] {
     throw new GraftError({
       code: "MIGRATION_FAILED",
       message: `No migration journal found at ${journalPath}.`,
-      fix: "Reinstall @usegraft/db — the package ships its generated SQL in drizzle/. If you are working in the Graft monorepo, run `pnpm --filter @usegraft/db db:generate` first.",
+      fix: "Reinstall @usegraft/db. The package ships its generated SQL in drizzle/. If you are working in the Graft monorepo, run `pnpm --filter @usegraft/db db:generate` first.",
       details: { folder },
     });
   }
@@ -135,7 +135,7 @@ export async function runMigrations(
       throw new GraftError({
         code: "MIGRATION_FAILED",
         message: `Schema migration failed: ${message}`,
-        fix: "Check that DATABASE_URL points at a database this credential may create tables in (the operator credential, not a hardened runtime role — `graft harden` deliberately withholds DDL). If a previous run failed part-way, resolve the database state before retrying; every migration is a plain SQL file in @usegraft/db's drizzle/ folder.",
+        fix: "Check that DATABASE_URL points at a database this credential may create tables in (the operator credential, not a hardened runtime role: `graft harden` deliberately withholds DDL). If a previous run failed part-way, resolve the database state before retrying; every migration is a plain SQL file in @usegraft/db's drizzle/ folder.",
         details: { pending: before.pending },
       });
     }

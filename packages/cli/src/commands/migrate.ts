@@ -74,7 +74,7 @@ export async function discoverMigrations(migrationsDir: string): Promise<Discove
       throw new GraftError({
         code: "MIGRATION_FAILED",
         message: `Migration file ${basename(file)} failed to load: ${error instanceof Error ? error.message : String(error)}`,
-        fix: "Fix the error in the file — it must be importable and default-export defineContentMigration(…) or defineDataMigration(…).",
+        fix: "Fix the error in the file. It must be importable and default-export defineContentMigration(…) or defineDataMigration(…).",
         details: { file },
       });
     }

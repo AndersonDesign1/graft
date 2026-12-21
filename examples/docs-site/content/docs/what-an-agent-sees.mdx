@@ -152,7 +152,7 @@ instead, and `details.issues` names the field.
 {
   "error": "SCHEMA_VALIDATION_FAILED",
   "message": "posts/summer-sale.mdx does not match collection \"posts\"",
-  "fix": "Update the frontmatter to satisfy the \"posts\" schema — publishedAt: Invalid ISO datetime (write a quoted UTC timestamp such as \"2026-01-15T09:00:00Z\")",
+  "fix": "Update the frontmatter to satisfy the \"posts\" schema: publishedAt: Invalid ISO datetime (write a quoted UTC timestamp such as \"2026-01-15T09:00:00Z\")",
   "details": {
     "sourcePath": "posts/summer-sale.mdx",
     "issues": [
@@ -330,7 +330,7 @@ still pending, so Graft refuses again and tells the agent to wait.
 {
   "error": "APPROVAL_INVALID",
   "message": "The approval \"9bfe58ab-2eea-4b51-9843-98b033bdab2d\" cannot authorize this call (pending).",
-  "fix": "The approval has not been decided yet. A human must run `graft approve <id>` first — wait for them; do not retry until they have.",
+  "fix": "The approval has not been decided yet. A human must run `graft approve <id>` first. Wait for them, and do not retry until they have.",
   "details": {
     "function": "delete_content",
     "approvalId": "9bfe58ab-2eea-4b51-9843-98b033bdab2d",

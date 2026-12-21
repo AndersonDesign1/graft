@@ -261,8 +261,8 @@ html.motion .lab .icon-swap > .icon {
 
 .lab-nav[data-scrolled] {
   border-bottom-color: var(--border);
-  background: color-mix(in oklch, var(--background) 82%, transparent);
-  backdrop-filter: blur(14px);
+  /* Solid once scrolled: Graft's surfaces are flat, never frosted. */
+  background: var(--background);
 }
 
 .lab-nav-row {
@@ -393,12 +393,10 @@ html.motion .lab .icon-swap > .icon {
   transform: translateY(-0.1875rem) rotate(-45deg);
 }
 
-/* Open, the bar is solid and the page behind holds still. The bar drops
-   its blur too, so nothing behind it shows through the sheet's edge. */
+/* Open, the bar is solid and the page behind holds still. */
 .lab-nav[data-menu] {
   border-bottom-color: var(--border);
   background: var(--background);
-  backdrop-filter: none;
 }
 
 html[data-menu-open] {

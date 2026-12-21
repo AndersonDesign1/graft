@@ -79,6 +79,14 @@
   text-decoration: none;
 }
 
+/* The mark sits before the wordmark, centred on the line rather than on the
+   baseline, at the small version's size. */
+.wordmark-mark {
+  align-self: center;
+  flex-shrink: 0;
+  margin-inline-end: var(--space-2);
+}
+
 .wordmark-sep {
   margin-inline: var(--space-2);
   color: var(--ink-faint);

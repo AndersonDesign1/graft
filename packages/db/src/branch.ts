@@ -204,7 +204,7 @@ export async function assertBranchDroppable(db: Database, name: string): Promise
     throw new GraftError({
       code: "BRANCH_INVALID",
       message: `Branch "${name}" still has child branches.`,
-      fix: "Drop the child branches first — the topology is a tree and parents outlive their children.",
+      fix: "Drop the child branches first. The topology is a tree and parents outlive their children.",
       details: { name },
     });
   }

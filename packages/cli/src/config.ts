@@ -52,7 +52,7 @@ export async function loadConfig(configPath: string): Promise<ProjectConfig> {
     throw new GraftError({
       code: "CONFIG_INVALID",
       message: `Failed to load ${configPath}: ${error instanceof Error ? error.message : String(error)}`,
-      fix: "Fix the error in graft.config.ts — it must be importable and export `collections` (a record of defineCollection results).",
+      fix: "Fix the error in graft.config.ts. It must be importable and export `collections` (a record of defineCollection results).",
     });
   }
 

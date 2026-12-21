@@ -82,7 +82,7 @@ export async function runContentMigration(
     } catch (error) {
       failures.push({
         sourcePath,
-        reason: `frontmatter is not parseable YAML (${error instanceof Error ? error.message : String(error)}) — fix the file before migrating`,
+        reason: `frontmatter is not parseable YAML (${error instanceof Error ? error.message : String(error)}). Fix the file before migrating`,
       });
       continue;
     }
@@ -112,7 +112,7 @@ export async function runContentMigration(
       const issues = validated.error.issues
         .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
         .join("; ");
-      failures.push({ sourcePath, reason: `transformed data fails the schema — ${issues}` });
+      failures.push({ sourcePath, reason: `transformed data fails the schema: ${issues}` });
       continue;
     }
 

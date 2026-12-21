@@ -155,7 +155,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       throw new GraftError({
         code: "MIGRATION_FAILED",
         message: `The "${options.branch}" ledger references ${missing.length} migration(s) with no file in ${basename(config.migrationsDir)}/: ${missing.map((row) => row.migrationId).join(", ")}.`,
-        fix: "git-merge the branch first — the merged tree must contain the branch's migrations/ files (and its rewritten content) before `graft merge` replays the ledger.",
+        fix: "git-merge the branch first. The merged tree must contain the branch's migrations/ files (and its rewritten content) before `graft merge` replays the ledger.",
         details: { missing: missing.map((row) => row.migrationId) },
       });
     }

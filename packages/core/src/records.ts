@@ -65,7 +65,7 @@ function assertDbAuthoritative(collection: AnyCollection, operation: string): vo
   if (collection.authority !== "db-authoritative") {
     throw new GraftError({
       code: "AUTHORITY_MISMATCH",
-      message: `${operation} targets "${collection.name}", but that collection is ${collection.authority} — its documents are files, not database rows.`,
+      message: `${operation} targets "${collection.name}", but that collection is ${collection.authority}: its documents are files, not database rows.`,
       fix: `Author "${collection.name}" content as MDX (write_content or files + compile). Records helpers are only for collections defined with authority: "db-authoritative".`,
       details: { collection: collection.name, authority: collection.authority },
     });
@@ -90,7 +90,7 @@ export async function insertRecord<TCollection extends AnyCollection>(
     throw new GraftError({
       code: "SCHEMA_VALIDATION_FAILED",
       message: `Record for "${collection.name}" does not satisfy the collection schema.`,
-      fix: "Fix the fields listed in details.issues — describe_schema shows exactly what this collection stores.",
+      fix: "Fix the fields listed in details.issues. describe_schema shows exactly what this collection stores.",
       details: { collection: collection.name, issues },
     });
   }
@@ -219,7 +219,7 @@ export async function deleteRecord(
     throw new GraftError({
       code: "DOCUMENT_NOT_FOUND",
       message: `No record "${id}" exists in "${collection.name}" on branch "${ctx.branch}".`,
-      fix: "List the collection's records to find a valid id — it may already have been deleted.",
+      fix: "List the collection's records to find a valid id. It may already have been deleted.",
       details: { collection: collection.name, id, branch: ctx.branch },
     });
   }
@@ -269,7 +269,7 @@ export async function updateRecord<TCollection extends AnyCollection>(
       throw new GraftError({
         code: "DOCUMENT_NOT_FOUND",
         message: `No record "${id}" exists in "${collection.name}" on branch "${ctx.branch}".`,
-        fix: "List the collection's records to find a valid id — it may already have been deleted.",
+        fix: "List the collection's records to find a valid id. It may already have been deleted.",
         details: { collection: collection.name, id, branch: ctx.branch },
       });
     }
@@ -284,7 +284,7 @@ export async function updateRecord<TCollection extends AnyCollection>(
       throw new GraftError({
         code: "SCHEMA_VALIDATION_FAILED",
         message: `Updated record ${id} in "${collection.name}" does not satisfy the collection schema.`,
-        fix: "Fix the fields listed in details.issues — describe_schema shows exactly what this collection stores.",
+        fix: "Fix the fields listed in details.issues. describe_schema shows exactly what this collection stores.",
         details: { collection: collection.name, id, issues },
       });
     }

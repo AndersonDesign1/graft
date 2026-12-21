@@ -46,7 +46,7 @@ export async function hardenCommand(options: HardenCommandOptions): Promise<Hard
       throw new GraftError({
         code: "INPUT_VALIDATION_FAILED",
         message: `Role "${options.role}" does not exist in this database.`,
-        fix: `Create it first (as the operator): CREATE ROLE ${options.role} LOGIN PASSWORD '…' — or via your provider's console — then rerun \`graft harden ${options.role}\`.`,
+        fix: `Create it first (as the operator): CREATE ROLE ${options.role} LOGIN PASSWORD '…' (or use your provider's console), then rerun \`graft harden ${options.role}\`.`,
         details: { role: options.role },
       });
     }

@@ -46,7 +46,7 @@ function tokenInvalid(reason: string, details?: Record<string, unknown>): GraftE
   return new GraftError({
     code: "TOKEN_INVALID",
     message: `The bearer token could not be verified: ${reason}.`,
-    fix: "Mint a fresh token from a trusted issuer and retry. Do not drop the Authorization header to fall back to anonymous — fix the token instead.",
+    fix: "Mint a fresh token from a trusted issuer and retry. Do not drop the Authorization header to fall back to anonymous. Fix the token instead.",
     details: { reason, ...details },
   });
 }

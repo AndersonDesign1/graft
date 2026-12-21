@@ -89,7 +89,7 @@ async function projectRows(
       throw new GraftError({
         code: "INDEX_OWNERSHIP",
         message: `Refusing to project: this would remove every document in collection(s) ${foreign.map((c) => `"${c}"`).join(", ")}, which are not in this project's schema. The index at DATABASE_URL was likely compiled by a different project.`,
-        fix: `Each Graft project needs its own database (or branch): point DATABASE_URL at this project's own database — e.g. a local .env next to graft.config.ts, which overrides any parent .env. If you really own this index (renamed or deleted a collection), re-run with pruneUnknown (CLI: graft compile --prune-unknown).`,
+        fix: `Each Graft project needs its own database (or branch): point DATABASE_URL at this project's own database, for example a local .env next to graft.config.ts, which overrides any parent .env. If you really own this index (renamed or deleted a collection), re-run with pruneUnknown (CLI: graft compile --prune-unknown).`,
         details: {
           branchId,
           unknownCollections: foreign,
