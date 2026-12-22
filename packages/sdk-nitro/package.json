@@ -1,6 +1,6 @@
 {
   "name": "@usegraft/sdk-nitro",
-  "version": "1.0.0-beta.13",
+  "version": "1.0.0-beta.14",
   "description": "Nitro and Nuxt adapter: typed content reads and event-handler mounts over Graft's stateless handlers, on h3 1 and h3 2.",
   "keywords": [
     "agent",

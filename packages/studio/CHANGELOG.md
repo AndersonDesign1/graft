@@ -1,5 +1,62 @@
 # @usegraft/studio
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- 2fe8a9d: Drafts in the database and on GitHub no longer overwrite or drop work nobody saw:
+
+  - A draft started before a `graft push` or another publish is now marked as a conflict. Publishing it asks which version to keep. It used to replace the newer one without a word.
+  - Discarding a draft someone saved after you looked is refused, in Studio, over the API and with `discard_drafts`. Send `expected` with the versions you saw. Local Studio checks it too.
+  - A publish now indexes the exact draft that went live. A save at the same moment could put its text in the index instead.
+  - A proposal that was typed back to the live version is withdrawn, so a later publish no longer marks it published.
+  - Publishing part of a GitHub draft branch no longer leaves the published entries looking like unpublished drafts.
+  - Two actions on the same documents no longer deadlock, and saving a new entry while its draft is discarded no longer fails.
+
+- 69880a7: Error messages and fixes no longer use em dashes. They use a period, a colon or a comma, so the schema error now reads `Update the frontmatter to satisfy the "posts" schema: publishedAt: …`. Error codes are unchanged; code that matched the exact wording of a message or fix needs the new text.
+- 2fe8a9d: Studio on your machine and a local MCP server no longer undo each other's work:
+
+  - Saves, deletes and discards are checked and written one at a time, also when `graft studio` and `graft mcp` run as two programs. Deleting an entry while another save started to point at it used to pass both checks.
+  - `write_content` refuses to replace a file that changed while it was being checked, with `CONTENT_CONFLICT`.
+  - Two commits made at the same moment are both kept, and a commit made in a terminal meanwhile isn't undone.
+  - Reverting to an earlier commit also removes the entries added after it.
+  - The index always ends up with the newest version of a file, however many saves are being indexed.
+
+- 2fe8a9d: Studio won't delete a file the live site still shows. An unpublished draft that dropped the image used to make it look unused. Uploading a file while the same one is being deleted no longer leaves it out of the media library.
+- 2fe8a9d: **BREAKING:** `@usegraft/db` no longer exports `recordSignIn`, and `setPassword` needs the hash it replaces. This only affects code that calls them directly; Studio's sign-in works as before.
+
+  A password that changes while it is being checked is now handled safely:
+
+  - A password reset now ends every session made with the old password. A sign-in already being checked could still get one after the reset.
+  - A password change no longer overwrites a reset that landed while the current password was being checked.
+  - Wrong passwords are counted before they are checked, so many guesses sent at once stop at the limit. Each used to be checked before any was counted.
+  - Wrong guesses at the current password on the change-password form now count toward the same limit.
+
+  Call `countPasswordTry` before checking a password and `finishSignIn` after it, and pass `currentHash` to `setPassword`.
+
+- 69880a7: Studio shows Graft's mark, the seamed period, before the wordmark in the top bar and the drawer, and its favicon is the mark on an ink tile.
+
+  On a phone, Home no longer scrolls sideways: the recent-activity rows now shorten their text to fit.
+
+- 859aaf9: A signed-out visitor sees the sign-in screen straight away. Studio no longer draws its signed-in shell first and then swaps it out, and the sign-in screen waits for the server's list of ways to sign in instead of drawing a guess first.
+
+  The sign-in card also shows the Graft mark before the wordmark, as the top bar does.
+
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [69880a7]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+  - @usegraft/db@1.0.0-beta.14
+  - @usegraft/compiler@1.0.0-beta.14
+  - @usegraft/core@1.0.0-beta.14
+  - @usegraft/mdx-safety@1.0.0-beta.14
+  - @usegraft/assets@1.0.0-beta.14
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Minor Changes

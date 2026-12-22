@@ -1,6 +1,6 @@
 {
   "name": "@usegraft/sdk-react-router",
-  "version": "1.0.0-beta.13",
+  "version": "1.0.0-beta.14",
   "description": "React Router 7 and 8 adapter: typed content reads, loader/action mounts and MDX rendering over Graft's stateless handlers.",
   "keywords": [
     "agent",

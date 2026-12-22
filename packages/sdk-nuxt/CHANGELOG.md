@@ -1,5 +1,26 @@
 # @usegraft/sdk-nuxt
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [69880a7]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+  - @usegraft/db@1.0.0-beta.14
+  - @usegraft/mcp@1.0.0-beta.14
+  - @usegraft/auth@1.0.0-beta.14
+  - @usegraft/content-api@1.0.0-beta.14
+  - @usegraft/core@1.0.0-beta.14
+  - @usegraft/sdk-nitro@1.0.0-beta.14
+  - @usegraft/sdk-vue@1.0.0-beta.14
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Minor Changes

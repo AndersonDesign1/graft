@@ -1,5 +1,26 @@
 # @usegraft/content-migrations
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- 69880a7: Error messages and fixes no longer use em dashes. They use a period, a colon or a comma, so the schema error now reads `Update the frontmatter to satisfy the "posts" schema: publishedAt: …`. Error codes are unchanged; code that matched the exact wording of a message or fix needs the new text.
+- 2fe8a9d: Migrations no longer change the same content twice or lose a change made meanwhile:
+
+  - A content migration now leaves a `migrations/<id>.applied` file. Commit it with the rewritten files. A second database, such as a preview, then records the migration without changing the files again. Migrations you already applied get theirs on the next `graft migrate --apply`.
+  - When the compile after a content migration fails, the files go back to what they were. They used to stay changed, and the next run changed them again.
+  - A data migration locks the rows it updates, so a change your app makes at the same moment is kept.
+  - `graft merge` runs data migrations the target got after the branch was created on the branch's rows before it moves them. They used to arrive in the old shape and stay that way. Rows that already have the new shape are left alone, and when a row could be either, the merge stops and `--unclear-rows migrate` or `--unclear-rows keep` decides. In code, that is `mixedShapes` on `runDataMigration`.
+  - Every way of applying Graft's own schema migrations waits for the others, so two servers starting on an empty database both start.
+  - A content migration takes turns with Studio and a local MCP server, so a save made while the files are rewritten is kept.
+
+- Updated dependencies [69880a7]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+  - @usegraft/core@1.0.0-beta.14
+  - @usegraft/mdx-safety@1.0.0-beta.14
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Patch Changes
