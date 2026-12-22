@@ -261,6 +261,23 @@ describe("createFunctionsHandler", () => {
     expect((await json(second)).data.hasDb).toBe(true);
   });
 
+  it("asks the db factory again after it failed", async () => {
+    let calls = 0;
+    const lazy = createFunctionsHandler({
+      functions,
+      db: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error("connection refused");
+        return fakeDb;
+      },
+      audit: false,
+    });
+    expect((await lazy(post("whoami"))).status).toBe(500);
+    const second = await lazy(post("whoami"));
+    expect(second.status).toBe(200);
+    expect((await json(second)).data.hasDb).toBe(true);
+  });
+
   it("routes by function name, not the record key", async () => {
     const renamed = createFunctionsHandler({
       functions: { anything: echo },

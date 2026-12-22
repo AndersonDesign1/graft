@@ -203,8 +203,17 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
   // to db-backed, so they resolve alongside it.
   let dbPromise: Promise<Database> | undefined;
   const getDb = (): Promise<Database> => {
-    dbPromise ??= Promise.resolve(typeof options.db === "function" ? options.db() : options.db);
-    return dbPromise;
+    if (dbPromise) return dbPromise;
+    const connecting = Promise.resolve(
+      typeof options.db === "function" ? options.db() : options.db,
+    );
+    dbPromise = connecting;
+    // A failure isn't kept, or one refused connection would fail every
+    // request until the process restarts. The next request tries again.
+    connecting.catch(() => {
+      if (dbPromise === connecting) dbPromise = undefined;
+    });
+    return connecting;
   };
   let auditStore: AuditStore | undefined;
   let approvalStore: ApprovalStore | undefined;

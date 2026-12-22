@@ -89,6 +89,12 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let startServerIfReady: (() => void) | undefined;
   /** Restarts Studio on the config the last compile used; set once Studio can run. */
   let restartStudio: (() => void) | undefined;
+  /**
+   * A config was loaded that Studio, which reads it when it starts, may not
+   * have. Kept until a compile succeeds: when the new config needs a content
+   * fix first, the compile that succeeds is a later one.
+   */
+  let studioBehind = false;
 
   const runCompile = async (): Promise<void> => {
     if (compiling) {
@@ -96,12 +102,10 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       return;
     }
     compiling = true;
-    /** Studio loaded the config when it started, so a new one means a new Studio. */
-    let configReloaded = false;
     try {
       if (configDirty) {
         configDirty = false;
-        configReloaded = true;
+        studioBehind = true;
         const previous = config;
         config = await loadConfig(configPath);
         console.log(`reloaded ${basename(configPath)}`);
@@ -137,7 +141,10 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       console.log(formatCompileResult(result));
       compiled = true;
       // After the compile succeeds, so Studio never runs a config the index refused.
-      if (configReloaded) restartStudio?.();
+      if (studioBehind) {
+        studioBehind = false;
+        restartStudio?.();
+      }
       startServerIfReady?.();
     } catch (error) {
       // Keep watching: the next save is the retry.
@@ -236,6 +243,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let studio: RunningStudio | undefined;
   /** Set once Studio has been asked to start, so it starts once. */
   let studioStarted = false;
+  /** The config changed while Studio was coming up: restart it once it is. */
+  let studioStale = false;
   const exitCode = await new Promise<number>((resolveStopped) => {
     const stop = (code: number): void => {
       // First, so a Studio still starting closes itself when it is up.
@@ -272,6 +281,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
             for (const line of studioLines(running.origin, command !== undefined)) {
               console.log(line);
             }
+            if (studioStale) restartStudio?.();
             startServerIfReady?.();
           },
           (error: unknown) => {
@@ -306,9 +316,15 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       });
     };
     restartStudio = (): void => {
+      if (!studioStarted || stopping) return;
       const running = studio;
-      if (!running || stopping) return;
+      if (!running) {
+        // Still starting, on the config from before this change.
+        studioStale = true;
+        return;
+      }
       studio = undefined;
+      studioStale = false;
       void running
         .close()
         .then(() => startDevStudio(options))
@@ -317,6 +333,9 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
             if (stopping) return void restarted.close();
             studio = restarted;
             console.log(`Studio restarted with the new ${basename(configPath)}`);
+            if (studioStale) restartStudio?.();
+            // The dev server waits for the first Studio, and this may be it.
+            startServerIfReady?.();
           },
           (error: unknown) => {
             reportError(asGraftError(error), false);
