@@ -196,6 +196,8 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     // hasn't been touched.
     const caughtUp: string[] = [];
     const unclear = new Set<string>();
+    const branchRows = new Map<string, Record<string, unknown>>();
+    const targetRows = new Map<string, Record<string, unknown>>();
     for (const row of catchUp) {
       const migration = byId.get(row.migrationId)?.migration;
       if (migration?.kind !== "data") continue;
@@ -209,6 +211,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
         // The branch's code may have had the new shape for a while: the Git
         // merge brings it, and the migration file, before this runs.
         mixedShapes: unclearRows ?? "stop",
+        earlier: branchRows,
       });
       const either = report.unclear ?? [];
       for (const id of either) unclear.add(id);
@@ -241,6 +244,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
           branchId: targetWrite,
           gitSha,
           apply: options.apply,
+          earlier: targetRows,
         });
         console.log(
           options.apply

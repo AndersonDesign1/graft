@@ -177,6 +177,51 @@ describe.skipIf(!runIntegration)("data migration apply loop (live)", () => {
   );
 
   it(
+    "previews a migration on what the ones before it would leave",
+    async () => {
+      const people = defineCollection({
+        name: "people",
+        authority: "db-authoritative",
+        fields: { label: field.string() },
+      });
+      const rename = defineDataMigration({
+        collection: people,
+        description: "Rename name to label",
+        transform: ({ data }) => ({ label: data.name as string }),
+      });
+      const shout = defineDataMigration({
+        collection: people,
+        description: "Uppercase the label",
+        transform: ({ data }) => ({ label: (data.label as string).toUpperCase() }),
+      });
+      await handle.db
+        .insert(dataRecords)
+        .values({ branchId: BRANCH, collection: "people", data: { name: "Ada" } });
+      const both = async (apply: boolean) => {
+        const options = { db: handle.db, branchId: BRANCH, apply, mixedShapes: "stop" } as const;
+        const earlier = new Map<string, Record<string, unknown>>();
+        const run = { ...options, earlier };
+        return [
+          await runDataMigration({ ...run, migration: rename, migrationId: "0010" }),
+          await runDataMigration({ ...run, migration: shout, migrationId: "0011" }),
+        ];
+      };
+      // The row was old for the first one, so it is old for the second as well,
+      // although it fits the schema by then.
+      const expected = [
+        { changed: 1, unclear: [] },
+        { changed: 1, unclear: [] },
+      ];
+      expect(await both(false)).toMatchObject(expected);
+      expect(await both(true)).toMatchObject(expected);
+      const [row] = await handle.sql`select data from data_records
+        where branch_id = ${BRANCH} and collection = 'people'`;
+      expect(row?.data).toEqual({ label: "ADA" });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
     "keeps an update the app makes to a row while it is being migrated",
     async () => {
       const [row] = await handle.db

@@ -126,6 +126,8 @@ describe.skipIf(!runIntegration)("graft migrate end to end", () => {
       const result = await migrateCommand({ cwd: projectDir, branchId: BRANCH, apply: true });
       expect(result.didApply).toBe(true);
       expect(result.pending).toHaveLength(2);
+      // --json prints this: what changed, not the old text of every file.
+      expect(JSON.stringify(result)).not.toContain("title: Home");
 
       // Content: the file gained the backfilled field…
       const home = readFileSync(join(projectDir, "content", "pages", "home.mdx"), "utf8");

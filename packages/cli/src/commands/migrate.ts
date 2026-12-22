@@ -47,7 +47,7 @@ export interface MigrationOutcome {
   kind: "content" | "data";
   collection: string;
   description: string;
-  report: ContentMigrationReport | DataMigrationReport;
+  report: Omit<ContentMigrationReport, "previous"> | DataMigrationReport;
 }
 
 export interface MigrateCommandResult {
@@ -193,6 +193,7 @@ export async function migrateCommand(
 
     const gitSha = resolveGitSha(config.projectDir);
     const outcomes: MigrationOutcome[] = [];
+    const changedRows = new Map<string, Record<string, unknown>>();
 
     for (const { id, file, migration } of pending) {
       const label = `${id} [${migration.kind}] ${migration.collection.name} — ${migration.description}`;
@@ -270,12 +271,14 @@ export async function migrateCommand(
             `pending ${label}\n  ${inFiles ? "already in the files; would compile and record it" : `would rewrite ${report.changed} file(s) (${report.unchanged} unchanged)`}`,
           );
         }
+        // The files' old text is for undoing a failed run. --json prints this.
+        const { previous: _previous, ...summary } = report;
         outcomes.push({
           id,
           kind: "content",
           collection: migration.collection.name,
           description: migration.description,
-          report,
+          report: summary,
         });
       } else {
         const report = await runDataMigration({
@@ -285,6 +288,7 @@ export async function migrateCommand(
           branchId: writeBranch,
           gitSha,
           apply: options.apply,
+          earlier: changedRows,
         });
         console.log(
           options.apply

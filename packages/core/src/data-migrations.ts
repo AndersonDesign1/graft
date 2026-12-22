@@ -82,6 +82,13 @@ export interface RunDataMigrationOptions {
    * apply and names them, "migrate" transforms them, "keep" leaves them.
    */
   mixedShapes?: MixedShapes;
+  /**
+   * Pass one map to every migration of a run, in order. Each adds the rows it
+   * changed, by id. A dry run writes nothing, so the next one reads them from
+   * here; and with `mixedShapes`, a row an earlier migration had to change is
+   * known to be an old one.
+   */
+  earlier?: Map<string, Record<string, unknown>>;
 }
 
 export type MixedShapes = "stop" | "migrate" | "keep";
@@ -117,7 +124,11 @@ export async function runDataMigration(
       .orderBy(asc(dataRecords.createdAt));
     // Locked until the new rows commit. The whole row is written back, so an
     // app that updated one after this read would have its update overwritten.
-    const rows = await (options.apply ? query.for("update") : query);
+    const stored = await (options.apply ? query.for("update") : query);
+    const { earlier } = options;
+    const rows = options.apply
+      ? stored
+      : stored.map((row) => ({ ...row, data: earlier?.get(row.id) ?? row.data }));
 
     const failures: { id: string; reason: string }[] = [];
     const updates: { id: string; data: Record<string, unknown> }[] = [];
@@ -125,8 +136,14 @@ export async function runDataMigration(
     let unchanged = 0;
 
     for (const row of rows) {
+      const changedBefore = earlier?.get(row.id);
+      // Compared, as the app may have written the row again since.
+      const isOld =
+        changedBefore !== undefined && canonicalJson(changedBefore) === canonicalJson(row.data);
       const fits =
-        options.mixedShapes !== undefined && collection.schema.safeParse(row.data).success;
+        options.mixedShapes !== undefined &&
+        !isOld &&
+        collection.schema.safeParse(row.data).success;
       let next: Record<string, unknown>;
       try {
         next = (await migration.transform(row)) as Record<string, unknown>;
@@ -206,6 +223,7 @@ export async function runDataMigration(
       });
     }
 
+    for (const { id, data } of updates) earlier?.set(id, data);
     return {
       collection: collection.name,
       rows: rows.length,
