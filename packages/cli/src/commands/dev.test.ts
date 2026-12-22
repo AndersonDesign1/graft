@@ -8,6 +8,22 @@ import { terminalSafe } from "../output";
 import { announce, devCommand, studioLines } from "./dev";
 import { initCommand } from "./init";
 
+/** Runs once Studio is up, before `graft dev` hears that it is. */
+const starting: { beforeUp?: () => Promise<void> } = {};
+vi.mock("./studio", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./studio")>();
+  return {
+    ...actual,
+    startStudio: async (options: Parameters<typeof actual.startStudio>[0]) => {
+      const running = await actual.startStudio(options);
+      const hook = starting.beforeUp;
+      starting.beforeUp = undefined;
+      await hook?.();
+      return running;
+    },
+  };
+});
+
 describe("announce", () => {
   it("says nothing when nothing was published", () => {
     expect(announce([])).toEqual([]);
@@ -242,6 +258,98 @@ describe("graft dev -- <command>", { timeout: 30_000 }, () => {
       expect(lines).toContain("Studio restarted with the new graft.config.ts");
     } finally {
       logs.mockRestore();
+      writeFileSync(configPath, original);
+    }
+  });
+
+  it("with --studio, restarts Studio for a config saved while it was starting", async () => {
+    const port = await freePort();
+    const configPath = join(projectDir, "graft.config.ts");
+    const original = readFileSync(configPath, "utf8");
+    let restarted!: () => void;
+    const studioRestarted = new Promise<void>((done) => {
+      restarted = done;
+    });
+    let reloaded = false;
+    let recompiled!: () => void;
+    const newConfigCompiled = new Promise<void>((done) => {
+      recompiled = done;
+    });
+    const logs = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      // The compile's own line comes after the one that says the config was read.
+      if (reloaded) recompiled();
+      if (String(line) === "reloaded graft.config.ts") reloaded = true;
+      if (String(line) === "Studio restarted with the new graft.config.ts") restarted();
+    });
+    const stopFile = join(projectDir, "stop");
+    // Studio has read the old config by now, and graft dev doesn't have it yet.
+    starting.beforeUp = async () => {
+      writeFileSync(configPath, `${original}\n// edited while Studio starts\n`);
+      await newConfigCompiled;
+    };
+    try {
+      const running = devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: port,
+        command: node(
+          `setInterval(() => { if (require("node:fs").existsSync(${JSON.stringify(stopFile)})) process.exit(0); }, 50)`,
+        ),
+      });
+      await studioRestarted;
+      writeFileSync(stopFile, "");
+      expect(await running).toBe(0);
+    } finally {
+      logs.mockRestore();
+      rmSync(stopFile, { force: true });
+      writeFileSync(configPath, original);
+    }
+  });
+
+  it("with --studio, restarts Studio once the content fits a new config", async () => {
+    const configPath = join(projectDir, "graft.config.ts");
+    const original = readFileSync(configPath, "utf8");
+    const page = join(projectDir, "content/pages/home.mdx");
+    const good = readFileSync(page, "utf8");
+    const stopFile = join(projectDir, "stop");
+    let reloaded = false;
+    let restarted!: () => void;
+    const studioRestarted = new Promise<void>((done) => {
+      restarted = done;
+    });
+    let up!: () => void;
+    const studioUp = new Promise<void>((done) => {
+      up = done;
+    });
+    const logs = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      if (String(line).startsWith("Studio: ")) up();
+      if (String(line) === "reloaded graft.config.ts") reloaded = true;
+      if (String(line) === "Studio restarted with the new graft.config.ts") restarted();
+    });
+    // The page no longer fits when the new config arrives: fix it then.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {
+      if (reloaded) writeFileSync(page, good);
+    });
+    try {
+      const running = devCommand({
+        cwd: projectDir,
+        studio: true,
+        studioPort: await freePort(),
+        command: node(
+          `setInterval(() => { if (require("node:fs").existsSync(${JSON.stringify(stopFile)})) process.exit(0); }, 50)`,
+        ),
+      });
+      await studioUp;
+      writeFileSync(page, good.replace(/^title: .*$/m, "title: 42"));
+      writeFileSync(configPath, `${original}\n// edited\n`);
+      await studioRestarted;
+      writeFileSync(stopFile, "");
+      expect(await running).toBe(0);
+    } finally {
+      logs.mockRestore();
+      errors.mockRestore();
+      rmSync(stopFile, { force: true });
+      writeFileSync(page, good);
       writeFileSync(configPath, original);
     }
   });

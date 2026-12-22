@@ -161,10 +161,24 @@ as production, and do not share its credentials more widely.
    graft merge preview-pricing --apply
    ```
 
-Applying does three things, in order. It replays any
-[migrations](/docs/migrations) that ran on the branch but not on the target. It
-moves rows your users created on the branch to the target. Then it recompiles
-the target from your files.
+Applying does four things, in order:
+
+1. It runs the data migrations the target got after the branch was created on
+   the branch's rows, so they have the target's shape.
+2. It replays any [migrations](/docs/migrations) that ran on the branch but not
+   on the target.
+3. It moves rows your users created on the branch to the target.
+4. It recompiles the target from your files.
+
+In the first step, some rows on the branch may already have the new shape,
+because the branch's code had the change before the merge. Graft leaves a row
+alone when it fits the schema and the migration can't read it. When a row fits
+the schema and the migration would still change it, Graft can't tell, so
+`--apply` stops before it touches the target and lists the rows. Look at them,
+then run the merge again with one of these:
+
+- `--unclear-rows migrate` runs the migration on them. Use it when they are old.
+- `--unclear-rows keep` leaves them as they are. Use it when they are new.
 
 ## Keep cached pages fresh
 

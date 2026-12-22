@@ -126,7 +126,10 @@ export function PublishSheet({
     try {
       await api("/drafts/discard", {
         method: "POST",
-        body: JSON.stringify({ paths: chosen.map((change) => change.path) }),
+        body: JSON.stringify({
+          paths: chosen.map((change) => change.path),
+          expected: reviewedVersions(chosen),
+        }),
       });
       toast.success(
         chosen.length === 1 ? "Changes discarded" : `${chosen.length} changes discarded`,

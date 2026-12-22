@@ -117,6 +117,47 @@ export async function assertBranchCreatable(
 }
 
 /**
+ * Insert a registry row, saying what happened when it lost a race the checks
+ * in `assertBranchCreatable` could not see: the parent was dropped, or the
+ * name was taken, since.
+ */
+export async function registering<T>(
+  input: { name: string; from: string },
+  insert: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await insert();
+  } catch (error) {
+    const code = pgCode(error);
+    if (code === "23503") {
+      throw new GraftError({
+        code: "BRANCH_NOT_FOUND",
+        message: `Branch "${input.from}" was dropped while "${input.name}" was being created from it.`,
+        fix: "Nothing was created. Fork from a branch that still exists (graft branch lists them).",
+        details: { name: input.name, from: input.from },
+      });
+    }
+    if (code === "23505") {
+      throw new GraftError({
+        code: "BRANCH_EXISTS",
+        message: `Branch "${input.name}" already exists.`,
+        fix: "Pick a different name, or drop the existing branch first (graft branch will list them).",
+        details: { name: input.name },
+      });
+    }
+    throw error;
+  }
+}
+
+/** The Postgres error code, which Drizzle keeps on the error's cause. */
+function pgCode(error: unknown): string | undefined {
+  for (let at = error; at instanceof Error; at = at.cause) {
+    if ("code" in at && typeof at.code === "string") return at.code;
+  }
+  return undefined;
+}
+
+/**
  * Register an overlay branch in the topology. Instant — one row insert, no
  * data copied (Spike B). The neon backend has its own create (`createNeonBranch`).
  */
@@ -124,10 +165,12 @@ export async function createBranch(db: Database, input: CreateBranchInput): Prom
   const from = input.from ?? "main";
   await assertBranchCreatable(db, { name: input.name, from });
 
-  const [row] = await db
-    .insert(branches)
-    .values({ name: input.name, parent: from, backend: input.backend ?? "overlay" })
-    .returning();
+  const [row] = await registering({ name: input.name, from }, () =>
+    db
+      .insert(branches)
+      .values({ name: input.name, parent: from, backend: input.backend ?? "overlay" })
+      .returning(),
+  );
   if (!row) throw new Error("insert returned no row"); // unreachable; satisfies noUncheckedIndexedAccess
   return toMeta(row);
 }
@@ -140,6 +183,10 @@ export async function listBranches(db: Database): Promise<BranchMeta[]> {
 /** The registry row for one branch; `BRANCH_NOT_FOUND` when unregistered. */
 export async function getBranch(db: Database, name: string): Promise<BranchMeta> {
   const [row] = await db.select().from(branches).where(eq(branches.name, name)).limit(1);
+  return registered(row, name);
+}
+
+function registered(row: typeof branches.$inferSelect | undefined, name: string): BranchMeta {
   if (!row) {
     throw new GraftError({
       code: "BRANCH_NOT_FOUND",
@@ -174,17 +221,7 @@ export interface DropBranchResult {
   purged?: BranchRowCounts;
 }
 
-/**
- * Remove a branch from the registry, optionally purging its data-plane rows in
- * the same transaction. Refuses to drop `main` or a branch that still has
- * children (drop those first). Neon-endpoint teardown is the `neon` backend's
- * job (P4.3).
- */
-/**
- * The shared drop-side guards: not `main`, registered, and childless. Returns
- * the registry row. Used by `dropBranch` and the neon backend.
- */
-export async function assertBranchDroppable(db: Database, name: string): Promise<BranchMeta> {
+function assertNotMain(name: string): void {
   if (name === "main") {
     throw new GraftError({
       code: "BRANCH_INVALID",
@@ -193,7 +230,24 @@ export async function assertBranchDroppable(db: Database, name: string): Promise
       details: { name },
     });
   }
-  const meta = await getBranch(db, name);
+}
+
+/**
+ * The shared drop-side guards: not `main`, registered, and childless. Returns
+ * the registry row, locked until the transaction ends: a child created
+ * meanwhile waits, then finds its parent gone. Without the lock it could be
+ * registered under a branch whose storage was already deleted. Used by
+ * `dropBranch` and the neon backend, both inside a transaction.
+ */
+export async function assertBranchDroppable(db: Database, name: string): Promise<BranchMeta> {
+  assertNotMain(name);
+  const [row] = await db
+    .select()
+    .from(branches)
+    .where(eq(branches.name, name))
+    .limit(1)
+    .for("update");
+  const meta = registered(row, name);
 
   const children = await db
     .select({ name: branches.name })
@@ -211,19 +265,24 @@ export async function assertBranchDroppable(db: Database, name: string): Promise
   return meta;
 }
 
+/**
+ * Remove a branch from the registry, optionally purging its data-plane rows in
+ * the same transaction. Refuses to drop `main` or a branch that still has
+ * children (drop those first). Neon-endpoint teardown is the `neon` backend's
+ * job (P4.3).
+ */
 export async function dropBranch(
   db: Database,
   name: string,
   options: DropBranchOptions = {},
 ): Promise<DropBranchResult> {
-  await assertBranchDroppable(db, name);
-
-  if (!options.purgeRows) {
-    await db.delete(branches).where(eq(branches.name, name));
-    return {};
-  }
-
+  assertNotMain(name); // needs no database to say so
   return db.transaction(async (tx) => {
+    await assertBranchDroppable(tx, name);
+    if (!options.purgeRows) {
+      await tx.delete(branches).where(eq(branches.name, name));
+      return {};
+    }
     const content = await tx
       .delete(contentIndex)
       .where(eq(contentIndex.branchId, name))
@@ -249,6 +308,15 @@ export async function countBranchRows(db: Database, name: string): Promise<Branc
     db.select({ n: count() }).from(migrationsApplied).where(eq(migrationsApplied.branchId, name)),
   ]);
   return { content: content?.n ?? 0, data: data?.n ?? 0, ledger: ledger?.n ?? 0 };
+}
+
+/** The collections a branch owns operational rows in. */
+export async function dataCollections(db: Database, name: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ collection: dataRecords.collection })
+    .from(dataRecords)
+    .where(eq(dataRecords.branchId, name));
+  return rows.map((row) => row.collection);
 }
 
 export interface MoveDataRecordsInput {

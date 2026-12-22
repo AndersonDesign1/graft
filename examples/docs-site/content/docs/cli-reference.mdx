@@ -857,12 +857,13 @@ Needs `DATABASE_URL`. Prints its answer as JSON with `--json`.
 Merge a branch: replay its migrations, move its data, recompile.
 
 ```text
-graft merge <branch> [--into <target>] [--apply] [--json]
+graft merge <branch> [--into <target>] [--unclear-rows migrate|keep] [--apply] [--json]
 ```
 
 | Flag | What it does |
 | --- | --- |
 | `--into <target>` | Branch to merge into (default: main). |
+| `--unclear-rows migrate\|keep` | What to do with branch rows that may already have a migration's new shape. |
 | `--apply` | Make the change (without it, only report what would change). |
 | `--json` | Print one JSON object on stdout; messages go to stderr. |
 

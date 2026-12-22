@@ -88,6 +88,27 @@ export async function setAssetAlt(db: Database, key: string, alt: string | null)
   return rows.length > 0;
 }
 
+/**
+ * Change a file in the bucket and its row here as one step, in turn with any
+ * other change to the same key. An upload and a delete side by side could
+ * otherwise leave a row for a file that is gone, or a file with no row that
+ * nobody can find again. `work` runs its queries on the handle it is given.
+ */
+export async function withAssetLock<T>(
+  db: Database,
+  key: string,
+  work: (db: Database) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    // The transaction sits idle while the bucket answers.
+    await tx.execute(sql`set local idle_in_transaction_session_timeout = 0`);
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`graft:asset:${key}`}, 0))`,
+    );
+    return work(tx);
+  });
+}
+
 export async function forgetAsset(db: Database, key: string): Promise<void> {
   await db.delete(assets).where(eq(assets.key, key));
 }

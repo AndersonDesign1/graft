@@ -12,7 +12,8 @@ import {
   type ProjectedDoc,
   resolveContained,
   SLUG_RE,
-  writeDocumentFile,
+  writingContent,
+  FilesystemStore,
 } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import type { AnyCollection } from "@usegraft/core";
@@ -304,7 +305,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
           // "../../escaped" parses as the perfectly legal slug "escaped" while
           // the join walks two directories up. Verified before the fix by
           // writing outside contentDir and getting a success response.
-          const fullPath = resolveContained(contentDir, sourcePath, {
+          resolveContained(contentDir, sourcePath, {
             label: "document path",
           });
           // Updating an existing document must not rewrite frontmatter the author
@@ -354,18 +355,25 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
 
           // No draft store: this write compiles into the live index at once.
           requireLiveWrite("write_content");
-          const existingRaw = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
-          const raw = composeDocument(existingRaw, data as Record<string, unknown>, body ?? "");
-          // Validate before touching disk: schema + slug shape, same path compile uses.
-          parseDocument(raw, collection, sourcePath);
+          const result = await writingContent(contentDir, async () => {
+            const files = new FilesystemStore(contentDir);
+            const existing = await files.read(sourcePath);
+            const raw = composeDocument(existing?.raw, data as Record<string, unknown>, body ?? "");
+            // Validate before touching disk: schema + slug shape, same path compile uses.
+            parseDocument(raw, collection, sourcePath);
 
-          assertSlugFree(contentDir, name, collection, slug, sourcePath);
-          // References too, before the file is written: a refusal leaves it as it was.
-          await checkContent(new Map([[sourcePath, raw]]));
+            assertSlugFree(contentDir, name, collection, slug, sourcePath);
+            // References too, before the file is written: a refusal leaves it as it was.
+            await checkContent(new Map([[sourcePath, raw]]));
 
-          writeDocumentFile(contentDir, sourcePath, raw);
-
-          const result = await projectContent([sourcePath]);
+            // The version just read, as above: an edit saved during the checks,
+            // by an editor or a `git pull`, is refused rather than overwritten.
+            await files.write(sourcePath, raw, {
+              actor: { id: "mcp" }, // a file has no author; git records one at commit
+              baseVersion: existing?.version ?? null,
+            });
+            return projectContent([sourcePath]);
+          });
           return {
             written: sourcePath,
             branch: branchId,

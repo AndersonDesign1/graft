@@ -130,8 +130,17 @@ export interface DraftWorkflow {
   /** The published bytes of a path, for a diff. Null when unpublished. */
   readPublished(path: string): Promise<StoredFile | null>;
   publish(options: PublishOptions): Promise<PublishResult>;
-  /** Throw away the draft for these paths; the published version stands. */
-  discard(actor: StoreActor, paths: string[]): Promise<void>;
+  /**
+   * Throw away the draft for these paths; the published version stands.
+   * `expected` is the draft version the person saw, by path (null for a
+   * deletion). If one was saved since, it is refused with CONTENT_CONFLICT
+   * and nothing is discarded.
+   */
+  discard(
+    actor: StoreActor,
+    paths: string[],
+    options?: { expected?: Record<string, string | null> },
+  ): Promise<void>;
   /** Changes submitted for review and still open. */
   reviews(actor: StoreActor): Promise<ReviewRequest[]>;
 }

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, field } from "@usegraft/core";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, lockContent, type DbHandle } from "@usegraft/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkChange, checkRemoval, compile, compileDocuments } from "./compile";
 
@@ -19,6 +19,7 @@ const runIntegration = process.env.RUN_INTEGRATION === "1" && Boolean(process.en
 const BRANCH = "compiler-it";
 const DOCS_BRANCH = "compiler-it-docs";
 const REFS_BRANCH = "compiler-it-refs";
+const TURNS_BRANCH = "compiler-it-turns";
 const collections = {
   pages: defineCollection({ name: "pages", fields: { title: field.string() } }),
 };
@@ -36,12 +37,47 @@ describe.skipIf(!runIntegration)("compile -> content_index (integration)", () =>
   });
 
   afterAll(async () => {
-    for (const branch of [BRANCH, DOCS_BRANCH, REFS_BRANCH]) {
+    for (const branch of [BRANCH, DOCS_BRANCH, REFS_BRANCH, TURNS_BRANCH]) {
       await handle.sql`delete from content_index where branch_id = ${branch}`;
       await handle.sql`delete from compilations where branch_id = ${branch}`;
     }
     await handle.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    [
+      "one file",
+      (options: Parameters<typeof compile>[0]) =>
+        compileDocuments({ ...options, paths: ["pages/turns.mdx"] }),
+    ],
+    ["the tree", compile],
+  ])("indexes the bytes on disk when its turn comes, compiling %s", async (_what, run) => {
+    const file = join(dir, "pages", "turns.mdx");
+    const page = (title: string) => `---\ntitle: ${title}\n---\nTurns`;
+    const options = { db: handle.db, contentDir: dir, collections, branchId: TURNS_BRANCH };
+    writeFileSync(file, page("Older"));
+    let compiling: Promise<unknown> | undefined;
+    let done = false;
+    // Another save is indexing: this one waits, and the file changes meanwhile.
+    await handle.db.transaction(async (tx) => {
+      await lockContent(tx, TURNS_BRANCH);
+      compiling = run(options).finally(() => {
+        done = true;
+      });
+      while (!done) {
+        const [row] = await handle.sql`select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event = 'advisory'`;
+        if (row?.n > 0) break;
+        await handle.sql`select pg_sleep(0.01)`;
+      }
+      writeFileSync(file, page("Newer"));
+    });
+    await compiling;
+    const [row] = await handle.sql`select data->>'title' as title from content_index
+      where branch_id = ${TURNS_BRANCH} and slug = 'turns'`;
+    expect(row?.title).toBe("Newer");
+    unlinkSync(file);
   });
 
   it("projects, diffs, soft-deletes, and records every run", async () => {

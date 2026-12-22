@@ -74,13 +74,32 @@ export interface RunDataMigrationOptions {
   gitSha?: string | null;
   /** Update the rows and record the ledger entry. Defaults to false — report only. */
   apply?: boolean;
+  /**
+   * Set when some rows may have the new shape already, as on a branch whose
+   * code got it before this migration ran there. A row that fits the current
+   * schema and that the transform can't read is then left alone. One that fits
+   * and that the transform would still change could be either: "stop" refuses to
+   * apply and names them, "migrate" transforms them, "keep" leaves them.
+   */
+  mixedShapes?: MixedShapes;
+  /**
+   * Pass one map to every migration of a run, in order. Each adds the rows it
+   * changed, by id. A dry run writes nothing, so the next one reads them from
+   * here; and with `mixedShapes`, a row an earlier migration had to change is
+   * known to be an old one.
+   */
+  earlier?: Map<string, Record<string, unknown>>;
 }
+
+export type MixedShapes = "stop" | "migrate" | "keep";
 
 export interface DataMigrationReport {
   collection: string;
   rows: number;
   changed: number;
   unchanged: number;
+  /** Ids of rows that fit the schema and would still change. Only with `mixedShapes`. */
+  unclear?: string[];
   /** True when the updates + ledger row were committed (apply mode). */
   applied: boolean;
 }
@@ -94,7 +113,7 @@ export async function runDataMigration(
   const { and, asc, dataRecords, eq, migrationsApplied } = await import("@usegraft/db");
 
   const execute = async (tx: MigrationDb): Promise<DataMigrationReport> => {
-    const rows = await tx
+    const query = tx
       .select({
         id: dataRecords.id,
         data: dataRecords.data,
@@ -103,16 +122,36 @@ export async function runDataMigration(
       .from(dataRecords)
       .where(and(eq(dataRecords.branchId, branchId), eq(dataRecords.collection, collection.name)))
       .orderBy(asc(dataRecords.createdAt));
+    // Locked until the new rows commit. The whole row is written back, so an
+    // app that updated one after this read would have its update overwritten.
+    const stored = await (options.apply ? query.for("update") : query);
+    const { earlier } = options;
+    const rows = options.apply
+      ? stored
+      : stored.map((row) => ({ ...row, data: earlier?.get(row.id) ?? row.data }));
 
     const failures: { id: string; reason: string }[] = [];
     const updates: { id: string; data: Record<string, unknown> }[] = [];
+    const unclear: string[] = [];
     let unchanged = 0;
 
     for (const row of rows) {
+      const changedBefore = earlier?.get(row.id);
+      // Compared, as the app may have written the row again since.
+      const isOld =
+        changedBefore !== undefined && canonicalJson(changedBefore) === canonicalJson(row.data);
+      const fits =
+        options.mixedShapes !== undefined &&
+        !isOld &&
+        collection.schema.safeParse(row.data).success;
       let next: Record<string, unknown>;
       try {
         next = (await migration.transform(row)) as Record<string, unknown>;
       } catch (error) {
+        if (fits) {
+          unchanged++;
+          continue;
+        }
         failures.push({
           id: row.id,
           reason: `transform threw: ${error instanceof Error ? error.message : String(error)}`,
@@ -121,6 +160,10 @@ export async function runDataMigration(
       }
       const validated = collection.schema.safeParse(next);
       if (!validated.success) {
+        if (fits) {
+          unchanged++;
+          continue;
+        }
         const issues = validated.error.issues
           .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
           .join("; ");
@@ -136,7 +179,12 @@ export async function runDataMigration(
       // rebuilt an object in authoring order compared unequal to the identical
       // round-tripped row and was rewritten for nothing.
       const validatedData = validated.data as Record<string, unknown>;
-      if (canonicalJson(validatedData) === canonicalJson(row.data)) unchanged++;
+      if (canonicalJson(validatedData) === canonicalJson(row.data)) {
+        unchanged++;
+        continue;
+      }
+      if (fits) unclear.push(row.id);
+      if (fits && options.mixedShapes === "keep") unchanged++;
       else updates.push({ id: row.id, data: validatedData });
     }
 
@@ -146,6 +194,15 @@ export async function runDataMigration(
         message: `Data migration "${options.migrationId}" for "${collection.name}" failed on ${failures.length} of ${rows.length} row(s); nothing was updated.`,
         fix: `Fix the transform so every output satisfies the current "${collection.name}" schema, then re-run. Failures: ${failures.map((f) => `${f.id}: ${f.reason}`).join(" | ")}`,
         details: { collection: collection.name, migrationId: options.migrationId, failures },
+      });
+    }
+
+    if (options.apply && options.mixedShapes === "stop" && unclear.length > 0) {
+      throw new GraftError({
+        code: "MIGRATION_FAILED",
+        message: `Data migration "${options.migrationId}" can't tell whether ${unclear.length} "${collection.name}" row(s) on "${branchId}" were already written in the new shape; nothing was updated.`,
+        fix: `Look at the rows, then say whether to "migrate" or "keep" them (--unclear-rows on graft merge, mixedShapes in code). Rows: ${unclear.slice(0, 10).join(", ")}${unclear.length > 10 ? ", …" : ""}`,
+        details: { collection: collection.name, migrationId: options.migrationId, rows: unclear },
       });
     }
 
@@ -166,11 +223,13 @@ export async function runDataMigration(
       });
     }
 
+    for (const { id, data } of updates) earlier?.set(id, data);
     return {
       collection: collection.name,
       rows: rows.length,
       changed: updates.length,
       unchanged,
+      ...(options.mixedShapes && { unclear }),
       applied: options.apply === true,
     };
   };

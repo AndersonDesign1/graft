@@ -22,6 +22,7 @@ import {
   compileStatic,
   notifyContentChange,
   resolveContained,
+  writingContent,
 } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import {
@@ -329,7 +330,12 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         // requireDb throws here, synchronously, as it always has; only the
         // Postgres code that resolves the scope loads on demand.
         const db = requireDb("Branch scope resolution", "");
-        scopePromise = import("@usegraft/db").then((pg) => pg.resolveBranchScope(db, branchId));
+        const resolving = import("@usegraft/db").then((pg) => pg.resolveBranchScope(db, branchId));
+        scopePromise = resolving;
+        // A failure isn't kept: the next search tries again.
+        resolving.catch(() => {
+          if (scopePromise === resolving) scopePromise = undefined;
+        });
       }
     }
     return scopePromise;
@@ -451,15 +457,17 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
           },
         };
       }
-      const doc = findDoc(contentDir, input.collection, collection, input.slug);
-      // Same containment as the read and the write: sourcePath comes from a
-      // directory scan, and a symlink in the content tree would point this
-      // unlink at a file outside it.
-      // Approved is not the same as safe: a deletion that would leave other
-      // documents pointing at nothing is refused before the file goes.
-      await checkRemoval({ contentDir, collections, paths: [doc.sourcePath] });
-      unlinkSync(resolveContained(contentDir, doc.sourcePath, { label: "document path" }));
-      const result = await projectContent([doc.sourcePath]);
+      const { doc, result } = await writingContent(contentDir, async () => {
+        const doc = findDoc(contentDir, input.collection, collection, input.slug);
+        // Same containment as the read and the write: sourcePath comes from a
+        // directory scan, and a symlink in the content tree would point this
+        // unlink at a file outside it.
+        // Approved is not the same as safe: a deletion that would leave other
+        // documents pointing at nothing is refused before the file goes.
+        await checkRemoval({ contentDir, collections, paths: [doc.sourcePath] });
+        unlinkSync(resolveContained(contentDir, doc.sourcePath, { label: "document path" }));
+        return { doc, result: await projectContent([doc.sourcePath]) };
+      });
       return {
         deleted: doc.sourcePath,
         branch: branchId,
@@ -493,7 +501,8 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
   /** Lazy asset store — content-only servers never pay for (or require) S3 config. */
   let storagePromise: Promise<Storage> | undefined;
   const getStorage = (): Promise<Storage> => {
-    storagePromise ??= (async () => {
+    if (storagePromise) return storagePromise;
+    const opening = (async () => {
       if (options.storage) {
         return typeof options.storage === "function" ? options.storage() : options.storage;
       }
@@ -515,7 +524,12 @@ function buildServer(options: GraftMcpOptions, register: RegisterTools): McpServ
         });
       }
     })();
-    return storagePromise;
+    storagePromise = opening;
+    // A failure isn't kept: the next upload tries again.
+    opening.catch(() => {
+      if (storagePromise === opening) storagePromise = undefined;
+    });
+    return opening;
   };
 
   const server = new McpServer({

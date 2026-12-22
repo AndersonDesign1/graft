@@ -22,11 +22,12 @@ import {
   assertBranchCreatable,
   assertBranchDroppable,
   neonBranchUrl,
+  registering,
   type BranchMeta,
 } from "./branch";
 import { createDb, type Database } from "./client";
 import { approvals, branches, dataRecords } from "./schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 const DEFAULT_API_URL = "https://console.neon.tech/api/v2";
 
@@ -243,16 +244,18 @@ export async function createNeonBranch(
       await fork.close();
     }
 
-    const [row] = await db
-      .insert(branches)
-      .values({
-        name: input.name,
-        parent: from,
-        backend: "neon",
-        endpointHost,
-        neonBranchId: created.branch.id,
-      })
-      .returning();
+    const [row] = await registering({ name: input.name, from }, () =>
+      db
+        .insert(branches)
+        .values({
+          name: input.name,
+          parent: from,
+          backend: "neon",
+          endpointHost,
+          neonBranchId: created.branch.id,
+        })
+        .returning(),
+    );
     if (!row) throw new Error("insert returned no row"); // unreachable; satisfies noUncheckedIndexedAccess
     return {
       name: row.name,
@@ -272,37 +275,42 @@ export async function createNeonBranch(
 /**
  * Drop a neon branch: registry guards, Neon API delete (branch + endpoint),
  * then the registry row. A branch already gone on the Neon side (404) still
- * gets its registry row removed — the registry converges on reality.
+ * gets its registry row removed — the registry converges on reality. The row
+ * stays locked throughout, so no child can be forked from it meanwhile.
  */
 export async function dropNeonBranch(
   db: Database,
   name: string,
   config: NeonConfig,
 ): Promise<void> {
-  const meta = await assertBranchDroppable(db, name);
-  if (meta.backend !== "neon") {
-    throw new GraftError({
-      code: "BRANCH_INVALID",
-      message: `Branch "${name}" is an overlay branch, and dropNeonBranch only handles neon branches.`,
-      fix: "Use dropBranch (graft branch drop routes automatically).",
-      details: { name },
-    });
-  }
-
-  if (meta.neonBranchId) {
-    try {
-      const dropped = await neonApi<{ operations?: NeonOperation[] }>(
-        config,
-        "DELETE",
-        `/projects/${config.projectId}/branches/${meta.neonBranchId}`,
-      );
-      await waitForOperations(config, dropped.operations);
-    } catch (error) {
-      const status =
-        error instanceof GraftError ? (error.details as { status?: number })?.status : undefined;
-      if (status !== 404) throw error; // already gone on the Neon side → converge
+  await db.transaction(async (tx) => {
+    // The transaction sits idle while Neon deletes the branch.
+    await tx.execute(sql`set local idle_in_transaction_session_timeout = 0`);
+    const meta = await assertBranchDroppable(tx, name);
+    if (meta.backend !== "neon") {
+      throw new GraftError({
+        code: "BRANCH_INVALID",
+        message: `Branch "${name}" is an overlay branch, and dropNeonBranch only handles neon branches.`,
+        fix: "Use dropBranch (graft branch drop routes automatically).",
+        details: { name },
+      });
     }
-  }
 
-  await db.delete(branches).where(eq(branches.name, name));
+    if (meta.neonBranchId) {
+      try {
+        const dropped = await neonApi<{ operations?: NeonOperation[] }>(
+          config,
+          "DELETE",
+          `/projects/${config.projectId}/branches/${meta.neonBranchId}`,
+        );
+        await waitForOperations(config, dropped.operations);
+      } catch (error) {
+        const status =
+          error instanceof GraftError ? (error.details as { status?: number })?.status : undefined;
+        if (status !== 404) throw error; // already gone on the Neon side → converge
+      }
+    }
+
+    await tx.delete(branches).where(eq(branches.name, name));
+  });
 }

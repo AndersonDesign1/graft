@@ -6,6 +6,7 @@
 import {
   compile,
   notifyContentChange,
+  writingContent,
   type CompileResult,
   type ContentChangeListener,
   type ContentStore,
@@ -1047,15 +1048,20 @@ const ROUTES: readonly Route[] = [
     handle: async ({ options, id }) => {
       assertRevertible(options, id);
       const row = await requireCompilation(options, id);
-      const changed = await revertContentTo(options.contentDir, row.gitSha as string);
-      // Recompile only after the files landed, so the index can never describe
-      // content that failed to write.
-      const result = await compile({
-        contentDir: options.contentDir,
-        collections: options.collections,
-        db: requireDatabase(options, "The compile history"),
-        mdxTrust: options.mdxTrust,
-        branchId: row.branchId,
+      // In turn with saves: one landing after the check for uncommitted work
+      // would be overwritten by the checkout.
+      const { changed, result } = await writingContent(options.contentDir, async () => {
+        const changed = await revertContentTo(options.contentDir, row.gitSha as string);
+        // Recompile only after the files landed, so the index can never describe
+        // content that failed to write.
+        const result = await compile({
+          contentDir: options.contentDir,
+          collections: options.collections,
+          db: requireDatabase(options, "The compile history"),
+          mdxTrust: options.mdxTrust,
+          branchId: row.branchId,
+        });
+        return { changed, result };
       });
       // The files now match the compilation's commit, not HEAD (which compile
       // records), so the app is told the SHA the content was restored to.

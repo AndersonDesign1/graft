@@ -27,8 +27,11 @@ export interface BundledMigration {
   statements: string[];
 }
 
-/** One key for every caller: `hashtext` is stable, so the lock is the same across versions. */
-const LOCK_KEY = "graft-schema-migrations";
+/**
+ * One key for every caller, `runMigrations` included: `hashtext` is stable, so
+ * the lock is the same across versions.
+ */
+export const SCHEMA_MIGRATION_LOCK = "graft-schema-migrations";
 
 /**
  * Apply every bundled migration newer than the database's last one. Returns
@@ -40,7 +43,7 @@ export async function runBundledMigrations(
 ): Promise<string[]> {
   try {
     return await sql.begin(async (tx) => {
-      await tx`select pg_advisory_xact_lock(hashtext(${LOCK_KEY}))`;
+      await tx`select pg_advisory_xact_lock(hashtext(${SCHEMA_MIGRATION_LOCK}))`;
       // Checked first rather than `if not exists`, which logs a notice on every start.
       const [ledger] = await tx<Array<{ found: string | null }>>`
         select to_regclass('drizzle.__drizzle_migrations')::text as found

@@ -17,7 +17,7 @@ import { readFrontmatter } from "@usegraft/mdx-safety/frontmatter";
 import { validateDocuments, type SourceFile } from "../compile";
 import { checkChangedDocuments } from "../references";
 import { gitBlobSha } from "./blob";
-import { assertBaseVersion } from "./conflict";
+import { assertBaseVersion, discardConflict } from "./conflict";
 import { normalisePath } from "./github/store";
 import type {
   ActivityEntry,
@@ -73,11 +73,16 @@ export class DatabaseStore implements ContentStore {
       changes: () => this.changes(),
       readPublished: (path) => this.readPublished(path),
       publish: (opts) => this.publish(opts),
-      discard: async (_actor, paths) =>
-        (await revisions()).discardDrafts(this.db, {
+      discard: async (_actor, paths, opts) => {
+        const result = await (
+          await revisions()
+        ).discardDrafts(this.db, {
           branchId: this.branchId,
           paths: paths.map(normalisePath),
-        }),
+          ...(opts?.expected ? { expected: opts.expected } : {}),
+        });
+        if (!result.ok) throw discardConflict(result.stale);
+      },
       reviews: () => this.reviews(),
     };
   }
@@ -136,9 +141,7 @@ export class DatabaseStore implements ContentStore {
       path: head.path,
       kind: kindOf(head),
       version: head.draft?.version ?? null,
-      // One shared draft per document: publishing it can never overwrite a
-      // newer live version, because there is no other way to change it.
-      conflict: false,
+      conflict: head.conflict,
     }));
   }
 
@@ -210,18 +213,21 @@ export class DatabaseStore implements ContentStore {
           options.expected && Object.hasOwn(options.expected, head.path)
             ? (options.expected[head.path] ?? null)
             : (head.draft?.version ?? null),
+        ...(options.resolve?.[head.path] ? { resolve: options.resolve[head.path] } : {}),
       })),
       actor: revisionActor(options.actor),
       // Checked against the documents live once the content lock is held, so
       // two publishes at once can't each pass against the state before the
-      // other: one deleting a category, one pointing a product at it.
-      index: (live) => this.indexChanges(heads, live),
+      // other: one deleting a category, one pointing a product at it. The
+      // drafts are the ones the lock holds, not the ones read above, so the
+      // index is built from the bytes that go live.
+      index: (live, publishing) => this.indexChanges(publishing, live),
       ...(options.message?.trim() ? { message: options.message.trim() } : {}),
     });
     if (!result.ok) {
-      throw staleError(result.stale);
+      throw result.conflicts ? conflictError(result.conflicts) : staleError(result.stale);
     }
-    if (this.options.onPublished) {
+    if (this.options.onPublished && result.published.length > 0) {
       try {
         await this.options.onPublished(result.published);
       } catch (error) {
@@ -234,7 +240,9 @@ export class DatabaseStore implements ContentStore {
       mode,
       commit: null,
       published: result.published,
-      tookTheirs: [],
+      tookTheirs: heads
+        .map((head) => head.path)
+        .filter((path) => options.resolve?.[path] === "theirs"),
       changes: result.changes,
     };
   }
@@ -402,6 +410,16 @@ function defaultTitle(heads: HeadState[]): string {
         ?.replace(/\.mdx?$/, "") ?? head.path,
   );
   return names.length <= 3 ? `Review ${names.join(", ")}` : `Review ${names.length} documents`;
+}
+
+/** As the GitHub store reports it, so Studio and agents resolve both the same way. */
+function conflictError(paths: string[]): GraftError {
+  return new GraftError({
+    code: "CONTENT_CONFLICT",
+    message: `${paths.map((p) => `"${p}"`).join(", ")} was also changed on the live site since this draft began. Nothing was published.`,
+    fix: 'Publish again with a resolution per document: "mine" publishes the draft over the newer version, "theirs" keeps the published version and discards the draft.',
+    details: { conflicts: paths.map((path) => ({ path })) },
+  });
 }
 
 function staleError(stale: string[]): GraftError {

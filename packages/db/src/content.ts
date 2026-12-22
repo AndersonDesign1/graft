@@ -33,12 +33,21 @@ export interface ProjectOptions {
   pruneUnknown?: boolean;
 }
 
+/**
+ * Make a branch's index match `rows`. Pass a function to read the tree under
+ * the branch's content lock, so a save indexed meanwhile isn't undone by a
+ * compile that read the files before it.
+ */
 export async function projectBranchContent(
   db: Database,
-  rows: ContentInput[],
+  rows: ContentInput[] | (() => ContentInput[]),
   options: ProjectOptions = {},
 ): Promise<ChangeSet> {
-  return db.transaction((tx) => projectRows(tx, rows, options));
+  return db.transaction(async (tx) => {
+    if (typeof rows !== "function") return projectRows(tx, rows, options);
+    await lockContent(tx, options.branchId ?? "main");
+    return projectRows(tx, rows(), options);
+  });
 }
 
 /**
@@ -62,7 +71,8 @@ export async function projectPublishedContent(
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-async function projectRows(
+/** Make a branch's index match `rows`, inside a caller's transaction. */
+export async function projectRows(
   tx: Tx,
   rows: ContentInput[],
   options: ProjectOptions,

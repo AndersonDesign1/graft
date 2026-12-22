@@ -284,8 +284,15 @@ export async function compile(options: CompileOptions): Promise<CompileResult> {
   if (!fromDatabase) {
     const checks: ReadDocsOptions = { mdxTrust: options.mdxTrust };
     if (options.mdxScanCache) checks.mdxScanCache = options.mdxScanCache;
-    const docs = readDocs(options.contentDir, options.collections, checks);
-    const changes = await projectBranchContent(options.db, docs.map(indexRow), project);
+    let docs: ProjectedDoc[] = [];
+    const changes = await projectBranchContent(
+      options.db,
+      () => {
+        docs = readDocs(options.contentDir, options.collections, checks);
+        return docs.map(indexRow);
+      },
+      project,
+    );
     return { count: docs.length, docs, changes, gitSha };
   }
   // Read the published revisions and project them under the lock a publish
@@ -328,18 +335,21 @@ export interface CompileDocumentsOptions {
  * leaves the files as they were; this checks again what was written.
  */
 export async function compileDocuments(options: CompileDocumentsOptions): Promise<CompileResult> {
-  const written = new Map<string, string | null>();
-  for (const sourcePath of new Set(options.paths)) {
-    const full = resolveContained(options.contentDir, sourcePath, { label: "Content path" });
-    written.set(sourcePath, existsSync(full) ? readFileSync(full, "utf8") : null);
-  }
   const branchId = options.branchId ?? "main";
-  const docs = await checkChange({ ...options, branchId, changes: written });
+  let docs: ProjectedDoc[] = [];
   const gitSha = options.gitSha !== undefined ? options.gitSha : resolveGitSha(options.contentDir);
   const { projectDocuments } = await import("@usegraft/db");
   const changes = await projectDocuments(
     options.db,
-    { upserts: docs.map(indexRow), removals: [], paths: [...written.keys()] },
+    async (tx) => {
+      const written = new Map<string, string | null>();
+      for (const sourcePath of new Set(options.paths)) {
+        const full = resolveContained(options.contentDir, sourcePath, { label: "Content path" });
+        written.set(sourcePath, existsSync(full) ? readFileSync(full, "utf8") : null);
+      }
+      docs = await checkChange({ ...options, db: tx, branchId, changes: written });
+      return { upserts: docs.map(indexRow), removals: [], paths: [...written.keys()] };
+    },
     { branchId, gitSha },
   );
   return { count: docs.length, docs, changes, gitSha };
@@ -351,7 +361,7 @@ export interface CheckChangeOptions {
   /** Each file the change writes, with its new bytes, or null for one it deletes. */
   changes: ReadonlyMap<string, string | null>;
   /** The index to check against. Omitted, the documents in `contentDir` are read instead. */
-  db?: Database;
+  db?: Pick<Database, "select">;
   branchId?: string;
   mdxTrust?: MdxTrust;
 }
@@ -504,7 +514,7 @@ function onDisk(
   });
 }
 
-function indexRow(doc: ProjectedDoc) {
+export function indexRow(doc: ProjectedDoc) {
   return {
     collection: doc.collection,
     slug: doc.slug,

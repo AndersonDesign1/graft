@@ -509,6 +509,65 @@ describe("editor API on a local checkout", () => {
     expect((await call<DraftsDto>(handler, "GET", "/drafts")).json.changes).toEqual([]);
   });
 
+  it("discards only the draft the person was looking at", async () => {
+    const file = join(contentDir, "products", "wool-hat.mdx");
+    writeFileSync(file, product("Wool Hat", 2600, "active", "hats"));
+    const seen = (await call<DraftsDto>(handler, "GET", "/drafts")).json.changes[0];
+    writeFileSync(file, product("Wool Hat", 2700, "active", "hats"));
+    const discard = (version: string | null | undefined) =>
+      call<{ error: string }>(handler, "POST", "/drafts/discard", {
+        paths: ["products/wool-hat.mdx"],
+        expected: { "products/wool-hat.mdx": version },
+      });
+    const refused = await discard(seen?.version);
+    expect([refused.status, refused.json.error]).toEqual([409, "CONTENT_CONFLICT"]);
+    expect(readFileSync(file, "utf8")).toContain("2700");
+
+    const now = (await call<DraftsDto>(handler, "GET", "/drafts")).json.changes[0];
+    expect((await discard(now?.version)).status).toBe(200);
+    expect(readFileSync(file, "utf8")).toContain("2500");
+  });
+
+  it("checks a deletion against the save before it, not beside it", async () => {
+    const { checkRemoval } = await import("@usegraft/compiler");
+    const file = join(contentDir, "products", "linen-shirt.mdx");
+    const opened = await call<EntryDto>(
+      handler,
+      "GET",
+      "/entry?collection=products&slug=linen-shirt",
+    );
+    let removing: Promise<unknown> | undefined;
+    let checked!: () => void;
+    const removalChecked = new Promise<void>((resolve) => {
+      checked = resolve;
+    });
+    let seenByRemoval = "";
+    vi.mocked(checkRemoval).mockImplementationOnce(async () => {
+      seenByRemoval = readFileSync(file, "utf8");
+      checked();
+    });
+    // While the save is being checked, someone deletes the entry it now names.
+    vi.mocked(checkChange).mockImplementationOnce(async () => {
+      removing = call(handler, "DELETE", "/entry", { collection: "products", slug: "old-shirt" });
+      // Time for the deletion to reach its own check, if nothing holds it: a
+      // few requests that read the folder and git the same way.
+      const reads = async (): Promise<void> => {
+        for (let i = 0; i < 5; i += 1) await call(handler, "GET", "/drafts");
+      };
+      await Promise.race([removalChecked, reads()]);
+      return [];
+    });
+    const saved = await call(handler, "PUT", "/entry", {
+      collection: "products",
+      slug: "linen-shirt",
+      data: { ...opened.json.data, category: "old-shirt" },
+      baseVersion: opened.json.version,
+    });
+    expect(saved.status).toBe(200);
+    await removing;
+    expect(seenByRemoval).toContain("category: old-shirt");
+  });
+
   it("sets one field on many entries as drafts, and reports the ones it can't save", async () => {
     // Whichever compile the save path uses is the mocked one.
     const compiler: Record<string, unknown> = await import("@usegraft/compiler");

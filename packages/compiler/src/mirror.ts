@@ -46,68 +46,115 @@ export type MirrorResult =
 /** Commit whatever was published since the last run. */
 export async function mirrorToGit(options: MirrorOptions): Promise<MirrorResult> {
   const branch = options.branchId ?? "main";
-  const {
-    liveVersions,
-    mirroredVersions,
-    publishedFiles,
-    readHeads,
-    recordMirrored,
-    withMirrorLock,
-  } = await import("@usegraft/db");
-  const result = await withMirrorLock(options.db, branch, async (tx) => {
+  const { liveVersions, mirroredVersions, withMirrorLock } = await import("@usegraft/db");
+  /** What earlier rounds of this run sent, so one GitHub is holding is not sent forever. */
+  const sent = new Map<string, string | null>();
+  let result: MirrorResult | undefined;
+  for (;;) {
+    const round = await withMirrorLock(options.db, branch, (tx) => mirrorOnce(tx, branch, options));
+    // Whoever holds the lock looks again once it lets go, as below.
+    if (!round) return result ?? { status: "busy" };
+    result = result ? combine(result, round.result) : round.result;
+    for (const { path, version } of round.changed) sent.set(path, version);
+    // A publish that landed while this held the lock was told "busy" and left
+    // to this run. It committed before it asked, so it shows up here.
     const [live, mirrored] = await Promise.all([
-      liveVersions(tx, branch),
-      mirroredVersions(tx, branch),
+      liveVersions(options.db, branch),
+      mirroredVersions(options.db, branch),
     ]);
-    const changed = [...live.entries()]
+    const missed = outstanding(live, mirrored).filter(
+      (path) => !sent.has(path) || sent.get(path) !== live.get(path),
+    );
+    if (missed.length === 0) return result;
+  }
+}
+
+interface MirrorRound {
+  result: Exclude<MirrorResult, { status: "busy" }>;
+  changed: Array<{ path: string; version: string | null }>;
+}
+
+type MirrorTx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Paths whose live version is not the one the mirror last committed, in order. */
+function outstanding(
+  live: ReadonlyMap<string, string | null>,
+  mirrored: ReadonlyMap<string, string | null>,
+): string[] {
+  return (
+    [...live.entries()]
       .filter(([path, version]) => mirrored.get(path) !== version)
       // A path never mirrored and deleted before the first run was never in git.
       .filter(([path, version]) => !(version === null && !mirrored.has(path)))
-      .map(([path, version]) => ({ path, version }))
-      .sort((a, b) => a.path.localeCompare(b.path));
-    if (changed.length === 0) return { status: "up-to-date" } as const;
+      .map(([path]) => path)
+      .sort((a, b) => a.localeCompare(b))
+  );
+}
 
-    const raws = new Map((await publishedFiles(tx, branch)).map((file) => [file.path, file.raw]));
-    const heads = new Map(
-      (await readHeads(tx, branch, { paths: changed.map((c) => c.path) })).map((head) => [
-        head.path,
-        head,
-      ]),
-    );
-    const lines = changed.map(({ path, version }) => {
-      const who = heads.get(path)?.published?.actorName;
-      return `- ${version === null ? "Delete" : "Update"} ${path}${who ? ` (${who})` : ""}`;
-    });
-    const message = [
-      changed.length === 1
-        ? `content: ${changed[0]?.version === null ? "delete" : "update"} ${changed[0]?.path}`
-        : `content: ${changed.length} changes published in Graft`,
-      "",
-      "Published from the database. The site already serves these changes.",
-      "",
-      ...lines,
-    ].join("\n");
+/** One pass over what is live, inside the mirror lock. */
+async function mirrorOnce(
+  tx: MirrorTx,
+  branch: string,
+  options: MirrorOptions,
+): Promise<MirrorRound> {
+  const { liveVersions, mirroredVersions, readHeads, recordMirrored } =
+    await import("@usegraft/db");
+  const mirrored = await mirroredVersions(tx, branch);
+  const paths = outstanding(await liveVersions(tx, branch), mirrored);
+  // Bytes, version and author come from this one read. A publish can land at
+  // any moment, and a version read apart from its bytes would be recorded
+  // against the wrong ones, which later reads as up to date.
+  const changed = (await readHeads(tx, branch, { paths })).flatMap(({ path, published }) =>
+    published && published.version !== mirrored.get(path)
+      ? [{ path, raw: published.raw, version: published.version, who: published.actorName }]
+      : [],
+  );
+  if (changed.length === 0) return { result: { status: "up-to-date" }, changed };
 
-    const committed = await options.github.commitFiles(
-      changed.map(({ path, version }) => ({
-        path,
-        raw: version === null ? null : (raws.get(path) ?? null),
-      })),
-      { message, via: options.via ?? "commit" },
+  const lines = changed.map(
+    ({ path, version, who }) =>
+      `- ${version === null ? "Delete" : "Update"} ${path}${who ? ` (${who})` : ""}`,
+  );
+  const message = [
+    changed.length === 1
+      ? `content: ${changed[0]?.version === null ? "delete" : "update"} ${changed[0]?.path}`
+      : `content: ${changed.length} changes published in Graft`,
+    "",
+    "Published from the database. The site already serves these changes.",
+    "",
+    ...lines,
+  ].join("\n");
+
+  const committed = await options.github.commitFiles(
+    changed.map(({ path, raw }) => ({ path, raw })),
+    { message, via: options.via ?? "commit" },
+  );
+  // A pull request still waiting on checks or a review hasn't put anything
+  // in git yet. Left unrecorded, the next run tries again, on the same
+  // pull request.
+  if (committed.merged) {
+    await recordMirrored(
+      tx,
+      branch,
+      changed.map(({ path, version }) => ({ path, version })),
+      committed.commit?.sha ?? null,
     );
-    // A pull request still waiting on checks or a review hasn't put anything
-    // in git yet. Left unrecorded, the next run tries again, on the same
-    // pull request.
-    if (committed.merged) {
-      await recordMirrored(tx, branch, changed, committed.commit?.sha ?? null);
-    }
-    return {
+  }
+  return {
+    result: {
       status: "mirrored",
       paths: changed.map((c) => c.path),
       commit: committed.commit,
       merged: committed.merged,
       ...(committed.review ? { review: committed.review } : {}),
-    } as const;
-  });
-  return result ?? { status: "busy" };
+    },
+    changed,
+  };
+}
+
+/** Two rounds of one run as one result: every path, and the latest commit. */
+function combine(before: MirrorResult, after: MirrorRound["result"]): MirrorResult {
+  if (after.status !== "mirrored") return before;
+  if (before.status !== "mirrored") return after;
+  return { ...after, paths: [...new Set([...before.paths, ...after.paths])].sort() };
 }

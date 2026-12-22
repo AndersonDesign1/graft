@@ -129,4 +129,25 @@ describe("localDrafts", { timeout: 30_000 }, () => {
     expect(await drafts.changes(actor)).toEqual([]);
     expect(existsSync(join(content, "docs", "draft.mdx"))).toBe(false);
   });
+
+  it("keeps a draft that was saved again after the person looked, and discards nothing", async () => {
+    const content = init(true);
+    const kept = join(content, "docs", "kept.mdx");
+    writeFileSync(kept, "# Kept, edited\n");
+    writeFileSync(join(content, "docs", "new.mdx"), "# New\n");
+    const seen = {
+      "docs/kept.mdx": gitBlobSha("# Kept, edited\n"),
+      "docs/new.mdx": gitBlobSha("# New\n"),
+    };
+    writeFileSync(kept, "# Kept, edited by someone else\n");
+    const drafts = localDrafts(content);
+    await expect(
+      drafts.discard(actor, Object.keys(seen), { expected: seen }),
+    ).rejects.toMatchObject({ code: "CONTENT_CONFLICT" });
+    expect((await drafts.changes(actor)).map((change) => change.path)).toEqual(Object.keys(seen));
+
+    const current = { ...seen, "docs/kept.mdx": gitBlobSha("# Kept, edited by someone else\n") };
+    await drafts.discard(actor, Object.keys(current), { expected: current });
+    expect(await drafts.changes(actor)).toEqual([]);
+  });
 });

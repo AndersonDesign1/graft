@@ -10,34 +10,35 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, unlinkSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import type { DraftChange, DraftWorkflow, PublishResult, StoredFile } from "@usegraft/compiler";
-import { gitBlobSha } from "@usegraft/compiler";
+import { assertDiscardable, gitBlobSha } from "@usegraft/compiler";
 import { commitChanges, git, gitRaw, readChanges, safeContentPath } from "../git";
+
+async function changesOnDisk(contentDir: string): Promise<DraftChange[]> {
+  const status = await readChanges(contentDir);
+  // A draft's version is its bytes on disk; null is reserved for a deletion.
+  const versionOf = (path: string): Promise<string | null> =>
+    fileBlobSha(safeContentPath(contentDir, path));
+  const out: DraftChange[] = [];
+  for (const file of status.files) {
+    if (file.status === "renamed") {
+      out.push({
+        path: file.path,
+        kind: "added",
+        version: await versionOf(file.path),
+        conflict: false,
+      });
+      if (file.from) out.push({ path: file.from, kind: "deleted", version: null, conflict: false });
+      continue;
+    }
+    const version = file.status === "deleted" ? null : await versionOf(file.path);
+    out.push({ path: file.path, kind: file.status, version, conflict: false });
+  }
+  return out.sort((a, b) => a.path.localeCompare(b.path));
+}
 
 export function localDrafts(contentDir: string): DraftWorkflow {
   return {
-    async changes(): Promise<DraftChange[]> {
-      const status = await readChanges(contentDir);
-      // A draft's version is its bytes on disk; null is reserved for a deletion.
-      const versionOf = (path: string): Promise<string | null> =>
-        fileBlobSha(safeContentPath(contentDir, path));
-      const out: DraftChange[] = [];
-      for (const file of status.files) {
-        if (file.status === "renamed") {
-          out.push({
-            path: file.path,
-            kind: "added",
-            version: await versionOf(file.path),
-            conflict: false,
-          });
-          if (file.from)
-            out.push({ path: file.from, kind: "deleted", version: null, conflict: false });
-          continue;
-        }
-        const version = file.status === "deleted" ? null : await versionOf(file.path);
-        out.push({ path: file.path, kind: file.status, version, conflict: false });
-      }
-      return out.sort((a, b) => a.path.localeCompare(b.path));
-    },
+    changes: () => changesOnDisk(contentDir),
 
     async readPublished(path: string): Promise<StoredFile | null> {
       safeContentPath(contentDir, path);
@@ -80,7 +81,13 @@ export function localDrafts(contentDir: string): DraftWorkflow {
       };
     },
 
-    async discard(_actor, paths): Promise<void> {
+    async discard(_actor, paths, options): Promise<void> {
+      if (options?.expected) {
+        const versions = new Map(
+          (await changesOnDisk(contentDir)).map((change) => [change.path, change.version]),
+        );
+        assertDiscardable(paths, options.expected, (path) => versions.get(path));
+      }
       const status = await readChanges(contentDir);
       const byPath = new Map(status.files.map((file) => [file.path, file]));
       const restore: string[] = [];

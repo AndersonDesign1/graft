@@ -59,7 +59,7 @@ without another call.
 | `put_asset` | `content:write` | Uploads a binary for `field.asset` |
 | `list_drafts` | none | Hosted on GitHub only. This connection's unpublished changes |
 | `publish_drafts` | `content:write` | Hosted on GitHub only. A pull request, or a commit with `content:publish` |
-| `discard_drafts` | `content:write` | Hosted on GitHub only. Throws unpublished changes away |
+| `discard_drafts` | `content:write` | Hosted on GitHub only. Throws unpublished changes away. Send `expected` with the versions from `list_drafts`, and a draft saved since is kept |
 
 ### write_content
 

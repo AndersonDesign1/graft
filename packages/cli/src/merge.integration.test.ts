@@ -260,4 +260,72 @@ describe.skipIf(!runIntegration)("graft merge end to end", () => {
     },
     TEST_TIMEOUT,
   );
+
+  it(
+    "runs the target's newer data migrations on the branch's rows before moving them",
+    async () => {
+      await handle.sql`delete from migrations_applied where migration_id = '0003-ghost'`;
+      // The target applied this one after the branch was created, so the
+      // branch's row has never been through it.
+      await handle.sql`delete from migrations_applied
+        where branch_id = ${SRC} and migration_id = '0002-lowercase-emails'`;
+      await handle.db.insert(dataRecords).values({
+        branchId: SRC,
+        collection: "submissions",
+        data: { email: "CY@Example.com" },
+      });
+      const merge = { cwd: projectDir, branch: SRC, into: TARGET };
+      // The row fits the schema as it is, so it could also be one the branch's
+      // new code wrote. A merge doesn't guess.
+      expect(await mergeCommand(merge)).toMatchObject({
+        caughtUp: ["0002-lowercase-emails"],
+        unclearRows: [expect.any(String)],
+        dataMoved: 1,
+      });
+      await expect(mergeCommand({ ...merge, apply: true })).rejects.toMatchObject({
+        code: "MIGRATION_FAILED",
+        fix: expect.stringContaining("--unclear-rows"),
+      });
+      const waiting = await handle.sql`select data->>'email' as email from data_records
+        where branch_id = ${SRC}`;
+      expect(waiting.map((row) => row.email)).toEqual(["CY@Example.com"]);
+
+      expect(await mergeCommand({ ...merge, apply: true, unclearRows: "migrate" })).toMatchObject({
+        replayed: [],
+        caughtUp: ["0002-lowercase-emails"],
+        dataMoved: 1,
+      });
+      const rows = await handle.sql`select data->>'email' as email from data_records
+        where branch_id = ${TARGET} order by 1`;
+      expect(rows.map((row) => row.email)).toEqual([
+        "ada@example.com",
+        "bob@example.com",
+        "cy@example.com",
+      ]);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it("refuses an --unclear-rows it doesn't know", async () => {
+    await expect(
+      mergeCommand({ cwd: projectDir, branch: SRC, into: TARGET, unclearRows: "maybe" }),
+    ).rejects.toMatchObject({ code: "USAGE_INVALID" });
+  });
+
+  it(
+    "leaves rows alone when the target's migration is older than the branch",
+    async () => {
+      await handle.sql`delete from migrations_applied where branch_id = ${SRC}`;
+      await handle.sql`update migrations_applied set applied_at = now() - interval '1 day'
+        where branch_id = ${TARGET}`;
+      await handle.db.insert(dataRecords).values({
+        branchId: SRC,
+        collection: "submissions",
+        data: { email: "Di@Example.com" },
+      });
+      const result = await mergeCommand({ cwd: projectDir, branch: SRC, into: TARGET });
+      expect(result.caughtUp).toEqual([]);
+    },
+    TEST_TIMEOUT,
+  );
 });

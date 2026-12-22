@@ -6,10 +6,28 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, field } from "@usegraft/core";
-import { createDb, runMigrations, type DbHandle } from "@usegraft/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createDb, importPublished, runMigrations, type DbHandle } from "@usegraft/db";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { compile } from "../compile";
+import { gitBlobSha } from "./blob";
 import { DatabaseStore } from "./database";
+
+/** Run once, right after the code under test first reads what is live. */
+const race = vi.hoisted(() => ({ afterRead: null as (() => Promise<void>) | null }));
+vi.mock("@usegraft/db", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@usegraft/db")>();
+  const then = async <T>(read: Promise<T>): Promise<T> => {
+    const result = await read;
+    const next = race.afterRead;
+    race.afterRead = null;
+    await next?.();
+    return result;
+  };
+  return {
+    ...real,
+    readHeads: (...args: Parameters<typeof real.readHeads>) => then(real.readHeads(...args)),
+  };
+});
 
 try {
   const here = fileURLToPath(new URL(".", import.meta.url));
@@ -344,5 +362,59 @@ describe.skipIf(!runIntegration)("DatabaseStore (integration)", () => {
     expect(result.count).toBe(1);
     expect(result.gitSha).toBeNull();
     expect(await liveSlugs()).toEqual(["one"]);
+  });
+
+  it("indexes the draft that goes live, not the one read before the lock", async () => {
+    const [x, y] = [post("X"), post("Y")];
+    await store.write("posts/a.mdx", x, { actor: ana });
+    await store.write("posts/a.mdx", y, { actor: ana });
+    // Ana undoes Y while the publish of X, which was reviewed, is starting.
+    race.afterRead = async () => {
+      await store.write("posts/a.mdx", x, { actor: ana });
+    };
+    const expected = { "posts/a.mdx": gitBlobSha(x) };
+    await store.drafts.publish({ actor: ana, paths: ["posts/a.mdx"], expected });
+    expect((await store.read("posts/a.mdx"))?.raw).toBe(x);
+    const rows = await handle.sql`select data->>'title' as title from content_index
+      where branch_id = ${BRANCH} and not deleted`;
+    expect(rows.map((row) => row.title)).toEqual(["X"]);
+  });
+
+  it("asks which version to keep when the live one changed after the draft began", async () => {
+    const path = "posts/a.mdx";
+    await store.write(path, post("First"), { actor: ana });
+    await store.drafts.publish({ actor: ana, paths: [path] });
+    await store.write(path, post("Draft"), { actor: ana });
+    const pushed = post("Pushed");
+    await importPublished(handle.db, {
+      branchId: BRANCH,
+      files: [{ path, raw: pushed, version: gitBlobSha(pushed) }],
+      actor: ana,
+      replace: true,
+    });
+    expect((await store.drafts.changes(ana)).map((change) => change.conflict)).toEqual([true]);
+    await expect(store.drafts.publish({ actor: ana, paths: [path] })).rejects.toMatchObject({
+      code: "CONTENT_CONFLICT",
+      details: { conflicts: [{ path }] },
+    });
+    const kept = await store.drafts.publish({
+      actor: ana,
+      paths: [path],
+      resolve: { [path]: "theirs" },
+    });
+    expect(kept).toMatchObject({ published: [], tookTheirs: [path] });
+    expect((await store.read(path, ana))?.raw).toBe(pushed);
+  });
+
+  it("refuses to discard a draft saved since the person looked", async () => {
+    const path = "posts/a.mdx";
+    await store.write(path, post("Seen"), { actor: ana });
+    const expected = { [path]: gitBlobSha(post("Seen")) };
+    await store.write(path, post("Newer"), { actor: ana });
+    await expect(store.drafts.discard(ana, [path], { expected })).rejects.toMatchObject({
+      code: "CONTENT_CONFLICT",
+      details: { stale: [path] },
+    });
+    expect((await store.read(path, ana))?.raw).toBe(post("Newer"));
   });
 });

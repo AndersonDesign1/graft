@@ -11,10 +11,13 @@
  *      (updates + ledger row in one transaction, before any branch rows move);
  *      content migrations only record a ledger row — their file rewrites are
  *      already in the git tree being compiled.
- *   2. Apply data deltas: move the branch's data_records rows onto the target
+ *   2. Catch the branch's rows up: a data migration that ran on the target
+ *      after the branch was created never saw the rows the branch made, and
+ *      the target won't run it again, so it runs on the branch first.
+ *   3. Apply data deltas: move the branch's data_records rows onto the target
  *      (a branch's rows are exactly the rows created on it — data reads are
  *      exact-branch until the tombstone/inheritance decision lands).
- *   3. Recompile: project the working tree into the target's content_index.
+ *   4. Recompile: project the working tree into the target's content_index.
  *
  * `--apply` is the operator's consent, same contract as `graft migrate`.
  */
@@ -34,11 +37,17 @@ export interface MergeCommandOptions {
   into?: string;
   /** Execute the merge. Defaults to false — report the plan. */
   apply?: boolean;
+  /** For branch rows that may already have a newer migration's shape. Without it they stop the merge. */
+  unclearRows?: string;
 }
 
 export interface MergeCommandResult {
   /** Ledger ids replayed onto the target (in file order). */
   replayed: string[];
+  /** The target's data migrations run on the branch's rows before they moved. */
+  caughtUp: string[];
+  /** Ids of branch rows that could be in either shape, so --unclear-rows decides. */
+  unclearRows: string[];
   /** data_records rows moved (dry-run: rows that would move). */
   dataMoved: number;
   /** The recompile's ChangeSet (apply only). */
@@ -81,6 +90,16 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     });
   }
 
+  const { unclearRows } = options;
+  if (unclearRows !== undefined && unclearRows !== "migrate" && unclearRows !== "keep") {
+    throw new GraftError({
+      code: "USAGE_INVALID",
+      message: `--unclear-rows takes migrate or keep, not "${unclearRows}".`,
+      fix: "Pass --unclear-rows migrate to run the migration on those rows, or --unclear-rows keep to leave them as they are.",
+      details: { unclearRows },
+    });
+  }
+
   loadProjectEnv(options.cwd);
   const config = await loadConfig(findConfig(options.cwd));
   // A merge recompiles the git-merged working tree into the target, and in a
@@ -100,6 +119,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       listAppliedMigrations,
       recordAppliedMigration,
       countBranchRows,
+      dataCollections,
       moveDataRecords,
       copyDataRecords,
       resolveBranchHandle,
@@ -118,7 +138,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
 
   // Merging requires both ends registered (no tolerant fallback here — a typo
   // must not silently merge into a fresh overlay id).
-  await getBranch(control.db, options.branch).catch(async (e) => {
+  const branch = await getBranch(control.db, options.branch).catch(async (e) => {
     await control.close();
     throw e;
   });
@@ -150,18 +170,63 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     // rewritten content) actually happened.
     const discovered = await discoverMigrations(config.migrationsDir);
     const byId = new Map(discovered.map((m) => [m.id, m]));
-    const missing = pending.filter((row) => !byId.has(row.migrationId));
+    // Only those applied after the branch was created: its rows are the ones
+    // created on it, and by then the older migrations were part of the schema.
+    const collectionsWithRows = new Set(await dataCollections(src.db, srcWrite));
+    const catchUp = pendingLedgerRows(targetLedger, branchLedger).filter(
+      (row) =>
+        row.kind === "data" &&
+        row.appliedAt > branch.createdAt &&
+        collectionsWithRows.has(row.collection),
+    );
+    const missing = [...pending, ...catchUp].filter((row) => !byId.has(row.migrationId));
     if (missing.length > 0) {
       throw new GraftError({
         code: "MIGRATION_FAILED",
-        message: `The "${options.branch}" ledger references ${missing.length} migration(s) with no file in ${basename(config.migrationsDir)}/: ${missing.map((row) => row.migrationId).join(", ")}.`,
-        fix: "git-merge the branch first. The merged tree must contain the branch's migrations/ files (and its rewritten content) before `graft merge` replays the ledger.",
+        message: `This merge needs ${missing.length} migration(s) with no file in ${basename(config.migrationsDir)}/: ${missing.map((row) => row.migrationId).join(", ")}.`,
+        fix: "git-merge the branch first. The merged tree must contain both branches' migrations/ files (and their rewritten content) before `graft merge` replays the ledger.",
         details: { missing: missing.map((row) => row.migrationId) },
       });
     }
 
     const gitSha = resolveGitSha(config.projectDir);
     const replayed: string[] = [];
+
+    // The branch's own rows first. If one of them stops the merge, the target
+    // hasn't been touched.
+    const caughtUp: string[] = [];
+    const unclear = new Set<string>();
+    const branchRows = new Map<string, Record<string, unknown>>();
+    const targetRows = new Map<string, Record<string, unknown>>();
+    for (const row of catchUp) {
+      const migration = byId.get(row.migrationId)?.migration;
+      if (migration?.kind !== "data") continue;
+      const report = await runDataMigration({
+        db: src.db,
+        migration,
+        migrationId: row.migrationId,
+        branchId: srcWrite,
+        gitSha,
+        apply: options.apply,
+        // The branch's code may have had the new shape for a while: the Git
+        // merge brings it, and the migration file, before this runs.
+        mixedShapes: unclearRows ?? "stop",
+        earlier: branchRows,
+      });
+      const either = report.unclear ?? [];
+      for (const id of either) unclear.add(id);
+      console.log(
+        options.apply
+          ? `ran ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} updated, ${report.unchanged} unchanged`
+          : `would run ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} of ${report.rows} row(s)`,
+      );
+      if (either.length > 0 && !unclearRows) {
+        console.log(
+          `  ${either.length} of them may already have the new shape: ${either.join(", ")}\n  --apply stops there until you add --unclear-rows migrate or --unclear-rows keep`,
+        );
+      }
+      caughtUp.push(row.migrationId);
+    }
 
     // Replay BEFORE moving data rows: the branch's rows were already migrated
     // on the branch, so only the target's pre-existing rows need transforming.
@@ -179,6 +244,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
           branchId: targetWrite,
           gitSha,
           apply: options.apply,
+          earlier: targetRows,
         });
         console.log(
           options.apply
@@ -256,7 +322,14 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       );
     }
 
-    return { replayed, dataMoved, compiled, didApply: options.apply === true };
+    return {
+      replayed,
+      caughtUp,
+      unclearRows: [...unclear],
+      dataMoved,
+      compiled,
+      didApply: options.apply === true,
+    };
   };
 
   try {

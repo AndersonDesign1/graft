@@ -195,6 +195,18 @@ describe("GitHubStore: drafts", () => {
 `);
   });
 
+  it("refuses to discard a draft saved since the person looked", async () => {
+    const { store } = setup();
+    const path = "products/shirt.mdx";
+    const seen = await store.write(path, `${shirt}x\n`, { actor: ana });
+    await store.write(path, `${shirt}y\n`, { actor: ana });
+    const error = await caught(
+      store.drafts.discard(ana, [path], { expected: { [path]: seen.version } }),
+    );
+    expect(error.code).toBe("CONTENT_CONFLICT");
+    expect((await store.read(path, ana))?.raw).toBe(`${shirt}y\n`);
+  });
+
   it("rejects paths that leave the content directory", () => {
     expect(() => normalisePath("../.github/workflows/x.yml")).toThrow(GraftError);
     expect(() => normalisePath("products/../../x")).toThrow(GraftError);
@@ -284,6 +296,19 @@ describe("GitHubStore: publishing", () => {
       "content/products/sock.mdx",
     ]);
     expect(fake.log()[0]?.message).toBe("Publish products/sock, products/hat");
+  });
+
+  it("lets go of what it published while the rest stays a draft", async () => {
+    const { store } = setup();
+    const path = "products/shirt.mdx";
+    await store.write(path, `${shirt}ana\n`, { actor: ana });
+    await store.write("products/hat.mdx", `${hat}ana\n`, { actor: ana });
+    await store.drafts.publish({ actor: ana, paths: [path] });
+    await store.write(path, `${shirt}ben\n`, { actor: ben });
+    await store.drafts.publish({ actor: ben, paths: [path] });
+    // Ana's published shirt used to come back here as an unpublished conflict.
+    expect((await store.drafts.changes(ana)).map((c) => c.path)).toEqual(["products/hat.mdx"]);
+    expect((await store.read(path, ana))?.raw).toBe(`${shirt}ben\n`);
   });
 
   it("never reverts what production gained after the draft began", async () => {

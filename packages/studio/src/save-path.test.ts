@@ -105,8 +105,12 @@ describe("PUT /entry, on disk", () => {
 
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(docFiles()).toEqual(before);
-    // Nothing created anywhere above the content root either.
-    expect(readdirSync(dir).sort()).toEqual(["content"]);
+    // Nothing created anywhere above the content root either, but for the empty
+    // file that programs writing this folder take turns with.
+    const outside = readdirSync(dir, { recursive: true }).filter(
+      (path) => !String(path).startsWith("content"),
+    );
+    expect(outside.sort()).toEqual([".graft", join(".graft", "write.lock")]);
   });
 
   it("refuses executable MDX, and writes nothing", async () => {

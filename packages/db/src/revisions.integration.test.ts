@@ -43,6 +43,14 @@ const BRANCH = `it-revisions-${randomUUID().slice(0, 8)}`;
 const ana = { id: "ana@example.com", name: "Ana" };
 const ben = { id: "ben@example.com", name: "Ben" };
 
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve = (): void => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 const sha = (raw: string): string =>
   createHash("sha1")
     .update(`blob ${Buffer.byteLength(raw)}\0`)
@@ -596,5 +604,194 @@ describe.skipIf(!runIntegration)("database-sourced content (live)", () => {
     expect((await recentlyPublished(handle.db, BRANCH, 1)).map((r) => r.version)).toEqual([
       sha(doc("Two")),
     ]);
+  });
+
+  it("keeps the later of two edits when a draft began before a push", async () => {
+    const push = (raw: string, expected: string | null) =>
+      importPublished(handle.db, {
+        branchId: BRANCH,
+        files: [{ path: "posts/p.mdx", raw, version: sha(raw), expected }],
+        actor: ben,
+      });
+    const publishAna = (resolve?: "mine" | "theirs") =>
+      publishDrafts(handle.db, {
+        branchId: BRANCH,
+        drafts: [
+          {
+            path: "posts/p.mdx",
+            version: sha(doc("Ana, again")),
+            ...(resolve ? { resolve } : {}),
+          },
+        ],
+        actor: ana,
+        index: { upserts: [row("p", doc("Ana, again"))], removals: [] },
+      });
+    const live = async () => (await publishedFiles(handle.db, BRANCH)).map((file) => file.raw)[0];
+
+    await push(doc("First"), null);
+    await save("posts/p.mdx", doc("Ana"));
+    // Ben's edit is written over Ana's, so the draft's base is two steps back.
+    await save("posts/p.mdx", doc("Ana, again"), { actor: ben });
+    expect((await draftHeads(handle.db, BRANCH)).map((head) => head.conflict)).toEqual([false]);
+
+    await push(doc("Pushed"), sha(doc("First")));
+    expect((await draftHeads(handle.db, BRANCH)).map((head) => head.conflict)).toEqual([true]);
+    expect(await publishAna()).toEqual({ ok: false, stale: [], conflicts: ["posts/p.mdx"] });
+    expect(await live()).toBe(doc("Pushed"));
+
+    expect(await publishAna("theirs")).toMatchObject({ ok: true, published: [] });
+    expect(await live()).toBe(doc("Pushed"));
+    expect(await draftHeads(handle.db, BRANCH)).toEqual([]);
+
+    await save("posts/p.mdx", doc("Ana"));
+    await push(doc("Pushed again"), sha(doc("Pushed")));
+    await save("posts/p.mdx", doc("Ana, again"));
+    expect(await publishAna("mine")).toMatchObject({ ok: true, published: ["posts/p.mdx"] });
+    expect(await live()).toBe(doc("Ana, again"));
+  });
+
+  it("refuses to discard a draft someone saved after the person looked", async () => {
+    await save("posts/a.mdx", doc("Ana"));
+    await save("posts/b.mdx", doc("Other"));
+    const seen = { "posts/a.mdx": sha(doc("Ana")), "posts/b.mdx": sha(doc("Other")) };
+    await save("posts/a.mdx", doc("Ben"), { actor: ben });
+    const paths = ["posts/a.mdx", "posts/b.mdx"];
+    expect(await discardDrafts(handle.db, { branchId: BRANCH, paths, expected: seen })).toEqual({
+      ok: false,
+      stale: ["posts/a.mdx"],
+    });
+    expect((await draftHeads(handle.db, BRANCH)).map((head) => head.draft?.raw)).toEqual([
+      doc("Ben"),
+      doc("Other"),
+    ]);
+    const now = { ...seen, "posts/a.mdx": sha(doc("Ben")) };
+    expect(await discardDrafts(handle.db, { branchId: BRANCH, paths, expected: now })).toEqual({
+      ok: true,
+    });
+    expect(await draftHeads(handle.db, BRANCH)).toEqual([]);
+  });
+
+  it("withdraws a proposal that was undone, so a later publish doesn't answer it", async () => {
+    const publish = (raw: string) =>
+      publishDrafts(handle.db, {
+        branchId: BRANCH,
+        drafts: [{ path: "posts/a.mdx", version: sha(raw) }],
+        actor: ana,
+        index: { upserts: [row("a", raw)], removals: [] },
+      });
+    await save("posts/a.mdx", doc("Live"));
+    await publish(doc("Live"));
+    await save("posts/a.mdx", doc("Ben's proposal"), { actor: ben });
+    await createReview(handle.db, {
+      branchId: BRANCH,
+      paths: ["posts/a.mdx"],
+      title: "Ben's proposal",
+      actor: ben,
+    });
+    // Ben types it back to what is live: there is nothing left to approve.
+    await save("posts/a.mdx", doc("Live"), { actor: ben });
+    await save("posts/a.mdx", doc("Ana's own change"));
+    await publish(doc("Ana's own change"));
+    const [review] =
+      await handle.sql`select status from content_reviews where branch_id = ${BRANCH}`;
+    expect(review?.status).toBe("closed");
+  });
+
+  /**
+   * Hold a path's head row in a transaction of its own until `release`, and
+   * wait for `count` other sessions to be blocked behind it.
+   */
+  const holdHead = async (path: string) => {
+    const held = deferred();
+    const release = deferred();
+    const done = handle.sql.begin(async (tx) => {
+      await tx`select 1 from content_heads where branch_id = ${BRANCH} and path = ${path} for update`;
+      held.resolve();
+      await release.promise;
+    });
+    await held.promise;
+    const blocked = async (count: number) => {
+      for (;;) {
+        const [row] = await handle.sql`select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'
+            and query ilike '%content_heads%'`;
+        if (row?.n >= count) return;
+        await handle.sql`select pg_sleep(0.01)`;
+      }
+    };
+    return { release: () => release.resolve(), done, blocked };
+  };
+
+  it(
+    "locks documents in one order, so opposite selections wait instead of deadlocking",
+    async () => {
+      for (const path of ["posts/a.mdx", "posts/b.mdx"]) await save(path, doc(path));
+      const gate = await holdHead("posts/a.mdx");
+      const reviewing = createReview(handle.db, {
+        branchId: BRANCH,
+        paths: ["posts/a.mdx", "posts/b.mdx"],
+        title: "Both",
+        actor: ben,
+      });
+      await gate.blocked(1);
+      // Asked for b first, this used to lock b and then wait on a.
+      const discarding = discardDrafts(handle.db, {
+        branchId: BRANCH,
+        paths: ["posts/b.mdx", "posts/a.mdx"],
+      });
+      await gate.blocked(2);
+      const free = await handle.sql`select path from content_heads
+        where branch_id = ${BRANCH} and path = 'posts/b.mdx' for update skip locked`;
+      gate.release();
+      expect(free).toHaveLength(1);
+      expect((await reviewing).ok).toBe(true);
+      expect(await discarding).toEqual({ ok: true });
+      await gate.done;
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "saves a new entry whose draft is discarded at the same moment",
+    async () => {
+      await save("posts/n.mdx", doc("Ana"));
+      const gate = await holdHead("posts/n.mdx");
+      // First in line for the row, so the save behind it finds the row gone.
+      const discarding = discardDrafts(handle.db, { branchId: BRANCH, paths: ["posts/n.mdx"] });
+      await gate.blocked(1);
+      const saving = save("posts/n.mdx", doc("Ben"), { actor: ben });
+      await gate.blocked(2);
+      gate.release();
+      expect(await discarding).toEqual({ ok: true });
+      expect(await saving).toEqual({ ok: true, version: sha(doc("Ben")) });
+      expect((await readHead(handle.db, BRANCH, "posts/n.mdx"))?.draft?.raw).toBe(doc("Ben"));
+      await gate.done;
+    },
+    TEST_TIMEOUT,
+  );
+
+  it("imports nothing when the files would not make a valid index", async () => {
+    const file = (raw: string) => ({ path: "posts/a.mdx", raw, version: sha(raw) });
+    await expect(
+      importPublished(handle.db, {
+        branchId: BRANCH,
+        files: [file(doc("Broken"))],
+        actor: ana,
+        project: {
+          toRows: () => {
+            throw new Error("points at nothing");
+          },
+        },
+      }),
+    ).rejects.toThrow("points at nothing");
+    expect(await publishedFiles(handle.db, BRANCH)).toEqual([]);
+
+    const result = await importPublished(handle.db, {
+      branchId: BRANCH,
+      files: [file(doc("Good"))],
+      actor: ana,
+      project: { toRows: (files) => files.map((f) => row("a", f.raw)) },
+    });
+    expect(result).toMatchObject({ ok: true, changes: { added: ["posts/a"] } });
   });
 });

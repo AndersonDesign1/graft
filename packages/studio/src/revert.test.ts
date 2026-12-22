@@ -7,7 +7,7 @@
  * A path this misreads is a path it fails to protect, which is why the parser
  * is tested against real porcelain output rather than trusted by inspection.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -107,6 +107,17 @@ describe("revertContentTo", () => {
     expect(readFileSync(join(content, "home.mdx"), "utf8")).toBe("Version one.\n");
     expect(readFileSync(join(repo, "src", "app.ts"), "utf8")).toBe("export const v = 2;\n");
     expect(await git(repo, ["rev-parse", "HEAD"])).toBe(head);
+  });
+
+  it("takes away a page that commit did not have", async () => {
+    writeFileSync(join(content, "later.mdx"), "Added later.\n");
+    await commit("three");
+    expect((await revertContentTo(content, first)).sort()).toEqual([
+      "content/home.mdx",
+      "content/later.mdx",
+    ]);
+    expect(existsSync(join(content, "later.mdx"))).toBe(false);
+    expect(await git(repo, ["status", "--porcelain"])).toContain("D  content/later.mdx");
   });
 
   it("refuses when the content has uncommitted changes, and changes nothing", async () => {

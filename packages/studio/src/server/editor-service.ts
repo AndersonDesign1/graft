@@ -12,6 +12,7 @@ import {
   checkRemoval,
   fireDeployHooks,
   notifyContentChange,
+  type ContentChangeEvent,
   type ContentChangeListener,
   type ContentChangeNotice,
   composeDocument,
@@ -21,6 +22,7 @@ import {
   type DraftChange,
   type DraftWorkflow,
   type StoreActor,
+  writingContent,
 } from "@usegraft/compiler";
 import { GraftError, type ChangeSet } from "@usegraft/contracts";
 import type { AnyCollection } from "@usegraft/core";
@@ -206,14 +208,32 @@ export class EditorService {
     return [...entries, ...restored.filter((entry): entry is CatalogEntry => entry !== null)];
   }
 
-  /** Every file the entries use, and where: the media library's "Used in". */
+  /**
+   * Every file the entries use, and where: the media library's "Used in".
+   * An entry with unpublished changes counts twice, as it is being edited and
+   * as it is published: a draft that drops an image leaves it on the live
+   * site until the draft is published, so the file can't be deleted yet.
+   */
   async assetUses(actor: StoreActor): Promise<Map<string, AssetUseDto[]>> {
     const uses = new Map<string, AssetUseDto[]>();
+    const published = await Promise.all(
+      [...(await this.changeMap(actor)).values()]
+        .filter((change) => change.kind !== "added" && /\.mdx?$/.test(change.path))
+        .map(async ({ path }) => {
+          const file = await this.drafts.readPublished(path);
+          return file ? [parseEntry(path, file.raw)] : [];
+        }),
+    );
     for (const [name, collection] of Object.entries(this.options.collections)) {
       if (collection.authority === "db-authoritative") continue;
-      for (const entry of await this.entries(name, actor)) {
+      const live = published.flat().filter((entry) => entry.path.startsWith(`${name}/`));
+      for (const entry of [...(await this.entries(name, actor)), ...live]) {
         for (const ref of assetRefsIn(entry.data, "")) {
           const list = uses.get(ref.key) ?? [];
+          const counted = list.some(
+            (use) => use.collection === name && use.slug === entry.slug && use.field === ref.field,
+          );
+          if (counted) continue;
           list.push({
             collection: name,
             slug: entry.slug,
@@ -326,9 +346,12 @@ export class EditorService {
    * Only those files: recompiling the tree made one save of a 2,000-product
    * catalog take over a second. A remote draft is neither; the host rebuilds
    * on publish.
+   *
+   * Called inside `exclusive`; the caller tells the app once its turn is over,
+   * so a slow revalidate route doesn't hold up the next save.
    */
-  private async afterWrite(paths: string[]): Promise<ContentChangeNotice | undefined> {
-    if (this.remote) return undefined;
+  private async updateIndex(paths: string[]): Promise<ContentChangeEvent | undefined> {
+    if (this.remote || paths.length === 0) return undefined;
     const result = await compileIndex(this.options, {
       contentDir: this.options.contentDir,
       paths,
@@ -341,11 +364,26 @@ export class EditorService {
     });
     // No index at all: the file is the save, and there is nothing to refresh.
     if (!result) return undefined;
-    return notifyContentChange(this.options.onContentChange, {
+    return {
       branch: this.options.branchId,
       gitSha: result.gitSha ?? null,
       changes: result.changes,
-    });
+    };
+  }
+
+  private async tellApp(
+    event: ContentChangeEvent | undefined,
+  ): Promise<ContentChangeNotice | undefined> {
+    return event ? notifyContentChange(this.options.onContentChange, event) : undefined;
+  }
+
+  /**
+   * Check, write and index as one step. Locally two saves take turns: checked
+   * side by side, one could delete a category while the other pointed a
+   * product at it. A remote store has its own locks, and checks at publish.
+   */
+  private exclusive<T>(work: () => Promise<T>): Promise<T> {
+    return this.remote ? work() : writingContent(this.options.contentDir, work);
   }
 
   private async written(
@@ -353,9 +391,10 @@ export class EditorService {
     slug: string,
     path: string,
     version: string | null,
+    event: ContentChangeEvent | undefined,
     actor: StoreActor,
   ): Promise<SaveEntryResult> {
-    const refresh = await this.afterWrite([path]);
+    const refresh = await this.tellApp(event);
     const result = await this.result(name, slug, path, version, actor);
     return refresh ? { ...result, refresh } : result;
   }
@@ -377,9 +416,12 @@ export class EditorService {
    * kept unless the data actually changed.
    */
   async save(input: SaveInput, actor: StoreActor): Promise<SaveEntryResult> {
-    const path = await this.pathFor(input.collection, input.slug, actor);
-    const { version } = await this.put(input, path, actor);
-    return this.written(input.collection, input.slug, path, version, actor);
+    const { path, version, event } = await this.exclusive(async () => {
+      const path = await this.pathFor(input.collection, input.slug, actor);
+      const { version } = await this.put(input, path, actor);
+      return { path, version, event: await this.updateIndex([path]) };
+    });
+    return this.written(input.collection, input.slug, path, version, event, actor);
   }
 
   /**
@@ -476,6 +518,26 @@ export class EditorService {
         details: { selected: slugs.length, max: MAX_SET_FIELD },
       });
     }
+    const { saved, failed, event } = await this.exclusive(() =>
+      this.setFieldOn(input, slugs, actor),
+    );
+    const refresh = await this.tellApp(event);
+    return {
+      collection: input.collection,
+      field: input.field,
+      saved,
+      failed,
+      ...(refresh ? { refresh } : {}),
+    };
+  }
+
+  private async setFieldOn(
+    input: { collection: string; field: string; value: unknown },
+    slugs: string[],
+    actor: StoreActor,
+  ): Promise<
+    Pick<SetFieldResultDto, "saved" | "failed"> & { event: ContentChangeEvent | undefined }
+  > {
     // Paths for every slug from one listing, not one listing per entry.
     const changes = await this.changeMap(actor);
     const paths = new Map(
@@ -545,21 +607,26 @@ export class EditorService {
         fail(entry.slug, error);
       }
     }
-    const refresh =
-      saved.length > 0 ? await this.afterWrite(saved.map((entry) => entry.path)) : undefined;
-    return {
-      collection: input.collection,
-      field: input.field,
-      saved,
-      failed,
-      ...(refresh ? { refresh } : {}),
-    };
+    return { saved, failed, event: await this.updateIndex(saved.map((entry) => entry.path)) };
   }
 
   async create(
     input: { collection: string; slug?: string; data: Record<string, unknown>; body?: string },
     actor: StoreActor,
   ): Promise<SaveEntryResult> {
+    const { slug, path, version, event } = await this.exclusive(() => this.add(input, actor));
+    return this.written(input.collection, slug, path, version, event, actor);
+  }
+
+  private async add(
+    input: { collection: string; slug?: string; data: Record<string, unknown>; body?: string },
+    actor: StoreActor,
+  ): Promise<{
+    slug: string;
+    path: string;
+    version: string | null;
+    event: ContentChangeEvent | undefined;
+  }> {
     const collection = this.fileCollection(input.collection);
     // Slugs of entries deleted in this draft stay taken: reusing one would
     // put a new entry beside the pending deletion under the same address.
@@ -590,7 +657,7 @@ export class EditorService {
     parseDocument(raw, collection, path);
     await this.checkLocal(new Map([[path, raw]]));
     const { version } = await this.store.write(path, raw, { actor, baseVersion: null });
-    return this.written(input.collection, slug, path, version, actor);
+    return { slug, path, version, event: await this.updateIndex([path]) };
   }
 
   async remove(
@@ -598,22 +665,25 @@ export class EditorService {
     actor: StoreActor,
   ): Promise<SaveEntryResult> {
     this.fileCollection(input.collection);
-    const path = await this.pathFor(input.collection, input.slug, actor);
-    // Locally a deletion is live at once, so one that would leave other
-    // entries pointing at nothing is refused before the file goes, checked
-    // against the files. Hosted, the publish makes the same check.
-    if (!this.remote) {
-      await checkRemoval({
-        contentDir: this.options.contentDir,
-        collections: this.options.collections,
-        paths: [path],
+    const { path, event } = await this.exclusive(async () => {
+      const path = await this.pathFor(input.collection, input.slug, actor);
+      // Locally a deletion is live at once, so one that would leave other
+      // entries pointing at nothing is refused before the file goes, checked
+      // against the files. Hosted, the publish makes the same check.
+      if (!this.remote) {
+        await checkRemoval({
+          contentDir: this.options.contentDir,
+          collections: this.options.collections,
+          paths: [path],
+        });
+      }
+      await this.store.write(path, null, {
+        actor,
+        ...(input.baseVersion !== undefined ? { baseVersion: input.baseVersion } : {}),
       });
-    }
-    await this.store.write(path, null, {
-      actor,
-      ...(input.baseVersion !== undefined ? { baseVersion: input.baseVersion } : {}),
+      return { path, event: await this.updateIndex([path]) };
     });
-    return this.written(input.collection, input.slug, path, null, actor);
+    return this.written(input.collection, input.slug, path, null, event, actor);
   }
 
   async duplicate(
@@ -913,21 +983,30 @@ export class EditorService {
     });
   }
 
-  async discard(paths: string[], actor: StoreActor): Promise<ContentChangeNotice | undefined> {
+  /** `expected`: the draft version of each path the person saw. One saved since is kept. */
+  async discard(
+    paths: string[],
+    actor: StoreActor,
+    expected?: Record<string, string | null>,
+  ): Promise<ContentChangeNotice | undefined> {
+    const options = expected ? { expected } : {};
     if (this.remote) {
-      await this.drafts.discard(actor, paths);
+      await this.drafts.discard(actor, paths, options);
       return undefined;
     }
-    // Locally a discard puts files back at once, so it is checked like any
-    // write: each goes back to its committed bytes, or away if it was never
-    // committed, and a new category its products point at can't just vanish.
-    const touched = await discardedPaths(this.options.contentDir, paths);
-    const after = new Map<string, string | null>();
-    for (const path of touched)
-      after.set(path, (await this.drafts.readPublished(path))?.raw ?? null);
-    await this.checkLocal(after);
-    await this.drafts.discard(actor, paths);
-    return this.afterWrite(touched);
+    const event = await this.exclusive(async () => {
+      // Locally a discard puts files back at once, so it is checked like any
+      // write: each goes back to its committed bytes, or away if it was never
+      // committed, and a new category its products point at can't just vanish.
+      const touched = await discardedPaths(this.options.contentDir, paths);
+      const after = new Map<string, string | null>();
+      for (const path of touched)
+        after.set(path, (await this.drafts.readPublished(path))?.raw ?? null);
+      await this.checkLocal(after);
+      await this.drafts.discard(actor, paths, options);
+      return this.updateIndex(touched);
+    });
+    return this.tellApp(event);
   }
 }
 

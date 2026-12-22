@@ -108,6 +108,19 @@ function stringList(value: unknown): string[] {
     : [];
 }
 
+/**
+ * The draft version of each path the person was looking at. A string is a
+ * version; null is a deletion. Undefined when they sent none.
+ */
+function reviewed(value: unknown): Record<string, string | null> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string | null] =>
+      entry[1] === null || (typeof entry[1] === "string" && entry[1] !== ""),
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 function baseVersionOf(payload: Record<string, unknown>): {
   baseVersion?: string | null;
 } {
@@ -397,21 +410,12 @@ export const EDITOR_ROUTES: readonly Route[] = [
           if (choice === "mine" || choice === "theirs") resolve[path] = choice;
         }
       }
-      // The draft version of each path the person reviewed.
-      // A string is a version; null is a reviewed deletion.
-      const expected: Record<string, string | null> = {};
-      if (payload.expected && typeof payload.expected === "object") {
-        for (const [path, version] of Object.entries(payload.expected)) {
-          if (version === null || (typeof version === "string" && version !== "")) {
-            expected[path] = version;
-          }
-        }
-      }
+      const expected = reviewed(payload.expected);
       return Response.json(
         await service(ctx).publish(
           {
             paths: stringList(payload.paths),
-            ...(Object.keys(expected).length > 0 ? { expected } : {}),
+            ...(expected ? { expected } : {}),
             ...(typeof payload.message === "string" ? { message: payload.message } : {}),
             ...(Object.keys(resolve).length > 0 ? { resolve } : {}),
           },
@@ -427,7 +431,11 @@ export const EDITOR_ROUTES: readonly Route[] = [
     scope: "studio:write",
     handle: async (ctx) => {
       const payload = await body(ctx);
-      const refresh = await service(ctx).discard(stringList(payload.paths), actorOf(ctx));
+      const refresh = await service(ctx).discard(
+        stringList(payload.paths),
+        actorOf(ctx),
+        reviewed(payload.expected),
+      );
       return Response.json({
         discarded: stringList(payload.paths),
         ...(refresh ? { refresh } : {}),

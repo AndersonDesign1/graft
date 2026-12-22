@@ -31,7 +31,7 @@ import { createHash } from "node:crypto";
 import { GraftError } from "@usegraft/contracts";
 import { reviewReason, type ReviewRule } from "../../review-rule";
 import { gitBlobSha } from "../blob";
-import { assertBaseVersion } from "../conflict";
+import { assertBaseVersion, assertDiscardable } from "../conflict";
 import { trimChar } from "../trim";
 import type {
   ActivityEntry,
@@ -140,7 +140,7 @@ export class GitHubStore implements ContentStore {
       changes: (actor) => this.changes(actor),
       readPublished: (path) => this.readPublished(path),
       publish: (opts) => this.publish(opts),
-      discard: (actor, paths) => this.discard(actor, paths),
+      discard: (actor, paths, opts) => this.discard(actor, paths, opts?.expected),
       reviews: (actor) => this.reviews(actor),
     };
   }
@@ -502,11 +502,7 @@ export class GitHubStore implements ContentStore {
         }
       }
 
-      await this.settleDraft(options.actor, state, {
-        submitted: mode === "review" ? publishing : [],
-        adopt: tookTheirs,
-        published: mode === "direct" ? publishing : [],
-      });
+      await this.settleDraft(options.actor, state, requested);
 
       return {
         mode,
@@ -520,10 +516,15 @@ export class GitHubStore implements ContentStore {
     throw busy(requested[0] ?? "");
   }
 
-  private async discard(actor: StoreActor, paths: string[]): Promise<void> {
+  private async discard(
+    actor: StoreActor,
+    paths: string[],
+    expected?: Record<string, string | null>,
+  ): Promise<void> {
     const requested = [...new Set(paths.map(normalisePath))];
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const state = await this.state(actor);
+      assertDiscardable(requested, expected, (path) => state.mine.get(path));
       const dropping = requested.filter((path) => state.mine.has(path));
       if (dropping.length === 0 || state.draft === null) return;
       if (dropping.length === state.mine.size) {
@@ -566,47 +567,43 @@ export class GitHubStore implements ContentStore {
   }
 
   /**
-   * Tidy the draft after a publish. Best effort: correctness does not depend
-   * on it, so a lost race here costs a stale branch, not a wrong answer.
+   * Tidy the draft after a publish: it lets go of every path that was
+   * published, submitted, or dropped for production's version, by going back
+   * to base bytes. Holding production's own bytes instead would only look
+   * settled until production changed again. The path would then come back as
+   * a draft nobody wrote, in conflict with the newer version.
    *
-   * - Published directly: production now holds those bytes, so they drop out
-   *   of `mine` with no rewrite.
-   * - Submitted for review: the draft lets go of them (back to base bytes)
-   *   until the pull request merges.
-   * - Took theirs: the draft adopts production's bytes.
+   * A save can land first and move the draft. The draft is then read again,
+   * and a path that save rewrote is left alone.
    */
-  private async settleDraft(
-    actor: StoreActor,
-    before: DraftState,
-    plan: { submitted: string[]; adopt: string[]; published: string[] },
-  ): Promise<void> {
-    const branch = this.draftBranch(actor);
-    const draft = await this.client.getRef(branch);
-    if (draft === null || draft !== before.draft) return;
+  private async settleDraft(actor: StoreActor, before: DraftState, paths: string[]): Promise<void> {
+    const settled = new Map(paths.map((path) => [path, before.baseFiles.get(path) ?? null]));
+    const wasIn = (files: Files, path: string) => files.get(path) ?? null;
 
-    const settled = new Set([...plan.submitted, ...plan.adopt, ...plan.published]);
-    if ([...before.mine.keys()].every((path) => settled.has(path))) {
-      await this.clearDraft(actor, draft);
-      return;
+    let state = before;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) state = await this.state(actor);
+      const { draft, draftFiles } = state;
+      if (draft === null) return;
+      const untouched = [...settled].filter(
+        ([path]) => wasIn(draftFiles, path) === wasIn(before.draftFiles, path),
+      );
+      const settling = new Set(untouched.map(([path]) => path));
+      if ([...state.mine.keys()].every((path) => settling.has(path))) {
+        if (await this.clearDraft(actor, draft)) return;
+        continue;
+      }
+      const entries: TreeChange[] = untouched
+        .filter(([path, sha]) => wasIn(draftFiles, path) !== sha)
+        .map(([path, sha]) => ({ path, sha }));
+      if (entries.length === 0) return;
+      const commit = await this.commitOnto(draft, draftFiles, entries, {
+        parents: [draft],
+        message: "Draft: settle after publish",
+        author: authorOf(actor),
+      });
+      if (await this.client.fastForward(this.draftBranch(actor), commit)) return;
     }
-
-    const entries: TreeChange[] = [
-      ...plan.submitted.map((path) => ({
-        path,
-        sha: before.baseFiles.get(path) ?? null,
-      })),
-      ...plan.adopt.map((path) => ({
-        path,
-        sha: before.mainFiles.get(path) ?? null,
-      })),
-    ];
-    if (entries.length === 0) return;
-    const commit = await this.commitOnto(draft, before.draftFiles, entries, {
-      parents: [draft],
-      message: "Draft: settle after publish",
-      author: authorOf(actor),
-    });
-    await this.client.fastForward(branch, commit);
   }
 
   /**

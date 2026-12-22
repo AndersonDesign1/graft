@@ -224,7 +224,15 @@ export async function projectStaticContent(
   mkdirSync(dirname(options.path), { recursive: true });
   const tmpPath = `${options.path}.tmp-${process.pid}`;
   const now = Date.now();
+  // A compile that was killed leaves its file behind, and process ids come
+  // round again: in a container every compile can be the same one.
+  const removeTmp = (): void => {
+    rmSync(tmpPath, { force: true });
+    rmSync(`${tmpPath}-journal`, { force: true });
+  };
+  removeTmp();
   const db = new Database(tmpPath);
+  let written = false;
   try {
     db.exec(`
       CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -311,8 +319,10 @@ export async function projectStaticContent(
       now,
     );
     db.exec("COMMIT");
+    written = true;
   } finally {
     db.close();
+    if (!written) removeTmp();
   }
 
   // Replace the previous artifact atomically where the platform allows it.

@@ -587,6 +587,73 @@ describe("committing the bytes that were checked", { timeout: 60_000 }, () => {
     expect(git("status", "--porcelain", "--", "content/a.mdx")).toBe(" M content/a.mdx\n");
   });
 
+  it("keeps both of two commits made at the same moment", async () => {
+    writeFileSync(join(content, "a.mdx"), "# A, by Ana\n");
+    writeFileSync(join(content, "b.mdx"), "# B, by Ben\n");
+    await Promise.all([
+      commitChanges(content, { paths: ["a.mdx"], message: "Ana" }),
+      commitChanges(content, { paths: ["b.mdx"], message: "Ben" }),
+    ]);
+    expect(git("show", "HEAD:content/a.mdx")).toBe("# A, by Ana\n");
+    expect(git("show", "HEAD:content/b.mdx")).toBe("# B, by Ben\n");
+    expect(git("log", "-2", "--format=%s").trim().split("\n").sort()).toEqual(["Ana", "Ben"]);
+  });
+
+  // A shell script stands in for the terminal, which Windows runs differently.
+  it.skipIf(process.platform === "win32" /* the filter is a POSIX shell script */)(
+    "builds the commit again when a terminal commits underneath it",
+    async () => {
+      // git runs a clean filter while it stores the file: after Studio read
+      // HEAD, before it commits.
+      const script = join(repo, ".git", "race.sh");
+      writeFileSync(
+        script,
+        `#!/bin/sh
+if [ ! -e .git/raced ]; then
+  touch .git/raced
+  unset GIT_INDEX_FILE
+  printf '# B, from the terminal\\n' > content/b.mdx
+  git add content/b.mdx >&2
+  git commit -qm "From the terminal" >&2
+fi
+cat
+`,
+        { mode: 0o755 },
+      );
+      git("config", "filter.race.clean", ".git/race.sh");
+      writeFileSync(join(repo, ".git", "info", "attributes"), "a.mdx filter=race\n");
+      try {
+        writeFileSync(join(content, "a.mdx"), "# A, from Studio\n");
+        const result = await commitChanges(content, { paths: ["a.mdx"], message: "From Studio" });
+        expect(git("log", "-2", "--format=%s").trim().split("\n")).toEqual([
+          "From Studio",
+          "From the terminal",
+        ]);
+        expect(git("rev-parse", "HEAD").startsWith(result.shortSha)).toBe(true);
+        expect(git("show", "HEAD:content/b.mdx")).toBe("# B, from the terminal\n");
+        expect(git("show", "HEAD:content/a.mdx")).toBe("# A, from Studio\n");
+        expect(git("status", "--porcelain")).toBe("");
+      } finally {
+        rmSync(join(repo, ".git", "info", "attributes"));
+        git("config", "--unset", "filter.race.clean");
+      }
+    },
+  );
+
+  it("finishes a merge the terminal left open", async () => {
+    const before = git("rev-parse", "HEAD").trim();
+    git("checkout", "-q", "-b", "side");
+    writeFileSync(join(content, "side.mdx"), "# Side\n");
+    git("add", "-A");
+    git("commit", "-qm", "Side");
+    const side = git("rev-parse", "HEAD").trim();
+    git("checkout", "-q", "main");
+    git("merge", "--no-ff", "--no-commit", "-q", "side");
+    await commitChanges(content, { paths: ["side.mdx"], message: "Merge side" });
+    expect(git("log", "-1", "--format=%P").trim()).toBe(`${before} ${side}`);
+    expect(git("show", "HEAD:content/side.mdx")).toBe("# Side\n");
+  });
+
   it("commits in a repository with no commits yet", async () => {
     const fresh = mkdtempSync(join(tmpdir(), "graft-fresh-"));
     const run = (...args: string[]): string =>

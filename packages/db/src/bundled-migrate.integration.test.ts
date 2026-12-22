@@ -28,7 +28,7 @@ const ALL = BUNDLED_MIGRATIONS.map((migration) => migration.tag);
 describe.skipIf(!runIntegration)("runBundledMigrations (live)", () => {
   const url = process.env.DATABASE_URL as string;
   const admin = runIntegration ? postgres(url, { ...pgOptions(url), max: 1 }) : undefined;
-  const names = [1, 2].map(() => `graft_it_${randomUUID().replace(/-/g, "").slice(0, 12)}`);
+  const names = [1, 2, 3].map(() => `graft_it_${randomUUID().replace(/-/g, "").slice(0, 12)}`);
   const urlOf = (name: string) => Object.assign(new URL(url), { pathname: `/${name}` }).toString();
   const handles: DbHandle[] = [];
 
@@ -67,6 +67,22 @@ describe.skipIf(!runIntegration)("runBundledMigrations (live)", () => {
       const ledger = (db: DbHandle) =>
         db.sql`select hash, created_at::text as created_at from drizzle.__drizzle_migrations order by id`;
       expect(await ledger(handles[0] as DbHandle)).toEqual(await ledger(handle));
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "lets every way of migrating start together on an empty database",
+    async () => {
+      const fresh = urlOf(names[2] as string);
+      const handle = createHyperdriveDb(fresh);
+      handles.push(handle);
+      const runs = await Promise.all([
+        runMigrations(fresh).then((run) => run.applied),
+        runMigrations(fresh).then((run) => run.applied),
+        runBundledMigrations(handle.sql),
+      ]);
+      expect(runs.flat()).toEqual(ALL);
     },
     TIMEOUT,
   );

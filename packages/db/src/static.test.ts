@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { GraftError } from "@usegraft/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import type { ContentInput } from "./diff";
@@ -143,6 +143,21 @@ describe("static index round-trip", () => {
     expect((await index.searchContent({ query: "pricing" })).map((h) => h.row.slug)).toEqual([]);
     expect(index.info.gitSha).toBe("def456");
     await index.close();
+  });
+
+  it("compiles over what a killed compile left behind", async () => {
+    // A container gives every compile the same process id.
+    const leftover = `${path}.tmp-${process.pid}`;
+    copyFileSync(path, leftover);
+    const changes = await projectStaticContent([doc({ slug: "home" })], { path });
+    expect(changes.unchanged + changes.changed.length + changes.added.length).toBe(1);
+    expect(existsSync(leftover)).toBe(false);
+  });
+
+  it("leaves no temporary file when a compile fails", async () => {
+    const twice = [doc({ slug: "home" }), doc({ slug: "home" })];
+    await expect(projectStaticContent(twice, { path })).rejects.toThrow(/UNIQUE/);
+    expect(readdirSync(dirname(path))).toEqual(["index.db"]);
   });
 
   it("missing artifact fails with STATIC_INDEX_NOT_FOUND and a fix", async () => {

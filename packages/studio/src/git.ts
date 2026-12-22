@@ -22,7 +22,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { gitBlobSha, resolveContained } from "@usegraft/compiler";
+import { gitBlobSha, inTurn, resolveContained } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import type {
   ChangeStatus,
@@ -569,11 +569,26 @@ function authorArg(author: { name: string; email?: string }): string {
  *    operator staged, source changes included, is swept in, and a save that
  *    lands after the read stays an uncommitted change. The real index is
  *    brought in line for the committed paths afterwards.
+ * 4. **On top of the commit it was built from.** The temporary index is the
+ *    whole tree at HEAD, so committed on top of a newer HEAD it would undo
+ *    that newer commit. Commits from this process take turns, and one that
+ *    another program (a terminal, an editor) slipped a commit under is taken
+ *    back and made again.
  */
 export async function commitChanges(
   contentDir: string,
   options: CommitOptions,
 ): Promise<CommitResultDto> {
+  const repository = await git(contentDir, ["rev-parse", "--absolute-git-dir"]).catch(
+    () => contentDir, // not a repository: refused below, with the reason
+  );
+  return inTurn(`commit:${repository}`, () => commitNow(contentDir, options));
+}
+
+/** How often to build the commit again when HEAD keeps moving under it. */
+const COMMIT_ATTEMPTS = 3;
+
+async function commitNow(contentDir: string, options: CommitOptions): Promise<CommitResultDto> {
   const message = options.message.trim();
   if (!message) {
     throw new GraftError({
@@ -653,69 +668,83 @@ export async function commitChanges(
     });
   }
 
-  let indexFile: string | null = null;
-  try {
-    const prefix = await git(contentDir, ["rev-parse", "--show-prefix"]);
-    const rootPath = (path: string) => `${prefix}${path}`;
-    indexFile = resolve(
-      contentDir,
-      // One file per commit, so two publishes at once never share an index.
-      await git(contentDir, ["rev-parse", "--git-path", `index.graft-commit-${randomUUID()}`]),
-    );
-    const env = { GIT_INDEX_FILE: indexFile };
-    const inTempIndex = (args: string[]) => git(contentDir, args, env);
-
-    // No HEAD yet means an empty tree, which an absent index file already is.
-    const hasHead = await git(contentDir, ["rev-parse", "--verify", "-q", "HEAD"]).then(
-      () => true,
-      () => false,
-    );
-    if (hasHead) await inTempIndex(["read-tree", "HEAD"]);
-
-    for (const path of written) {
-      const bytes = blobs.get(path);
-      if (!bytes) {
-        await inTempIndex(["update-index", "--force-remove", "--", path]);
-        continue;
-      }
-      // `--path` lets clean filters and attributes apply as `git add` applies them.
-      const sha = await gitWithInput(
+  const commitOnce = async (): Promise<boolean> => {
+    let indexFile: string | null = null;
+    try {
+      const prefix = await git(contentDir, ["rev-parse", "--show-prefix"]);
+      const rootPath = (path: string) => `${prefix}${path}`;
+      indexFile = resolve(
         contentDir,
-        ["hash-object", "-w", `--path=${path}`, "--stdin"],
-        bytes,
+        // One file per commit, so two publishes at once never share an index.
+        await git(contentDir, ["rev-parse", "--git-path", `index.graft-commit-${randomUUID()}`]),
       );
-      const mode = executable.has(path) ? "100755" : "100644";
-      await inTempIndex([
-        "update-index",
-        "--add",
-        "--cacheinfo",
-        `${mode},${sha},${rootPath(path)}`,
-      ]);
-    }
-    for (const path of removed) {
-      await inTempIndex(["update-index", "--force-remove", "--", path]);
-    }
+      const env = { GIT_INDEX_FILE: indexFile };
+      const inTempIndex = (args: string[]) => git(contentDir, args, env);
 
-    // No pathspec: the commit is the temporary index, and commit hooks still run.
-    await git(
-      contentDir,
-      [
-        "commit",
-        "-m",
-        message,
-        ...(options.author ? [`--author=${authorArg(options.author)}`] : []),
-      ],
-      env,
-    );
-  } catch (error) {
+      // No HEAD yet means an empty tree, which an absent index file already is.
+      const base = await git(contentDir, ["rev-parse", "--verify", "-q", "HEAD"]).catch(() => "");
+      if (base) await inTempIndex(["read-tree", base]);
+
+      for (const path of written) {
+        const bytes = blobs.get(path);
+        if (!bytes) {
+          await inTempIndex(["update-index", "--force-remove", "--", path]);
+          continue;
+        }
+        // `--path` lets clean filters and attributes apply as `git add` applies them.
+        const sha = await gitWithInput(
+          contentDir,
+          ["hash-object", "-w", `--path=${path}`, "--stdin"],
+          bytes,
+        );
+        const mode = executable.has(path) ? "100755" : "100644";
+        await inTempIndex([
+          "update-index",
+          "--add",
+          "--cacheinfo",
+          `${mode},${sha},${rootPath(path)}`,
+        ]);
+      }
+      for (const path of removed) {
+        await inTempIndex(["update-index", "--force-remove", "--", path]);
+      }
+
+      // No pathspec: the commit is the temporary index, and commit hooks still run.
+      const said = await git(
+        contentDir,
+        [
+          "commit",
+          "-m",
+          message,
+          ...(options.author ? [`--author=${authorArg(options.author)}`] : []),
+        ],
+        env,
+      );
+      return await landedOn(contentDir, base, said);
+    } catch (error) {
+      if (error instanceof GraftError) throw error;
+      throw new GraftError({
+        code: "COMMIT_FAILED",
+        message: "git refused the commit.",
+        fix: "Nothing was committed. Check `git status`, resolve what git reported, and commit again from the Studio or a terminal.",
+        details: { stderr: stderrOf(error), files: pathspecs },
+      });
+    } finally {
+      if (indexFile) rmSync(indexFile, { force: true });
+    }
+  };
+
+  let landed = false;
+  for (let attempt = 0; attempt < COMMIT_ATTEMPTS && !landed; attempt += 1) {
+    landed = await commitOnce();
+  }
+  if (!landed) {
     throw new GraftError({
       code: "COMMIT_FAILED",
-      message: "git refused the commit.",
-      fix: "Nothing was committed. Check `git status`, resolve what git reported, and commit again from the Studio or a terminal.",
-      details: { stderr: stderrOf(error), files: pathspecs },
+      message: "Something else kept committing to this repository at the same moment.",
+      fix: "Nothing was committed. Wait for the other program to finish, then commit again.",
+      details: { files: pathspecs },
     });
-  } finally {
-    if (indexFile) rmSync(indexFile, { force: true });
   }
 
   // The commit bypassed the real index. Bring it in line for what was
@@ -732,6 +761,43 @@ export async function commitChanges(
     gitBranch: changes.gitBranch,
     files: selected.map((file) => file.path),
   };
+}
+
+/**
+ * Whether the commit git just made sits on `base`, the commit its tree was
+ * built from ("" for a first commit). git reads HEAD again when it commits, so
+ * another program's commit can land in between; the new one would then undo
+ * it. In that case take the new commit back and return false.
+ *
+ * `said` is what `git commit` printed: "[main 1a2b3c4] message". HEAD is not a
+ * safe way to find the commit, as yet another one may be on top of it.
+ */
+async function landedOn(contentDir: string, base: string, said: string): Promise<boolean> {
+  const short = /^\[[^\]]* ([0-9a-f]{7,64})\]/m.exec(said)?.[1] ?? "HEAD";
+  const made = await git(contentDir, ["rev-parse", short]);
+  // The first parent: a commit that finishes a merge has two.
+  const parents = await git(contentDir, ["log", "-1", "--format=%P", made]);
+  const parent = parents.split(" ")[0] ?? "";
+  if (parent === base) return true;
+  try {
+    // Only if HEAD is still that commit: never over someone else's.
+    await git(contentDir, [
+      "update-ref",
+      "-m",
+      "graft: commit again on the newer HEAD",
+      "HEAD",
+      parent,
+      made,
+    ]);
+  } catch (error) {
+    throw new GraftError({
+      code: "COMMIT_FAILED",
+      message: `Two other commits landed around ${made.slice(0, 7)}, which was built before the first of them and may undo part of it.`,
+      fix: `Look at \`git show ${made.slice(0, 7)}\` and run \`git revert ${made.slice(0, 7)}\` if it undoes a change you want, then commit from Studio again.`,
+      details: { commit: made, parent, builtOn: base, stderr: stderrOf(error) },
+    });
+  }
+  return false;
 }
 
 /**

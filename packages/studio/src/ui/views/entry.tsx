@@ -63,7 +63,7 @@ import { compareRoundTrip, describeFidelity, type FidelityResult } from "../lib/
 import { relativeTime } from "../lib/format";
 import { canInsert, subscribeInserter } from "../lib/editor-insert";
 import { shortcut } from "../lib/keys";
-import { entryPublishBody } from "../lib/reviewed";
+import { entryDraftBody } from "../lib/reviewed";
 import { buildForm, composeData, sameValue } from "../lib/schema-form";
 import {
   actionWord,
@@ -344,7 +344,7 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
         method: "POST",
         // The draft version the editor holds after the flush: a draft
         // rewritten by someone else since is refused.
-        body: JSON.stringify(entryPublishBody(entry.path, saved.current?.version)),
+        body: JSON.stringify(entryDraftBody(entry.path, saved.current?.version)),
       });
       toast.success(
         result.action === "review"
@@ -382,7 +382,8 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
     try {
       await api("/drafts/discard", {
         method: "POST",
-        body: JSON.stringify({ paths: [entry.path] }),
+        // Only while it is still deleted, not over what someone wrote since.
+        body: JSON.stringify({ paths: [entry.path], expected: { [entry.path]: null } }),
       });
       drafts.refresh();
       toast.success("Restored");
@@ -402,10 +403,14 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
       action: "Discard changes",
     });
     if (!ok) return;
+    // Let a save under way land first, so the version sent is the last one. A
+    // save that is refused changed nothing, and there is nothing to wait for.
+    await autosave.flush().catch(() => undefined);
     try {
       await api("/drafts/discard", {
         method: "POST",
-        body: JSON.stringify({ paths: [entry.path] }),
+        // A draft someone else has saved since is theirs too, and is refused.
+        body: JSON.stringify(entryDraftBody(entry.path, saved.current?.version)),
       });
       drafts.refresh();
       if (entry.status === "new") {
@@ -526,7 +531,10 @@ export function EntryView({ collection, slug }: { collection: string; slug: stri
                     })
                   : api("/drafts/discard", {
                       method: "POST",
-                      body: JSON.stringify({ paths: [snapshot.path] }),
+                      body: JSON.stringify({
+                        paths: [snapshot.path],
+                        expected: { [snapshot.path]: null },
+                      }),
                     });
             void undo
               .then(() => {
