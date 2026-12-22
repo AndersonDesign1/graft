@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { GraftError } from "@usegraft/contracts";
 import { withoutSqliteWarning } from "./sqlite-warning";
 
 interface LockDatabase {
@@ -21,15 +22,29 @@ const BUSY = 5;
  */
 export function tryFileLock(path: string): (() => void) | null {
   const sqlite = withoutSqliteWarning(() => process.getBuiltinModule?.("node:sqlite"));
-  if (!sqlite) throw new Error(`node:sqlite is missing from Node ${process.version}`);
-  mkdirSync(dirname(path), { recursive: true });
-  const db: LockDatabase = new sqlite.DatabaseSync(path);
+  if (!sqlite) {
+    throw new GraftError({
+      code: "STATIC_INDEX_UNSUPPORTED",
+      message: `Locking a checkout needs the node:sqlite built-in, which this Node (${process.version}) does not provide.`,
+      fix: "Upgrade Node to 22.16+ (24 LTS recommended).",
+      details: { node: process.version },
+    });
+  }
+  let db: LockDatabase | undefined;
   try {
+    mkdirSync(dirname(path), { recursive: true });
+    db = new sqlite.DatabaseSync(path);
     db.exec("BEGIN EXCLUSIVE");
   } catch (error) {
-    db.close();
+    db?.close();
     if (error instanceof Error && "errcode" in error && error.errcode === BUSY) return null;
-    throw error;
+    throw new GraftError({
+      code: "CONTENT_TREE_READ_ONLY",
+      message: `Cannot make the lock file ${path}: ${error instanceof Error ? error.message : String(error)}.`,
+      fix: "Make its folder writable for the user running Graft, or run Graft where the checkout is writable.",
+      details: { path },
+    });
   }
-  return () => db.close(); // rolls back an empty transaction, which frees the lock
+  const held = db;
+  return () => held.close(); // rolls back an empty transaction, which frees the lock
 }
