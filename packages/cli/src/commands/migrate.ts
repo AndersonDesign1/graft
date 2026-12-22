@@ -142,7 +142,7 @@ export async function migrateCommand(
 
   const url = requireDatabaseUrl();
   const [
-    { compile, notifyContentChange, resolveGitSha, revalidateWebhookFromEnv },
+    { compile, notifyContentChange, resolveGitSha, revalidateWebhookFromEnv, writingContent },
     {
       createDb,
       listAppliedMigrations,
@@ -203,24 +203,25 @@ export async function migrateCommand(
           `content migration ${id}, which rewrites the files,`,
           "Run graft pull, make the change in the files, check them with graft check, then graft push.",
         );
-        // The files were already rewritten, on another database or by a run
-        // that stopped before its ledger row. Only this database has to catch up.
-        const inFiles = existsSync(markerPath(file));
-        const report: ContentMigrationReport = inFiles
-          ? {
-              collection: migration.collection.name,
-              files: [],
-              changed: 0,
-              unchanged: 0,
-              applied: options.apply === true,
-              previous: [],
-            }
-          : await runContentMigration({
-              contentDir: config.contentDir,
-              migration,
-              apply: options.apply,
-            });
-        if (options.apply) {
+        const rewrite = async () => {
+          // The files were already rewritten, on another database or by a run
+          // that stopped before its ledger row. Only this database has to catch up.
+          const inFiles = existsSync(markerPath(file));
+          const report: ContentMigrationReport = inFiles
+            ? {
+                collection: migration.collection.name,
+                files: [],
+                changed: 0,
+                unchanged: 0,
+                applied: options.apply === true,
+                previous: [],
+              }
+            : await runContentMigration({
+                contentDir: config.contentDir,
+                migration,
+                apply: options.apply,
+              });
+          if (!options.apply) return { inFiles, report };
           if (!inFiles) writeMarker(file);
           // Compile before the ledger row: an applied content migration is only
           // real once the rewritten files validate and project cleanly.
@@ -240,6 +241,14 @@ export async function migrateCommand(
             }
             throw error;
           });
+          return { inFiles, report, compiled };
+        };
+        // In turn with Studio and a local MCP server: a save between the read
+        // and the write of a file would be lost.
+        const { inFiles, report, compiled } = options.apply
+          ? await writingContent(config.contentDir, rewrite)
+          : await rewrite();
+        if (compiled) {
           contentChanges.push({
             branch: writeBranch,
             gitSha: compiled.gitSha,

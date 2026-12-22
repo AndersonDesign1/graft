@@ -24,6 +24,7 @@ export * from "./revisions";
 export * from "./schema";
 export * from "./search";
 export * from "./static";
+export * from "./file-lock";
 
 // Re-export the query operators consumers need, so downstream packages (sdk-core,
 // functions) never depend on drizzle-orm directly — one drizzle version, owned here.
