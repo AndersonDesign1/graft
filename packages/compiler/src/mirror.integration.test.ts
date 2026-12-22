@@ -8,12 +8,30 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, field } from "@usegraft/core";
 import { createDb, runMigrations, type DbHandle } from "@usegraft/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mirrorToGit } from "./mirror";
 import { DatabaseStore } from "./store/database";
 import { tokenAuth } from "./store/github/auth";
 import { createGitHubFake } from "./store/github/fake";
 import { GitHubStore } from "./store/github/store";
+
+/** Run once, right after the code under test first reads what is live. */
+const race = vi.hoisted(() => ({ afterRead: null as (() => Promise<void>) | null }));
+vi.mock("@usegraft/db", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@usegraft/db")>();
+  const then = async <T>(read: Promise<T>): Promise<T> => {
+    const result = await read;
+    const next = race.afterRead;
+    race.afterRead = null;
+    await next?.();
+    return result;
+  };
+  return {
+    ...real,
+    liveVersions: (...args: Parameters<typeof real.liveVersions>) =>
+      then(real.liveVersions(...args)),
+  };
+});
 
 try {
   const here = fileURLToPath(new URL(".", import.meta.url));
@@ -147,5 +165,40 @@ describe.skipIf(!runIntegration)("mirrorToGit (integration)", () => {
     // finished, nothing left to do. Never a second commit.
     expect(results.filter((r) => r.status === "mirrored")).toHaveLength(1);
     expect(fake.log()).toHaveLength(2);
+  });
+
+  it("sends a publish that landed while another run held the lock", async () => {
+    const fake = createGitHubFake();
+    await publish("posts/a.mdx", post("A"));
+    let second: Promise<unknown> | undefined;
+    const during = new GitHubStore({
+      repo: fake.repo,
+      auth: tokenAuth(fake.token),
+      apiUrl: fake.apiUrl,
+      fetch: async (...args) => {
+        // The first request to GitHub: the lock is held, the bytes are read.
+        second ??= publish("posts/a.mdx", post("B")).then(() =>
+          mirrorToGit({ db: handle.db, github: github(fake), branchId: BRANCH }),
+        );
+        await second;
+        return fake.fetch(...args);
+      },
+    });
+    const first = await mirrorToGit({ db: handle.db, github: during, branchId: BRANCH });
+    expect(await second).toEqual({ status: "busy" });
+    expect(first).toMatchObject({ status: "mirrored", paths: ["posts/a.mdx"] });
+    expect(fake.files()["content/posts/a.mdx"]).toBe(post("B"));
+  });
+
+  it("records the version of the bytes it sent when a publish lands mid-run", async () => {
+    const fake = createGitHubFake();
+    const run = () => mirrorToGit({ db: handle.db, github: github(fake), branchId: BRANCH });
+    await publish("posts/a.mdx", post("A"));
+    race.afterRead = () => publish("posts/a.mdx", post("B"));
+    await run();
+    // Back to A. Had B's bytes been recorded as A, this run would see nothing to do.
+    await publish("posts/a.mdx", post("A"));
+    await run();
+    expect(fake.files()["content/posts/a.mdx"]).toBe(post("A"));
   });
 });

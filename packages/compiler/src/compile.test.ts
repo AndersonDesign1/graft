@@ -43,10 +43,14 @@ describe("readDocs", () => {
     };
     write("pages/home.mdx", "---\ntitle: Home\n---\n");
     write("posts/hello.mdx", "---\ntitle: Hello\nsee: about\n---\n");
-    // Refused while reading, before anything is projected, so no index is touched.
+    // Refused while reading, before anything is projected: this database can
+    // take the content lock and nothing else.
+    const onlyLocks = {
+      transaction: (work: (tx: unknown) => Promise<unknown>) => work({ execute: async () => [] }),
+    } as never;
     const broken = { code: "CONTENT_REFERENCE_NOT_FOUND" };
     await expect(
-      compile({ contentDir: dir, collections: linked, db: {} as never, gitSha: null }),
+      compile({ contentDir: dir, collections: linked, db: onlyLocks, gitSha: null }),
     ).rejects.toMatchObject(broken);
     await expect(
       compileStatic({ contentDir: dir, collections: linked, indexPath: join(dir, "i.db") }),

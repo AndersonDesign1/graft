@@ -23,7 +23,7 @@ import { GraftError, type ChangeSet } from "@usegraft/contracts";
 import type { AnyCollection } from "@usegraft/core";
 import type { Database, RevisionActor } from "@usegraft/db";
 import type { MdxTrust } from "@usegraft/mdx-safety";
-import { compile, validateDocuments } from "./compile";
+import { indexRow, validateDocuments } from "./compile";
 import { walkContentFiles } from "./content-files";
 import { resolveContained } from "./paths";
 import { gitBlobSha } from "./store/blob";
@@ -107,16 +107,20 @@ function classify(
 
 /** How the checkout compares with the live content, path by path. */
 export async function syncStatus(options: SyncOptions): Promise<SyncEntry[]> {
-  return (await compare(options)).entries;
+  return (await compare(options, await liveNow(options))).entries;
 }
 
-/** syncStatus, with the bytes each local version was hashed from. */
+async function liveNow(options: SyncOptions): Promise<Map<string, string | null>> {
+  const { liveVersions } = await import("@usegraft/db");
+  return liveVersions(options.db, options.branchId ?? "main");
+}
+
+/** syncStatus against `live`, with the bytes each local version was hashed from. */
 async function compare(
   options: SyncOptions,
+  live: ReadonlyMap<string, string | null>,
 ): Promise<{ entries: SyncEntry[]; local: Map<string, { raw: string; version: string }> }> {
   const branch = options.branchId ?? "main";
-  const { liveVersions } = await import("@usegraft/db");
-  const live = await liveVersions(options.db, branch);
   const state = readState(options.stateFile, branch);
   const local = localFiles(options.contentDir);
   const paths = new Set([...live.keys(), ...local.keys(), ...Object.keys(state.files)]);
@@ -164,12 +168,16 @@ export async function pullContent(
   options: SyncOptions & { only?: string[]; force?: boolean },
 ): Promise<PullResult> {
   const branch = options.branchId ?? "main";
-  const status = await compare(options);
-  const entries = selected(status.entries, options.only);
+  // One read of what is live decides both the bytes written and the version
+  // recorded for them. Read apart, a publish in between leaves the new bytes
+  // recorded as the old version, and the next push reads them as an edit.
   const { publishedFiles } = await import("@usegraft/db");
-  const live = new Map(
-    (await publishedFiles(options.db, branch)).map((file) => [file.path, file.raw]),
+  const live = new Map((await publishedFiles(options.db, branch)).map((file) => [file.path, file]));
+  const status = await compare(
+    options,
+    new Map([...live.values()].map((file) => [file.path, file.version])),
   );
+  const entries = selected(status.entries, options.only);
   const state = readState(options.stateFile, branch);
   const result: PullResult = { updated: [], kept: [], conflicts: [] };
 
@@ -184,7 +192,7 @@ export async function pullContent(
     }
     if (entry.state !== "in-sync") {
       const full = resolveContained(options.contentDir, entry.path, { label: "content path" });
-      const raw = live.get(entry.path);
+      const raw = live.get(entry.path)?.raw;
       if (raw === undefined) rmSync(full, { force: true });
       else {
         mkdirSync(dirname(full), { recursive: true });
@@ -218,13 +226,14 @@ export interface PushResult {
 }
 
 /**
- * Publish the checkout's changes. Every file is validated as compile would,
- * and the database refuses the push if anything it is based on was
- * published over since the last pull, so nothing is written in either case.
+ * Publish the checkout's changes. Everything that will be live is validated
+ * as a compile would, references included, and the database refuses the push
+ * if anything it is based on was published over since the last pull, so
+ * nothing is written in either case. The index changes in the same step.
  */
 export async function pushContent(options: PushOptions): Promise<PushResult> {
   const branch = options.branchId ?? "main";
-  const status = await compare(options);
+  const status = await compare(options, await liveNow(options));
   const entries = selected(status.entries, options.only);
   const pushing = entries.filter(
     (entry) => entry.state === "ahead" || (entry.state === "conflict" && options.force),
@@ -254,16 +263,7 @@ export async function pushContent(options: PushOptions): Promise<PushResult> {
     const file = status.local.get(entry.path);
     return entry.local !== null && file ? [{ sourcePath: entry.path, raw: file.raw }] : [];
   });
-  // Slugs are unique across documents, so check the tree as it will be after
-  // the push: what stays live, and what is pushed.
-  const pushingPaths = new Set(pushing.map((entry) => entry.path));
-  const { importPublished, publishedFiles } = await import("@usegraft/db");
-  const staying = (await publishedFiles(options.db, branch))
-    .filter((file) => !pushingPaths.has(file.path))
-    .map((file) => ({ sourcePath: file.path, raw: file.raw }));
-  validateDocuments([...staying, ...writing], options.collections, {
-    mdxTrust: options.mdxTrust,
-  });
+  const { importPublished } = await import("@usegraft/db");
   const raws = new Map(writing.map((file) => [file.sourcePath, file.raw]));
 
   const result = await importPublished(options.db, {
@@ -277,6 +277,19 @@ export async function pushContent(options: PushOptions): Promise<PushResult> {
       version: entry.local,
       ...(options.force ? {} : { expected: entry.base ?? null }),
     })),
+    project: {
+      gitSha: null,
+      knownCollections: Object.keys(options.collections),
+      // The tree as it will be after the push, read under the content lock:
+      // what stays live, and what is pushed. A product pointing at a category
+      // someone just deleted refuses the push instead of going live broken.
+      toRows: (files) =>
+        validateDocuments(
+          files.map((file) => ({ sourcePath: file.path, raw: file.raw })),
+          options.collections,
+          { mdxTrust: options.mdxTrust, references: "files" },
+        ).map(indexRow),
+    },
   });
   if (!result.ok) {
     throw new GraftError({
@@ -287,16 +300,13 @@ export async function pushContent(options: PushOptions): Promise<PushResult> {
     });
   }
 
-  const compiled = await compile({
-    db: options.db,
-    contentDir: options.contentDir,
-    collections: options.collections,
-    mdxTrust: options.mdxTrust,
-    branchId: branch,
-    source: "database",
-  });
   const state = readState(options.stateFile, branch);
   for (const entry of pushing) state.files[entry.path] = entry.local;
   writeState(options.stateFile, state);
-  return { pushed: result.imported, conflicts, changes: compiled.changes, dryRun: false };
+  return {
+    pushed: result.imported,
+    conflicts,
+    ...(result.changes ? { changes: result.changes } : {}),
+    dryRun: false,
+  };
 }

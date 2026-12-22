@@ -14,10 +14,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Storage } from "@usegraft/assets";
-import { ErrorCodes } from "@usegraft/contracts";
+import { ErrorCodes, GraftError } from "@usegraft/contracts";
 import { defineCollection, field } from "@usegraft/core";
 import type { ApprovalStore, ChangeSet, Database } from "@usegraft/db";
-import { projectBranchContent, projectDocuments } from "@usegraft/db";
+import { liveDocuments, projectBranchContent, projectDocuments } from "@usegraft/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,12 +27,18 @@ vi.mock("@usegraft/db", async (importOriginal) => {
   return {
     ...actual,
     projectBranchContent: vi.fn(
-      async (_db: Database, rows: { collection: string; slug: string }[]): Promise<ChangeSet> => ({
-        added: [],
-        changed: [],
-        removed: [],
-        unchanged: rows.length,
-      }),
+      async (
+        _db: Database,
+        read: () => { collection: string; slug: string }[],
+      ): Promise<ChangeSet> => {
+        const rows = read();
+        return {
+          added: [],
+          changed: [],
+          removed: [],
+          unchanged: rows.length,
+        };
+      },
     ),
     // A write checks references against the live index, which these tests keep empty.
     liveDocuments: vi.fn(async () => []),
@@ -40,19 +46,28 @@ vi.mock("@usegraft/db", async (importOriginal) => {
     projectDocuments: vi.fn(
       async (
         _db: Database,
-        changes: { upserts: { collection: string; slug: string }[]; paths: string[] },
-      ): Promise<ChangeSet> => ({
-        added: changes.upserts.map((row) => `${row.collection}/${row.slug}`),
-        changed: [],
-        removed: [],
-        unchanged: 0,
-      }),
+        read: () => Promise<{ upserts: { collection: string; slug: string }[]; paths: string[] }>,
+      ): Promise<ChangeSet> => {
+        const changes = await read();
+        return {
+          added: changes.upserts.map((row) => `${row.collection}/${row.slug}`),
+          changed: [],
+          removed: [],
+          unchanged: 0,
+        };
+      },
     ),
   };
 });
 
 // Import after mock so createGraftMcp → compile sees the stubbed projection.
 const { createGraftMcp } = await import("./server");
+
+/** The changes the last projection was given, read as it reads them. */
+async function projectedLast(): Promise<unknown> {
+  const changes = vi.mocked(projectDocuments).mock.calls.at(-1)?.[1];
+  return typeof changes === "function" ? changes({} as never) : changes;
+}
 
 const collections = {
   pages: defineCollection({
@@ -250,6 +265,25 @@ describe("path containment", () => {
   });
 });
 
+describe("write_content beside someone else's edit", () => {
+  it("refuses to overwrite a file saved while the write was being checked", async () => {
+    heldScopes.push("content:publish");
+    const file = join(dir, "pages", "home.mdx");
+    // The check reads the index: an editor saves the same page during it.
+    vi.mocked(liveDocuments).mockImplementationOnce(async () => {
+      writeFileSync(file, "---\ntitle: Written by an editor\n---\n");
+      return [];
+    });
+    const { isError, payload } = await callTool("write_content", {
+      collection: "pages",
+      slug: "home",
+      data: { title: "Written by the agent" },
+    });
+    expect([isError, payload.error]).toEqual([true, ErrorCodes.CONTENT_CONFLICT]);
+    expect(readFileSync(file, "utf8")).toContain("Written by an editor");
+  });
+});
+
 describe("delete_content — the destructive gate over MCP", () => {
   it("files an approval and fails self-teachingly on the first call", async () => {
     const { isError, payload } = await callTool("delete_content", {
@@ -292,7 +326,7 @@ describe("delete_content — the destructive gate over MCP", () => {
 
     // Only the deleted file was projected: no rows to write, its path to clear.
     expect(vi.mocked(projectBranchContent)).not.toHaveBeenCalled();
-    expect(vi.mocked(projectDocuments).mock.calls.at(-1)?.[1]).toEqual({
+    expect(await projectedLast()).toEqual({
       upserts: [],
       removals: [],
       paths: ["pages/home.mdx"],
@@ -556,7 +590,7 @@ describe("put_asset", () => {
 });
 
 describe("put_asset with no bucket", () => {
-  async function connectTo(options: { projectDir?: string }) {
+  async function connectTo(options: { projectDir?: string; storage?: () => Promise<Storage> }) {
     const server = createGraftMcp({
       contentDir: dir,
       collections,
@@ -600,6 +634,26 @@ describe("put_asset with no bucket", () => {
     expect(isError).toBe(false);
     expect(payload.url).toBe("/pages/home/hero.png");
     expect(readFileSync(join(dir, "public", "pages", "home", "hero.png"), "utf8")).toBe("png");
+  });
+
+  it("tries a storage factory again after it failed", async () => {
+    let calls = 0;
+    const put = await connectTo({
+      storage: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw new GraftError({
+            code: "ENV_VAR_MISSING",
+            message: "The secret store did not answer.",
+            fix: "Try again.",
+          });
+        }
+        return fakeStorage().storage;
+      },
+    });
+    const file = { key: "assets/x.png", base64: "aGk=" };
+    expect((await put(file)).isError).toBe(true);
+    expect((await put(file)).isError).toBe(false);
   });
 
   it("still needs the bucket on a remote mount, which has no folder that lasts", async () => {

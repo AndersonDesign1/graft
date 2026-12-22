@@ -1,5 +1,6 @@
 export * from "./types";
 export { gitBlobSha } from "./blob";
+export { assertDiscardable } from "./conflict";
 export { trimChar, withoutTrailingSlashes } from "./trim";
 export { FilesystemStore } from "./filesystem";
 export { DatabaseStore, type DatabaseStoreOptions } from "./database";

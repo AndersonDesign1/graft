@@ -27,12 +27,18 @@ vi.mock("@usegraft/db", async (importOriginal) => {
   return {
     ...actual,
     projectBranchContent: vi.fn(
-      async (_db: Database, rows: { collection: string; slug: string }[]): Promise<ChangeSet> => ({
-        added: rows.map((r) => `${r.collection}/${r.slug}`),
-        changed: [],
-        removed: [],
-        unchanged: 0,
-      }),
+      async (
+        _db: Database,
+        read: () => { collection: string; slug: string }[],
+      ): Promise<ChangeSet> => {
+        const rows = read();
+        return {
+          added: rows.map((r) => `${r.collection}/${r.slug}`),
+          changed: [],
+          removed: [],
+          unchanged: 0,
+        };
+      },
     ),
     // A write checks references against the live index, which these tests keep empty.
     liveDocuments: vi.fn(async () => []),
@@ -40,13 +46,16 @@ vi.mock("@usegraft/db", async (importOriginal) => {
     projectDocuments: vi.fn(
       async (
         _db: Database,
-        changes: { upserts: { collection: string; slug: string }[]; paths: string[] },
-      ): Promise<ChangeSet> => ({
-        added: changes.upserts.map((row) => `${row.collection}/${row.slug}`),
-        changed: [],
-        removed: [],
-        unchanged: 0,
-      }),
+        read: () => Promise<{ upserts: { collection: string; slug: string }[]; paths: string[] }>,
+      ): Promise<ChangeSet> => {
+        const changes = await read();
+        return {
+          added: changes.upserts.map((row) => `${row.collection}/${row.slug}`),
+          changed: [],
+          removed: [],
+          unchanged: 0,
+        };
+      },
     ),
   };
 });

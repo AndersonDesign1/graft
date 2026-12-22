@@ -10,9 +10,29 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, field } from "@usegraft/core";
 import { createDb, runMigrations, type DbHandle } from "@usegraft/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseStore } from "./store/database";
 import { pullContent, pushContent, syncStatus } from "./sync";
+
+/** Run once, right after the code under test first reads what is live. */
+const race = vi.hoisted(() => ({ afterRead: null as (() => Promise<void>) | null }));
+vi.mock("@usegraft/db", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@usegraft/db")>();
+  const then = async <T>(read: Promise<T>): Promise<T> => {
+    const result = await read;
+    const next = race.afterRead;
+    race.afterRead = null;
+    await next?.();
+    return result;
+  };
+  return {
+    ...real,
+    liveVersions: (...args: Parameters<typeof real.liveVersions>) =>
+      then(real.liveVersions(...args)),
+    publishedFiles: (...args: Parameters<typeof real.publishedFiles>) =>
+      then(real.publishedFiles(...args)),
+  };
+});
 
 try {
   const here = fileURLToPath(new URL(".", import.meta.url));
@@ -26,6 +46,11 @@ const BRANCH = `sync-it-${randomUUID().slice(0, 8)}`;
 const TIMEOUT = 30_000;
 const collections = {
   posts: defineCollection({ name: "posts", fields: { title: field.string() } }),
+  topics: defineCollection({ name: "topics", fields: { title: field.string() } }),
+  notes: defineCollection({
+    name: "notes",
+    fields: { title: field.string(), topic: field.reference({ to: "topics" }) },
+  }),
 };
 const post = (title: string) => `---\ntitle: ${title}\n---\n\nAbout ${title}.\n`;
 const ana = { id: "ana", name: "Ana" };
@@ -168,5 +193,27 @@ describe.skipIf(!runIntegration)("pull and push (integration)", () => {
       updated: ["posts/b.mdx"],
     });
     expect(existsSync(file("posts/a.mdx"))).toBe(false);
+  });
+
+  it("records the version of the bytes it pulled when a publish lands mid-pull", async () => {
+    await publish("posts/a.mdx", post("One"));
+    race.afterRead = () => publish("posts/a.mdx", post("Two"));
+    await pullContent(opts());
+    await publish("posts/a.mdx", post("One"));
+    // Nobody edited the file, so there is nothing to push over what is live.
+    expect(await pushContent({ ...opts(), collections, actor: jo })).toMatchObject({ pushed: [] });
+    expect(await live()).toEqual(["a:One"]);
+  });
+
+  it("publishes nothing when a pushed file points at a document that isn't there", async () => {
+    const note = "---\ntitle: Note\ntopic: gone\n---\n\nx\n";
+    mkdirSync(join(contentDir, "notes"));
+    writeFileSync(file("notes/n.mdx"), note);
+    await expect(pushContent({ ...opts(), collections, actor: jo })).rejects.toMatchObject({
+      code: "CONTENT_REFERENCE_NOT_FOUND",
+    });
+    const [heads] =
+      await handle.sql`select count(*)::int as n from content_heads where branch_id = ${BRANCH}`;
+    expect(heads?.n).toBe(0);
   });
 });

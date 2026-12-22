@@ -11,6 +11,7 @@ import { GraftError, type ChangeSet } from "@usegraft/contracts";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { Database } from "./client";
 import type { ContentInput } from "./diff";
+import { lockContent } from "./revisions";
 import { compilations, contentIndex } from "./schema";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -34,13 +35,22 @@ export interface ProjectDocumentsOptions {
   gitSha?: string | null;
 }
 
-/** Apply `changes` to one branch's index in a transaction of its own. */
+/**
+ * Apply `changes` to one branch's index in a transaction of its own. Pass a
+ * function to read the files under the branch's content lock: two saves of
+ * one file then index it in turn, and the last one reads the latest bytes.
+ * Read before the lock, the older bytes could be the last to land.
+ */
 export async function projectDocuments(
   db: Database,
-  changes: DocumentChanges,
+  changes: DocumentChanges | ((tx: Tx) => Promise<DocumentChanges>),
   options: ProjectDocumentsOptions = {},
 ): Promise<ChangeSet> {
-  return db.transaction((tx) => projectDocumentsIn(tx, changes, options));
+  return db.transaction(async (tx) => {
+    if (typeof changes !== "function") return projectDocumentsIn(tx, changes, options);
+    await lockContent(tx, options.branchId ?? "main");
+    return projectDocumentsIn(tx, await changes(tx), options);
+  });
 }
 
 /** `projectDocuments` inside a caller's transaction, such as a publish. */

@@ -167,9 +167,15 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
         'Throw away this connection\'s drafts for the given paths. The published versions are untouched; only unpublished edits are lost. When content is in the database, drafts are shared, so this needs the "content:publish" scope.',
       inputSchema: {
         paths: z.array(z.string()).min(1).describe("Content paths from list_drafts"),
+        expected: z
+          .record(z.string(), z.string().nullable())
+          .optional()
+          .describe(
+            "The draft version of each path you looked at (the version from list_drafts; null for a deletion). If a draft changed since, the call is refused with CONTENT_CONFLICT and nothing is discarded.",
+          ),
       },
     },
-    ({ paths }) =>
+    ({ paths, expected }) =>
       guarded(async () => {
         deps.requireScope("discard_drafts", "content:write");
         // Drafts in the database are one shared set, not one per caller, so
@@ -182,7 +188,7 @@ export const registerDraftTools: RegisterTools = (server, deps) => {
             fix: 'Use a token with Publish access (the "content:publish" scope), or ask a person to discard the draft in Studio.',
           });
         }
-        await drafts.discard(deps.storeActor(), paths);
+        await drafts.discard(deps.storeActor(), paths, expected ? { expected } : {});
         return { discarded: paths };
       }),
   );

@@ -17,7 +17,7 @@ import type { ChangeSet } from "@usegraft/contracts";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "./client";
-import { liveDocuments, type LiveDocument } from "./content";
+import { liveDocuments, projectRows, type LiveDocument, type ProjectOptions } from "./content";
 import type { ContentInput } from "./diff";
 import { projectDocumentsIn } from "./project";
 import { contentHeads, contentMirror, contentReviews, contentRevisions } from "./schema";
@@ -215,15 +215,88 @@ export async function lockContent(tx: Tx, branchId: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`graft-content:${branchId}`}))`);
 }
 
-/** Lock a path's head, creating it when the path is new. */
+/**
+ * Lock the heads of some paths, creating the ones that are new, and read them.
+ *
+ * Always in path order, so two transactions that touch the same documents
+ * wait for each other instead of deadlocking. One statement per path both
+ * creates and locks: with an insert that does nothing on conflict and a
+ * separate `for update`, a discard could delete the row between the two, and
+ * the caller would go on without a head.
+ */
+async function lockHeads(
+  tx: Tx,
+  branchId: string,
+  paths: Iterable<string>,
+): Promise<Map<string, HeadState>> {
+  const ordered = [...new Set(paths)].sort();
+  for (const path of ordered) {
+    await tx
+      .insert(contentHeads)
+      .values({ branchId, path })
+      .onConflictDoUpdate({
+        target: [contentHeads.branchId, contentHeads.path],
+        set: { path: sql`excluded.path` },
+      });
+  }
+  const heads = await readHeads(tx, branchId, { paths: ordered });
+  return new Map(heads.map((head) => [head.path, head]));
+}
+
+/** `lockHeads` for one path. */
 async function lockHead(tx: Tx, branchId: string, path: string): Promise<HeadState> {
-  await tx.insert(contentHeads).values({ branchId, path }).onConflictDoNothing();
-  await tx
-    .select({ path: contentHeads.path })
-    .from(contentHeads)
-    .where(and(eq(contentHeads.branchId, branchId), eq(contentHeads.path, path)))
-    .for("update");
-  return (await readHead(tx, branchId, path)) as HeadState;
+  return headOf(await lockHeads(tx, branchId, [path]), path);
+}
+
+/** A head `lockHeads` returned. */
+function headOf(heads: ReadonlyMap<string, HeadState>, path: string): HeadState {
+  const head = heads.get(path);
+  if (!head) throw new Error(`no head was locked for ${path}`); // unreachable: lockHeads creates every path it is given
+  return head;
+}
+
+/**
+ * The live version each draft was started from, by draft id. A draft's
+ * parents are the drafts it was written over, back to the revision that was
+ * live when the first of them began. A draft with none has no entry.
+ */
+async function draftBases(db: Reader, draftIds: string[]): Promise<Map<string, string | null>> {
+  if (draftIds.length === 0) return new Map();
+  const rows = await db.execute<{ draft: string; version: string | null }>(sql`
+    with recursive chain as (
+      select id as draft, parent_id, version, published_at
+      from ${contentRevisions}
+      where ${inArray(contentRevisions.id, draftIds)}
+      union all
+      select chain.draft, parent.parent_id, parent.version, parent.published_at
+      from chain
+      join ${contentRevisions} parent on parent.id = chain.parent_id
+      where chain.published_at is null
+    )
+    select draft, version from chain where published_at is not null
+  `);
+  return new Map([...rows].map((row) => [row.draft, row.version]));
+}
+
+/**
+ * The paths whose live version changed after their draft began, such as by a
+ * `graft push`, to something other than what the draft holds. Publishing one
+ * would undo that change, so it needs a decision.
+ */
+async function conflictingPaths(db: Reader, heads: HeadState[]): Promise<Set<string>> {
+  const bases = await draftBases(
+    db,
+    heads.flatMap((head) => (head.draft ? [head.draft.id] : [])),
+  );
+  return new Set(
+    heads
+      .filter((head) => {
+        if (!head.draft) return false;
+        const live = publishedVersion(head);
+        return (bases.get(head.draft.id) ?? null) !== live && head.draft.version !== live;
+      })
+      .map((head) => head.path),
+  );
 }
 
 async function dropHeadIfEmpty(tx: Tx, branchId: string, path: string): Promise<void> {
@@ -262,6 +335,7 @@ export async function writeDraft(db: Database, input: WriteDraftInput): Promise<
         .update(contentHeads)
         .set({ draftId: null, updatedAt: sql`now()` })
         .where(where);
+      await withdrawFromReviews(tx, input.branchId, [input.path]);
       return { ok: true, version: input.version } as const;
     }
     // Deleting something that was only ever a draft.
@@ -271,6 +345,7 @@ export async function writeDraft(db: Database, input: WriteDraftInput): Promise<
         .set({ draftId: null, updatedAt: sql`now()` })
         .where(where);
       await dropHeadIfEmpty(tx, input.branchId, input.path);
+      await withdrawFromReviews(tx, input.branchId, [input.path]);
       return { ok: true, version: null } as const;
     }
 
@@ -314,19 +389,24 @@ export async function writeDraft(db: Database, input: WriteDraftInput): Promise<
 
 export interface PublishDraftsInput {
   branchId: string;
-  /** Each path with the draft version the caller validated. */
-  drafts: Array<{ path: string; version: string | null }>;
+  /**
+   * Each path with the draft version the caller validated. `resolve` settles
+   * a conflict: `mine` publishes the draft over the newer live version,
+   * `theirs` keeps the live version and drops the draft.
+   */
+  drafts: Array<{ path: string; version: string | null; resolve?: "mine" | "theirs" }>;
   actor: RevisionActor;
   /**
    * The index rows the published drafts produce, validated by the caller
    * against the schema. Applied in the same transaction, so the live site
    * never shows a revision that is not the published one. A caller whose
    * check depends on the other live documents, as a reference check does,
-   * passes a function of them instead: it runs once the content lock is
-   * held, so it sees every publish that landed first, and a throw from it
+   * passes a function instead. It is given those documents and the drafts
+   * going live, read once the content lock is held, so it sees every publish
+   * that landed first and exactly the bytes being published. A throw from it
    * publishes nothing.
    */
-  index: PublishedIndex | ((live: LiveDocument[]) => PublishedIndex);
+  index: PublishedIndex | ((live: LiveDocument[], publishing: HeadState[]) => PublishedIndex);
   message?: string;
 }
 
@@ -337,12 +417,14 @@ export interface PublishedIndex {
 
 export type PublishDraftsResult =
   | { ok: true; changes: ChangeSet; published: string[] }
-  | { ok: false; stale: string[] };
+  /** `conflicts`: paths whose live version changed after the draft began. */
+  | { ok: false; stale: string[]; conflicts?: string[] };
 
 /**
  * Publish drafts: each becomes the live revision, and the index changes with
  * it. Refused, with nothing written, when any draft changed after the caller
- * read and validated it.
+ * read and validated it, or when a live version changed after its draft
+ * began and the caller did not say which one to keep.
  */
 export async function publishDrafts(
   db: Database,
@@ -351,25 +433,40 @@ export async function publishDrafts(
   return db.transaction(async (tx) => {
     await lockContent(tx, input.branchId);
     const stale: string[] = [];
-    const moving: Array<{ path: string; draftId: string }> = [];
+    const moving: Array<HeadState & { draft: RevisionRef }> = [];
+    const dropping: string[] = [];
+    const resolved = new Set<string>();
+    const heads = await lockHeads(
+      tx,
+      input.branchId,
+      input.drafts.map((wanted) => wanted.path),
+    );
     for (const wanted of input.drafts) {
-      const head = await lockHead(tx, input.branchId, wanted.path);
+      const head = headOf(heads, wanted.path);
       if (!head.draft || head.draft.version !== wanted.version) {
         stale.push(wanted.path);
         await dropHeadIfEmpty(tx, input.branchId, wanted.path);
         continue;
       }
-      moving.push({ path: wanted.path, draftId: head.draft.id });
+      if (wanted.resolve) resolved.add(wanted.path);
+      if (wanted.resolve === "theirs") dropping.push(wanted.path);
+      else moving.push({ ...head, draft: head.draft });
     }
     // Checked for every path before anything moves, so a refusal publishes
     // none of them: a set of documents goes live together or not at all.
     if (stale.length > 0) return { ok: false, stale } as const;
+    const conflicts = [...(await conflictingPaths(tx, moving))].filter(
+      (path) => !resolved.has(path),
+    );
+    if (conflicts.length > 0) return { ok: false, stale: [], conflicts } as const;
     const index =
       typeof input.index === "function"
-        ? input.index(await liveDocuments(tx, input.branchId))
+        ? input.index(await liveDocuments(tx, input.branchId), moving)
         : input.index;
 
+    await dropDrafts(tx, input.branchId, dropping);
     for (const move of moving) {
+      const draftId = move.draft.id;
       await tx
         .update(contentRevisions)
         .set({
@@ -378,10 +475,10 @@ export async function publishDrafts(
           publishedByName: input.actor.name ?? null,
           ...(input.message ? { message: input.message } : {}),
         })
-        .where(eq(contentRevisions.id, move.draftId));
+        .where(eq(contentRevisions.id, draftId));
       await tx
         .update(contentHeads)
-        .set({ publishedId: move.draftId, draftId: null, updatedAt: sql`now()` })
+        .set({ publishedId: draftId, draftId: null, updatedAt: sql`now()` })
         .where(and(eq(contentHeads.branchId, input.branchId), eq(contentHeads.path, move.path)));
     }
 
@@ -392,82 +489,136 @@ export async function publishDrafts(
       { branchId: input.branchId, gitSha: null },
     );
     if (published.length === 0) return { ok: true, changes, published } as const;
-    // A review is answered once everything in it is live, by whichever
-    // route it got there: approved from the inbox, or published directly.
-    await tx
-      .update(contentReviews)
-      .set({ status: "published", decidedById: input.actor.id, decidedAt: sql`now()` })
-      .where(
-        and(
-          eq(contentReviews.branchId, input.branchId),
-          eq(contentReviews.status, "open"),
-          sql`${contentReviews.paths} ?| array[${sql.join(
-            published.map((path) => sql`${path}`),
-            sql`, `,
-          )}]::text[]`,
-          sql`not exists (
-            select 1 from ${contentHeads}
-            where ${contentHeads.branchId} = ${contentReviews.branchId}
-              and ${contentHeads.draftId} is not null
-              and ${contentReviews.paths} ? ${contentHeads.path}
-          )`,
-        ),
-      );
+    await answerReviews(tx, input.branchId, published, input.actor);
     return { ok: true, changes, published } as const;
   });
 }
 
-/** Throw drafts away; the live revisions stand. A never-published entry disappears. */
+/**
+ * Mark the reviews these paths were part of as published, once nothing in
+ * them has a draft left. By whichever route it went live: approved from the
+ * inbox, published directly, or pushed from files.
+ */
+async function answerReviews(
+  tx: Tx,
+  branchId: string,
+  paths: string[],
+  actor: RevisionActor,
+): Promise<void> {
+  if (paths.length === 0) return;
+  await tx
+    .update(contentReviews)
+    .set({ status: "published", decidedById: actor.id, decidedAt: sql`now()` })
+    .where(
+      and(
+        eq(contentReviews.branchId, branchId),
+        eq(contentReviews.status, "open"),
+        sql`${contentReviews.paths} ?| ${textArray(paths)}`,
+        sql`not exists (
+          select 1 from ${contentHeads}
+          where ${contentHeads.branchId} = ${contentReviews.branchId}
+            and ${contentHeads.draftId} is not null
+            and ${contentReviews.paths} ? ${contentHeads.path}
+        )`,
+      ),
+    );
+}
+
+/**
+ * Take paths whose draft was dropped or undone out of open review requests,
+ * and close a request with nothing left. It was withdrawn, not published:
+ * left open, the next publish of that path, by anyone, would mark it so.
+ */
+async function withdrawFromReviews(tx: Tx, branchId: string, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const withdrawn = textArray(paths);
+  await tx
+    .update(contentReviews)
+    .set({ paths: sql`${contentReviews.paths} - ${withdrawn}` })
+    .where(
+      and(
+        eq(contentReviews.branchId, branchId),
+        eq(contentReviews.status, "open"),
+        sql`${contentReviews.paths} ?| ${withdrawn}`,
+      ),
+    );
+  await tx
+    .update(contentReviews)
+    .set({ status: "closed", decidedAt: sql`now()` })
+    .where(
+      and(
+        eq(contentReviews.branchId, branchId),
+        eq(contentReviews.status, "open"),
+        sql`jsonb_array_length(${contentReviews.paths}) = 0`,
+      ),
+    );
+}
+
+function textArray(values: string[]) {
+  return sql`array[${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[]`;
+}
+
+/** Drop the drafts of paths whose heads the caller has locked. */
+async function dropDrafts(tx: Tx, branchId: string, paths: string[]): Promise<void> {
+  for (const path of paths) {
+    await tx
+      .update(contentHeads)
+      .set({ draftId: null, updatedAt: sql`now()` })
+      .where(and(eq(contentHeads.branchId, branchId), eq(contentHeads.path, path)));
+    await dropHeadIfEmpty(tx, branchId, path);
+  }
+  await withdrawFromReviews(tx, branchId, paths);
+}
+
+export type DiscardDraftsResult = { ok: true } | { ok: false; stale: string[] };
+
+/**
+ * Throw drafts away; the live revisions stand. A never-published entry
+ * disappears.
+ *
+ * `expected` is the draft version the person saw, by path (null for a
+ * deletion). Drafts are shared, so one that someone has saved since is stale,
+ * and nothing is discarded. A path with no draft left has nothing to lose.
+ */
 export async function discardDrafts(
   db: Database,
-  input: { branchId: string; paths: string[] },
-): Promise<void> {
-  if (input.paths.length === 0) return;
-  await db.transaction(async (tx) => {
-    for (const path of input.paths) {
-      await lockHead(tx, input.branchId, path);
-      await tx
-        .update(contentHeads)
-        .set({ draftId: null, updatedAt: sql`now()` })
-        .where(and(eq(contentHeads.branchId, input.branchId), eq(contentHeads.path, path)));
-      await dropHeadIfEmpty(tx, input.branchId, path);
+  input: { branchId: string; paths: string[]; expected?: Record<string, string | null> },
+): Promise<DiscardDraftsResult> {
+  if (input.paths.length === 0) return { ok: true };
+  return db.transaction(async (tx) => {
+    const heads = await lockHeads(tx, input.branchId, input.paths);
+    const stale = [...heads.values()].filter(
+      ({ path, draft: current }) =>
+        current &&
+        input.expected &&
+        Object.hasOwn(input.expected, path) &&
+        current.version !== (input.expected[path] ?? null),
+    );
+    if (stale.length > 0) {
+      for (const path of heads.keys()) await dropHeadIfEmpty(tx, input.branchId, path);
+      return { ok: false, stale: stale.map((head) => head.path) } as const;
     }
-    // A discarded path is no longer asking for review. Take it out of open
-    // requests, and close a request with nothing left: it was withdrawn, not
-    // published, and must not later read as published.
-    const discarded = sql`array[${sql.join(
-      input.paths.map((path) => sql`${path}`),
-      sql`, `,
-    )}]::text[]`;
-    await tx
-      .update(contentReviews)
-      .set({ paths: sql`${contentReviews.paths} - ${discarded}` })
-      .where(
-        and(
-          eq(contentReviews.branchId, input.branchId),
-          eq(contentReviews.status, "open"),
-          sql`${contentReviews.paths} ?| ${discarded}`,
-        ),
-      );
-    await tx
-      .update(contentReviews)
-      .set({ status: "closed", decidedAt: sql`now()` })
-      .where(
-        and(
-          eq(contentReviews.branchId, input.branchId),
-          eq(contentReviews.status, "open"),
-          sql`jsonb_array_length(${contentReviews.paths}) = 0`,
-        ),
-      );
+    await dropDrafts(tx, input.branchId, [...heads.keys()]);
+    return { ok: true } as const;
   });
 }
 
+export interface DraftHead extends HeadState {
+  /** The live version changed after this draft began: publishing it needs a decision. */
+  conflict: boolean;
+}
+
 /** Paths with a draft, with what publishing each would do. */
-export async function draftHeads(db: Reader, branchId: string): Promise<HeadState[]> {
+export async function draftHeads(db: Reader, branchId: string): Promise<DraftHead[]> {
   const rows = await headSelect(db)
     .where(and(eq(contentHeads.branchId, branchId), isNotNull(contentHeads.draftId)))
     .orderBy(asc(contentHeads.path));
-  return rows.map(toHead);
+  const heads = rows.map(toHead);
+  const conflicts = await conflictingPaths(db, heads);
+  return heads.map((head) => ({ ...head, conflict: conflicts.has(head.path) }));
 }
 
 /* ---- review requests --------------------------------------------------- */
@@ -508,8 +659,9 @@ export async function createReview(
   return db.transaction(async (tx) => {
     const drafted: string[] = [];
     const stale: string[] = [];
-    for (const path of input.paths) {
-      const head = await lockHead(tx, input.branchId, path);
+    const heads = await lockHeads(tx, input.branchId, input.paths);
+    for (const path of heads.keys()) {
+      const head = headOf(heads, path);
       const reviewed = input.expected && Object.hasOwn(input.expected, path);
       if (reviewed && (head.draft?.version ?? null) !== (input.expected?.[path] ?? null)) {
         stale.push(path);
@@ -577,11 +729,20 @@ export interface ImportInput {
   replace?: boolean;
   actor: RevisionActor;
   message?: string;
+  /**
+   * Bring the branch's index to its published files in the same transaction.
+   * `toRows` gets every published file as it will be, under the content lock,
+   * and validates them: a throw imports nothing, so a set of files that would
+   * not compile never goes live.
+   */
+  project?: ProjectOptions & { toRows: (files: CurrentFile[]) => ContentInput[] };
 }
 
 export type ImportResult =
   | {
       ok: true;
+      /** What the index did, when the caller asked for it with `project`. */
+      changes?: ChangeSet;
       /** Paths whose live revision is now the file's bytes (or a deletion). */
       imported: string[];
       /** Paths whose live revision already held exactly these bytes. */
@@ -602,8 +763,8 @@ export type ImportResult =
  * re-run; a push names the version each file was based on and overwrites
  * only when nobody published since. A path with no file is left alone, and
  * a draft on a path stays on top of the new live revision, so nobody's
- * unpublished work is lost. The caller validates the files and recompiles
- * the index afterwards.
+ * unpublished work is lost. The caller validates the files, and either
+ * recompiles the index afterwards or has it done here with `project`.
  */
 export async function importPublished(db: Database, input: ImportInput): Promise<ImportResult> {
   return db.transaction(async (tx) => {
@@ -611,12 +772,16 @@ export async function importPublished(db: Database, input: ImportInput): Promise
     const imported: string[] = [];
     const unchanged: string[] = [];
     const kept: string[] = [];
-    const heads = new Map<string, HeadState>();
+    /** Paths whose draft went live by being pushed. */
+    const answered: string[] = [];
+    const heads = await lockHeads(
+      tx,
+      input.branchId,
+      input.files.map((file) => file.path),
+    );
     const stale: Array<{ path: string; expected: string | null; current: string | null }> = [];
     for (const file of input.files) {
-      const head = await lockHead(tx, input.branchId, file.path);
-      heads.set(file.path, head);
-      const current = publishedVersion(head);
+      const current = publishedVersion(headOf(heads, file.path));
       if (file.expected !== undefined && file.expected !== current && file.version !== current) {
         stale.push({ path: file.path, expected: file.expected, current });
       }
@@ -627,7 +792,7 @@ export async function importPublished(db: Database, input: ImportInput): Promise
       return { ok: false, stale } as const;
     }
     for (const file of input.files) {
-      const head = heads.get(file.path) as HeadState;
+      const head = headOf(heads, file.path);
       if (publishedVersion(head) === file.version) {
         unchanged.push(file.path);
         await dropHeadIfEmpty(tx, input.branchId, file.path);
@@ -657,7 +822,8 @@ export async function importPublished(db: Database, input: ImportInput): Promise
         })
         .returning({ id: contentRevisions.id });
       // A draft identical to the bytes now live has nothing left to publish.
-      const clearDraft = head.draft?.version === file.version;
+      const clearDraft = head.draft !== null && head.draft.version === file.version;
+      if (clearDraft) answered.push(file.path);
       await tx
         .update(contentHeads)
         .set({
@@ -668,7 +834,14 @@ export async function importPublished(db: Database, input: ImportInput): Promise
         .where(and(eq(contentHeads.branchId, input.branchId), eq(contentHeads.path, file.path)));
       imported.push(file.path);
     }
-    return { ok: true, imported, unchanged, kept } as const;
+    await answerReviews(tx, input.branchId, answered, input.actor);
+    if (!input.project) return { ok: true, imported, unchanged, kept } as const;
+    const { toRows, ...options } = input.project;
+    const changes = await projectRows(tx, toRows(await publishedFiles(tx, input.branchId)), {
+      ...options,
+      branchId: input.branchId,
+    });
+    return { ok: true, imported, unchanged, kept, changes } as const;
   });
 }
 

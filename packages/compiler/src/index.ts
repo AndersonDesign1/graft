@@ -7,6 +7,7 @@ export * from "./parse";
 export * from "./content-files";
 export * from "./paths";
 export * from "./compile";
+export * from "./in-turn";
 export * from "./serialize";
 export * from "./store";
 export * from "./notify";

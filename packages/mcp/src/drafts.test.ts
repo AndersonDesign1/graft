@@ -214,6 +214,25 @@ describe("MCP writes through a GitHub store", () => {
     expect(draft && fake.files(draft)).toEqual(fake.files());
   });
 
+  it("discards nothing when a draft changed since it was listed", async () => {
+    const { call } = await connect(["content:write"]);
+    const about = (title: string) =>
+      call("write_content", { collection: "pages", slug: "about", data: { title } });
+    const path = "pages/about.mdx";
+    await about("About");
+    const [seen] = (await call("list_drafts")).payload.changes;
+    await about("About us");
+    const refused = await call("discard_drafts", {
+      paths: [path],
+      expected: { [path]: seen.version },
+    });
+    expect([refused.isError, refused.payload.error]).toEqual([true, "CONTENT_CONFLICT"]);
+
+    const [now] = (await call("list_drafts")).payload.changes;
+    await call("discard_drafts", { paths: [path], expected: { [path]: now.version } });
+    expect((await call("list_drafts")).payload.changes).toEqual([]);
+  });
+
   it("refuses draft tools without content:write", async () => {
     const { call } = await connect(["content:read"]);
     const refused = await call("publish_drafts", { paths: ["pages/home.mdx"] });
