@@ -83,6 +83,10 @@ const collections = {
       gallery: field.array({ of: field.asset(), optional: true }),
     },
   }),
+  posts: defineCollection({
+    name: "posts",
+    fields: { title: field.string(), image: field.asset({ optional: true }) },
+  }),
 };
 const ADMIN = ["studio:read", "studio:write", "studio:publish", "studio:settings"];
 const EDITOR = ["studio:read", "studio:write", "studio:publish"];
@@ -120,6 +124,12 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     writeFileSync(
       join(contentDir, "products", "hat.mdx"),
       "---\ntitle: Wool Hat\nimage:\n  key: products/hat.jpg\n  alt: A hat\ngallery:\n  - key: products/hat-side.jpg\n---\n",
+    );
+    // The same slug and field in another collection: a second use, not the same one.
+    mkdirSync(join(contentDir, "posts"));
+    writeFileSync(
+      join(contentDir, "posts", "hat.mdx"),
+      "---\ntitle: On hats\nimage:\n  key: products/hat.jpg\n  alt: A hat\n---\n",
     );
     handler = createStudioApiHandler({
       db: handle.db,
@@ -170,7 +180,7 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     expect(before.json.storage).toBe(true);
     expect(before.json.items.map((a) => [a.key, a.uses, a.bytes])).toEqual([
       ["products/hat-side.jpg", 1, null],
-      ["products/hat.jpg", 1, null],
+      ["products/hat.jpg", 2, null],
     ]);
 
     const uploaded = await call("POST", "/assets", { name: "Logo Mark.PNG", base64: b64("png!") });
@@ -222,6 +232,11 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     const detail = await call<AssetDetailDto>("GET", "/assets/detail?key=products/hat-side.jpg");
     expect(detail.json.usedIn).toEqual([
       { collection: "products", slug: "hat", title: "Wool Hat", field: "gallery.0" },
+    ]);
+    const shared = await call<AssetDetailDto>("GET", "/assets/detail?key=products/hat.jpg");
+    expect(shared.json.usedIn.map((use) => `${use.collection}/${use.slug}`).sort()).toEqual([
+      "posts/hat",
+      "products/hat",
     ]);
     const used = await call("DELETE", "/assets?key=products/hat.jpg");
     expect([used.status, used.json.error]).toEqual([409, "CONTENT_CONFLICT"]);

@@ -230,7 +230,10 @@ export class EditorService {
       for (const entry of [...(await this.entries(name, actor)), ...live]) {
         for (const ref of assetRefsIn(entry.data, "")) {
           const list = uses.get(ref.key) ?? [];
-          if (list.some((use) => use.slug === entry.slug && use.field === ref.field)) continue;
+          const counted = list.some(
+            (use) => use.collection === name && use.slug === entry.slug && use.field === ref.field,
+          );
+          if (counted) continue;
           list.push({
             collection: name,
             slug: entry.slug,
