@@ -1,5 +1,62 @@
 # @usegraft/db
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- 2fe8a9d: Drafts in the database and on GitHub no longer overwrite or drop work nobody saw:
+
+  - A draft started before a `graft push` or another publish is now marked as a conflict. Publishing it asks which version to keep. It used to replace the newer one without a word.
+  - Discarding a draft someone saved after you looked is refused, in Studio, over the API and with `discard_drafts`. Send `expected` with the versions you saw. Local Studio checks it too.
+  - A publish now indexes the exact draft that went live. A save at the same moment could put its text in the index instead.
+  - A proposal that was typed back to the live version is withdrawn, so a later publish no longer marks it published.
+  - Publishing part of a GitHub draft branch no longer leaves the published entries looking like unpublished drafts.
+  - Two actions on the same documents no longer deadlock, and saving a new entry while its draft is discarded no longer fails.
+
+- 69880a7: Error messages and fixes no longer use em dashes. They use a period, a colon or a comma, so the schema error now reads `Update the frontmatter to satisfy the "posts" schema: publishedAt: …`. Error codes are unchanged; code that matched the exact wording of a message or fix needs the new text.
+- 2fe8a9d: Studio on your machine and a local MCP server no longer undo each other's work:
+
+  - Saves, deletes and discards are checked and written one at a time, also when `graft studio` and `graft mcp` run as two programs. Deleting an entry while another save started to point at it used to pass both checks.
+  - `write_content` refuses to replace a file that changed while it was being checked, with `CONTENT_CONFLICT`.
+  - Two commits made at the same moment are both kept, and a commit made in a terminal meanwhile isn't undone.
+  - Reverting to an earlier commit also removes the entries added after it.
+  - The index always ends up with the newest version of a file, however many saves are being indexed.
+
+- 2fe8a9d: Studio won't delete a file the live site still shows. An unpublished draft that dropped the image used to make it look unused. Uploading a file while the same one is being deleted no longer leaves it out of the media library.
+- 2fe8a9d: Migrations no longer change the same content twice or lose a change made meanwhile:
+
+  - A content migration now leaves a `migrations/<id>.applied` file. Commit it with the rewritten files. A second database, such as a preview, then records the migration without changing the files again. Migrations you already applied get theirs on the next `graft migrate --apply`.
+  - When the compile after a content migration fails, the files go back to what they were. They used to stay changed, and the next run changed them again.
+  - A data migration locks the rows it updates, so a change your app makes at the same moment is kept.
+  - `graft merge` runs data migrations the target got after the branch was created on the branch's rows before it moves them. They used to arrive in the old shape and stay that way. Rows that already have the new shape are left alone, and when a row could be either, the merge stops and `--unclear-rows migrate` or `--unclear-rows keep` decides. In code, that is `mixedShapes` on `runDataMigration`.
+  - Every way of applying Graft's own schema migrations waits for the others, so two servers starting on an empty database both start.
+  - A content migration takes turns with Studio and a local MCP server, so a save made while the files are rewritten is kept.
+
+- 2fe8a9d: Graft recovers from a failure that used to stick:
+
+  - The functions handler and the MCP server connect again after a failed first connection. Every later request used to fail until the process restarted.
+  - `graft compile` works after an earlier run was killed. It used to fail with `table meta already exists` when the process id was the same, as it often is in a container.
+  - `graft dev --studio` restarts Studio for a config saved while Studio was starting, and for one that needed a content fix before it compiled.
+  - A Neon branch can't get a child while it is being dropped, which used to leave a branch listed whose database was gone. Creating a branch from one that was just dropped says so with `BRANCH_NOT_FOUND`.
+
+- 2fe8a9d: **BREAKING:** `@usegraft/db` no longer exports `recordSignIn`, and `setPassword` needs the hash it replaces. This only affects code that calls them directly; Studio's sign-in works as before.
+
+  A password that changes while it is being checked is now handled safely:
+
+  - A password reset now ends every session made with the old password. A sign-in already being checked could still get one after the reset.
+  - A password change no longer overwrites a reset that landed while the current password was being checked.
+  - Wrong passwords are counted before they are checked, so many guesses sent at once stop at the limit. Each used to be checked before any was counted.
+  - Wrong guesses at the current password on the change-password form now count toward the same limit.
+
+  Call `countPasswordTry` before checking a password and `finishSignIn` after it, and pass `currentHash` to `setPassword`.
+
+- 2fe8a9d: `graft pull`, `graft push` and `graft mirror` keep files, Git and the database in step when someone publishes meanwhile:
+
+  - `graft pull` writes the same version it records. It could record an older one, and the next `graft push` would then undo the newer publish.
+  - `graft push` checks references and updates the index in the same step that makes the files live. A file that points at a deleted document is refused, instead of going live and failing afterwards.
+  - The mirror commits the version it records, and looks again when it finishes. A publish that landed while another mirror was running used to wait for the next publish.
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Minor Changes
