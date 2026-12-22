@@ -13,17 +13,18 @@ import {
   accountForSignIn,
   autoJoinAccount,
   countAccounts,
+  countPasswordTry,
   createInvite,
   createOwner,
   createPasswordReset,
   createSession,
   deleteSession,
   disableAccount,
+  finishSignIn,
   hasActiveAccount,
   listAccounts,
   openInvites,
   readInvite,
-  recordSignIn,
   revokeInvite,
   sessionAccount,
   setAccountRole,
@@ -87,19 +88,18 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
     const [owner] = await listAccounts(db);
     const found = await accountForSignIn(db, owner?.email.toUpperCase() ?? "");
     expect(found?.id).toBe(owner?.id);
+    const id = found?.id ?? "";
+    const limits = { maxFailures: 3, lockMs: 60_000 };
     for (let i = 0; i < 3; i += 1) {
-      await recordSignIn(db, found?.id ?? "", false, {
-        maxFailures: 3,
-        lockMs: 60_000,
-      });
+      expect(await countPasswordTry(db, id, limits)).toEqual({ passwordHash: "h" });
     }
+    expect(await countPasswordTry(db, id, limits)).toBeNull();
     expect(
       (await accountForSignIn(db, owner?.email ?? ""))?.lockedUntil?.getTime(),
     ).toBeGreaterThan(Date.now());
-    await recordSignIn(db, found?.id ?? "", true, {
-      maxFailures: 3,
-      lockMs: 60_000,
-    });
+    // The third try was let through before the lock, and it was the right one.
+    const session = { id, tokenHash: "right", expiresAt: later(DAY) };
+    expect(await finishSignIn(db, { ...session, passwordHash: "h" })).toBe(true);
     expect((await accountForSignIn(db, owner?.email ?? ""))?.lockedUntil).toBeNull();
   });
 
@@ -358,11 +358,12 @@ describe.skipIf(!runIntegration)("Studio accounts (live)", () => {
       userId: owner.id,
       expiresAt: later(DAY),
     });
-    await setPassword(db, {
-      id: owner.id,
-      passwordHash: "new",
-      keepSession: "s4",
-    });
+    // A change checked against a password that is no longer theirs does nothing.
+    const change = { id: owner.id, passwordHash: "new", keepSession: "s4" };
+    expect(await setPassword(db, { ...change, currentHash: "an older hash" })).toBe(false);
+    expect((await sessionAccount(db, "s2"))?.id).toBe(owner.id);
+    const currentHash = (await accountForSignIn(db, owner.email))?.passwordHash ?? "";
+    expect(await setPassword(db, { ...change, currentHash })).toBe(true);
     expect(await sessionAccount(db, "s2")).toBeNull();
     expect((await sessionAccount(db, "s4"))?.id).toBe(owner.id);
     expect((await accountForSignIn(db, owner.email))?.passwordHash).toBe("new");

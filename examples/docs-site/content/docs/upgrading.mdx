@@ -35,6 +35,19 @@ error's `fix` says what to change.
   anything it reports.
 </AgentPrompt>
 
+## 1.0.0-beta.14
+
+**`@usegraft/db` replaces `recordSignIn`.** Studio now counts a password
+attempt before it checks the password, so guesses sent together stop at the
+limit. `setPassword` changes a password only while the hash it replaces is
+still the stored one, so it can't undo a reset. Signing in to Studio works as
+before.
+
+**What to do:** nothing, unless your own code calls these functions. Call
+`countPasswordTry` before you check a password and `finishSignIn` once it is
+right. Pass `setPassword` the `currentHash` you checked against, and handle
+`false`, which means the password changed meanwhile.
+
 ## 1.0.0-beta.13
 
 **Trusted issuers need an audience.** With `GRAFT_TRUSTED_ISSUERS` set, a

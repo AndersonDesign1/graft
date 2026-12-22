@@ -6,7 +6,7 @@
  * Session and invite tokens arrive as SHA-256 hashes for the same reason: a
  * copy of these tables signs nobody in.
  */
-import { and, asc, eq, gt, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Database } from "./client";
 import { studioInvites, studioSessions, studioUsers, type StudioUserRow } from "./schema";
 
@@ -157,29 +157,59 @@ export async function accountForSignIn(
 }
 
 /**
- * Count a sign-in attempt. Every `maxFailures` wrong passwords in a row lock
- * the account for `lockMs`; a right one resets the count.
+ * Count one try at a password before it is checked, and return the hash to
+ * check it against. Null when the account is locked or gone. Every
+ * `maxFailures` tries in a row lock the account for `lockMs`; `finishSignIn`
+ * and `setPassword` clear the count when the password was right.
+ *
+ * Counted first because checking takes a while: guesses sent together would
+ * otherwise all be let through before the first wrong one was counted.
  */
-export async function recordSignIn(
+export async function countPasswordTry(
   db: Database,
   id: string,
-  succeeded: boolean,
   limits: { maxFailures: number; lockMs: number },
-): Promise<void> {
-  if (succeeded) {
-    await db
-      .update(studioUsers)
-      .set({ failedSignIns: 0, lockedUntil: null })
-      .where(eq(studioUsers.id, id));
-    return;
-  }
-  await db
+): Promise<{ passwordHash: string } | null> {
+  const [row] = await db
     .update(studioUsers)
     .set({
       failedSignIns: sql`case when ${studioUsers.failedSignIns} + 1 >= ${limits.maxFailures} then 0 else ${studioUsers.failedSignIns} + 1 end`,
       lockedUntil: sql`case when ${studioUsers.failedSignIns} + 1 >= ${limits.maxFailures} then now() + make_interval(secs => ${limits.lockMs / 1000}) else ${studioUsers.lockedUntil} end`,
     })
-    .where(eq(studioUsers.id, id));
+    .where(
+      and(
+        eq(studioUsers.id, id),
+        active,
+        or(isNull(studioUsers.lockedUntil), lte(studioUsers.lockedUntil, sql`now()`)),
+      ),
+    )
+    .returning({ passwordHash: studioUsers.passwordHash });
+  return row ?? null;
+}
+
+/**
+ * Start the session of someone whose password was right. False, with no
+ * session, when the password that was checked is no longer theirs: a reset or
+ * a change that landed meanwhile ended every session, and must end this one.
+ */
+export async function finishSignIn(
+  db: Database,
+  input: { id: string; passwordHash: string; tokenHash: string; expiresAt: Date },
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(studioUsers)
+      .set({ failedSignIns: 0, lockedUntil: null })
+      .where(
+        and(eq(studioUsers.id, input.id), eq(studioUsers.passwordHash, input.passwordHash), active),
+      )
+      .returning({ id: studioUsers.id });
+    if (!row) return false;
+    await tx
+      .insert(studioSessions)
+      .values({ tokenHash: input.tokenHash, userId: row.id, expiresAt: input.expiresAt });
+    return true;
+  });
 }
 
 /* ---- sessions -------------------------------------------------------------- */
@@ -290,16 +320,29 @@ export async function disableAccount(db: Database, id: string): Promise<AccessCh
   });
 }
 
-/** Replace a password and end every other session the account has. */
+/**
+ * Replace a password and end every other session the account has. False, with
+ * nothing changed, when `currentHash` is no longer the account's password: a
+ * reset that landed while the person was typing wins.
+ */
 export async function setPassword(
   db: Database,
-  input: { id: string; passwordHash: string; keepSession?: string },
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
+  input: { id: string; currentHash: string; passwordHash: string; keepSession?: string },
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
       .update(studioUsers)
-      .set({ passwordHash: input.passwordHash, updatedAt: sql`now()` })
-      .where(eq(studioUsers.id, input.id));
+      .set({
+        passwordHash: input.passwordHash,
+        failedSignIns: 0,
+        lockedUntil: null,
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(eq(studioUsers.id, input.id), eq(studioUsers.passwordHash, input.currentHash), active),
+      )
+      .returning({ id: studioUsers.id });
+    if (!row) return false;
     await tx
       .delete(studioSessions)
       .where(
@@ -308,6 +351,7 @@ export async function setPassword(
           input.keepSession ? sql`${studioSessions.tokenHash} <> ${input.keepSession}` : undefined,
         ),
       );
+    return true;
   });
 }
 

@@ -30,13 +30,14 @@ import {
   accountForSignIn,
   autoJoinAccount,
   countAccounts,
+  countPasswordTry,
   createOwner,
   createSession,
   deleteSession,
+  finishSignIn,
   hasActiveAccount,
   hasDisabledAccount,
   readInvite,
-  recordSignIn,
   sessionAccount,
   setPassword,
   NO_PASSWORD_HASH,
@@ -210,6 +211,12 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
     if (!entry || entry.resetAt <= Date.now()) return { key, count: 0 };
     return { key, count: entry.count };
   }
+  /** A sign-in that succeeded was not a wrong password after all. */
+  function forgiveClient(key: string | null): void {
+    const entry = key === null ? undefined : failuresByClient.get(key);
+    if (entry) entry.count -= 1;
+  }
+
   function recordClientFailure(key: string | null): void {
     if (key === null) return;
     const now = Date.now();
@@ -259,8 +266,12 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
 
   /** A new session for an account, answered as JSON with its cookie. */
   async function accountSignedIn(request: Request, account: StudioAccount): Promise<Response> {
+    return signedInAs(account, await accountSession(request, account));
+  }
+
+  function signedInAs(account: StudioAccount, cookie: string): Response {
     const headers = new Headers({ "cache-control": "no-store" });
-    headers.append("set-cookie", await accountSession(request, account));
+    headers.append("set-cookie", cookie);
     return Response.json({ user: userJson(accountIdentity(account)) }, { headers });
   }
 
@@ -694,25 +705,38 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
             const password = typeof input.password === "string" ? input.password : "";
             const client = clientFailures(request);
             const found = email ? await accountForSignIn(db, email) : null;
-            const locked = Boolean(found?.lockedUntil && found.lockedUntil.getTime() > Date.now());
             const throttled = client.count >= CLIENT_LIMITS.maxFailures;
+            // Both limits count this try before the password is checked, so
+            // guesses sent together can't all pass while none is counted yet.
+            recordClientFailure(client.key);
+            const counted =
+              found && !throttled ? await countPasswordTry(db, found.id, SIGN_IN_LIMITS) : null;
             // A wrong email is checked against a decoy, so it takes as long
             // to refuse as a wrong password and says nothing about who exists.
             // A locked account or a throttled client is refused the same way,
             // in the same words, whatever the password.
-            const ok = await verifyPassword(password, found?.passwordHash ?? (await decoyHash()));
-            if (found && !locked && !throttled) {
-              await recordSignIn(db, found.id, ok, SIGN_IN_LIMITS);
-            }
-            if (!found || !ok || locked || throttled) {
-              if (!ok || locked || throttled) recordClientFailure(client.key);
+            const against = counted?.passwordHash ?? found?.passwordHash ?? (await decoyHash());
+            const ok = await verifyPassword(password, against);
+            const { token, hash } = newToken();
+            const signedIn =
+              found &&
+              counted &&
+              ok &&
+              (await finishSignIn(db, {
+                id: found.id,
+                passwordHash: counted.passwordHash,
+                tokenHash: hash,
+                expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+              }));
+            if (!signedIn) {
               throw new GraftError({
                 code: "UNAUTHORIZED",
                 message: "That email and password don't match an account.",
                 fix: "Check both and try again. After several wrong tries sign-in pauses for a while. Forgotten your password? Ask an admin to invite you again.",
               });
             }
-            return accountSignedIn(request, found);
+            forgiveClient(client.key);
+            return signedInAs(found, cookieHeader(request, SESSION_COOKIE, token, SESSION_TTL_MS));
           });
 
         case "GET /invite": {
@@ -772,14 +796,18 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
               });
             }
             const next = assertPassword(input.next);
-            const stored = await accountForSignIn(db, current.email);
-            const ok = stored
-              ? await verifyPassword(
-                  typeof input.current === "string" ? input.current : "",
-                  stored.passwordHash,
-                )
-              : false;
-            if (!ok) {
+            // The same limit as signing in, counted the same way: a borrowed
+            // browser must not be a place to guess the password without end.
+            const counted = await countPasswordTry(db, current.id, SIGN_IN_LIMITS);
+            if (!counted) {
+              throw new GraftError({
+                code: "RATE_LIMITED",
+                message: "Too many wrong passwords. Changing yours is paused for a while.",
+                fix: "Try again in 15 minutes. Forgotten your password? Ask an admin for a link that sets a new one.",
+              });
+            }
+            const typed = typeof input.current === "string" ? input.current : "";
+            if (!(await verifyPassword(typed, counted.passwordHash))) {
               throw new GraftError({
                 code: "UNAUTHORIZED",
                 message: "Your current password isn't right.",
@@ -787,11 +815,19 @@ export function createEditorAuth(options: EditorAuthOptions): EditorAuth {
               });
             }
             // Every other browser signed in as this person is signed out.
-            await setPassword(db, {
+            const changed = await setPassword(db, {
               id: current.id,
+              currentHash: counted.passwordHash,
               passwordHash: await hashPassword(next),
               keepSession: hashToken(raw),
             });
+            if (!changed) {
+              throw new GraftError({
+                code: "UNAUTHORIZED",
+                message: "Your password was changed somewhere else while you were typing.",
+                fix: "Sign in again with the newest password.",
+              });
+            }
             return new Response(null, { status: 204 });
           });
 

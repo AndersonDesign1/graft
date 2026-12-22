@@ -19,8 +19,8 @@ vi.mock("@usegraft/db", async (importOriginal) => {
   return {
     ...real,
     accountForSignIn: vi.fn(async (_db: unknown, email: string) => account(email.toLowerCase())),
-    recordSignIn: vi.fn(async () => undefined),
-    createSession: vi.fn(async () => undefined),
+    countPasswordTry: vi.fn(async () => ({ passwordHash: "hash-of-correct-password" })),
+    finishSignIn: vi.fn(async () => true),
   };
 });
 vi.mock("./accounts", async (importOriginal) => {
