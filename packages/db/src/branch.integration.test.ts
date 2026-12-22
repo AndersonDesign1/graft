@@ -23,6 +23,7 @@ import {
 import { createDb, type DbHandle } from "./client";
 import { projectBranchContent } from "./content";
 import { branches, dataRecords, migrationsApplied } from "./schema";
+import { dropNeonBranch } from "./neon";
 import { searchContent } from "./search";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -37,6 +38,8 @@ const TEST_TIMEOUT = 30_000;
 const PARENT = "it-branch-parent";
 const CHILD = "it-branch-child";
 const SCRATCH = "it-branch-scratch";
+const NEON = "it-branch-neon";
+const NEON_CHILD = "it-branch-neon-child";
 
 const doc = (slug: string, title: string, body: string, hash: string) => ({
   collection: "pages",
@@ -51,7 +54,7 @@ describe.skipIf(!runIntegration)("branch overlay (live)", () => {
   let handle: DbHandle;
 
   async function cleanup() {
-    for (const branch of [SCRATCH, CHILD, PARENT]) {
+    for (const branch of [NEON_CHILD, NEON, SCRATCH, CHILD, PARENT]) {
       await handle.sql`delete from content_index where branch_id = ${branch}`;
       await handle.sql`delete from compilations where branch_id = ${branch}`;
       await handle.sql`delete from data_records where branch_id = ${branch}`;
@@ -233,6 +236,48 @@ describe.skipIf(!runIntegration)("branch overlay (live)", () => {
       expect(after.data).toBe(0);
       const parent = await countBranchRows(handle.db, PARENT);
       expect(parent.data).toBe(2);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "lets no child be created from a neon branch while Neon is deleting it",
+    async () => {
+      await handle.db.insert(branches).values({
+        name: NEON,
+        parent: PARENT,
+        backend: "neon",
+        endpointHost: "neon.invalid",
+        neonBranchId: "br-fake",
+      });
+      let creating: Promise<unknown> | undefined;
+      const config = {
+        apiKey: "fake",
+        projectId: "fake",
+        apiUrl: "http://neon.invalid",
+        // Neon is asked to delete the branch: someone forks it at that moment.
+        fetchImpl: async () => {
+          let settled = false;
+          creating = createBranch(handle.db, { name: NEON_CHILD, from: NEON })
+            .catch((error: unknown) => error)
+            .finally(() => {
+              settled = true;
+            });
+          while (!settled) {
+            const [row] = await handle.sql`select count(*)::int as n from pg_stat_activity
+              where datname = current_database() and wait_event_type = 'Lock'
+                and query ilike '%insert into "branches"%'`;
+            if (row?.n > 0) break;
+            await handle.sql`select pg_sleep(0.01)`;
+          }
+          return Response.json({ operations: [] });
+        },
+      };
+      await dropNeonBranch(handle.db, NEON, config);
+      expect(await creating).toMatchObject({ code: "BRANCH_NOT_FOUND" });
+      const names = (await listBranches(handle.db)).map((branch) => branch.name);
+      expect(names).not.toContain(NEON);
+      expect(names).not.toContain(NEON_CHILD);
     },
     TEST_TIMEOUT,
   );
