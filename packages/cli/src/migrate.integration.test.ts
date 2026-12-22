@@ -3,11 +3,11 @@
  * database (opt-in). Run with: RUN_INTEGRATION=1 and DATABASE_URL set
  * (repo-root .env is auto-loaded).
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDb, type DbHandle } from "@usegraft/db";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { migrateCommand } from "./commands/migrate";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -176,6 +176,7 @@ describe.skipIf(!runIntegration)("graft migrate end to end", () => {
         where branch_id = ${BRANCH}
       `;
       writeFileSync(join(projectDir, "content", "pages", "home.mdx"), "---\ntitle: Home\n---\nHi");
+      rmSync(join(projectDir, "migrations", "0001-pages-description.applied"));
 
       // Without the lock, both runs read an empty ledger, and the second fails
       // on the ledger's unique index after it has already run the migrations.
@@ -198,4 +199,88 @@ describe.skipIf(!runIntegration)("graft migrate end to end", () => {
     },
     TEST_TIMEOUT,
   );
+
+  describe("a content migration that must run once, like a price change", () => {
+    const priced = resolve(here, "../.test-tmp/migrate-prices");
+    const file = (path: string) => join(priced, path);
+    const cents = () =>
+      Number(/cents: (\d+)/.exec(readFileSync(file("content/products/hat.mdx"), "utf8"))?.[1]);
+    const branches = [`${BRANCH}-staging`, `${BRANCH}-production`];
+    const cleanup = async () => {
+      for (const branch of branches) {
+        for (const table of ["content_index", "compilations", "migrations_applied"]) {
+          await handle.sql`delete from ${handle.sql(table)} where branch_id = ${branch}`;
+        }
+      }
+      rmSync(priced, { recursive: true, force: true });
+    };
+    const apply = (branchId?: string) => migrateCommand({ cwd: priced, branchId, apply: true });
+
+    beforeEach(async () => {
+      await cleanup();
+      for (const dir of ["content/products", "content/categories", "migrations"]) {
+        mkdirSync(file(dir), { recursive: true });
+      }
+      writeFileSync(
+        file("graft.config.ts"),
+        `import { defineCollection, field } from "@usegraft/core";
+export const products = defineCollection({ name: "products", fields: { cents: field.number(), category: field.reference({ to: "categories" }) } });
+export const categories = defineCollection({ name: "categories", fields: { title: field.string() } });
+export const collections = { products, categories };
+`,
+      );
+      writeFileSync(
+        file("migrations/0001-cents.ts"),
+        `import { defineContentMigration } from "@usegraft/content-migrations";
+import { products } from "../graft.config";
+export default defineContentMigration({ collection: products, description: "Prices in cents", transform: ({ data }) => ({ data: { ...data, cents: Number(data.cents) * 100 } }) });
+`,
+      );
+      writeFileSync(file("content/products/hat.mdx"), "---\ncents: 12\ncategory: hats\n---\n");
+      writeFileSync(file("content/categories/hats.mdx"), "---\ntitle: Hats\n---\n");
+    });
+    afterAll(cleanup);
+
+    it(
+      "puts the files back when they don't compile, so a rerun starts from them",
+      async () => {
+        rmSync(file("content/categories/hats.mdx"));
+        await expect(apply(branches[0])).rejects.toMatchObject({
+          code: "CONTENT_REFERENCE_NOT_FOUND",
+        });
+        expect(cents()).toBe(12);
+        expect(existsSync(file("migrations/0001-cents.applied"))).toBe(false);
+        writeFileSync(file("content/categories/hats.mdx"), "---\ntitle: Hats\n---\n");
+        await apply(branches[0]);
+        expect(cents()).toBe(1200);
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "leaves files it already changed alone on another database",
+      async () => {
+        await apply(branches[0]);
+        const second = await apply(branches[1]);
+        expect(cents()).toBe(1200);
+        expect(second.pending.map((p) => p.id)).toEqual(["0001-cents"]);
+        const [row] = await handle.sql`select data->>'cents' as cents from content_index
+          where branch_id = ${branches[1] ?? ""} and slug = 'hat'`;
+        expect(row?.cents).toBe("1200");
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "marks a migration that was applied before markers existed",
+      async () => {
+        await apply(branches[0]);
+        rmSync(file("migrations/0001-cents.applied"));
+        await apply(branches[0]);
+        await apply(branches[1]);
+        expect(cents()).toBe(1200);
+      },
+      TEST_TIMEOUT,
+    );
+  });
 });

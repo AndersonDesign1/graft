@@ -74,8 +74,18 @@ graft migrate --apply    # run it
 ```
 
 A content migration checks every rewritten file against the current schema
-before writing any of them. If one would fail, none are written. When it
-succeeds, review the diff with `git diff` and commit it like any other change.
+before writing any of them. If one would fail, none are written. The run then
+compiles the whole project, and puts the files back as they were if that fails,
+so the next run starts from the same place. When it succeeds, review the diff
+with `git diff` and commit it like any other change.
+
+A content migration that ran leaves a small file next to it, such as
+`migrations/0001-pages-description.applied`. Commit it with the rewritten
+files. The files are shared by every database your project has, and the marker
+tells `graft migrate` on the next one that they already hold the change. Without
+it, a migration that turns a price into cents would do so again on each database.
+If you migrated before Graft wrote these files, the next
+`graft migrate --apply` adds the missing ones for you to commit.
 
 Migrations run in file-number order. Graft records each one it applies in a
 table called the **ledger** (`migrations_applied`), and later runs skip it.
@@ -107,7 +117,8 @@ export default defineDataMigration({
 </CodeBlock>
 
 The row updates and the ledger entry are saved in one transaction. Either both
-happen or neither does.
+happen or neither does. The rows stay locked while they are updated, so a change
+your app makes at the same moment waits and is kept.
 
 ## After renaming or deleting a collection
 
@@ -129,7 +140,9 @@ projects sharing one database.
 
 When you [merge a preview branch](/docs/branching-previews#merge-a-branch),
 `graft merge` first replays any migrations that ran on the branch but not on
-the target, then moves the branch's data rows. Merge the Git branch first: a
+the target. It also runs any data migration the target got after the branch was
+created on the branch's own rows, since they still have the old shape. Then it
+moves those rows to the target. Merge the Git branch first: a
 content migration's rewritten files arrive through that Git merge, and
 `graft merge` only records its ledger entry.
 

@@ -21,6 +21,7 @@ import { GraftError } from "@usegraft/contracts";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { SCHEMA_MIGRATION_LOCK } from "./bundled-migrate";
 import { pgOptions } from "./client";
 
 /**
@@ -110,8 +111,12 @@ export interface RunMigrationsResult {
 }
 
 /**
- * Bring a database's schema up to date. Opens its own single connection: this
- * is DDL run before the app exists, not a request-path operation.
+ * Bring a database's schema up to date. Opens its own connections: this is
+ * DDL run before the app exists, not a request-path operation.
+ *
+ * Runs that start together, such as two containers of one deploy, take turns:
+ * the second waits, then finds nothing pending. drizzle's migrator holds no
+ * lock of its own, so both would create the same tables and one would fail.
  */
 export async function runMigrations(
   url: string,
@@ -121,26 +126,56 @@ export async function runMigrations(
   // max: 1 — the migrator must run its statements on one session.
   const sql = postgres(url, { ...pgOptions(url), max: 1 });
   try {
-    const before = await migrationStatus(sql, folder);
     if (options.dryRun) {
-      return { applied: [], pending: before.pending, dryRun: true };
+      const { pending } = await migrationStatus(sql, folder);
+      return { applied: [], pending, dryRun: true };
     }
-    if (before.pending.length === 0) {
-      return { applied: [], pending: [], dryRun: false };
-    }
-    try {
-      await migrate(drizzle(sql), { migrationsFolder: folder });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new GraftError({
-        code: "MIGRATION_FAILED",
-        message: `Schema migration failed: ${message}`,
-        fix: "Check that DATABASE_URL points at a database this credential may create tables in (the operator credential, not a hardened runtime role: `graft harden` deliberately withholds DDL). If a previous run failed part-way, resolve the database state before retrying; every migration is a plain SQL file in @usegraft/db's drizzle/ folder.",
-        details: { pending: before.pending },
-      });
-    }
-    return { applied: before.pending, pending: [], dryRun: false };
+    return await withSchemaLock(url, () => migratePending(sql, folder));
   } finally {
     await sql.end();
+  }
+}
+
+async function migratePending(
+  sql: ReturnType<typeof postgres>,
+  folder: string,
+): Promise<RunMigrationsResult> {
+  const before = await migrationStatus(sql, folder);
+  if (before.pending.length === 0) {
+    return { applied: [], pending: [], dryRun: false };
+  }
+  try {
+    await migrate(drizzle(sql), { migrationsFolder: folder });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new GraftError({
+      code: "MIGRATION_FAILED",
+      message: `Schema migration failed: ${message}`,
+      fix: "Check that DATABASE_URL points at a database this credential may create tables in (the operator credential, not a hardened runtime role: `graft harden` deliberately withholds DDL). If a previous run failed part-way, resolve the database state before retrying; every migration is a plain SQL file in @usegraft/db's drizzle/ folder.",
+      details: { pending: before.pending },
+    });
+  }
+  return { applied: before.pending, pending: [], dryRun: false };
+}
+
+/**
+ * Run `work` while no other schema migration runs on this database. The lock
+ * is held by a transaction on a connection of its own, because the migrator
+ * opens and commits transactions on the one it is given. Transaction scope
+ * keeps it correct behind a pooler, as in `withMigrationLock`.
+ */
+async function withSchemaLock<T>(url: string, work: () => Promise<T>): Promise<T> {
+  const lock = postgres(url, { ...pgOptions(url), max: 1 });
+  try {
+    // An object, because `begin` would unwrap a result that is itself an array.
+    const { result } = await lock.begin(async (tx) => {
+      // Idle by design while `work` runs on the other connection.
+      await tx`set local idle_in_transaction_session_timeout = 0`;
+      await tx`select pg_advisory_xact_lock(hashtext(${SCHEMA_MIGRATION_LOCK}))`;
+      return { result: await work() };
+    });
+    return result as T;
+  } finally {
+    await lock.end();
   }
 }

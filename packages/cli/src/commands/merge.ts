@@ -11,10 +11,13 @@
  *      (updates + ledger row in one transaction, before any branch rows move);
  *      content migrations only record a ledger row — their file rewrites are
  *      already in the git tree being compiled.
- *   2. Apply data deltas: move the branch's data_records rows onto the target
+ *   2. Catch the branch's rows up: a data migration that ran on the target
+ *      after the branch was created never saw the rows the branch made, and
+ *      the target won't run it again, so it runs on the branch first.
+ *   3. Apply data deltas: move the branch's data_records rows onto the target
  *      (a branch's rows are exactly the rows created on it — data reads are
  *      exact-branch until the tombstone/inheritance decision lands).
- *   3. Recompile: project the working tree into the target's content_index.
+ *   4. Recompile: project the working tree into the target's content_index.
  *
  * `--apply` is the operator's consent, same contract as `graft migrate`.
  */
@@ -39,6 +42,8 @@ export interface MergeCommandOptions {
 export interface MergeCommandResult {
   /** Ledger ids replayed onto the target (in file order). */
   replayed: string[];
+  /** The target's data migrations run on the branch's rows before they moved. */
+  caughtUp: string[];
   /** data_records rows moved (dry-run: rows that would move). */
   dataMoved: number;
   /** The recompile's ChangeSet (apply only). */
@@ -100,6 +105,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       listAppliedMigrations,
       recordAppliedMigration,
       countBranchRows,
+      dataCollections,
       moveDataRecords,
       copyDataRecords,
       resolveBranchHandle,
@@ -118,7 +124,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
 
   // Merging requires both ends registered (no tolerant fallback here — a typo
   // must not silently merge into a fresh overlay id).
-  await getBranch(control.db, options.branch).catch(async (e) => {
+  const branch = await getBranch(control.db, options.branch).catch(async (e) => {
     await control.close();
     throw e;
   });
@@ -150,12 +156,21 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     // rewritten content) actually happened.
     const discovered = await discoverMigrations(config.migrationsDir);
     const byId = new Map(discovered.map((m) => [m.id, m]));
-    const missing = pending.filter((row) => !byId.has(row.migrationId));
+    // Only those applied after the branch was created: its rows are the ones
+    // created on it, and by then the older migrations were part of the schema.
+    const collectionsWithRows = new Set(await dataCollections(src.db, srcWrite));
+    const catchUp = pendingLedgerRows(targetLedger, branchLedger).filter(
+      (row) =>
+        row.kind === "data" &&
+        row.appliedAt > branch.createdAt &&
+        collectionsWithRows.has(row.collection),
+    );
+    const missing = [...pending, ...catchUp].filter((row) => !byId.has(row.migrationId));
     if (missing.length > 0) {
       throw new GraftError({
         code: "MIGRATION_FAILED",
-        message: `The "${options.branch}" ledger references ${missing.length} migration(s) with no file in ${basename(config.migrationsDir)}/: ${missing.map((row) => row.migrationId).join(", ")}.`,
-        fix: "git-merge the branch first. The merged tree must contain the branch's migrations/ files (and its rewritten content) before `graft merge` replays the ledger.",
+        message: `This merge needs ${missing.length} migration(s) with no file in ${basename(config.migrationsDir)}/: ${missing.map((row) => row.migrationId).join(", ")}.`,
+        fix: "git-merge the branch first. The merged tree must contain both branches' migrations/ files (and their rewritten content) before `graft merge` replays the ledger.",
         details: { missing: missing.map((row) => row.migrationId) },
       });
     }
@@ -204,6 +219,26 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       replayed.push(row.migrationId);
     }
     if (pending.length === 0) console.log(`Ledger: nothing to replay on "${into}".`);
+
+    const caughtUp: string[] = [];
+    for (const row of catchUp) {
+      const migration = byId.get(row.migrationId)?.migration;
+      if (migration?.kind !== "data") continue;
+      const report = await runDataMigration({
+        db: src.db,
+        migration,
+        migrationId: row.migrationId,
+        branchId: srcWrite,
+        gitSha,
+        apply: options.apply,
+      });
+      console.log(
+        options.apply
+          ? `ran ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} updated, ${report.unchanged} unchanged`
+          : `would run ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} of ${report.rows} row(s)`,
+      );
+      caughtUp.push(row.migrationId);
+    }
 
     // Data deltas. Same database (overlay → overlay): move the rows by
     // rewriting branch_id. Different databases (a neon end): additively copy
@@ -256,7 +291,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       );
     }
 
-    return { replayed, dataMoved, compiled, didApply: options.apply === true };
+    return { replayed, caughtUp, dataMoved, compiled, didApply: options.apply === true };
   };
 
   try {

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defineCollection } from "./collection";
 import { defineDataMigration, runDataMigration } from "./data-migrations";
 import { field } from "./field";
+import { updateRecord } from "./records";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -107,6 +108,58 @@ describe.skipIf(!runIntegration)("data migration apply loop (live)", () => {
       // Drizzle wraps the driver error; unique_violation is Postgres code 23505.
       const cause = (error as { cause?: { code?: string } }).cause;
       expect(cause?.code).toBe("23505");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "keeps an update the app makes to a row while it is being migrated",
+    async () => {
+      const [row] = await handle.db
+        .insert(dataRecords)
+        .values({ branchId: BRANCH, collection: "submissions", data: { email: "OLD@x.test" } })
+        .returning();
+      const id = row?.id ?? "";
+      const ctx = {
+        db: handle.db,
+        branch: BRANCH,
+        actor: { kind: "human" as const, id: "ana", scopes: [] },
+        correlationId: "during-migration",
+      };
+      let update: Promise<unknown> | undefined;
+      /** Until the update has landed, or is waiting for the migration to end. */
+      const landedOrWaiting = async (landed: Promise<unknown>) => {
+        let done = false;
+        void landed.then(() => (done = true));
+        while (!done) {
+          const [waiting] = await handle.sql`select 1 from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+              and query ilike '%data_records%'`;
+          if (waiting) return;
+          await handle.sql`select pg_sleep(0.01)`;
+        }
+      };
+      await runDataMigration({
+        db: handle.db,
+        migration: defineDataMigration({
+          collection: submissions,
+          description: "Lowercase, while the app is running",
+          transform: async ({ data }) => {
+            if (data.email === "OLD@x.test") {
+              update = updateRecord(ctx, submissions, id, { email: "new@x.test" });
+              await landedOrWaiting(update);
+            }
+            return { email: String(data.email).toLowerCase() };
+          },
+        }),
+        migrationId: "0003-while-running",
+        branchId: BRANCH,
+        apply: true,
+      });
+      await update;
+      const [after] = await handle.sql`select data->>'email' as email from data_records
+        where id = ${id}`;
+      expect(after?.email).toBe("new@x.test");
     },
     TEST_TIMEOUT,
   );

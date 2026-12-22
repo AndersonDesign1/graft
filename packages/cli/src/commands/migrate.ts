@@ -5,11 +5,14 @@
  * defineContentMigration (rewrites MDX files, then compiles — the change lands
  * as a reviewable git commit) or defineDataMigration (transforms data_records
  * rows in one transaction). The filename stem is the migration's identity in
- * the migrations_applied ledger; files run in name order. Dry-run costs
+ * the migrations_applied ledger; files run in name order. A content migration
+ * also leaves a marker, migrations/<id>.applied, to commit with the files it
+ * rewrote: the ledger belongs to one database, and the files are shared by
+ * every database the project has. Dry-run costs
  * nothing and shows exactly what --apply would do — apply is the operator's
  * explicit consent, the CLI-side analogue of `graft approve`.
  */
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ContentChangeEvent } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
@@ -96,6 +99,31 @@ export async function discoverMigrations(migrationsDir: string): Promise<Discove
   return discovered;
 }
 
+/** Committed next to a content migration once the files hold its changes. */
+function markerPath(file: string): string {
+  return file.replace(/\.(ts|mts|js|mjs)$/, ".applied");
+}
+
+/**
+ * Leave the marker. A warning rather than an error when it can't be written:
+ * the migration itself is done, or was done by an earlier run.
+ */
+function writeMarker(file: string): boolean {
+  const marker = markerPath(file);
+  try {
+    writeFileSync(
+      marker,
+      "The files in this commit already hold this migration's changes, so `graft migrate` won't make them again on another database. Commit this file with them.\n",
+    );
+    return true;
+  } catch (error) {
+    console.warn(
+      `Could not write ${marker}: ${error instanceof Error ? error.message : String(error)}. Without it, \`graft migrate --apply\` on another database would change the files again. Create the file by hand and commit it.`,
+    );
+    return false;
+  }
+}
+
 export async function migrateCommand(
   options: MigrateCommandOptions,
 ): Promise<MigrateCommandResult> {
@@ -143,6 +171,21 @@ export async function migrateCommand(
     if (applied.length > 0) {
       console.log(`Already applied on "${branchId}": ${applied.join(", ")}`);
     }
+    if (options.apply && config.content.source !== "database") {
+      // Applied before markers existed, or by a run that could not leave one.
+      const marked = migrations.filter(
+        ({ id, file, migration }) =>
+          appliedIds.has(id) &&
+          migration.kind === "content" &&
+          !existsSync(markerPath(file)) &&
+          writeMarker(file),
+      );
+      if (marked.length > 0) {
+        console.log(
+          `Marked as already in the files: ${marked.map((m) => m.id).join(", ")}. Commit the new .applied files, so another database doesn't change the content again.`,
+        );
+      }
+    }
     if (pending.length === 0) {
       console.log("Nothing pending — the branch is up to date.");
       return { applied, pending: [], didApply: false };
@@ -151,7 +194,7 @@ export async function migrateCommand(
     const gitSha = resolveGitSha(config.projectDir);
     const outcomes: MigrationOutcome[] = [];
 
-    for (const { id, migration } of pending) {
+    for (const { id, file, migration } of pending) {
       const label = `${id} [${migration.kind}] ${migration.collection.name} — ${migration.description}`;
 
       if (migration.kind === "content") {
@@ -160,12 +203,25 @@ export async function migrateCommand(
           `content migration ${id}, which rewrites the files,`,
           "Run graft pull, make the change in the files, check them with graft check, then graft push.",
         );
-        const report = await runContentMigration({
-          contentDir: config.contentDir,
-          migration,
-          apply: options.apply,
-        });
+        // The files were already rewritten, on another database or by a run
+        // that stopped before its ledger row. Only this database has to catch up.
+        const inFiles = existsSync(markerPath(file));
+        const report: ContentMigrationReport = inFiles
+          ? {
+              collection: migration.collection.name,
+              files: [],
+              changed: 0,
+              unchanged: 0,
+              applied: options.apply === true,
+              previous: [],
+            }
+          : await runContentMigration({
+              contentDir: config.contentDir,
+              migration,
+              apply: options.apply,
+            });
         if (options.apply) {
+          if (!inFiles) writeMarker(file);
           // Compile before the ledger row: an applied content migration is only
           // real once the rewritten files validate and project cleanly.
           const compiled = await compile({
@@ -175,6 +231,14 @@ export async function migrateCommand(
             mdxTrust: config.mdxTrust,
             branchId: writeBranch,
             gitSha,
+          }).catch((error: unknown) => {
+            // Back to the files as they were. The next run starts from them, and
+            // on rewritten ones it would make the same change twice.
+            if (!inFiles) {
+              for (const { file: path, raw } of report.previous) writeFileSync(path, raw);
+              rmSync(markerPath(file), { force: true });
+            }
+            throw error;
           });
           contentChanges.push({
             branch: writeBranch,
@@ -190,11 +254,11 @@ export async function migrateCommand(
             gitSha,
           });
           console.log(
-            `applied ${label}\n  ${report.changed} file(s) rewritten, ${report.unchanged} unchanged; compiled: +${compiled.changes.added.length} ~${compiled.changes.changed.length} -${compiled.changes.removed.length}`,
+            `applied ${label}\n  ${inFiles ? "already in the files" : `${report.changed} file(s) rewritten, ${report.unchanged} unchanged`}; compiled: +${compiled.changes.added.length} ~${compiled.changes.changed.length} -${compiled.changes.removed.length}`,
           );
         } else {
           console.log(
-            `pending ${label}\n  would rewrite ${report.changed} file(s) (${report.unchanged} unchanged)`,
+            `pending ${label}\n  ${inFiles ? "already in the files; would compile and record it" : `would rewrite ${report.changed} file(s) (${report.unchanged} unchanged)`}`,
           );
         }
         outcomes.push({
@@ -232,7 +296,7 @@ export async function migrateCommand(
       console.log(`\nDry run — nothing was written. Run \`graft migrate --apply\` to execute.`);
     } else {
       console.log(
-        `\n${outcomes.length} migration(s) applied. Commit the changes — git is the version history.`,
+        `\n${outcomes.length} migration(s) applied. Commit the changes, with any new migrations/*.applied file — git is the version history.`,
       );
     }
     return { applied, pending: outcomes, didApply: options.apply === true };

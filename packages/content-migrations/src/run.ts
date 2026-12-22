@@ -36,6 +36,12 @@ export interface ContentMigrationReport {
   unchanged: number;
   /** True when the changed files were written (apply mode). */
   applied: boolean;
+  /**
+   * Each rewritten file as it was before (apply mode), so a caller whose next
+   * step fails can put the files back. Running the migration again on files it
+   * already changed would change them twice.
+   */
+  previous: Array<{ file: string; raw: string }>;
 }
 
 interface FileFailure {
@@ -71,7 +77,7 @@ export async function runContentMigration(
       : [];
 
   const results: ContentMigrationFileResult[] = [];
-  const writes: { file: string; raw: string }[] = [];
+  const writes: { file: string; raw: string; previous: string }[] = [];
   const failures: FileFailure[] = [];
 
   for (const { file, sourcePath } of files) {
@@ -127,7 +133,7 @@ export async function runContentMigration(
         ...(explicitSlug !== undefined && { slug: explicitSlug }),
         ...next.data,
       };
-      writes.push({ file, raw: writeFrontmatter(nextBody, nextFrontmatter) });
+      writes.push({ file, raw: writeFrontmatter(nextBody, nextFrontmatter), previous: raw });
     }
   }
 
@@ -151,6 +157,7 @@ export async function runContentMigration(
     changed,
     unchanged: results.length - changed,
     applied: options.apply === true,
+    previous: options.apply ? writes.map(({ file, previous }) => ({ file, raw: previous })) : [],
   };
 }
 

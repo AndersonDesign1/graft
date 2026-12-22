@@ -94,7 +94,7 @@ export async function runDataMigration(
   const { and, asc, dataRecords, eq, migrationsApplied } = await import("@usegraft/db");
 
   const execute = async (tx: MigrationDb): Promise<DataMigrationReport> => {
-    const rows = await tx
+    const query = tx
       .select({
         id: dataRecords.id,
         data: dataRecords.data,
@@ -103,6 +103,9 @@ export async function runDataMigration(
       .from(dataRecords)
       .where(and(eq(dataRecords.branchId, branchId), eq(dataRecords.collection, collection.name)))
       .orderBy(asc(dataRecords.createdAt));
+    // Locked until the new rows commit. The whole row is written back, so an
+    // app that updated one after this read would have its update overwritten.
+    const rows = await (options.apply ? query.for("update") : query);
 
     const failures: { id: string; reason: string }[] = [];
     const updates: { id: string; data: Record<string, unknown> }[] = [];

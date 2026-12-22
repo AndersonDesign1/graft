@@ -161,10 +161,14 @@ as production, and do not share its credentials more widely.
    graft merge preview-pricing --apply
    ```
 
-Applying does three things, in order. It replays any
-[migrations](/docs/migrations) that ran on the branch but not on the target. It
-moves rows your users created on the branch to the target. Then it recompiles
-the target from your files.
+Applying does four things, in order:
+
+1. It replays any [migrations](/docs/migrations) that ran on the branch but not
+   on the target.
+2. It runs the data migrations the target got after the branch was created on
+   the branch's rows, so they have the target's shape.
+3. It moves rows your users created on the branch to the target.
+4. It recompiles the target from your files.
 
 ## Keep cached pages fresh
 
