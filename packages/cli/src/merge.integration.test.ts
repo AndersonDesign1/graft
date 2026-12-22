@@ -275,11 +275,22 @@ describe.skipIf(!runIntegration)("graft merge end to end", () => {
         data: { email: "CY@Example.com" },
       });
       const merge = { cwd: projectDir, branch: SRC, into: TARGET };
+      // The row fits the schema as it is, so it could also be one the branch's
+      // new code wrote. A merge doesn't guess.
       expect(await mergeCommand(merge)).toMatchObject({
         caughtUp: ["0002-lowercase-emails"],
+        unclearRows: [expect.any(String)],
         dataMoved: 1,
       });
-      expect(await mergeCommand({ ...merge, apply: true })).toMatchObject({
+      await expect(mergeCommand({ ...merge, apply: true })).rejects.toMatchObject({
+        code: "MIGRATION_FAILED",
+        fix: expect.stringContaining("--unclear-rows"),
+      });
+      const waiting = await handle.sql`select data->>'email' as email from data_records
+        where branch_id = ${SRC}`;
+      expect(waiting.map((row) => row.email)).toEqual(["CY@Example.com"]);
+
+      expect(await mergeCommand({ ...merge, apply: true, unclearRows: "migrate" })).toMatchObject({
         replayed: [],
         caughtUp: ["0002-lowercase-emails"],
         dataMoved: 1,
@@ -294,6 +305,12 @@ describe.skipIf(!runIntegration)("graft merge end to end", () => {
     },
     TEST_TIMEOUT,
   );
+
+  it("refuses an --unclear-rows it doesn't know", async () => {
+    await expect(
+      mergeCommand({ cwd: projectDir, branch: SRC, into: TARGET, unclearRows: "maybe" }),
+    ).rejects.toMatchObject({ code: "USAGE_INVALID" });
+  });
 
   it(
     "leaves rows alone when the target's migration is older than the branch",

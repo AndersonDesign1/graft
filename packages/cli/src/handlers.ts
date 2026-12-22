@@ -732,6 +732,7 @@ const handlers = {
       branch: required(ctx, 0),
       into: ctx.flags.string("into"),
       apply: ctx.flags.bool("apply"),
+      unclearRows: ctx.flags.string("unclear-rows"),
     });
     return { data: result };
   },

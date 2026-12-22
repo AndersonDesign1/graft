@@ -113,6 +113,70 @@ describe.skipIf(!runIntegration)("data migration apply loop (live)", () => {
   );
 
   it(
+    "tells rows in the new shape from old ones, and asks about the rest",
+    async () => {
+      // A hundred times the price is what running this twice would give.
+      const prices = defineCollection({
+        name: "prices",
+        authority: "db-authoritative",
+        fields: { label: field.string(), cents: field.number() },
+      });
+      const toCents = defineDataMigration({
+        collection: prices,
+        description: "Prices in cents, name renamed to label",
+        transform: ({ data }) => ({
+          label: (data.name ?? (data.dollars === undefined ? undefined : data.label)) as string,
+          cents: ((data.dollars ?? data.cents) as number) * 100,
+        }),
+      });
+      const add = async (data: Record<string, unknown>) => {
+        const [row] = await handle.db
+          .insert(dataRecords)
+          .values({ branchId: BRANCH, collection: "prices", data })
+          .returning();
+        return row?.id ?? "";
+      };
+      const old = await add({ name: "Old", dollars: 5 });
+      const written = await add({ label: "New", cents: 700 });
+      const run = { db: handle.db, migration: toCents, migrationId: "0009", branchId: BRANCH };
+      // Without mixedShapes every row is an old one, and the new one fails.
+      await expect(runDataMigration({ ...run, apply: true })).rejects.toMatchObject({
+        code: "MIGRATION_FAILED",
+      });
+      // Reading what only an old row has can also throw.
+      const strict = defineDataMigration({
+        collection: prices,
+        description: "The same, for a name that is always there",
+        transform: ({ data }) => ({
+          label: (data.name as string).trim(),
+          cents: (data.dollars as number) * 100,
+        }),
+      });
+      expect(
+        await runDataMigration({ ...run, migration: strict, mixedShapes: "stop" }),
+      ).toMatchObject({ changed: 1, unchanged: 1, unclear: [] });
+      // This one fits the schema and would still change: it could be either.
+      const either = await add({ name: "Either", label: "Either", cents: 9 });
+      const stop = { ...run, mixedShapes: "stop" } as const;
+      expect(await runDataMigration(stop)).toMatchObject({ unclear: [either], unchanged: 1 });
+      await expect(runDataMigration({ ...stop, apply: true })).rejects.toMatchObject({
+        code: "MIGRATION_FAILED",
+        details: { rows: [either] },
+      });
+      expect(await runDataMigration({ ...run, mixedShapes: "keep", apply: true })).toMatchObject({
+        changed: 1,
+        unchanged: 2,
+      });
+      const rows = await handle.db.select().from(dataRecords);
+      const data = (id: string) => rows.find((row) => row.id === id)?.data;
+      expect(data(old)).toEqual({ label: "Old", cents: 500 });
+      expect(data(written)).toEqual({ label: "New", cents: 700 });
+      expect(data(either)).toEqual({ name: "Either", label: "Either", cents: 9 });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
     "keeps an update the app makes to a row while it is being migrated",
     async () => {
       const [row] = await handle.db

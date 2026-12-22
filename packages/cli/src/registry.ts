@@ -1098,6 +1098,13 @@ export const COMMANDS: readonly CommandSpec[] = [
         example: "main",
         summary: "Branch to merge into (default: main)",
       },
+      {
+        name: "unclear-rows",
+        type: "string",
+        value: "migrate|keep",
+        example: "keep",
+        summary: "What to do with branch rows that may already have a migration's new shape",
+      },
       APPLY,
     ],
     json: true,

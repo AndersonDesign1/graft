@@ -37,6 +37,8 @@ export interface MergeCommandOptions {
   into?: string;
   /** Execute the merge. Defaults to false — report the plan. */
   apply?: boolean;
+  /** For branch rows that may already have a newer migration's shape. Without it they stop the merge. */
+  unclearRows?: string;
 }
 
 export interface MergeCommandResult {
@@ -44,6 +46,8 @@ export interface MergeCommandResult {
   replayed: string[];
   /** The target's data migrations run on the branch's rows before they moved. */
   caughtUp: string[];
+  /** Ids of branch rows that could be in either shape, so --unclear-rows decides. */
+  unclearRows: string[];
   /** data_records rows moved (dry-run: rows that would move). */
   dataMoved: number;
   /** The recompile's ChangeSet (apply only). */
@@ -83,6 +87,16 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       message: "main is the root of the topology and cannot be merged into another branch.",
       fix: "Merge preview branches into main (graft merge <branch>), not the other way around.",
       details: { branch: options.branch, into },
+    });
+  }
+
+  const { unclearRows } = options;
+  if (unclearRows !== undefined && unclearRows !== "migrate" && unclearRows !== "keep") {
+    throw new GraftError({
+      code: "USAGE_INVALID",
+      message: `--unclear-rows takes migrate or keep, not "${unclearRows}".`,
+      fix: "Pass --unclear-rows migrate to run the migration on those rows, or --unclear-rows keep to leave them as they are.",
+      details: { unclearRows },
     });
   }
 
@@ -178,6 +192,39 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     const gitSha = resolveGitSha(config.projectDir);
     const replayed: string[] = [];
 
+    // The branch's own rows first. If one of them stops the merge, the target
+    // hasn't been touched.
+    const caughtUp: string[] = [];
+    const unclear = new Set<string>();
+    for (const row of catchUp) {
+      const migration = byId.get(row.migrationId)?.migration;
+      if (migration?.kind !== "data") continue;
+      const report = await runDataMigration({
+        db: src.db,
+        migration,
+        migrationId: row.migrationId,
+        branchId: srcWrite,
+        gitSha,
+        apply: options.apply,
+        // The branch's code may have had the new shape for a while: the Git
+        // merge brings it, and the migration file, before this runs.
+        mixedShapes: unclearRows ?? "stop",
+      });
+      const either = report.unclear ?? [];
+      for (const id of either) unclear.add(id);
+      console.log(
+        options.apply
+          ? `ran ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} updated, ${report.unchanged} unchanged`
+          : `would run ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} of ${report.rows} row(s)`,
+      );
+      if (either.length > 0 && !unclearRows) {
+        console.log(
+          `  ${either.length} of them may already have the new shape: ${either.join(", ")}\n  --apply stops there until you add --unclear-rows migrate or --unclear-rows keep`,
+        );
+      }
+      caughtUp.push(row.migrationId);
+    }
+
     // Replay BEFORE moving data rows: the branch's rows were already migrated
     // on the branch, so only the target's pre-existing rows need transforming.
     for (const row of pending) {
@@ -219,26 +266,6 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       replayed.push(row.migrationId);
     }
     if (pending.length === 0) console.log(`Ledger: nothing to replay on "${into}".`);
-
-    const caughtUp: string[] = [];
-    for (const row of catchUp) {
-      const migration = byId.get(row.migrationId)?.migration;
-      if (migration?.kind !== "data") continue;
-      const report = await runDataMigration({
-        db: src.db,
-        migration,
-        migrationId: row.migrationId,
-        branchId: srcWrite,
-        gitSha,
-        apply: options.apply,
-      });
-      console.log(
-        options.apply
-          ? `ran ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} updated, ${report.unchanged} unchanged`
-          : `would run ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} of ${report.rows} row(s)`,
-      );
-      caughtUp.push(row.migrationId);
-    }
 
     // Data deltas. Same database (overlay → overlay): move the rows by
     // rewriting branch_id. Different databases (a neon end): additively copy
@@ -291,7 +318,14 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       );
     }
 
-    return { replayed, caughtUp, dataMoved, compiled, didApply: options.apply === true };
+    return {
+      replayed,
+      caughtUp,
+      unclearRows: [...unclear],
+      dataMoved,
+      compiled,
+      didApply: options.apply === true,
+    };
   };
 
   try {
