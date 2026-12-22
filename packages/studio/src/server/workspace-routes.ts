@@ -35,6 +35,7 @@ import {
   readAsset,
   readSiteSettings,
   recordAsset,
+  withAssetLock,
   revokeAgentToken,
   setAssetAlt,
   writeSiteSettings,
@@ -504,34 +505,40 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
       // A file in the site's folder is found by listing the folder instead.
       const store = await requireStorage(ctx);
       const library = store.kind === "local" ? libraryDb(ctx) : db(ctx, "The media library");
-      try {
-        await store.storage.put(key, bytes, contentType, { ifAbsent: !overwrite });
-      } catch (error) {
-        if (error instanceof AssetKeyTakenError) {
-          throw new GraftError({
-            code: "ASSET_EXISTS",
-            message: `There is already a file called "${key}".`,
-            fix: "Rename the file, or replace the one there by sending overwrite: true.",
-            details: { key },
-          });
+      const put = async (): Promise<void> => {
+        try {
+          await store.storage.put(key, bytes, contentType, { ifAbsent: !overwrite });
+        } catch (error) {
+          if (error instanceof AssetKeyTakenError) {
+            throw new GraftError({
+              code: "ASSET_EXISTS",
+              message: `There is already a file called "${key}".`,
+              fix: "Rename the file, or replace the one there by sending overwrite: true.",
+              details: { key },
+            });
+          }
+          throw error;
         }
-        throw error;
-      }
+      };
       const actor = actorOf(ctx);
       const alt = text(payload.alt, "alt", 500);
-      const row: LibraryFile | undefined = library
-        ? fromRow(
-            await recordAsset(library, {
-              key,
-              contentType,
-              bytes: bytes.byteLength,
-              ...(alt !== null ? { alt } : {}),
-              uploadedBy: { id: actor.id, name: actor.name ?? null },
-            }),
-          )
-        : store.kind === "local"
-          ? fileIn(store.dir, key)
-          : undefined;
+      let row: LibraryFile | undefined;
+      if (library) {
+        const recorded = await withAssetLock(library, key, async (tx) => {
+          await put();
+          return recordAsset(tx, {
+            key,
+            contentType,
+            bytes: bytes.byteLength,
+            ...(alt !== null ? { alt } : {}),
+            uploadedBy: { id: actor.id, name: actor.name ?? null },
+          });
+        });
+        row = fromRow(recorded);
+      } else {
+        await put();
+        row = store.kind === "local" ? fileIn(store.dir, key) : undefined;
+      }
       const uses = (await service(ctx).assetUses(actor)).get(key)?.length ?? 0;
       return Response.json(assetDto(key, row, uses, await urlOf(store, key)), { status: 201 });
     },
@@ -566,15 +573,19 @@ export const WORKSPACE_ROUTES: readonly Route[] = [
         throw new GraftError({
           code: "CONTENT_CONFLICT",
           message: `"${key}" is still used by ${usedIn.length === 1 ? "an entry" : `${usedIn.length} entries`}, which would show a broken image.`,
-          fix: "Take it out of those entries first, then delete it.",
+          fix: "Take it out of those entries and publish them, then delete it.",
           details: { key, usedIn },
         });
       }
       // Checked before the bucket is touched, so a refusal deletes nothing.
       const store = await requireStorage(ctx);
       const library = store.kind === "local" ? libraryDb(ctx) : db(ctx, "The media library");
-      await store.storage.delete(key);
-      if (library) await forgetAsset(library, key);
+      if (library) {
+        await withAssetLock(library, key, async (tx) => {
+          await store.storage.delete(key);
+          await forgetAsset(tx, key);
+        });
+      } else await store.storage.delete(key);
       return Response.json({ key, deleted: true });
     },
   },

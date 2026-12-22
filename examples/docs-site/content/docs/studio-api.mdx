@@ -118,8 +118,18 @@ who made it and the first few entries it changed.
 `PUT /entry` takes `{ collection, slug, data, body, baseVersion }`, where
 `baseVersion` is the `version` from `GET /entry`. A stale one is refused with
 `CONTENT_CONFLICT` (409) and nothing is written. `POST /drafts/publish` takes
-`{ paths, message?, resolve? }`; a caller without `studio:publish` always opens
-a pull request on a hosted Studio.
+`{ paths, message?, resolve?, expected? }`; a caller without `studio:publish`
+always opens a pull request on a hosted Studio. `POST /drafts/discard` takes
+`{ paths, expected? }`.
+
+`expected` is the draft version of each path the person looked at, from
+`GET /drafts`: `{ "products/hat.mdx": "<version>" }`, or `null` for a deletion.
+If a draft was saved since, the request is refused with `CONTENT_CONFLICT` (409)
+and nothing is published or discarded.
+
+A draft whose live version changed after it was started has `conflict: true` in
+`GET /drafts`. Publishing it needs `resolve`: `{ "products/hat.mdx": "mine" }`
+publishes the draft over the newer version, and `"theirs"` drops the draft.
 
 `POST /entries/field` sets one field on many entries, each saved as a draft:
 `{ collection, slugs, field, value }`, at most 500 slugs. `"value": null`
@@ -141,7 +151,7 @@ their own access, and the last admin can't be removed or made anything else.
 takes images and PDFs, typed by their extension. A key that is taken is refused
 with `ASSET_EXISTS` (409). `overwrite: true` replaces it, which changes the
 live site at once, so it needs `studio:publish`. `DELETE /assets` refuses a file an entry still uses with
-`CONTENT_CONFLICT` (409), naming the entries. Without an asset store, the media
+`CONTENT_CONFLICT` (409), naming the entries. A file counts as used while either the published entry or its draft shows it. Without an asset store, the media
 routes answer `storage: false` or `ENV_VAR_MISSING` (503).
 
 `POST /agents` takes `{ name, access }`, where `access` is `read`, `write`

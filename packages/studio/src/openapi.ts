@@ -418,6 +418,8 @@ export const STUDIO_OPENAPI = {
       post: {
         operationId: "discardDrafts",
         summary: "Throw drafts away; the published version stands",
+        description:
+          "Send expected: { path: version } with the draft versions from GET /drafts (null for a deletion). A draft saved since is refused with CONTENT_CONFLICT, and nothing is discarded.",
         responses: { "200": { description: "OK" } },
       },
     },

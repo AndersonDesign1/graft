@@ -12,6 +12,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DatabaseStore } from "@usegraft/compiler";
 import { defineCollection, field } from "@usegraft/core";
 import { actorForAgentToken, createDb, runMigrations, type DbHandle } from "@usegraft/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +26,8 @@ import type {
 
 const bucket = new Map<string, { bytes: Uint8Array; contentType: string }>();
 let storageConfigured = true;
+/** Runs once the bucket has dropped a file, before the library hears of it. */
+let afterDelete: (() => Promise<void>) | undefined;
 
 vi.mock("@usegraft/assets", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@usegraft/assets")>();
@@ -44,6 +47,9 @@ vi.mock("@usegraft/assets", async (importOriginal) => {
         },
         async delete(key: string) {
           bucket.delete(key);
+          const hook = afterDelete;
+          afterDelete = undefined;
+          await hook?.();
         },
         async exists(key: string) {
           return bucket.has(key);
@@ -229,6 +235,66 @@ describe.skipIf(!runIntegration)("media, agents and the site over HTTP (integrat
     const gone = await call("DELETE", "/assets?key=assets/logo-mark.png");
     expect(gone.json).toEqual({ key: "assets/logo-mark.png", deleted: true });
     expect(bucket.has("assets/logo-mark.png")).toBe(false);
+  });
+
+  it("won't delete a file the published entry shows, though a draft dropped it", async (ctx) => {
+    if (!handle) return ctx.skip();
+    const actor = { id: "ana", name: "Ana" };
+    const store = new DatabaseStore({ db: handle.db, collections, branchId: "assets-live" });
+    const hosted = createStudioApiHandler({
+      db: handle.db,
+      collections,
+      contentDir: join(projectRoot, "content"),
+      defaultBranch: "assets-live",
+      store,
+      authenticate: () => ({ kind: "human", id: "ana", name: "Ana", scopes: ADMIN }),
+    });
+    const key = "assets/scarf.png";
+    const upload = await call("POST", "/assets", { name: "scarf.png", base64: b64("s") }, hosted);
+    expect(upload.status).toBe(201);
+    const path = "products/scarf.mdx";
+    const save = async (raw: string) => {
+      const file = await store.read(path, actor);
+      await store.write(path, raw, { actor, baseVersion: file?.version ?? null });
+    };
+    await save(`---\ntitle: Scarf\nimage:\n  key: ${key}\n  alt: A scarf\n---\n`);
+    await store.drafts.publish({ actor, paths: [path] });
+    await save("---\ntitle: Scarf\n---\n");
+
+    const refused = await call("DELETE", `/assets?key=${key}`, undefined, hosted);
+    expect([refused.status, refused.json.error]).toEqual([409, "CONTENT_CONFLICT"]);
+    expect(bucket.has(key)).toBe(true);
+
+    await store.drafts.publish({ actor, paths: [path] });
+    expect((await call("DELETE", `/assets?key=${key}`, undefined, hosted)).status).toBe(200);
+  });
+
+  it("keeps a file and its record together when one is uploaded during its deletion", async (ctx) => {
+    if (!handle) return ctx.skip();
+    const { sql } = handle;
+    const key = "assets/banner.png";
+    const file = { name: "banner.png", base64: b64("banner") };
+    expect((await call("POST", "/assets", file)).status).toBe(201);
+    let uploading: ReturnType<typeof call> | undefined;
+    afterDelete = async () => {
+      let done = false;
+      uploading = call("POST", "/assets", file).finally(() => {
+        done = true;
+      });
+      // Until the upload has either finished or is waiting for the deletion.
+      while (!done) {
+        const [row] = await sql`select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event = 'advisory'`;
+        if (row?.n > 0) return;
+        await sql`select pg_sleep(0.01)`;
+      }
+    };
+    expect((await call("DELETE", `/assets?key=${key}`)).status).toBe(200);
+    expect((await uploading)?.status).toBe(201);
+    expect(bucket.has(key)).toBe(true);
+    const listed = await call<AssetListDto>("GET", "/assets?q=banner");
+    expect(listed.json.items.map((asset) => [asset.key, asset.uploadedBy])).toEqual([[key, "Ana"]]);
+    await call("DELETE", `/assets?key=${key}`);
   });
 
   it("records an upload and keeps the file in public/ when no bucket is named", async (ctx) => {

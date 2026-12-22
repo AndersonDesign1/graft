@@ -101,11 +101,13 @@ export async function revertContentTo(contentDir: string, gitSha: string): Promi
     });
   }
 
-  // `checkout <sha> -- .` rewrites the working tree *and* the git index for
+  // `checkout --no-overlay <sha> -- .` rewrites the working tree *and* the git index for
   // these paths, leaving HEAD alone — the repo stays on its branch with the
   // old content staged, which the operator can then review and commit. That
   // is deliberately not a commit: reverting is their decision to record.
-  await git(contentDir, ["checkout", gitSha, "--", "."]);
+  // Without --no-overlay git only writes the files that commit has, and a
+  // page added after it would stay on disk, and on the site.
+  await git(contentDir, ["checkout", "--no-overlay", gitSha, "--", "."]);
 
   const changed = await git(contentDir, ["diff", "--name-only", "--cached", "--", "."]).catch(
     () => "",

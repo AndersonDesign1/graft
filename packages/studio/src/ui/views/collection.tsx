@@ -324,7 +324,13 @@ export function CollectionView({ collection }: { collection: string }) {
         if (paths.length === 0) {
           toast("Nothing to discard", { description: "The selected entries have no drafts." });
         } else {
-          await api("/drafts/discard", { method: "POST", body: JSON.stringify({ paths }) });
+          const listed = (drafts.data?.changes ?? []).filter((change) =>
+            paths.includes(change.path),
+          );
+          await api("/drafts/discard", {
+            method: "POST",
+            body: JSON.stringify({ paths, expected: reviewedVersions(listed) }),
+          });
           toast.success("Changes discarded");
         }
       } else {
