@@ -144,13 +144,248 @@ Pass `actor` to `createFunctionsHandler` and `createGraftMcpHandler`. Without
 any `issuers`, every real token is refused with `TOKEN_INVALID`.
 
 If your app hosts its own [Better Auth](https://www.better-auth.com) instance,
-use `betterAuthIssuer({ url })` in place of a plain `{ issuer }`. The Next.js
-example app does this. It is one option, not a requirement: any OpenID Connect
-provider works the same way.
+use `betterAuthIssuer({ url })` in place of a plain `{ issuer }`. The next
+section shows a complete setup. It is one option, not a requirement: any OpenID
+Connect provider works the same way.
 
 The same provider can sign your team in to a hosted Studio, next to GitHub and
 Google, so people use one login for your app and for Studio. See
 [Host Studio for your team](/docs/studio-hosting#2-let-people-sign-in).
+
+## Sign your team in with an email link
+
+If your app has no login yet, you can add one with Better Auth, an open-source
+library that runs inside your app. In this example, your team signs in with a
+link sent by email, with no password, and reads the submissions from
+[Operational data](/docs/operational-data).
+
+Each library does one part:
+
+| Part | What it does |
+| --- | --- |
+| Better Auth | Sends the link, keeps the person signed in, and signs a token that lists their scopes |
+| Graft Auth (`@usegraft/auth`) | Checks that token on each call and gives your function the actor |
+
+The code runs on any host that can run a server route, with any Postgres. Add
+the packages:
+
+```sh
+npm install better-auth pg @usegraft/auth
+```
+
+<CodeBlock title=".env">
+
+```sh
+# Your site's address, with no slash at the end
+BETTER_AUTH_URL=http://localhost:3000
+# 32 characters or more: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+# Who can sign in, separated by commas
+TEAM_EMAILS=ada@example.com,ben@example.com
+```
+
+</CodeBlock>
+
+Set the same variables on your host, and wherever you build. Then set up the
+link and the token. `sendEmail` stands for the function your app already uses to
+send mail:
+
+<CodeBlock title="lib/auth.ts">
+
+```ts
+import { betterAuth } from "better-auth";
+import { jwt, magicLink } from "better-auth/plugins";
+import { Pool } from "pg";
+import { sendEmail } from "./email";
+
+const team = (process.env.TEAM_EMAILS ?? "").toLowerCase().split(/[,\s]+/);
+const onTeam = (email: string) => team.includes(email.toLowerCase());
+
+export const auth = betterAuth({
+  database: new Pool({ connectionString: process.env.DATABASE_URL }),
+  plugins: [
+    magicLink({
+      storeToken: "hashed",
+      // Anyone can ask for a link. Only your team is sent one.
+      sendMagicLink: async ({ email, url }) => {
+        if (onTeam(email)) await sendEmail(email, `Sign in: ${url}`);
+      },
+    }),
+    jwt({
+      jwt: {
+        definePayload: ({ user }) => ({
+          scope: onTeam(user.email) ? "submissions:read" : "",
+        }),
+      },
+    }),
+  ],
+});
+```
+
+</CodeBlock>
+
+`definePayload` is where permissions come from. Being signed in grants nothing
+by itself: the token carries `submissions:read` only for an address on your list.
+
+Create Better Auth's tables. They can share a database with Graft's:
+
+```sh
+npx auth@latest migrate
+```
+
+Tell Graft to trust the tokens this app signs:
+
+<CodeBlock title="lib/graft-auth.ts">
+
+```ts
+import { betterAuthIssuer, createActorResolver } from "@usegraft/auth";
+
+export const actor = createActorResolver({
+  issuers: [betterAuthIssuer({ url: process.env.BETTER_AUTH_URL!, actorKind: "human" })],
+});
+```
+
+</CodeBlock>
+
+Then add Better Auth's route, and pass `actor` to the
+[route that serves your functions](/docs/operational-data#save-submissions-on-any-host):
+
+<Tabs labels="Next.js, Astro">
+
+<Tab>
+
+<CodeBlock title="app/api/auth/[...all]/route.ts">
+
+```ts
+import { toNextJsHandler } from "better-auth/next-js";
+import { auth } from "@/lib/auth";
+
+export const { GET, POST } = toNextJsHandler(auth);
+```
+
+</CodeBlock>
+
+<CodeBlock title="app/api/fn/[name]/route.ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import { functions } from "@/graft.config";
+import { actor } from "@/lib/graft-auth";
+
+const { db } = createDb(process.env.DATABASE_URL!);
+
+export const POST = createFunctionsHandler({ db, functions, actor, trustedProxyHops: 1 });
+```
+
+</CodeBlock>
+
+</Tab>
+
+<Tab>
+
+In an Astro app, keep the two files above in `src/lib`.
+
+<CodeBlock title="src/pages/api/auth/[...all].ts">
+
+```ts
+import type { APIRoute } from "astro";
+import { auth } from "../../../lib/auth";
+
+export const prerender = false;
+
+export const ALL: APIRoute = ({ request }) => auth.handler(request);
+```
+
+</CodeBlock>
+
+<CodeBlock title="src/pages/api/fn/[name].ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import type { APIRoute } from "astro";
+import { functions } from "../../../../graft.config";
+import { actor } from "../../../lib/graft-auth";
+
+export const prerender = false;
+
+const { db } = createDb(process.env.DATABASE_URL!);
+const handle = createFunctionsHandler({ db, functions, actor, trustedProxyHops: 1 });
+
+export const POST: APIRoute = ({ request }) => handle(request);
+```
+
+</CodeBlock>
+
+</Tab>
+
+</Tabs>
+
+In the browser, ask for a link on your sign-in page. On the page it opens, get
+a token and call the function with it:
+
+<CodeBlock title="lib/submissions.ts">
+
+```ts
+import { createAuthClient } from "better-auth/client";
+import { jwtClient, magicLinkClient } from "better-auth/client/plugins";
+
+const authClient = createAuthClient({ plugins: [magicLinkClient(), jwtClient()] });
+
+// On the sign-in page
+export const requestLink = (email: string) =>
+  authClient.signIn.magicLink({ email, callbackURL: "/team" });
+
+// On the /team page, once they have opened the link
+export async function loadSubmissions() {
+  const { data } = await authClient.token();
+  const response = await fetch("/api/fn/recentSubmissions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${data?.token}` },
+    body: "{}",
+  });
+  return response.json();
+}
+```
+
+</CodeBlock>
+
+Four things to know before you ship it:
+
+- **Links:** each one works once, for five minutes. Set `expiresIn`, in seconds,
+  on `magicLink` to change that. Some mail apps open links to scan them, which
+  uses the link up. If your team meets this, email a link to a page of your own
+  that signs in when they press a button.
+- **Asking for a link:** the answer is the same for every address, so the reply
+  does not say who is on your team.
+- **Removing someone:** take their address off `TEAM_EMAILS` and deploy. Their
+  next token carries no scopes, and a token they already hold stops working
+  within 15 minutes.
+- **The audit log:** `actorKind: "human"` records these calls as a person's. The
+  actor's id is the person's Better Auth user id.
+
+### On Cloudflare Workers
+
+A Worker's database client belongs to one request. Call `betterAuth` inside the
+request, with a `Pool` on `env.HYPERDRIVE.connectionString`, and end that pool
+when the request is done. Create the resolver there too, and give Graft the
+public keys directly, so the Worker does not have to fetch them from its own
+address:
+
+```ts
+const actor = createActorResolver({
+  issuers: [
+    {
+      ...betterAuthIssuer({ url: env.BETTER_AUTH_URL, actorKind: "human" }),
+      jwks: await auth.api.getJwks(),
+    },
+  ],
+});
+```
+
+The rest of the route is the one in
+[Save submissions on Cloudflare Workers](/docs/operational-data#on-cloudflare-workers).
 
 ## Require a permission
 
