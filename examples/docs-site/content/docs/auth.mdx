@@ -171,6 +171,7 @@ the packages:
 
 ```sh
 npm i @usegraft/auth better-auth pg
+npm i -D @types/pg
 ```
 
 <CodeBlock title=".env">
@@ -275,6 +276,7 @@ import { actor } from "@/lib/graft-auth";
 
 const { db } = createDb(process.env.DATABASE_URL!);
 
+// 1 suits a host with one proxy in front, like Vercel. With none, leave it out.
 export const POST = createFunctionsHandler({ db, functions, actor, trustedProxyHops: 1 });
 ```
 
@@ -284,7 +286,13 @@ export const POST = createFunctionsHandler({ db, functions, actor, trustedProxyH
 
 <Tab>
 
-In an Astro app, keep the two files above in `src/lib`.
+In an Astro app, keep the two files above in `src/lib`. Astro does not copy
+`.env` into `process.env`, where this code reads its settings. On your machine,
+start Astro through Node, which does:
+
+```sh
+node --env-file=.env node_modules/astro/bin/astro.mjs dev
+```
 
 <CodeBlock title="src/pages/api/auth/[...all].ts">
 
@@ -311,6 +319,7 @@ import { actor } from "../../../lib/graft-auth";
 export const prerender = false;
 
 const { db } = createDb(process.env.DATABASE_URL!);
+// 1 suits a host with one proxy in front, like Vercel. With none, leave it out.
 const handle = createFunctionsHandler({ db, functions, actor, trustedProxyHops: 1 });
 
 export const POST: APIRoute = ({ request }) => handle(request);
@@ -340,12 +349,15 @@ export const requestLink = (email: string) =>
 // On the /team page, once they have opened the link
 export async function loadSubmissions() {
   const { data } = await authClient.token();
+  if (!data) return null; // Signed out: show the sign-in page.
   const response = await fetch("/api/fn/recentSubmissions", {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${data?.token}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${data.token}` },
     body: "{}",
   });
-  return response.json();
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message);
+  return result.data;
 }
 ```
 
