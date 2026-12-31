@@ -190,16 +190,16 @@ const removed = await deleteRecord(ctx, submissions, id);
   for a human [approval](/docs/audit-and-approvals) before it runs.
 </Callout>
 
-## Save submissions on Cloudflare Workers
+## Save submissions on any host
 
-Graft's functions run on a Cloudflare Worker and reach your Postgres database
-through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/), Cloudflare's
-connection pool. Your collection and functions stay the same. Only the route that
-serves them changes, because a Worker cannot keep a database connection from one
-request to the next.
+Saving submissions works on any host that can run a server route, with any
+Postgres database that route can reach: Vercel with Neon, a Node server with
+your own Postgres, or [Cloudflare Workers](#on-cloudflare-workers). The
+collection and the functions above are the same everywhere. One route serves
+them, and your form sends its fields to `POST /api/fn/submitContact` as JSON.
 
-Export the collection and the functions in the records Graft reads. The route
-below imports `functions`, and `graft db migrate` stops without `collections`:
+Export the collection and the functions in the records Graft reads. The routes
+below import `functions`, and `graft db migrate` stops without `collections`:
 
 <CodeBlock title="graft.config.ts">
 
@@ -210,21 +210,93 @@ export const functions = { submitContact, recentSubmissions };
 
 </CodeBlock>
 
-Create the Hyperdrive configuration with query caching off, and create Graft's
-tables from your machine:
+Create Graft's tables from your machine, once for each database:
 
 ```sh
-npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
 DATABASE_URL="postgres://user:password@host:5432/db" npx graft db migrate
 ```
 
-Bind the configuration to your Worker as `HYPERDRIVE`, with the id the first
-command prints, and turn on the `nodejs_compat` flag. Cloudflare's
+### On Vercel or a Node server
+
+Add the route to your app, and set `DATABASE_URL` in your host's environment:
+
+<Tabs labels="Next.js, Astro">
+
+<Tab>
+
+<CodeBlock title="app/api/fn/[name]/route.ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import { functions } from "@/graft.config";
+
+const { db } = createDb(process.env.DATABASE_URL!);
+
+export const POST = createFunctionsHandler({ db, functions, trustedProxyHops: 1 });
+```
+
+</CodeBlock>
+
+</Tab>
+
+<Tab>
+
+<CodeBlock title="src/pages/api/fn/[name].ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import type { APIRoute } from "astro";
+import { functions } from "../../../../graft.config";
+
+export const prerender = false;
+
+const { db } = createDb(process.env.DATABASE_URL!);
+const handle = createFunctionsHandler({ db, functions, trustedProxyHops: 1 });
+
+export const POST: APIRoute = ({ request }) => handle(request);
+```
+
+</CodeBlock>
+
+</Tab>
+
+</Tabs>
+
+In another framework, call the same handler from a server route. It takes a
+standard `Request` and returns a `Response`. If your app already has a `db` from
+its Graft client, import that one instead of creating a second.
+
+- **The connection string:** Neon works as it is. On Vercel, use Neon's
+  [pooled string](https://neon.com/docs/connect/connection-pooling), the one with
+  `-pooler` in the host name, because many copies of your route can run at once.
+  If another provider requires TLS, end the string with `?sslmode=require`.
+- **The visitor's address:** `trustedProxyHops` is the number of proxies or CDNs
+  in front of your app, so the [rate limit](/docs/rate-limits) can count
+  visitors one by one. On Vercel it is `1`. With no proxy, leave it out: all
+  anonymous visitors then share one limit.
+
+### On Cloudflare Workers
+
+A Worker cannot keep a database connection from one request to the next. It
+reaches your Postgres through
+[Hyperdrive](https://developers.cloudflare.com/hyperdrive/), Cloudflare's
+connection pool, and the route opens a client for each request.
+
+Create the Hyperdrive configuration with query caching off:
+
+```sh
+npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
+```
+
+Bind the configuration to your Worker as `HYPERDRIVE`, with the id that command
+prints, and turn on the `nodejs_compat` flag. Cloudflare's
 [Hyperdrive guide](https://developers.cloudflare.com/hyperdrive/get-started/)
 shows the binding for both `cloudflare.config.ts` and `wrangler.jsonc`.
 
-Then open a client for each request with `createHyperdriveDb`, and close it when
-the request is done. This is the route in an Astro app:
+Then open the client with `createHyperdriveDb`, and close it when the request is
+done. This is the route in an Astro app:
 
 <CodeBlock title="src/pages/api/fn/[name].ts">
 
@@ -253,13 +325,8 @@ export const POST: APIRoute = async ({ request }) => {
 
 </CodeBlock>
 
-`setRequestPeer` tells Graft each visitor's address, so the
-[rate limit](/docs/rate-limits) counts them one by one. Without it, all
-anonymous visitors share one limit.
-
-This route treats every caller as an anonymous visitor, which is enough for the
-form. To call `recentSubmissions` through it, also give `createFunctionsHandler`
-an `actor` resolver, so it can read the caller's token. See [Auth](/docs/auth).
+`setRequestPeer` tells Graft each visitor's address, so the rate limit counts
+them one by one here too.
 
 <Callout label="Keep Hyperdrive's query caching off" type="warning">
   Hyperdrive keeps the result of a read for a minute by default, and does not
@@ -268,13 +335,22 @@ an `actor` resolver, so it can read the caller's token. See [Auth](/docs/auth).
   `npx wrangler hyperdrive update <id> --caching-disabled`.
 </Callout>
 
-If you run Graft as its own Worker from the
-[Cloudflare deploy](/docs/one-click-deploy#deploy-on-cloudflare), you do not need
-this route. Add the collection and the functions to that Worker's
-`graft.config.ts`, and it serves `POST /api/fn/submitContact`. A browser refuses
-that call from another domain, so give the Worker a
+### Let your team call the route
+
+These routes treat every caller as an anonymous visitor, which is enough for the
+form. To call `recentSubmissions` through one, also give `createFunctionsHandler`
+an `actor` resolver, so it can read the caller's token. See [Auth](/docs/auth).
+
+### If Graft runs as its own server
+
+`graft serve`, [the container](/docs/deploy) and the
+[Cloudflare deploy](/docs/one-click-deploy#deploy-on-cloudflare) already serve
+`POST /api/fn/submitContact` once the collection and the functions are in their
+`graft.config.ts`, so you do not need the route above. A browser refuses that
+call from another domain, so send `/api/fn/*` on your site's domain to that
+server: with a rewrite or your reverse proxy, or with a
 [route](https://developers.cloudflare.com/workers/configuration/routing/routes/)
-for `/api/fn/*` on your site's domain.
+on Cloudflare.
 
 ## What previews do with this data
 
