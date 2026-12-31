@@ -22,6 +22,7 @@ import { ClientRouter } from "astro:transitions";
 import AgentSetup from "../components/marketing/AgentSetup.astro";
 import { cardFor } from "../lib/marketing-cards";
 import Mark from "../components/marketing/Mark.astro";
+import SiteIcons from "../components/SiteIcons.astro";
 import { MARK_PATH } from "../lib/brand-mark";
 
 interface Props {
@@ -95,9 +96,7 @@ const links = [
     <meta name="twitter:image" content={ogImage} />
     <meta property="og:image:alt" content={title} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <SiteIcons />
     <link rel="preload" as="font" type="font/woff2" href={plexSans500} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={plexSans400} crossorigin />
     <script is:inline>
