@@ -74,14 +74,15 @@ header#nd-subnav::before {
   border-block-end: 1px solid var(--hairline);
 }
 
-/* Sidebar section headings: the full ink at semibold, so a section's name
-   stands above its links, which stay muted at regular weight. The space goes
-   above the heading, so it sits with the links it names. Sentence-case sans:
-   mono is for literals, never for labels, and all-caps slows scanning. */
+/* Sidebar section headings: 18px over 14px links (15px in the phone menu), at
+   semibold in the full ink, so in both schemes a section's name is the largest
+   and strongest text in its group. The space goes above the heading, so it
+   sits with the links it names. Sentence-case sans: mono is for literals,
+   never for labels, and all-caps slows scanning. */
 #nd-sidebar p.inline-flex,
 aside p.inline-flex {
   font-family: var(--font-sans) !important;
-  font-size: var(--text-sm) !important;
+  font-size: var(--text-md) !important;
   font-weight: var(--weight-semibold) !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
