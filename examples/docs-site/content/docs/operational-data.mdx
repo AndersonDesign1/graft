@@ -198,6 +198,18 @@ connection pool. Your collection and functions stay the same. Only the route tha
 serves them changes, because a Worker cannot keep a database connection from one
 request to the next.
 
+Export the collection and the functions in the records Graft reads. The route
+below imports `functions`, and `graft db migrate` stops without `collections`:
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+export const collections = { submissions };
+export const functions = { submitContact, recentSubmissions };
+```
+
+</CodeBlock>
+
 Create the Hyperdrive configuration with query caching off, and create Graft's
 tables from your machine:
 
@@ -244,6 +256,10 @@ export const POST: APIRoute = async ({ request }) => {
 `setRequestPeer` tells Graft each visitor's address, so the
 [rate limit](/docs/rate-limits) counts them one by one. Without it, all
 anonymous visitors share one limit.
+
+This route treats every caller as an anonymous visitor, which is enough for the
+form. To call `recentSubmissions` through it, also give `createFunctionsHandler`
+an `actor` resolver, so it can read the caller's token. See [Auth](/docs/auth).
 
 <Callout label="Keep Hyperdrive's query caching off" type="warning">
   Hyperdrive keeps the result of a read for a minute by default, and does not
