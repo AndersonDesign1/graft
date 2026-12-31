@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/fumadocs.css";
 import "../styles/transitions.css";
 import { ClientRouter } from "astro:transitions";
+import SiteIcons from "../components/SiteIcons.astro";
 
 interface Props {
   title: string;
@@ -58,9 +59,7 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, "\\u003c") : un
     <meta name="twitter:card" content={ogImageUrl ? "summary_large_image" : "summary"} />
     {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
     {jsonLdText && <script is:inline type="application/ld+json" set:html={jsonLdText} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <SiteIcons />
     {/* Discovery for agents: the Markdown source of this page, and the index
         of every page. Advertised in the head so a crawler finds them without
         being told, which is the whole reason the routes exist. */}

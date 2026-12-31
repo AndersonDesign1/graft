@@ -1,0 +1,15 @@
+---
+/**
+ * The site's icon links, shared by every layout so they can't drift apart.
+ *
+ * Google Search doesn't read SVG icons, so the .ico and .png come with it.
+ * The version on the SVG makes browsers that kept the old icon under that
+ * address fetch the new one. Keep the other addresses stable: Google asks for it.
+ */
+---
+
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=2" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
