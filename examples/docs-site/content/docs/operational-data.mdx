@@ -190,6 +190,76 @@ const removed = await deleteRecord(ctx, submissions, id);
   for a human [approval](/docs/audit-and-approvals) before it runs.
 </Callout>
 
+## Save submissions on Cloudflare Workers
+
+Graft's functions run on a Cloudflare Worker and reach your Postgres database
+through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/), Cloudflare's
+connection pool. Your collection and functions stay the same. Only the route that
+serves them changes, because a Worker cannot keep a database connection from one
+request to the next.
+
+Create the Hyperdrive configuration with query caching off, and create Graft's
+tables from your machine:
+
+```sh
+npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
+DATABASE_URL="postgres://user:password@host:5432/db" npx graft db migrate
+```
+
+Bind the configuration to your Worker as `HYPERDRIVE`, with the id the first
+command prints, and turn on the `nodejs_compat` flag. Cloudflare's
+[Hyperdrive guide](https://developers.cloudflare.com/hyperdrive/get-started/)
+shows the binding for both `cloudflare.config.ts` and `wrangler.jsonc`.
+
+Then open a client for each request with `createHyperdriveDb`, and close it when
+the request is done. This is the route in an Astro app:
+
+<CodeBlock title="src/pages/api/fn/[name].ts">
+
+```ts
+import { env, waitUntil } from "cloudflare:workers";
+import { createFunctionsHandler, setRequestPeer } from "@usegraft/core";
+import { createHyperdriveDb } from "@usegraft/db";
+import type { APIRoute } from "astro";
+import { functions } from "../../../../graft.config";
+
+export const prerender = false;
+
+export const POST: APIRoute = async ({ request }) => {
+  // Cloudflare sets this header itself, so a visitor cannot fake an address.
+  const address = request.headers.get("cf-connecting-ip");
+  if (address) setRequestPeer(request, address);
+
+  const { db, close } = createHyperdriveDb(env.HYPERDRIVE.connectionString);
+  try {
+    return await createFunctionsHandler({ db, functions })(request);
+  } finally {
+    waitUntil(close());
+  }
+};
+```
+
+</CodeBlock>
+
+`setRequestPeer` tells Graft each visitor's address, so the
+[rate limit](/docs/rate-limits) counts them one by one. Without it, all
+anonymous visitors share one limit.
+
+<Callout label="Keep Hyperdrive's query caching off" type="warning">
+  Hyperdrive keeps the result of a read for a minute by default, and does not
+  clear it when Graft writes. With caching on, your team's list can miss the
+  newest submissions. To turn it off for a configuration you already have, run
+  `npx wrangler hyperdrive update <id> --caching-disabled`.
+</Callout>
+
+If you run Graft as its own Worker from the
+[Cloudflare deploy](/docs/one-click-deploy#deploy-on-cloudflare), you do not need
+this route. Add the collection and the functions to that Worker's
+`graft.config.ts`, and it serves `POST /api/fn/submitContact`. A browser refuses
+that call from another domain, so give the Worker a
+[route](https://developers.cloudflare.com/workers/configuration/routing/routes/)
+for `/api/fn/*` on your site's domain.
+
 ## What previews do with this data
 
 [Preview branches](/docs/branching-previews) copy your content, never your
