@@ -190,6 +190,168 @@ const removed = await deleteRecord(ctx, submissions, id);
   for a human [approval](/docs/audit-and-approvals) before it runs.
 </Callout>
 
+## Save submissions on any host
+
+Saving submissions works on any host that can run a server route, with any
+Postgres database that route can reach: Vercel with Neon, a Node server with
+your own Postgres, or [Cloudflare Workers](#on-cloudflare-workers). The
+collection and the functions above are the same everywhere. One route serves
+them, and your form sends its fields to `POST /api/fn/submitContact` as JSON.
+
+Export the collection and the functions in the records Graft reads. The routes
+below import `functions`, and `graft db migrate` stops without `collections`:
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+export const collections = { submissions };
+export const functions = { submitContact, recentSubmissions };
+```
+
+</CodeBlock>
+
+Create Graft's tables from your machine, once for each database:
+
+```sh
+DATABASE_URL="postgres://user:password@host:5432/db" npx graft db migrate
+```
+
+### On Vercel or a Node server
+
+Add the route to your app, and set `DATABASE_URL` in your host's environment:
+
+<Tabs labels="Next.js, Astro">
+
+<Tab>
+
+<CodeBlock title="app/api/fn/[name]/route.ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import { functions } from "@/graft.config";
+
+const { db } = createDb(process.env.DATABASE_URL!);
+
+export const POST = createFunctionsHandler({ db, functions, trustedProxyHops: 1 });
+```
+
+</CodeBlock>
+
+</Tab>
+
+<Tab>
+
+<CodeBlock title="src/pages/api/fn/[name].ts">
+
+```ts
+import { createFunctionsHandler } from "@usegraft/core";
+import { createDb } from "@usegraft/db";
+import type { APIRoute } from "astro";
+import { functions } from "../../../../graft.config";
+
+export const prerender = false;
+
+const { db } = createDb(process.env.DATABASE_URL!);
+const handle = createFunctionsHandler({ db, functions, trustedProxyHops: 1 });
+
+export const POST: APIRoute = ({ request }) => handle(request);
+```
+
+</CodeBlock>
+
+</Tab>
+
+</Tabs>
+
+In another framework, call the same handler from a server route. It takes a
+standard `Request` and returns a `Response`. If your app already has a `db` from
+its Graft client, import that one instead of creating a second.
+
+- **The connection string:** Neon works as it is. On Vercel, use Neon's
+  [pooled string](https://neon.com/docs/connect/connection-pooling), the one with
+  `-pooler` in the host name, because many copies of your route can run at once.
+  If another provider requires TLS, end the string with `?sslmode=require`.
+- **The visitor's address:** `trustedProxyHops` is the number of proxies or CDNs
+  in front of your app, so the [rate limit](/docs/rate-limits) can count
+  visitors one by one. On Vercel it is `1`. With no proxy, leave it out: all
+  anonymous visitors then share one limit.
+
+### On Cloudflare Workers
+
+A Worker cannot keep a database connection from one request to the next. It
+reaches your Postgres through
+[Hyperdrive](https://developers.cloudflare.com/hyperdrive/), Cloudflare's
+connection pool, and the route opens a client for each request.
+
+Create the Hyperdrive configuration with query caching off:
+
+```sh
+npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
+```
+
+Bind the configuration to your Worker as `HYPERDRIVE`, with the id that command
+prints, and turn on the `nodejs_compat` flag. Cloudflare's
+[Hyperdrive guide](https://developers.cloudflare.com/hyperdrive/get-started/)
+shows the binding for both `cloudflare.config.ts` and `wrangler.jsonc`.
+
+Then open the client with `createHyperdriveDb`, and close it when the request is
+done. This is the route in an Astro app:
+
+<CodeBlock title="src/pages/api/fn/[name].ts">
+
+```ts
+import { env, waitUntil } from "cloudflare:workers";
+import { createFunctionsHandler, setRequestPeer } from "@usegraft/core";
+import { createHyperdriveDb } from "@usegraft/db";
+import type { APIRoute } from "astro";
+import { functions } from "../../../../graft.config";
+
+export const prerender = false;
+
+export const POST: APIRoute = async ({ request }) => {
+  // Cloudflare sets this header itself, so a visitor cannot fake an address.
+  const address = request.headers.get("cf-connecting-ip");
+  if (address) setRequestPeer(request, address);
+
+  const { db, close } = createHyperdriveDb(env.HYPERDRIVE.connectionString);
+  try {
+    return await createFunctionsHandler({ db, functions })(request);
+  } finally {
+    waitUntil(close());
+  }
+};
+```
+
+</CodeBlock>
+
+`setRequestPeer` tells Graft each visitor's address, so the rate limit counts
+them one by one here too.
+
+<Callout label="Keep Hyperdrive's query caching off" type="warning">
+  Hyperdrive keeps the result of a read for a minute by default, and does not
+  clear it when Graft writes. With caching on, your team's list can miss the
+  newest submissions. To turn it off for a configuration you already have, run
+  `npx wrangler hyperdrive update <id> --caching-disabled`.
+</Callout>
+
+### Let your team call the route
+
+These routes treat every caller as an anonymous visitor, which is enough for the
+form. To call `recentSubmissions` through one, also give `createFunctionsHandler`
+an `actor` resolver, so it can read the caller's token. See [Auth](/docs/auth).
+
+### If Graft runs as its own server
+
+`graft serve`, [the container](/docs/deploy) and the
+[Cloudflare deploy](/docs/one-click-deploy#deploy-on-cloudflare) already serve
+`POST /api/fn/submitContact` once the collection and the functions are in their
+`graft.config.ts`, so you do not need the route above. A browser refuses that
+call from another domain, so send `/api/fn/*` on your site's domain to that
+server: with a rewrite or your reverse proxy, or with a
+[route](https://developers.cloudflare.com/workers/configuration/routing/routes/)
+on Cloudflare.
+
 ## What previews do with this data
 
 [Preview branches](/docs/branching-previews) copy your content, never your
