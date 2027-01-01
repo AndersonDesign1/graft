@@ -22,12 +22,12 @@ import {
   hyperdriveUrl,
   runScheduledMirror,
   startFailure,
-  type AssetsBinding,
   type HyperdriveEnv,
   type RequestContext,
 } from "./hosted";
 import { BATCH_MIRROR, HOST_NAMES, type GraftNitroHost } from "./nitro-hosts";
 import { trustedProxyHopsFrom, type GraftRuntime, type UiFileReader } from "./runtime";
+import type { AssetsBinding } from "./studio-assets";
 
 export type { GraftNitroHost } from "./nitro-hosts";
 

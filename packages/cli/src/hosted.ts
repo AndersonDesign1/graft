@@ -19,6 +19,7 @@ import {
   type GraftRuntime,
   type UiFileReader,
 } from "./runtime";
+import { STUDIO_ASSETS_PREFIX, type AssetsBinding } from "./studio-assets";
 
 /**
  * The registry's items, written in by tsup.config.ts: a bundled server has no
@@ -209,14 +210,6 @@ export function hyperdriveUrl(env: HyperdriveEnv | undefined): string {
     fix: 'Add `"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<your Hyperdrive id>" }]` to wrangler.jsonc. `npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://…"` makes one and prints the id.',
     details: { binding: "HYPERDRIVE" },
   });
-}
-
-/** Where a copy of @usegraft/studio's dist/ui sits in a Worker's static assets. */
-export const STUDIO_ASSETS_PREFIX = "/studio/";
-
-/** A Worker's static assets binding. */
-export interface AssetsBinding {
-  fetch(input: Request | string): Promise<Response>;
 }
 
 /** Studio's UI files, from the copy in a Worker's static assets. */

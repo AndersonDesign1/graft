@@ -37,11 +37,11 @@ import {
   hyperdriveUrl,
   runScheduledMirror,
   startFailure,
-  type AssetsBinding,
 } from "./hosted";
 import type { GraftRuntime } from "./runtime";
+import type { AssetsBinding } from "./studio-assets";
 
-export { STUDIO_ASSETS_PREFIX } from "./hosted";
+export { STUDIO_ASSETS_PREFIX } from "./studio-assets";
 
 /** The bindings the Worker reads. Name them this way in wrangler.jsonc. */
 export interface GraftWorkerEnv {

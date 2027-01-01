@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig } from "./config";
 import { localGitSha } from "./git-sha";
-import { assertHostable, STUDIO_ASSETS_PREFIX } from "./hosted";
+import { assertHostable } from "./hosted";
 import {
   BATCH_MIRROR,
   HOST_NAMES,
@@ -32,6 +32,7 @@ import {
   UNSUPPORTED_PRESETS,
   type GraftNitroHost,
 } from "./nitro-hosts";
+import { STUDIO_ASSETS_PREFIX } from "./studio-assets";
 
 export interface GraftNitroModuleOptions {
   /** Path to graft.config, relative to Nitro's rootDir. Found by walking up from there when omitted. */
