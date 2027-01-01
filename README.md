@@ -184,7 +184,8 @@ docker run -p 3903:3903 -v "$PWD:/project" graft
 It migrates, compiles, and serves, then logs a generated bearer token. Anonymous
 MCP is never exposed. It serves under a hardened role wherever it owns its own
 database. Adapters for Railway, Fly, a plain VPS, and Vercel live in
-[`deploy/`](deploy/README.md).
+[`deploy/`](deploy/README.md). On a host with no containers, such as AWS Lambda,
+[build the same server with Nitro](examples/docs-site/content/docs/deploy-nitro.mdx).
 
 ## Documentation
 
