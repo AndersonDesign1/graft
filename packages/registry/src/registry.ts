@@ -56,13 +56,7 @@ export function loadItem(name: string, root = registryRoot()): RegistryItem {
   const dir = join(root, name);
   const manifestPath = join(dir, MANIFEST_FILE);
   if (!existsSync(manifestPath)) {
-    const available = listItemNames(root);
-    throw new GraftError({
-      code: "REGISTRY_ITEM_NOT_FOUND",
-      message: `No registry item named "${name}".`,
-      fix: `Add one of the available items instead: ${available.join(", ") || "(none bundled)"}.`,
-      details: { name, available },
-    });
+    throw itemNotFound(name, listItemNames(root));
   }
 
   let raw: unknown;
@@ -100,6 +94,31 @@ export function loadItem(name: string, root = registryRoot()): RegistryItem {
   }
 
   return { ...parsed.data, dir };
+}
+
+function itemNotFound(name: string, available: string[]): GraftError {
+  return new GraftError({
+    code: "REGISTRY_ITEM_NOT_FOUND",
+    message: `No registry item named "${name}".`,
+    fix: `Add one of the available items instead: ${available.join(", ") || "(none bundled)"}.`,
+    details: { name, available },
+  });
+}
+
+/**
+ * Find one item in a catalogue read ahead of time. For a server bundled into
+ * one file, which has no registry/ directory beside it to read.
+ */
+export function findItem(
+  name: string,
+  items: readonly RegistryItemDescriptor[],
+): RegistryItemDescriptor {
+  const item = items.find((entry) => entry.name === name);
+  if (item) return item;
+  throw itemNotFound(
+    name,
+    items.map((entry) => entry.name),
+  );
 }
 
 export interface ResolveOptions {

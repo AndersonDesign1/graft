@@ -6,6 +6,8 @@ packages:
   - "packages/sdk-nuxt/compat/*"
   # Real SvelteKit 2 and 3 apps that run @usegraft/sdk-sveltekit (see its compat/).
   - "packages/sdk-sveltekit/compat/*"
+  # A real Nitro 3 app that runs @usegraft/cli/nitro (see its compat/).
+  - "packages/cli/compat/*"
   - "examples/*"
   - "deploy/docker/project"
 
@@ -96,6 +98,8 @@ peerDependencyRules:
 allowBuilds:
   esbuild: true
   sharp: true
+  # Only swaps a shim for the binary its package already ships; wrangler finds it without.
+  workerd: false
 
 # Supply-chain guard: dependency versions must be at least 3 days old (4320 minutes).
 # A handful of trusted, frequently-released dev tools are exempted below.

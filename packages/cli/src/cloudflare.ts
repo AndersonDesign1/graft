@@ -30,16 +30,18 @@
  * `wrangler hyperdrive create … --caching-disabled`, or `update <id>
  * --caching-disabled` for one that exists.
  */
-import { AsyncLocalStorage } from "node:async_hooks";
-import { GraftError, setRequestPeer } from "@usegraft/contracts";
-import type { Database, DbHandle } from "@usegraft/db";
-import { configFromModule } from "./config-module";
+import { setRequestPeer } from "@usegraft/contracts";
 import {
-  createGraftRuntime,
-  maxBodyBytesFrom,
-  type GraftRuntime,
-  type UiFileReader,
-} from "./runtime";
+  assetReader,
+  HostedRuntime,
+  hyperdriveUrl,
+  runScheduledMirror,
+  startFailure,
+  type AssetsBinding,
+} from "./hosted";
+import type { GraftRuntime } from "./runtime";
+
+export { STUDIO_ASSETS_PREFIX } from "./hosted";
 
 /** The bindings the Worker reads. Name them this way in wrangler.jsonc. */
 export interface GraftWorkerEnv {
@@ -49,7 +51,7 @@ export interface GraftWorkerEnv {
    * The Worker's static assets, holding a copy of @usegraft/studio's dist/ui
    * under `studio/`. Needed only when Studio is on.
    */
-  ASSETS?: { fetch(input: Request | string): Promise<Response> };
+  ASSETS?: AssetsBinding;
 }
 
 /** The part of Cloudflare's ExecutionContext the Worker uses. */
@@ -75,97 +77,15 @@ export interface GraftWorker {
   scheduled(controller: unknown, env: GraftWorkerEnv, ctx: GraftWorkerContext): Promise<void>;
 }
 
-/** Where a copy of @usegraft/studio's dist/ui sits in the Worker's static assets. */
-export const STUDIO_ASSETS_PREFIX = "/studio/";
-
-/**
- * A Database whose every property belongs to the client of the request in
- * progress. Built once, so handlers that captured it keep working on the
- * next request with that request's own connection.
- */
-function requestScopedDatabase(current: AsyncLocalStorage<Database>): Database {
-  const resolve = (): Database => {
-    const db = current.getStore();
-    if (db) return db;
-    throw new GraftError({
-      code: "CONFIG_INVALID",
-      message: "The Graft Worker queried the database outside a request.",
-      fix: "Run database work inside the Worker's fetch or scheduled handler; a Worker cannot keep a connection between requests.",
-    });
-  };
-  // SAFETY: every property read is forwarded to a real Database, the current
-  // request's, so the proxy answers exactly what that Database would.
-  return new Proxy({} as Database, {
-    get(_target, property) {
-      const db = resolve();
-      // SAFETY: a read of a property Database lacks gives undefined, as on the real one.
-      const value: unknown = db[property as keyof Database];
-      return typeof value === "function" ? value.bind(db) : value;
-    },
-    has(_target, property) {
-      return Reflect.has(resolve(), property);
-    },
-  });
-}
-
-/** Studio's UI files, from the copy in the Worker's static assets. */
-function assetReader(env: GraftWorkerEnv): UiFileReader {
-  return async (path) => {
-    if (!env.ASSETS) return null;
-    const response = await env.ASSETS.fetch(
-      new Request(new URL(`${STUDIO_ASSETS_PREFIX}${path}`, "https://assets.invalid")),
-    );
-    return response.ok ? response.body : null;
-  };
-}
-
 /** The Worker's default export: fetch for every route, scheduled for the git mirror. */
 export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
-  // Checked at import, so a bad graft.config fails the deploy's first request
-  // with the same CONFIG_INVALID the CLI gives, naming the export.
-  const config = configFromModule(options.project, "/graft.config.ts");
-  if (config.content.source !== "database") {
-    throw new GraftError({
-      code: "CONFIG_INVALID",
-      message:
-        "graft.config.ts keeps content in git, which a Cloudflare Worker cannot read or write: it has no checkout.",
-      fix: 'Export `content = { source: "database" }` from graft.config.ts so content lives in Postgres. To keep a copy in git, add `mirror: { mode: "batch" }` and a Cron Trigger.',
-    });
-  }
-
-  const current = new AsyncLocalStorage<Database>();
-  const db = requestScopedDatabase(current);
-  let ready: Promise<GraftRuntime> | undefined;
-
-  const build = async (env: GraftWorkerEnv, handle: DbHandle): Promise<GraftRuntime> => {
-    const { resolveBranchHandle, runBundledMigrations } = await import("@usegraft/db");
-    if (options.migrate !== false) {
-      const applied = await runBundledMigrations(handle.sql);
-      if (applied.length > 0) console.log(`graft: applied ${applied.length} schema migration(s)`);
-    }
-    const branch = await resolveBranchHandle(db, "main", {
-      databaseUrl: env.HYPERDRIVE.connectionString,
-    });
-    const runtime = await createGraftRuntime({
-      config,
-      control: { db },
-      branch,
-      loopback: false,
-      studio: options.studio ?? process.env.GRAFT_STUDIO === "1",
-      // GRAFT_MAX_BODY_BYTES, as under `graft serve`; unset, each route keeps its own.
-      maxBodyBytes: maxBodyBytesFrom(undefined, process.env),
-      trustedProxyHops: 0,
-      gitSha: process.env.GRAFT_DEPLOYED_SHA,
-      mirrorSchedule: false,
-      readUiFile: assetReader(env),
-    });
-    if (runtime.studioSetup?.code) {
-      console.log(
-        `graft: Studio has no accounts yet. Open /studio and create the owner with setup code ${runtime.studioSetup.code}.`,
-      );
-    }
-    return runtime;
-  };
+  const hosted = new HostedRuntime({
+    project: options.project,
+    host: "a Cloudflare Worker",
+    batchMirror: { runs: true },
+    migrate: options.migrate !== false,
+    studio: options.studio,
+  });
 
   /** Run `work` with this request's client, building the runtime on the isolate's first request. */
   const withRuntime = async <T>(
@@ -173,25 +93,22 @@ export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
     ctx: GraftWorkerContext,
     work: (runtime: GraftRuntime) => Promise<T>,
   ): Promise<T> => {
-    if (!env.HYPERDRIVE?.connectionString) {
-      throw new GraftError({
-        code: "ENV_VAR_MISSING",
-        message: "The Worker has no Hyperdrive binding named HYPERDRIVE.",
-        fix: 'Add `"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<your Hyperdrive id>" }]` to wrangler.jsonc. `npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://…"` makes one and prints the id.',
-        details: { binding: "HYPERDRIVE" },
-      });
-    }
+    const databaseUrl = hyperdriveUrl(env);
     const { createHyperdriveDb } = await import("@usegraft/db");
-    const handle = createHyperdriveDb(env.HYPERDRIVE.connectionString);
+    const handle = createHyperdriveDb(databaseUrl);
     try {
-      return await current.run(handle.db, async () => {
-        ready ??= build(env, handle).catch((error: unknown) => {
-          // The next request tries again rather than serving a broken isolate.
-          ready = undefined;
-          throw error;
-        });
-        return work(await ready);
-      });
+      return await hosted.run(
+        {
+          handle,
+          databaseUrl,
+          outlivesRequest: false,
+          trustedProxyHops: 0,
+          gitSha: process.env.GRAFT_DEPLOYED_SHA,
+          mirrorSchedule: false,
+          readUiFile: assetReader(env.ASSETS),
+        },
+        work,
+      );
     } finally {
       ctx.waitUntil(handle.close());
     }
@@ -207,32 +124,15 @@ export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
           return runtime.handler(request);
         });
       } catch (error) {
-        const graft =
-          error instanceof GraftError
-            ? error
-            : new GraftError({
-                code: "FUNCTION_EXECUTION_FAILED",
-                message: `The Graft Worker could not start: ${error instanceof Error ? error.message : String(error)}`,
-                fix: "Check the Worker's logs. A database the Hyperdrive binding cannot reach, or a credential that may not create tables while `migrate` is on, are the usual causes.",
-              });
-        console.error(`graft: ${graft.message}`);
-        return new Response(JSON.stringify(graft.toJSON()), {
-          status: 500,
-          headers: { "content-type": "application/json" },
-        });
+        return startFailure(
+          error,
+          "The Graft Worker",
+          "Check the Worker's logs. A database the Hyperdrive binding cannot reach, or a credential that may not create tables while `migrate` is on, are the usual causes.",
+        );
       }
     },
     async scheduled(_controller, env, ctx) {
-      await withRuntime(env, ctx, async (runtime) => {
-        if (!runtime.mirror) {
-          console.warn(
-            'graft: a Cron Trigger fired, but nothing is scheduled: set `content.mirror = { mode: "batch" }` and GRAFT_GITHUB_REPO to mirror published content to git.',
-          );
-          return;
-        }
-        const result = await runtime.mirror();
-        console.log(`graft: mirror ${result.status}`);
-      });
+      await withRuntime(env, ctx, runScheduledMirror);
     },
   };
 }

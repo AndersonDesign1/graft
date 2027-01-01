@@ -290,6 +290,78 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-sdk-sveltekit-${{ matrix.kit }}-${{ github.sha }}
 
+  # @usegraft/cli/nitro builds the routes of `graft serve` for other hosts. This
+  # builds a real Nitro 3 app (packages/cli/compat/nitro) for each kind of host,
+  # serves the output the way that host does, and drives it against Postgres:
+  # functions, MCP writes, Studio sign-up, publishing and the content API.
+  # Cloudflare runs in workerd. Advisory, like sdk-nuxt-compat.
+  cli-nitro-compat:
+    name: cli on Nitro 3
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: graft_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TURBO_RUN_SUMMARY: "true"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/graft_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing in this job pushes, and a persisted token in .git/config
+          # is one careless artifact upload away from being published.
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Nitro 3 needs 22.22, newer than the 22.16 the packages support.
+          node-version: 22.22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # Turbo's cache from this job's last run; see the note in `verify`.
+      - name: Restore the turbo cache
+        id: turbo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-cli-nitro-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-cli-nitro-
+
+      # The CLI build leaves Studio out (see turbo.json); the smoke serves it.
+      - run: pnpm turbo run build --filter=@usegraft/cli... --filter=@usegraft/studio...
+      - run: pnpm --filter cli-compat-nitro typecheck
+      # Pinned, and installed so that the smoke skips neither.
+      - run: npm install --global bun@1.5.0 deno@2.9.10
+      - run: pnpm --filter cli-compat-nitro smoke
+
+      # Saved even when a step failed: turbo caches only tasks that passed,
+      # and the next push can reuse those. Skipped on a re-run of the same
+      # commit, whose cache is already saved.
+      - name: Keep only the turbo cache entries this run used
+        if: ${{ !cancelled() && steps.turbo-cache.outputs.cache-hit != 'true' }}
+        run: node scripts/prune-turbo-cache.mjs
+      - name: Save the turbo cache
+        if: ${{ !cancelled() && steps.turbo-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-cli-nitro-${{ github.sha }}
+
   # @usegraft/sdk-nuxt supports Nuxt 4 (nitropack 2 on h3 1) and Nuxt 5 (Nitro 3
   # on h3 2), which differ everywhere a module touches the server build. Each leg
   # runs a real app pinned to one major in the lockfile (packages/sdk-nuxt/compat):

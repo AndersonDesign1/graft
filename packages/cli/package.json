@@ -36,6 +36,10 @@
       "types": "./dist/cloudflare/cloudflare.d.ts",
       "import": "./dist/cloudflare/cloudflare.js"
     },
+    "./nitro": {
+      "types": "./dist/nitro/nitro.d.ts",
+      "import": "./dist/nitro/nitro.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

@@ -1,0 +1,21 @@
+{
+  "name": "cli-compat-nitro",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A real Nitro 3.0.26122300 app that runs @usegraft/cli/nitro on every kind of host. See smoke.mjs.",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@azure/functions": "4.17.1",
+    "@usegraft/cli": "workspace:*",
+    "@usegraft/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@usegraft/db": "workspace:*",
+    "nitro": "3.0.26122300",
+    "wrangler": "4.176.0"
+  }
+}
