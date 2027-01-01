@@ -30,12 +30,17 @@ export const frameworks = {
   typescript: { name: "TypeScript", Icon: TypescriptIcon },
 } satisfies Record<string, BeltItem>;
 
-/** Where Graft runs, as the Stack and Tiers belts show them. */
+/** The hosts and runtimes Graft runs on, as the Stack and Tiers belts show them. */
 export const hosts: BeltItem[] = [
   { name: "Vercel", mark: "vercel" },
   { name: "Netlify", mark: "netlify" },
   { name: "Cloudflare", mark: "cloudflare" },
+  { name: "AWS", mark: "aws" },
   { name: "Railway", mark: "railway" },
+  { name: "Render", mark: "render" },
   { name: "Fly.io", mark: "flydotio" },
   { name: "Docker", mark: "docker" },
+  { name: "Node.js", mark: "nodedotjs" },
+  { name: "Bun", mark: "bun" },
+  { name: "Deno", mark: "deno" },
 ];

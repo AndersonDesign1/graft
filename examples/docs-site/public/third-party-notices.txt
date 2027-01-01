@@ -30,11 +30,11 @@ SOFTWARE.
 
 Brand marks on the landing pages
 
-The marks of Claude Code, Codex, Cursor, OpenCode, Gemini, GitHub Copilot and
-the Model Context Protocol are the vendors' own, as distributed in
+The marks of Claude Code, Codex, Cursor, OpenCode, Gemini, GitHub Copilot, AWS
+and the Model Context Protocol are the vendors' own, as distributed in
 @lobehub/icons-static-svg (MIT License, Copyright (c) LobeHub). The marks of
-Vue, React Router, Vercel, Netlify, Cloudflare, Railway, Fly.io, Docker, Git,
-MDX and Zod are as distributed in simple-icons (CC0-1.0). Each mark belongs to
+Vue, React Router, Vercel, Netlify, Cloudflare, Railway, Render, Fly.io, Docker,
+Node.js, Bun, Deno, Git, MDX and Zod are as distributed in simple-icons (CC0-1.0). Each mark belongs to
 its owner and is shown only beside the product it names.
 
 The LobeHub marks are used under this license:
