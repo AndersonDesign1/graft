@@ -54,7 +54,8 @@
     "@usegraft/studio": "workspace:*",
     "pagefind": "1.6.0",
     "rehype-raw": "^7.0.0",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=22.23.4"
