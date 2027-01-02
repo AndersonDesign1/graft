@@ -89,6 +89,9 @@ jobs:
       # that does not match the page they read it from, which during this beta
       # means approvalPolicy in config silently doing nothing.
       - run: pnpm check:install-tag
+      # Every package carries its docs pages when it is packed. This fails when
+      # a page or a package is added and the plan for it is not.
+      - run: pnpm check:package-docs
       # Everything but the docs site, on the floor. The docs site is an app,
       # not a package, and Astro 7.5 needs Node 22.23.4: it is checked and
       # built at the end of this job on the newest Node 22.

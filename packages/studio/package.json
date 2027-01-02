@@ -24,6 +24,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "openapi.yaml"
   ],
   "type": "module",
@@ -51,6 +52,7 @@
     "access": "public"
   },
   "scripts": {
+    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
     "build": "pnpm run build:lib && pnpm run build:ui",
     "build:lib": "node ./scripts/clean-lib.mjs && tsup",
     "build:ui": "vite build",
