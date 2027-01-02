@@ -64,5 +64,8 @@ describe("findItem", () => {
     expect(() => findItem("nope", items)).toThrow(
       expect.objectContaining({ code: "REGISTRY_ITEM_NOT_FOUND" }),
     );
+    expect(() => findItem("../comments", items)).toThrow(
+      expect.objectContaining({ code: "REGISTRY_ITEM_INVALID" }),
+    );
   });
 });

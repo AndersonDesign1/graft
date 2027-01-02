@@ -32,7 +32,7 @@ export function pgOptions(url: string) {
   };
 }
 
-/** Pool settings a host may tighten. Left out, postgres-js keeps its own: ten connections, held open. */
+/** Pool settings a host may tighten. Left out, postgres-js opens up to ten connections, as queries need them, and keeps them. */
 export interface PoolOptions {
   /** The most connections this client opens. */
   max?: number;

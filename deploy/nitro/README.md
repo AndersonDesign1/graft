@@ -26,7 +26,9 @@ npx nitro build --preset aws-lambda
 ```
 
 Set `DATABASE_URL` and `GRAFT_STUDIO_SECRET` in the host's environment
-variables. The presets, and what each host needs, are in
+variables. Two hosts need more: Cloudflare reads the database from a
+`HYPERDRIVE` binding instead of `DATABASE_URL`, and Azure needs
+`npm install @azure/functions` before the build. The steps for each host are in
 [Deploy with Nitro](https://graft.page/docs/deploy-nitro).
 
 ## Change the collections

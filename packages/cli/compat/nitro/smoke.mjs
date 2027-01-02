@@ -4,7 +4,7 @@
  * answers: health, functions, the content API, MCP with a write and a read
  * back, and Studio with sign-in.
  *
- *   DATABASE_URL=postgres://… node smoke.mjs [preset…]
+ *   DATABASE_URL=postgres://… pnpm smoke [preset…]
  *
  * Each preset gets a database of its own on that server, dropped afterwards.
  * Bun and Deno run when their binaries are on PATH, and a preset named on the
@@ -95,14 +95,14 @@ async function serve(command, port, databaseUrl) {
   });
   let log = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => (log += data));
-  const exited = once(child, "exit");
+  const exited = once(child, "exit").catch((error) => (log += error.message));
   const stop = async () => {
-    if (child.exitCode === null) child.kill("SIGTERM");
+    if (child.pid && child.exitCode === null) child.kill("SIGTERM");
     await exited;
   };
   const deadline = Date.now() + 30_000;
   for (;;) {
-    if (child.exitCode !== null) throw new Error(`the server stopped:\n${log}`);
+    if (!child.pid || child.exitCode !== null) throw new Error(`the server stopped:\n${log}`);
     try {
       await fetch(`http://127.0.0.1:${port}/healthz`);
       return { stop, log: () => log };
@@ -235,9 +235,10 @@ for (const preset of presets) {
     continue;
   }
   const built = spawnSync("nitro", ["build", "--preset", preset], { cwd: app, encoding: "utf8" });
-  const database = await scratch(sql, preset);
+  let database;
   let server;
   try {
+    database = await scratch(sql, preset);
     if (built.status !== 0) throw new Error(`the build failed:\n${built.stdout}${built.stderr}`);
     server = await serve(command(port), port, database.url);
     await check(`http://127.0.0.1:${port}`, server.log);
@@ -247,7 +248,7 @@ for (const preset of presets) {
     console.error(`✗ ${preset}: ${error.message}\n${server?.log() ?? ""}`);
   } finally {
     await server?.stop();
-    await database.drop();
+    await database?.drop();
   }
 }
 await close();

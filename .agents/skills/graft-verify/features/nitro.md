@@ -17,23 +17,43 @@ Lambda, Bun, Deno, Vercel, Netlify, Azure, Cloudflare and plain Node.js.
 
 ## How to get to it (user POV)
 
-`nitro.config.ts` beside `graft.config.ts`, with `modules: [graft()]`. See
-`deploy/nitro` and `/docs/deploy-nitro`.
+`nitro.config.ts` beside `graft.config.ts`, with
+`modules: [graft({ studio: true })]`. Without `studio: true` there is no Studio.
+See `deploy/nitro` and `/docs/deploy-nitro`.
 
 ## Driving it
 
-Preconditions: the CLI and Studio are built, Node.js is 22.22 or newer, and
-`pg.sh up <dir>` runs a throwaway Postgres.
+Preconditions: `REPO` and `O` from the skill's Launch step, the CLI and Studio
+are built, and Node.js is 22.22 or newer. Start a throwaway Postgres and go to
+the app:
 
-- **Every host.** In `packages/cli/compat/nitro`, run
-  `$O --db "$(cat <dir>/url)" pnpm smoke`. It prints `✓ <preset>` for each.
-  Name presets to run fewer: `pnpm smoke aws-lambda bun`. Bun and Deno are
-  skipped, with a line saying so, when they are not on `PATH`.
-- **A refusal.** `npx nitro build --preset stormkit` in the same folder exits 1
-  and prints the `GraftError`.
+```sh
+PG=$(mktemp -d)
+$REPO/.agents/skills/graft-verify/scripts/pg.sh up "$PG"
+cd $REPO/packages/cli/compat/nitro
+```
+
+- **Every host.** `$O --db "$(cat "$PG/url")" pnpm smoke` prints `✓ <preset>`
+  for each. Name presets to run fewer: `pnpm smoke aws-lambda bun`.
+- **A refusal.** `$O npx nitro build --preset stormkit` exits 1 and prints the
+  `GraftError`.
 - **A pause.** Serve the `aws-lambda` build with
-  `node serve-output.mjs aws-lambda <port>`, send a request, `kill -STOP` the
-  process, end its connections with `pg_terminate_backend`, wait 21 seconds,
-  then `kill -CONT`. The next request answers `200`.
-- **Development.** `npx nitro dev` with `DATABASE_URL` set serves the same
+  `$O --db "$(cat "$PG/url")" node serve-output.mjs aws-lambda 4010`, send a
+  request, `kill -STOP` the `node` process, end its connections with
+  `pg_terminate_backend`, wait 21 seconds, then `kill -CONT`. The next request
+  answers `200`.
+- **Development.** `$O --db "$(cat "$PG/url")" npx nitro dev` serves the same
   routes.
+
+Stop Postgres with `pg.sh down "$PG"`.
+
+## Gotchas
+
+- Never run the server without `$O`: it creates tables in whatever
+  `DATABASE_URL` the session holds.
+- A run with no presets named skips a host whose program (`bun`, `deno`,
+  `wrangler`) is not on `PATH`, and says so. A preset you name must run.
+- `smoke.mjs` calls `nitro` and `wrangler` by name, so start it with
+  `pnpm smoke`, not `node smoke.mjs`.
+- Cloudflare reads the database from a `HYPERDRIVE` binding, not
+  `DATABASE_URL`. The smoke sets both.

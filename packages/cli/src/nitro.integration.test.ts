@@ -37,7 +37,6 @@ describe.skipIf(!runIntegration)("a Nitro server (live)", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     admin = createDb(url);
-    await admin.sql.unsafe(`create database ${name}`);
   }, TIMEOUT);
   afterAll(async () => {
     vi.unstubAllEnvs();
@@ -49,18 +48,18 @@ describe.skipIf(!runIntegration)("a Nitro server (live)", () => {
     "recovers once the database it could not reach at the start is there",
     async () => {
       const graft = createGraftNitro({ project, host: "function", gitSha: "abc123" });
-      vi.stubEnv("DATABASE_URL", "");
-      expect(await (await graft.handle(health())).json()).toMatchObject({
-        error: "ENV_VAR_MISSING",
-        details: { variable: "DATABASE_URL" },
-      });
-
       vi.stubEnv("DATABASE_URL", Object.assign(new URL(url), { pathname: `/${name}` }).toString());
-      const answers = await Promise.all([graft.handle(health()), graft.handle(health())]);
-      for (const answer of answers) {
-        expect(await answer.json()).toMatchObject({ ok: true, collections: 1, gitSha: "abc123" });
+      try {
+        expect((await graft.handle(health())).status).toBe(500);
+
+        await admin.sql.unsafe(`create database ${name}`);
+        const answers = await Promise.all([graft.handle(health()), graft.handle(health())]);
+        for (const answer of answers) {
+          expect(await answer.json()).toMatchObject({ ok: true, collections: 1, gitSha: "abc123" });
+        }
+      } finally {
+        await graft.close();
       }
-      await graft.close();
       const open = await admin.sql<{ count: number }[]>`
         select count(*)::int as count from pg_stat_activity where datname = ${name}
       `;

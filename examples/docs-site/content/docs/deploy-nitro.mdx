@@ -109,7 +109,8 @@ variables that uploads need. They work as they do under `graft serve`.
 <Step title="Check that it runs">
 
 Open `/healthz` on your deployment. You should see `"ok": true` and the number
-of collections in your config. The first request creates Graft's tables.
+of collections in your config. A server creates Graft's tables when it starts. A
+function or a Worker creates them on its first request.
 
 </Step>
 
@@ -212,14 +213,15 @@ Then add the id it prints next to your `nitro.config.ts`:
 </CodeBlock>
 
 Studio needs the Workers Paid plan, because its password check takes more CPU
-time than the free plan allows. A git mirror with `mode: "batch"` runs from a
-Cron Trigger. To skip Nitro and deploy with a button, see
+time than the free plan allows. A git mirror with `mode: "batch"` runs only from
+a Cron Trigger, so add `"triggers": { "crons": ["0 * * * *"] }` to
+`wrangler.jsonc` if you use one. To skip Nitro and deploy with a button, see
 [Deploy on Cloudflare](/docs/one-click-deploy#deploy-on-cloudflare).
 
 ### Servers behind a proxy
 
-Rate limits count callers by address. On a server behind your own load
-balancer, set `GRAFT_TRUSTED_PROXY_HOPS` to how many proxies you run. See
+Rate limits count callers by address. Behind your own load balancer every caller
+has the balancer's address, so they all share one limit. To count them apart, set `GRAFT_TRUSTED_PROXY_HOPS` to how many proxies you run. See
 [Rate limits](/docs/rate-limits).
 
 ## Options

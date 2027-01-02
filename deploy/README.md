@@ -13,7 +13,7 @@ by where your compute runs:
 | [VPS](./vps.md)                      | container | the split compose (`db`/`storage`/`graft`) behind a reverse proxy                                       |
 | [Vercel](./vercel.md)                | embedded  | your Next app mounts the handlers (no container — Vercel compute is request-scoped)                     |
 | [Cloudflare](./cloudflare/README.md) | worker    | `@usegraft/cli/cloudflare` on a Worker, your Postgres through Hyperdrive; a Deploy to Cloudflare button |
-| [Nitro](./nitro/README.md)           | function  | `@usegraft/cli/nitro` on AWS Lambda, Bun, Deno, Netlify, Azure and the other hosts Nitro builds for     |
+| [Nitro](./nitro/README.md)           | by host   | `@usegraft/cli/nitro` on AWS Lambda, Bun, Deno, Netlify, Azure and the other hosts Nitro builds for     |
 
 They all serve identical bytes: `graft serve`, an app route, the Worker and
 the Nitro server mount the same stateless `Request → Response` handlers.

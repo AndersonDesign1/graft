@@ -48,7 +48,7 @@ export interface PackageGuide {
 export const PACKAGE_KNOWLEDGE = {
   "@usegraft/cli": {
     name: "@usegraft/cli",
-    role: "The `graft` command: init, compile, dev, serve, migrate, merge, add. `@usegraft/cli/nitro` builds the routes of `graft serve` for AWS Lambda, Bun, Deno and the other hosts Nitro 3 supports.",
+    role: "The `graft` command: init, compile, dev, serve, migrate, merge, add. `@usegraft/cli/nitro` builds the routes of `graft serve` with Nitro 3, for AWS Lambda, Bun, Deno, Vercel, Netlify and more.",
     when: "Always. It scaffolds the project and compiles content into the index.",
     tier: "either",
     direct: true,

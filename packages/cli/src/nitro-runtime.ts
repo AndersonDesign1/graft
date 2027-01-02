@@ -185,18 +185,19 @@ export function createGraftNitro(options: GraftNitroOptions): GraftNitro {
     work: (runtime: GraftRuntime) => Promise<T>,
   ): Promise<T> => {
     const lease = host === "worker" ? await perRequest(cloudflare) : await pooled();
-    const context: RequestContext = {
-      handle: lease.handle,
-      databaseUrl: host === "worker" ? hyperdriveUrl(cloudflare?.env) : databaseUrl(),
-      outlivesRequest: host !== "worker",
-      // A Worker and most functions name the caller themselves; a server
-      // behind your own proxy needs the count, as `graft serve` does.
-      trustedProxyHops: trustedProxyHopsFrom(process.env),
-      gitSha: process.env.GRAFT_DEPLOYED_SHA ?? options.gitSha,
-      mirrorSchedule: host === "server",
-      readUiFile: uiReader(options.readUiFile, cloudflare?.env?.ASSETS),
-    };
+    // Inside the try: a setting that does not parse still releases the lease.
     try {
+      const context: RequestContext = {
+        handle: lease.handle,
+        databaseUrl: host === "worker" ? hyperdriveUrl(cloudflare?.env) : databaseUrl(),
+        outlivesRequest: host !== "worker",
+        // A Worker and most functions name the caller themselves; a server
+        // behind your own proxy needs the count, as `graft serve` does.
+        trustedProxyHops: trustedProxyHopsFrom(process.env),
+        gitSha: process.env.GRAFT_DEPLOYED_SHA ?? options.gitSha,
+        mirrorSchedule: host === "server",
+        readUiFile: uiReader(options.readUiFile, cloudflare?.env?.ASSETS),
+      };
       return await hosted.run(context, work);
     } finally {
       lease.release();

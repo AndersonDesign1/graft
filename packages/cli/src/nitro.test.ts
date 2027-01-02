@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DbHandle } from "@usegraft/db";
 import { defineCollection, field } from "@usegraft/core";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { graft, type NitroLike } from "./nitro";
 import { hostForPreset } from "./nitro-hosts";
 import { createGraftNitro, createLeasedPool } from "./nitro-runtime";
@@ -101,6 +101,7 @@ describe("graft() refuses what it cannot serve while the build runs", () => {
     const nitro = nitroFor({ rootDir: inBatches, preset: "bun" });
     await graft().setup(nitro);
     expect(routesOf(nitro)).toContain("/api/mcp");
+    expect(nitro.options.plugins).toContain("#graft/plugin");
   });
 });
 
@@ -214,5 +215,24 @@ describe("a server with no database to reach", () => {
       error: "ENV_VAR_MISSING",
       details: { binding: "HYPERDRIVE" },
     });
+  });
+
+  it("closes a Worker's client when a setting stops the request", async () => {
+    vi.stubEnv("GRAFT_TRUSTED_PROXY_HOPS", "one");
+    const closing: Promise<unknown>[] = [];
+    const cloudflare = {
+      env: { HYPERDRIVE: { connectionString: "postgres://nobody@127.0.0.1:1/none" } },
+      context: { waitUntil: (promise: Promise<unknown>) => void closing.push(promise) },
+    };
+    const req = Object.assign(new Request("https://cms.example.com/healthz"), {
+      runtime: { cloudflare },
+    });
+    const response = await createGraftNitro({ ...settings, host: "worker" }).handle({ req });
+    vi.unstubAllEnvs();
+    expect(await response.json()).toMatchObject({
+      error: "CONFIG_INVALID",
+      details: { variable: "GRAFT_TRUSTED_PROXY_HOPS" },
+    });
+    expect(closing).toHaveLength(1);
   });
 });

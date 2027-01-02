@@ -6,7 +6,11 @@
 
 export type GraftNitroHost = "server" | "function" | "worker";
 
-/** Presets whose process keeps running between requests. */
+/**
+ * Presets whose process keeps running between requests. Firebase App Hosting
+ * is not one, though Nitro builds a Node.js server for it: it runs on Cloud
+ * Run, which pauses an instance between requests.
+ */
 const SERVER_PRESETS = new Set([
   "alwaysdata",
   "aws-amplify",
