@@ -17,9 +17,11 @@ breaking change, follow [Upgrading](/docs/upgrading).
 
 ## 1.0.0-beta.13
 
-Released December 21, 2026: 18 breaking changes, 7 features, 34 fixes.
+Released December 21, 2026.
 
 Graft runs on Cloudflare Workers, and Studio can add blocks and change their settings without code. Most of the breaking changes tighten who can read, write and approve.
+
+<ChangeGroup count="18" open>
 
 ### Breaking changes
 
@@ -181,6 +183,10 @@ On a Studio that saves to local files, saving, creating, duplicating, deleting a
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="7" open>
+
 ### Features
 
 <Change packages="cli, db, studio" commit="d2ad2d0">
@@ -286,6 +292,10 @@ database, it says the address needs one. Below 48rem it is an icon.
 Long tooltips now wrap inside the window instead of running off it.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="34">
 
 ### Fixes
 
@@ -555,11 +565,15 @@ The arrow between an old and a new value is announced as "changed to", the wordm
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.12
 
-Released December 15, 2026: 4 features, 1 fix.
+Released December 15, 2026.
 
 `graft create` starts without a database, and every framework package reads a document the same way. Schemas can hold checked links, email addresses and colors.
+
+<ChangeGroup count="4">
 
 ### Features
 
@@ -610,6 +624,10 @@ A component an MDX body uses but the site doesn't pass now renders its content w
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="1">
+
 ### Fixes
 
 <Change packages="cli" commit="e13de06">
@@ -620,11 +638,15 @@ A component an MDX body uses but the site doesn't pass now renders its content w
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.11
 
-Released December 14, 2026: 6 features, 1 fix.
+Released December 14, 2026.
 
 Images work without a storage bucket, and one command imports a v0 CMS project. A hosted MCP server can sign agents in through your identity provider.
+
+<ChangeGroup count="6">
 
 ### Features
 
@@ -716,6 +738,10 @@ It escapes braces and `<` that MDX would read as code, removes HTML comments, an
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="1">
+
 ### Fixes
 
 <Change packages="cli, compiler" commit="0ae9694">
@@ -730,11 +756,15 @@ A date that fails a schema now says what to write. An unquoted YAML date, which 
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.10
 
-Released December 14, 2026: 2 breaking changes, 8 features, 5 fixes.
+Released December 14, 2026.
 
 Vue, Nuxt and Nitro join the supported frameworks. `graft create` also makes Astro, React Router, TanStack Start, SvelteKit and Nuxt sites.
+
+<ChangeGroup count="2">
 
 ### Breaking changes
 
@@ -811,6 +841,10 @@ passed with `index` ignored `index`. sdk-vue has carried both fixes since it
 was added.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="8">
 
 ### Features
 
@@ -1061,6 +1095,10 @@ HTML name, such as `script ` or `x onerror`, from a tree built by hand.
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="5">
+
 ### Fixes
 
 <Change packages="cli, contracts, core, mcp, studio" commit="2ef105b">
@@ -1162,11 +1200,15 @@ The Entries group in the search palette now stays mounted while results clear be
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.9
 
-Released November 1, 2026: 3 breaking changes, 5 features, 1 fix.
+Released November 1, 2026.
 
 The CLI can read and write content, on your machine or on a hosted site. It starts faster on static projects, and Next.js 14 is no longer supported.
+
+<ChangeGroup count="3">
 
 ### Breaking changes
 
@@ -1287,6 +1329,10 @@ The MCP `list_packages` tool says `@usegraft/sdk-next` is for Next.js 15 or 16.
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="5">
+
 ### Features
 
 <Change packages="cli" commit="42213aa">
@@ -1360,6 +1406,10 @@ The CLI asks the registry at most once a day and caches the answer under `~/.cac
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="1">
+
 ### Fixes
 
 <Change packages="contracts, core, mcp, registry" commit="3374aab">
@@ -1370,11 +1420,15 @@ These packages now need zod 4.6.7 or newer. Earlier 4.x releases can run out of 
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.8
 
-Released October 19, 2026: 2 breaking changes, 10 features, 14 fixes.
+Released October 19, 2026.
 
 Studio starts without a database, signs people in with Google or single sign-on, and sets one field on many entries. Broken references are caught before a write.
+
+<ChangeGroup count="2">
 
 ### Breaking changes
 
@@ -1432,6 +1486,10 @@ Also fixed:
 - Without a database, a media upload or delete is refused before the bucket is touched. Both used to change the bucket, then answer `NEEDS_DATABASE`.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="10">
 
 ### Features
 
@@ -1624,6 +1682,10 @@ On a phone, the bulk bar's buttons now wrap instead of running off the screen.
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="14">
+
 ### Fixes
 
 <Change packages="auth, cli, mcp, studio" commit="c9868b0">
@@ -1813,11 +1875,15 @@ Studio fixes from a review of the last release's UI work.
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.7
 
-Released October 13, 2026: 1 breaking change, 11 features, 1 fix.
+Released October 13, 2026.
 
 Content can live in Postgres instead of git, and `npm create graft` sets up a whole site. Studio gets accounts, history, a media library and a new look.
+
+<ChangeGroup count="1">
 
 ### Breaking changes
 
@@ -1845,6 +1911,10 @@ peer the panels now import. `graft studio` and `graft serve --studio` need
 nothing.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="11">
 
 ### Features
 
@@ -2098,6 +2168,10 @@ New type-role tokens set size, leading and tracking together: `--type-title`, `-
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="1">
+
 ### Fixes
 
 <Change packages="studio" commit="d6aec19">
@@ -2111,11 +2185,15 @@ Reload button instead of a white page.
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.6
 
-Released October 11, 2026: 11 fixes.
+Released October 11, 2026.
 
 Fixes for Studio, GitHub drafts and error handling.
+
+<ChangeGroup count="11">
 
 ### Fixes
 
@@ -2219,11 +2297,15 @@ Studio fixes from review:
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.5
 
-Released October 10, 2026: 2 breaking changes, 6 features, 3 fixes.
+Released October 10, 2026.
 
 Studio is rebuilt for editors, with sign-in for a hosted site and drafts saved to GitHub.
+
+<ChangeGroup count="2">
 
 ### Breaking changes
 
@@ -2244,6 +2326,10 @@ See [Upgrading](/docs/upgrading#100-beta5) for what to change in your project.
 Remove `GET` and `PUT /api/studio/v1/document` and the `DocumentDto` type. Use `GET` and `PUT /api/studio/v1/entry`, which read and save the same files, carry a version for conflict detection, and work against a GitHub store too. An entry deleted in a draft now stays in `/entries` as `status: "deleted"`, and `GET /entry` returns its published copy so it can be read or restored.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="6">
 
 ### Features
 
@@ -2295,6 +2381,10 @@ Content comes first: a home page with what is waiting to publish and the collect
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="3">
+
 ### Fixes
 
 <Change packages="cli" commit="ab7cca3">
@@ -2321,11 +2411,15 @@ Committing a staged rename from Studio works: the old path is recorded as remove
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.4
 
-Released October 9, 2026: 1 feature.
+Released October 9, 2026.
 
 Your app's cache refreshes by itself when content changes.
+
+<ChangeGroup count="1">
 
 ### Features
 
@@ -2380,11 +2474,15 @@ a body-less document byte-identical.
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.3
 
-Released October 8, 2026: 2 breaking changes, 3 features, 6 fixes.
+Released October 8, 2026.
 
 Next.js 15 support, JSON output from `graft compile`, and safer asset uploads and migrations.
+
+<ChangeGroup count="2">
 
 ### Breaking changes
 
@@ -2449,6 +2547,10 @@ Next.js 16 has. What changed for you:
 reference and in `explain_error`.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="3">
 
 ### Features
 
@@ -2525,6 +2627,10 @@ refuses a smaller pool up front instead of waiting on itself.
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="6">
+
 ### Fixes
 
 <Change packages="cli" commit="56c0957">
@@ -2599,11 +2705,15 @@ rendering the old document or hits.
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.2
 
-Released September 7, 2026: 1 fix.
+Released September 7, 2026.
 
 Fixes for what a code security scan found.
+
+<ChangeGroup count="1">
 
 ### Fixes
 
@@ -2615,11 +2725,15 @@ Clear leftover CodeQL findings: no ReDoS regex on storage URLs, no exception tex
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.1
 
-Released September 2, 2026: 7 fixes.
+Released September 2, 2026.
 
 Install commands no longer need the `@beta` tag, and dependencies move to versions without known advisories.
+
+<ChangeGroup count="7">
 
 ### Fixes
 
@@ -2777,11 +2891,15 @@ halves: `@latest` on the ephemeral three, absent on the installers.
 
 </Change>
 
+</ChangeGroup>
+
 ## 1.0.0-beta.0
 
-Released September 1, 2026: 4 breaking changes, 3 features, 17 fixes.
+Released September 1, 2026.
 
 The first 1.0 beta: an HTTP API for reading content, packages for SvelteKit and TanStack Start, and an MCP server that describes itself to agents.
+
+<ChangeGroup count="4">
 
 ### Breaking changes
 
@@ -2941,6 +3059,10 @@ only types. If you depend on `@usegraft/core` directly and call
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="3">
+
 ### Features
 
 <Change packages="cli, content-api" commit="d5f5567">
@@ -3025,6 +3147,10 @@ content reads somewhere arbitrary, so a relative path there is refused as
 `CONFIG_INVALID` with that reason rather than a bare `TypeError`.
 
 </Change>
+
+</ChangeGroup>
+
+<ChangeGroup count="17">
 
 ### Fixes
 
@@ -3575,11 +3701,15 @@ nothing else — precisely the part that cannot break.
 
 </Change>
 
+</ChangeGroup>
+
 ## 0.2.0
 
-Released August 27, 2026: 10 breaking changes, 4 features.
+Released August 27, 2026.
 
 A security release. Approvals, MCP access, file paths, rate limits and MDX are all stricter by default.
+
+<ChangeGroup count="10">
 
 ### Breaking changes
 
@@ -3950,6 +4080,10 @@ sees. All 28 authored files across both examples pass unchanged.
 
 </Change>
 
+</ChangeGroup>
+
+<ChangeGroup count="4">
+
 ### Features
 
 <Change packages="assets, auth, cli, compiler, content-migrations, contracts, core, db, mcp, mdx-safety, registry, sdk-astro, sdk-core, sdk-next, studio, tokens" commit="f423a6e">
@@ -4077,11 +4211,15 @@ Deciding is an `UPDATE` and is untouched.
 
 </Change>
 
+</ChangeGroup>
+
 ## 0.1.1
 
-Released August 25, 2026: 1 fix.
+Released August 25, 2026.
 
 `graft --version` prints the right version.
+
+<ChangeGroup count="1">
 
 ### Fixes
 
@@ -4098,11 +4236,15 @@ rather than a literal.
 
 </Change>
 
+</ChangeGroup>
+
 ## 0.1.0
 
-Released August 25, 2026: 1 feature.
+Released August 25, 2026.
 
 The first public release.
+
+<ChangeGroup count="1">
 
 ### Features
 
@@ -4116,3 +4258,5 @@ sdk-sveltekit, cli, mcp, registry, studio, tokens. All packages version
 together (fixed group) while pre-1.0.
 
 </Change>
+
+</ChangeGroup>

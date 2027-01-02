@@ -1778,92 +1778,147 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   }
 }
 
-/* ---- Changelog --------------------------------------------------------------
-   One row per change: a title to scan, the packages it touched at the right
-   edge, and the detail behind it. It is the disclosure above without its box,
-   because two hundred boxes would bury the titles. The only line on the page
-   is the one that opens a release. */
-#nd-page .prose:has(.change) h3 {
-  margin-block: var(--space-8) var(--space-2);
+/* ---- Select -----------------------------------------------------------------
+   components/select.tsx: a button that opens Graft's own menu. */
+.select {
+  position: relative;
+  font-size: var(--text-sm);
 }
 
-/* When a release shipped and how much is in it: metadata, under its version. */
-#nd-page .prose:has(.change) h2 + p {
-  margin-block: calc(-1 * var(--space-2)) var(--space-3);
-  font-size: var(--type-meta);
-  line-height: var(--leading-meta);
+.select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 12rem;
+  min-height: 2.25rem;
+  padding-inline: var(--space-3) var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.select-button[aria-expanded="true"] {
+  border-color: var(--hairline-strong);
+}
+
+.select svg {
+  flex: none;
   color: var(--ink-faint);
 }
 
-#nd-page .prose .change-filter + h2 {
-  margin-block-start: var(--space-8);
+.select-list {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  min-width: 100%;
+  max-height: 18.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1);
+  border-radius: var(--radius-outer);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+  transform-origin: top;
+  animation: select-open 160ms var(--ease-out);
 }
 
-.prose .change {
-  margin-block: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-}
-
-.prose .change[hidden] {
+.select-list[hidden] {
   display: none;
 }
 
-/* "Open all" opens every row at once, so a row opens without a transition. */
-.prose .change::details-content {
-  transition: none;
-}
-
-.prose .change > summary {
-  display: grid;
-  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
-  gap: 0 var(--space-3);
-  align-items: baseline;
-  margin-inline: calc(-1 * var(--space-2));
-  padding: var(--space-2);
-  border-radius: var(--radius);
-}
-
-@media (hover: hover) {
-  .prose .change > summary:hover {
-    background: color-mix(in oklch, var(--ink) 5%, transparent);
+@keyframes select-open {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
   }
 }
 
-#nd-page .prose .change h4 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.6;
-  text-wrap: pretty;
-  scroll-margin-block-start: 6rem;
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--ink-muted);
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.change-packages {
-  font-weight: 400;
+.select-option[data-active] {
+  background: color-mix(in oklch, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.select-option[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.select-option svg {
+  visibility: hidden;
+}
+
+.select-option[aria-selected="true"] svg {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .select-button:hover {
+    border-color: var(--hairline-strong);
+  }
+}
+
+@media (pointer: coarse) {
+  .select-button,
+  .select-option {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-list {
+    animation: none;
+  }
+}
+
+/* ---- Changelog --------------------------------------------------------------
+   Three weights of line and no others: a version, a group, a change. Every
+   line starts on the column's left edge, and what sits beside it (a package,
+   a chevron) keeps to its own column on the right. Room does the separating,
+   so the page has no rules and no boxes. */
+#nd-page .prose:has(.change-group) {
+  --change-columns: minmax(0, 1fr) 9.5rem 1rem;
+}
+
+#nd-page .prose:has(.change-group) h2 {
+  margin-block: var(--space-16) 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+  font-size: var(--text-h3);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* When a release shipped: metadata, under its version. */
+#nd-page .prose:has(.change-group) h2 + p {
+  margin-block: var(--space-1) 0;
   font-size: var(--type-meta);
   line-height: var(--leading-meta);
   color: var(--ink-faint);
 }
 
-/* The detail starts under the title, not under the chevron. */
-.change-detail {
-  padding-block: var(--space-1) var(--space-6);
-  padding-inline-start: var(--space-6);
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.change-detail > :first-child {
-  margin-block-start: 0;
-}
-
-#nd-page .prose .change-source {
+#nd-page .prose:has(.change-group) h2 + p + p {
   margin-block: var(--space-4) 0;
-  font-size: var(--type-meta);
-  line-height: var(--leading-meta);
-  color: var(--ink-faint);
+  font-size: 1rem;
+  line-height: 1.65;
 }
 
 .change-filter {
@@ -1879,51 +1934,183 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   display: none;
 }
 
-.change-filter label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.change-filter :is(select, button) {
-  min-height: 2.5rem;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.change-filter select {
-  background: var(--paper);
-}
-
-@media (hover: hover) {
-  .change-filter :is(select, button):hover {
-    background: var(--paper-sunken);
-  }
-}
-
-@media (pointer: coarse) {
-  .change-filter :is(select, button) {
-    min-height: 2.75rem;
-  }
-}
-
 .change-filter-status {
   color: var(--ink-faint);
   font-size: var(--type-meta);
 }
 
-/* No room for two columns on a phone: the packages go under the title. */
+/* Ends on the same edge as the chevrons below it. */
+.change-filter > button {
+  min-height: 2.25rem;
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .change-filter > button:hover {
+    color: var(--ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .change-filter > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Both folds undo the boxed disclosure above, its chevron and its transition:
+   "Open all" opens every group at once. */
+.prose :is(.change-group, .change) {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.prose :is(.change-group, .change)[hidden] {
+  display: none;
+}
+
+.prose :is(.change-group, .change)::details-content {
+  transition: none;
+}
+
+.prose :is(.change-group, .change) > summary::before {
+  content: none;
+}
+
+.prose :is(.change-group, .change) > summary {
+  display: grid;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .prose :is(.change-group, .change) > summary:hover {
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
+  }
+}
+
+.change-chevron {
+  align-self: start;
+  margin-block-start: 0.3rem;
+  color: var(--ink-faint);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.prose :is(.change-group, .change)[open] > summary > .change-chevron {
+  transform: rotate(90deg);
+}
+
+/* A group: what kind of change, and how many. */
+.prose :is(h2 + p, h2 + p + p) + .change-group {
+  margin-block-start: var(--space-4);
+}
+
+.prose .change-group > summary {
+  grid-template-columns: auto minmax(0, 1fr) 1rem;
+  column-gap: var(--space-2);
+}
+
+#nd-page .prose .change-group h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.change-count {
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.change-list {
+  padding-block: var(--space-1) var(--space-6);
+}
+
+#nd-page .prose .change-list > p {
+  margin-block: 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* A change: plain reading ink until it is the one being read. */
+.prose .change > summary {
+  grid-template-columns: var(--change-columns);
+}
+
+#nd-page .prose .change h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  scroll-margin-block-start: 6rem;
+}
+
+#nd-page .prose .change[open] h4 {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  #nd-page .prose .change > summary:hover h4 {
+    color: var(--ink);
+  }
+}
+
+/* Two dozen titles in the terminal's colors would be the loudest thing here. */
+.prose .change h4 :is(code, code *) {
+  color: inherit;
+  font-weight: 400;
+}
+
+.change-packages {
+  overflow: hidden;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.change .change-chevron {
+  opacity: 0.6;
+}
+
+/* The detail keeps to the title's column, clear of the packages. */
+.change-detail {
+  padding-block: var(--space-1) var(--space-8);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.change-detail > :first-child {
+  margin-block-start: 0;
+}
+
+#nd-page .prose .change-source {
+  margin-block: var(--space-4) 0;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+/* No room for a packages column on a phone: they go under the title. */
 @media (max-width: 40rem) {
-  .prose .change > summary {
-    grid-template-columns: 0.75rem minmax(0, 1fr);
+  #nd-page .prose:has(.change-group) {
+    --change-columns: minmax(0, 1fr) 1rem;
   }
 
   .change-packages {
-    grid-column: 2;
+    grid-row: 2;
   }
 }
