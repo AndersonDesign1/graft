@@ -33,6 +33,7 @@ import {
   templateFor,
   type TemplateName,
 } from "../create/templates";
+import { callingPackageManager } from "../packages";
 import { VERSION } from "../version";
 
 export type EditMode = "online" | "code";
@@ -102,13 +103,6 @@ export function packageName(dir: string): string {
 
 function isPostgresUrl(value: string): boolean {
   return /^postgres(ql)?:\/\//.test(value);
-}
-
-/** The package manager that ran us (`npm create`, `pnpm create`, …), else npm. */
-function packageManager(): string {
-  const agent = process.env.npm_config_user_agent ?? "";
-  for (const pm of ["pnpm", "yarn", "bun"]) if (agent.startsWith(pm)) return pm;
-  return "npm";
 }
 
 function defaultInstall(dir: string, pm: string): void {
@@ -311,7 +305,7 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
   }
 
   // ---- install, then the steps that load the project's own schema ---------
-  const pm = packageManager();
+  const pm = callingPackageManager();
   const next: string[] = [];
   const install = options.install ?? true;
   if (install) {

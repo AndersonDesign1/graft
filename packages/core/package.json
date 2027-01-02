@@ -23,7 +23,8 @@
     "directory": "packages/core"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -43,6 +44,7 @@
     "access": "public"
   },
   "scripts": {
+    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
     "build": "tsup src/index.ts src/formats.ts --format esm --dts --clean",
     "dev": "tsup src/index.ts src/formats.ts --format esm --watch",
     "typecheck": "tsc --noEmit",

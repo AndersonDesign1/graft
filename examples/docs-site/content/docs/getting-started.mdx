@@ -58,6 +58,10 @@ To make the same site in another framework, add `-- --framework nuxt`,
 [How a new site keeps its content](#how-a-new-site-keeps-its-content) explains
 what the first command set up.
 
+A new site is ready for a coding agent too. Open the folder in Claude Code,
+Cursor, VS Code or Codex and allow the `graft` MCP server when it asks. See
+[Connecting agents](/docs/connecting-agents).
+
 ## Add Graft to a project you already have
 
 The rest of this guide adds Graft to an app you already have. In it you will:
@@ -86,6 +90,24 @@ TanStack Start paths end with a rendered page.
 The plain TypeScript path prints the document in your terminal, with no
 framework involved. Other frameworks are listed [after the tabs](#your-framework).
 
+In every tab, `npx @usegraft/cli@latest init` does the setup:
+
+- It adds the Graft packages your app needs, with the package manager it
+  already uses: `@usegraft/core`, `@usegraft/db`, the package for your
+  framework, and the CLI as a dev dependency.
+- It writes `graft.config.ts` with the static index, and a sample page in
+  `content/pages/home.mdx`.
+- It adds `.graft/` to your `.gitignore` and puts `graft compile` in front of
+  your `build` script. A deploy then ships an index built from its files, and a
+  file that fails the schema fails the build.
+- It connects coding agents: the MCP server in each agent's config, and a block
+  in `AGENTS.md` that points at the docs installed with the packages. Files you
+  already have are added to, never replaced. See
+  [Connecting agents](/docs/connecting-agents).
+
+Pass `--no-install` to install the packages yourself, or `--no-agents` to leave
+the agent files out.
+
 <Tabs labels="Next.js, Nuxt, SvelteKit, Astro, React Router, TanStack Start, Plain TypeScript">
 
 <Tab>
@@ -96,7 +118,7 @@ Goal: render a compiled document in a Server Component.
 
 <Steps>
 
-<Step title="Install the Next.js SDK and CLI">
+<Step title="Add Graft to your Next.js app">
 
 The SDK supports Next.js 15 and 16. Check yours with
 `npx next --version`. Releases before 15.5.24 on 15, or 16.3.3 on 16, have
@@ -106,22 +128,8 @@ is not supported, because it will not get fixes for them. These steps use the Ap
 the Pages Router.
 
 ```sh
-npm i @usegraft/sdk-next @usegraft/db @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
-
-```sh
 npx @usegraft/cli@latest init
 ```
-
-This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
-puts `graft compile` in front of your `build` script, so a deploy ships an index
-built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -236,27 +244,13 @@ Goal: render a compiled document in a server-rendered Nuxt page.
 
 <Steps>
 
-<Step title="Install the Nuxt module and CLI">
+<Step title="Add Graft to your Nuxt app">
 
 The module supports Nuxt 4.6 and newer, and Nuxt 5.
 
 ```sh
-npm i @usegraft/sdk-nuxt @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
-
-```sh
 npx @usegraft/cli@latest init
 ```
-
-This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
-puts `graft compile` in front of your `build` script, so a deploy ships an index
-built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -346,27 +340,13 @@ Goal: render a compiled document from a server `load` function.
 
 <Steps>
 
-<Step title="Install the SvelteKit SDK and CLI">
+<Step title="Add Graft to your SvelteKit app">
 
 The SDK supports SvelteKit 2 and 3. SvelteKit 3 needs Node.js 22.17 or newer.
 
 ```sh
-npm i @usegraft/sdk-sveltekit @usegraft/db @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
-
-```sh
 npx @usegraft/cli@latest init
 ```
-
-This scaffolds `graft.config.ts`, creates sample content in `content/pages/home.mdx`,
-and sets up the static index. It also adds `.graft/` to your `.gitignore`, and
-puts `graft compile` in front of your `build` script, so a deploy ships an index
-built from its files and a file that fails the schema fails the build.
 
 </Step>
 
@@ -476,18 +456,9 @@ Goal: render a compiled document in a zero-JavaScript Astro page.
 
 <Steps>
 
-<Step title="Install the Astro SDK and CLI">
+<Step title="Add Graft to your Astro app">
 
 Astro 7 needs Node.js 22.23.4 or newer. Check yours with `node --version`.
-
-```sh
-npm i @usegraft/sdk-astro @usegraft/db @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
 
 ```sh
 npx @usegraft/cli@latest init
@@ -578,18 +549,9 @@ Goal: render a compiled document from a route loader.
 
 <Steps>
 
-<Step title="Install the React Router SDK and CLI">
+<Step title="Add Graft to your React Router app">
 
 React Router 8 needs Node.js 22.22 or newer. Check yours with `node --version`.
-
-```sh
-npm i @usegraft/sdk-react-router @usegraft/db @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
 
 ```sh
 npx @usegraft/cli@latest init
@@ -703,16 +665,7 @@ Goal: render a compiled document through a server function.
 
 <Steps>
 
-<Step title="Install the TanStack Start SDK and CLI">
-
-```sh
-npm i @usegraft/sdk-tanstack-start @usegraft/db @usegraft/core
-npm i -D @usegraft/cli
-```
-
-</Step>
-
-<Step title="Initialize Graft">
+<Step title="Add Graft to your TanStack Start app">
 
 ```sh
 npx @usegraft/cli@latest init
@@ -834,8 +787,8 @@ Goal: read a compiled document from a script, with no framework involved.
 mkdir my-graft-site && cd my-graft-site
 npm init -y
 npm pkg set type=module
-npm i @usegraft/db @usegraft/sdk-core @usegraft/core
-npm i -D @usegraft/cli tsx typescript @types/node
+npm i @usegraft/sdk-core
+npm i -D tsx typescript @types/node
 npx @usegraft/cli@latest init
 ```
 

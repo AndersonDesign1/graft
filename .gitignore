@@ -33,3 +33,6 @@ mcps/
 
 # Throwaway Phase 1 spikes (learnings go to docs/design-notes/)
 /spikes/
+
+# Each package's docs, written by its prepack script from examples/docs-site (scripts/package-docs.mjs).
+/packages/*/docs/

@@ -27,7 +27,8 @@
     "graft": "./dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "type": "module",
   "exports": {
@@ -46,6 +47,7 @@
     "access": "public"
   },
   "scripts": {
+    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
