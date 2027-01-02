@@ -298,9 +298,10 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary: "Add Graft to a project: its packages, graft.config.ts, content/ and agent setup",
     description: [
       "Add Graft to the project in dir (default: here). It writes the schema and a sample",
-      "page, adds the Graft packages package.json is missing, and sets up coding agents as",
-      "`graft agents` does. The static engine is the default: no database and no",
-      "environment variables.",
+      "page, installs the Graft packages that package.json doesn't list yet, and sets up",
+      "coding agents as `graft agents` does. With no package.json, it prints how to add",
+      "the packages. The static engine is the default: no database and no environment",
+      "variables.",
     ],
     args: [{ name: "dir" }],
     flags: [
@@ -331,9 +332,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     description: [
       "Set up this project for coding agents, as a new site already is: the CLI as a dev",
       "dependency, its MCP server for Claude Code, Cursor, VS Code and Codex, and a block in",
-      "AGENTS.md that points at the docs installed with the packages. It adds to the files",
-      "you have and never replaces what is in them. Run it again after an upgrade to bring",
-      "the block up to date.",
+      "AGENTS.md that points at the docs installed with the packages. What you wrote in",
+      "those files stays. Run it again after an upgrade to bring the block up to date.",
     ],
     flags: [NO_INSTALL],
     json: true,

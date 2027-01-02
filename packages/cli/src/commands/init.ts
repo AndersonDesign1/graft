@@ -196,7 +196,7 @@ export function initCommand(options: {
       throw new GraftError({
         code: "ALREADY_INITIALIZED",
         message: `${name} already exists in ${projectDir}.`,
-        fix: "This is already a Graft project. Evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory. To set up the MCP server and AGENTS.md here, run `graft agents`.",
+        fix: "This is already a Graft project. Evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory. To set up the MCP server and AGENTS.md, run `npx @usegraft/cli agents` in that folder.",
       });
     }
   }

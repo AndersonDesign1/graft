@@ -178,14 +178,14 @@ that is \`node_modules/@usegraft/cli/docs/start.md\`.
 
 - \`graft.config.ts\`: the schema. Collections: ${template.collectionNames.map((name) => `\`${name}\``).join(", ")}.
 - \`graft.collections.ts\`: the collections, this site's and the primitives' (from \`graft/index.collections.ts\`), in a file of their own because code that runs in the browser imports it. Keep functions and server-only imports in \`graft.config.ts\`, and import collections from \`graft.collections.ts\` in page code, never from \`graft.config.ts\`.
-- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx graft pull` refreshes them and `npx graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
+- ${online ? "Content is kept in the database and edited in Studio. Files under `content/` are a copy: `npx --no graft pull` refreshes them and `npx --no graft push` publishes your changes." : "`content/<collection>/<slug>.mdx`: one file per document. Git is the history."}
 ${siteLine(options.framework)}
 ## Commands
 
 - \`${run("dev")}\`: ${devLine(options)}.
 - \`${run("studio")}\`: Studio alone, without the site.
-- \`npx graft doctor\`: what is set up and the one thing to do next.
-- \`npx graft check\`: check every content file against the schema.
+- \`npx --no graft doctor\`: what is set up and the one thing to do next.
+- \`npx --no graft check\`: check every content file against the schema.
 
 ## Rules
 

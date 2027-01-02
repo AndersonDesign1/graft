@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   addCommands,
   addPackages,
+  installedCli,
+  installedCliProblem,
   missingPackages,
   projectPackageManager,
   type MissingPackages,
@@ -59,6 +61,14 @@ describe("missingPackages", () => {
     expect(missingPackages(dir, { runtime: true })).toEqual({
       dependencies: [],
       devDependencies: [],
+    });
+  });
+
+  it("asks for the CLI alone when only the agent setup needs it", () => {
+    manifest({ dependencies: { next: "16.0.0" } });
+    expect(missingPackages(dir, { runtime: false })).toEqual({
+      dependencies: [],
+      devDependencies: ["@usegraft/cli"],
     });
   });
 
@@ -119,5 +129,51 @@ describe("adding packages", () => {
     const { fix } = error as GraftError;
     expect(fix).toContain(`npm install @usegraft/core@${VERSION}`);
     expect(fix).toContain(`npm install -D @usegraft/cli@${VERSION}`);
+    // A bare `npx graft` can be an unrelated package while ours is not installed.
+    expect(fix).toContain("npx @usegraft/cli doctor");
+  });
+});
+
+describe("the installed CLI, which agents run and read", () => {
+  const put = (path: string, text = ""): void => {
+    mkdirSync(join(dir, path, ".."), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+
+  it("is missing, then outdated without its docs, then ready", () => {
+    writeFileSync(join(dir, "pnpm-lock.yaml"), "");
+    expect(installedCli(dir)).toBe("missing");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("`pnpm install`");
+    put("node_modules/@usegraft/cli/package.json", "{}");
+    expect(installedCli(dir)).toBe("outdated");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("/docs/upgrading");
+    put("node_modules/@usegraft/cli/docs/index.md");
+    expect(installedCli(dir)).toBe("ready");
+    expect(installedCliProblem(dir, { toInstall: false })).toBeUndefined();
+    // A package inside the workspace uses the one above it.
+    mkdirSync(join(dir, "apps", "web"), { recursive: true });
+    expect(installedCli(join(dir, "apps", "web"))).toBe("ready");
+  });
+
+  it("says what Yarn Plug'n'Play needs, which has no node_modules", () => {
+    put(".pnp.cjs");
+    expect(installedCli(dir)).toBe("pnp");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("nodeLinker: node-modules");
+  });
+
+  it("leaves out only a missing CLI when the command to install it was just given", () => {
+    expect(installedCliProblem(dir, { toInstall: true })).toBeUndefined();
+    put(".pnp.cjs");
+    expect(installedCliProblem(dir, { toInstall: true })).toContain("nodeLinker");
+  });
+
+  it("is outdated while the framework's package has no docs", () => {
+    manifest({ dependencies: { next: "16.0.0" } });
+    put("node_modules/@usegraft/cli/package.json", "{}");
+    put("node_modules/@usegraft/cli/docs/index.md");
+    put("node_modules/@usegraft/sdk-next/package.json", "{}");
+    expect(installedCli(dir)).toBe("outdated");
+    put("node_modules/@usegraft/sdk-next/docs/index.md");
+    expect(installedCli(dir)).toBe("ready");
   });
 });

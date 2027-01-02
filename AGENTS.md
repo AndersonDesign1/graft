@@ -37,9 +37,10 @@ Skills live in `.agents/skills/` (`.claude/skills` links to it).
   After changing one, run `pnpm docs:errors`.
 - CLI commands and flags are declared once, in `packages/cli/src/registry.ts`.
   After changing one, build the CLI and run `pnpm docs:cli`.
-- Each package ships its docs pages, written by `prepack` from
+- Docs ship inside the packages, each page once, written by `prepack` from
   `examples/docs-site/content/docs`. A new package or framework guide goes in the
-  lists in `scripts/package-docs.mjs`.
+  lists in `scripts/package-docs.mjs`, which also name the few packages that
+  carry none.
 - `packages/mcp/registry/*/graft/` and `examples/*/graft/` are copies on
   purpose. Change both; `pnpm check:registry-drift` checks them.
 

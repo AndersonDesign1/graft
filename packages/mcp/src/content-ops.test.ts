@@ -16,11 +16,12 @@ import { join } from "node:path";
 import type { Storage } from "@usegraft/core/assets";
 import { ErrorCodes, GraftError } from "@usegraft/core/contracts";
 import { defineCollection, field } from "@usegraft/core";
-import type { ApprovalStore, ChangeSet, Database } from "@usegraft/core/db";
+import type { ChangeSet, Database } from "@usegraft/core/db";
 import { liveDocuments, projectBranchContent, projectDocuments } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryApprovals } from "./testing-approvals";
 
 vi.mock("@usegraft/core/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@usegraft/core/db")>();
@@ -80,53 +81,6 @@ const collections = {
     fields: { email: field.string() },
   }),
 };
-
-/** In-memory ApprovalStore with the db store's exact refusal semantics. */
-function memoryApprovals() {
-  const rows = new Map<
-    string,
-    {
-      functionName: string;
-      inputCanonical: string;
-      status: "pending" | "approved" | "denied" | "consumed";
-    }
-  >();
-  let seq = 0;
-  const requests: string[] = [];
-  const store: ApprovalStore = {
-    async request(req) {
-      const id = `ap-${++seq}`;
-      rows.set(id, {
-        functionName: req.functionName,
-        inputCanonical: req.inputCanonical,
-        status: "pending",
-      });
-      requests.push(id);
-      return id;
-    },
-    async consume(id, match) {
-      const row = rows.get(id);
-      if (!row) return { ok: false, reason: "not_found" };
-      if (row.status === "pending") return { ok: false, reason: "pending" };
-      if (row.status === "denied") return { ok: false, reason: "denied" };
-      if (row.status === "consumed") return { ok: false, reason: "already_consumed" };
-      if (row.functionName !== match.functionName || row.inputCanonical !== match.inputCanonical) {
-        return { ok: false, reason: "mismatch" };
-      }
-      row.status = "consumed";
-      return { ok: true };
-    },
-  };
-  return {
-    store,
-    requests,
-    decide(id: string, status: "approved" | "denied") {
-      const row = rows.get(id);
-      if (!row) throw new Error(`no approval ${id}`);
-      row.status = status;
-    },
-  };
-}
 
 /** Fake Storage recording puts; presign methods are never reached in these tests. */
 function fakeStorage(preExisting: string[] = []) {

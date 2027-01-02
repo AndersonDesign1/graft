@@ -16,7 +16,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AGENT_RULES, agentLines, newAgentFiles, setUpAgents } from "./agents";
-import { agentsCommand } from "./commands/agents";
 
 let root: string;
 let dir: string;
@@ -164,6 +163,13 @@ describe("MCP configs that are already there", () => {
     expect(stateOf(".codex/config.toml")?.state).toBe("unchanged");
   });
 
+  it("adds it beside a graft key that is about something else", () => {
+    const own = 'graft = "mine"\n\n[tools]\ngraft = true\n';
+    write(".codex/config.toml", own);
+    expect(stateOf(".codex/config.toml")?.state).toBe("updated");
+    expect(read(".codex/config.toml").startsWith(own)).toBe(true);
+  });
+
   it.each([
     'mcp_servers = { other = { command = "y" } }\n',
     'mcp_servers.graft.command = "y"\n',
@@ -196,18 +202,26 @@ describe("links out of the project", () => {
   });
 });
 
-describe("graft agents", () => {
-  it("says when the installed packages are from before they carried docs", () => {
-    write("graft.config.ts", "");
-    write("package.json", '{"devDependencies":{"@usegraft/cli":"1.0.0"}}');
-    // Nothing installed yet: there is nothing to call old.
-    expect(agentsCommand({ cwd: dir }).outdated).toBe(false);
-    write("node_modules/@usegraft/cli/package.json", '{"name":"@usegraft/cli"}');
-    expect(agentsCommand({ cwd: dir }).outdated).toBe(true);
-    write("node_modules/@usegraft/cli/docs/index.md", "");
-    expect(agentsCommand({ cwd: dir })).toMatchObject({
-      outdated: false,
-      missing: { dependencies: [], devDependencies: [] },
+describe("something else where a file would go", () => {
+  it("skips that file and still writes the others", () => {
+    write(".cursor", "a file, not a folder\n");
+    mkdirSync(join(dir, ".mcp.json"));
+    const files = setUpAgents(dir);
+    const states = Object.fromEntries(files.map((file) => [file.path, file.state]));
+    expect(states).toMatchObject({
+      "AGENTS.md": "created",
+      ".cursor/mcp.json": "skipped",
+      ".mcp.json": "skipped",
+      ".vscode/mcp.json": "created",
+      ".codex/config.toml": "created",
     });
+    for (const file of files)
+      if (file.state === "skipped") expect(file.note).toContain("left alone");
+  });
+});
+
+describe("the block's commands", () => {
+  it("never let npx fetch another package named graft", () => {
+    expect(AGENT_RULES).not.toMatch(/npx graft/);
   });
 });

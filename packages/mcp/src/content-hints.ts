@@ -88,7 +88,7 @@ export async function documentInStore(
   collection: AnyCollection,
   slug: string,
   actor: StoreActor,
-): Promise<{ path: string; version?: string }> {
+): Promise<{ path: string; version: string }> {
   let path = `${collectionName}/${slug}.mdx`;
   if (store.entries) {
     const stored = await findStoredPath(store, collectionName, collection, slug, actor);
@@ -100,5 +100,6 @@ export async function documentInStore(
     path = findDoc(contentDir, collectionName, collection, slug).sourcePath;
     file = await store.read(path, actor);
   }
-  return file ? { path, version: file.version } : { path };
+  if (!file) throw documentNotFound(collectionName, slug);
+  return { path, version: file.version };
 }

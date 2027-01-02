@@ -97,13 +97,13 @@ In every tab, `npx @usegraft/cli@latest init` does the setup:
   as a dev dependency.
 - It writes `graft.config.ts` with the static index, and a sample page in
   `content/pages/home.mdx`.
-- It adds `.graft/` to your `.gitignore` and puts `graft compile` in front of
-  your `build` script. A deploy then ships an index built from its files, and a
-  file that fails the schema fails the build.
+- It adds `.graft/` to your `.gitignore`. If your `package.json` has a `build`
+  script, it puts `graft compile` in front of it, so a deploy ships an index
+  built from its files, and a file that fails the schema fails the build.
+  Without one, run `npx graft compile` before you deploy.
 - It connects coding agents: the MCP server in each agent's config, and a block
-  in `AGENTS.md` that points at the docs installed with the packages. Files you
-  already have are added to, never replaced. See
-  [Connecting agents](/docs/connecting-agents).
+  in `AGENTS.md` that points at the docs installed with the packages. What you
+  wrote in those files stays. See [Connecting agents](/docs/connecting-agents).
 
 Pass `--no-install` to install the packages yourself, or `--no-agents` to leave
 the agent files out.

@@ -39,6 +39,12 @@ test("links a framework's guide and the shared pages to each other's packages", 
   assert.doesNotMatch(next["next.md"].replace(/```[\s\S]*?```/g, ""), /\]\(\/docs\//);
 });
 
+test("gives any other package an index alone, so no page ships twice", () => {
+  const core = docsFor("core");
+  assert.deepEqual(Object.keys(core), ["index.md"]);
+  assert.match(core["index.md"], /\]\(\.\.\/\.\.\/cli\/docs\/schema\.md\)/);
+});
+
 test("every published package has its place in the plan", () => {
   assert.deepEqual(problems(), []);
 });

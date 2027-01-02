@@ -28,9 +28,10 @@ npx @usegraft/cli@latest agents
 ```
 
 It adds the MCP server to the config Claude Code, Cursor, VS Code and Codex
-read, and points `AGENTS.md` at the docs installed with your packages. Your
-agent then starts the server by itself. For an agent running elsewhere, Graft
-also serves MCP over HTTP at `POST /api/mcp`.
+read, and points `AGENTS.md` at the docs installed with your packages. Restart
+your agent after it, and allow the `graft` server if it asks. From then on the
+agent starts the server by itself. For an agent running elsewhere, Graft also
+serves MCP over HTTP at `POST /api/mcp`.
 [Connecting agents](/docs/connecting-agents) covers both.
 
 ## What an agent can do

@@ -4,14 +4,18 @@
  * write_content says where a write goes. The live database behaviour is in
  * the integration suites; this store is an in-memory stand-in.
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ContentStore, StoredFile } from "@usegraft/core/compiler";
 import { defineCollection, field } from "@usegraft/core";
 import type { ApprovalStore } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
-import { findStoredPath } from "./content-hints";
+import { documentInStore, findStoredPath } from "./content-hints";
 import { createGraftMcp } from "./server";
+import { memoryApprovals } from "./testing-approvals";
 
 const pages = defineCollection({ name: "pages", fields: { title: field.string() } });
 
@@ -58,31 +62,6 @@ describe("findStoredPath", () => {
   });
 });
 
-/** Approvals that a test decides, kept with the input they were asked for. */
-function memoryApprovals() {
-  const rows = new Map<string, { input: string; approved: boolean }>();
-  const store: ApprovalStore = {
-    async request({ inputCanonical }) {
-      const id = `ap-${rows.size + 1}`;
-      rows.set(id, { input: inputCanonical, approved: false });
-      return id;
-    },
-    async consume(id, match) {
-      const row = rows.get(id);
-      if (!row) return { ok: false, reason: "not_found" };
-      if (!row.approved) return { ok: false, reason: "pending" };
-      if (row.input !== match.inputCanonical) return { ok: false, reason: "mismatch" };
-      rows.delete(id);
-      return { ok: true };
-    },
-  };
-  const approve = (id: string): void => {
-    const row = rows.get(id);
-    if (row) row.approved = true;
-  };
-  return { store, approve };
-}
-
 async function connect(store: ContentStore, approvals?: ApprovalStore) {
   const server = createGraftMcp({
     contentDir: "/nonexistent/content",
@@ -123,6 +102,23 @@ describe("MCP over a database store", () => {
     });
   });
 
+  it("finds nothing to delete when the checkout has a file the store does not", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-mcp-store-"));
+    try {
+      mkdirSync(join(dir, "pages"));
+      writeFileSync(join(dir, "pages", "home.mdx"), "---\ntitle: Home\n---\n");
+      // A store that is the source, then one that saves to GitHub over a checkout.
+      const read = async () => null;
+      for (const store of [{ read, entries: async () => [] }, { read }]) {
+        await expect(
+          documentInStore(store, dir, "pages", pages, "home", actor),
+        ).rejects.toMatchObject({ code: "DOCUMENT_NOT_FOUND" });
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   describe("deleting", () => {
     async function setup() {
       const file = { raw: "---\ntitle: Home\n---\n", version: "v1" };
@@ -145,7 +141,7 @@ describe("MCP over a database store", () => {
         return JSON.parse(result.content[0]?.text ?? "{}");
       };
       const { details } = await remove();
-      approvals.approve(details.approvalId);
+      approvals.decide(details.approvalId, "approved");
       return { file, write, remove, id: details.approvalId as string };
     }
 
