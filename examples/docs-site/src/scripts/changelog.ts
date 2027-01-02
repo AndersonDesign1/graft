@@ -64,9 +64,9 @@ function setUp(signal: AbortSignal): void {
       const empty = !all.some(isShownChange);
       if (!empty) releaseCount++;
       intro.forEach((element, index) => {
-        // The heading and its date stay. The counts and the summary describe
-        // the whole release, so they would be wrong about one package.
-        element.toggleAttribute("hidden", empty || (name !== "" && index > 0));
+        // The heading and the release line stay. The summary is about the whole
+        // release, which one package's changes may have nothing to do with.
+        element.toggleAttribute("hidden", empty || (name !== "" && index > 1));
       });
     }
     status!.textContent =
