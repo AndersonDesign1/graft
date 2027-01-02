@@ -4,7 +4,7 @@
 
 **One command gives you a finished website and an editor your whole team can use.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Answer four short questions, and it sets up [Graft CMS](https://graft.page) with a blog, docs, shop or portfolio in the framework you pick, such as Next.js, Nuxt or Astro. Your content is plain Markdown in your own project, or rows in your own Postgres database. You can change it in the browser, in your code editor, or by asking an AI agent.
 
 [Documentation](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

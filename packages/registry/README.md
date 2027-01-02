@@ -2,9 +2,9 @@
 
 # @usegraft/registry
 
-**Add comments, a product catalog or SEO fields as code you own.**
+**Adds ready-made features to your website, such as comments, a product catalog, an FAQ or SEO fields.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Pick one with `graft add`, and [Graft CMS](https://graft.page), an open-source CMS that lives in your own project, copies the source code in. It's yours from then on, so you can change how it looks and works, and no update will overwrite it.
 
 [Documentation](https://graft.page/docs/owned-primitives) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -17,7 +17,7 @@ npm i -D @usegraft/cli
 npx graft add faq
 ```
 
-That copies the source into your project. From then on it's yours: change it, or delete it. No update from us will overwrite your version.
+That writes the source into the `graft/` folder of your project.
 
 ## What you can add
 

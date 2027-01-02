@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-react
 
-**Show and search your content in a React app that runs in the browser.**
+**Show content from a CMS in a React app that runs in the browser, such as a live search box, a product list or a whole single-page app.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+You get hooks that read from [Graft CMS](https://graft.page) and tell you when the content is loading or has failed. Graft is an open-source CMS that keeps your content in your own project, with a browser editor for your team. Your visitors only ever reach a read-only API, never your database.
 
 [Documentation](https://graft.page/docs/react) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -12,7 +12,7 @@
 
 Use it for a single-page app, or for a part of a page that loads after the rest, such as a search box. If your framework renders on a server, read there instead with the package for [Next.js](https://www.npmjs.com/package/@usegraft/sdk-next), [React Router](https://www.npmjs.com/package/@usegraft/sdk-react-router) or [TanStack Start](https://www.npmjs.com/package/@usegraft/sdk-tanstack-start).
 
-It reads over HTTP from Graft's [content API](https://graft.page/docs/content-api), which `graft serve` runs for you. Your database never reaches the browser.
+It reads over HTTP from Graft's [content API](https://graft.page/docs/content-api), which `graft serve` runs for you.
 
 ## Install
 

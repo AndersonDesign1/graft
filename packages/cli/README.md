@@ -2,9 +2,9 @@
 
 # @usegraft/cli
 
-**The `graft` command sets up your project, checks your content, opens the editor and connects your AI agent.**
+**The command line for Graft CMS. Use it to add a CMS to your website, check your content, open the editor and connect an AI agent.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your website's content as Markdown in your own project, or in your own Postgres database. Run `graft init` once to set it up. After that, `graft dev` runs while you build, `graft studio` opens the editor for anyone who'd rather not touch code, and `graft check` finds mistakes before you publish.
 
 [Documentation](https://graft.page/docs/cli-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

@@ -2,13 +2,11 @@
 
 # @usegraft/tokens
 
-**The colors, type and spacing behind Graft Studio, as plain CSS variables.**
+**The colors, type and spacing that give Graft Studio its look, as plain CSS variables you can use in your own tools.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Graft Studio is the browser editor of [Graft CMS](https://graft.page), an open-source CMS. Use these when you build something that sits next to Studio, such as an internal dashboard, and you want the two to match. Your website doesn't need them, because Graft never adds styles to your pages.
 
 [Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
-
-Use it to make your own tool look at home next to Studio. Your site doesn't need it: Graft never adds styles to your pages.
 
 ## Install
 

@@ -2,17 +2,17 @@
 
 # @usegraft/sdk-sveltekit
 
-**Add a CMS to your SvelteKit app and load its content with full TypeScript types.**
+**Add a CMS to your SvelteKit app and keep it light: content loads on the server, and no Markdown parser is sent to the browser.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+You read a page in a `load` function, the way you load everything else, and show it with your own Svelte components. [Graft CMS](https://graft.page) is an open-source CMS that keeps that content as Markdown in your own repository, or in your own Postgres database, with a browser editor for your team and MCP for your AI agents.
 
 [Documentation](https://graft.page/docs/sveltekit) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
 ## What you get
 
-- **Types from your schema.** What you return from `load` is typed in the page, so a renamed field fails the type check.
 - **Markdown with your Svelte components.** The page renders on the server and hydrates without a Markdown parser in the browser.
 - **Server only.** The client lives in `src/lib/server/`, which SvelteKit never sends to the browser.
+- **Types from your schema.** What you return from `load` is typed in the page, so a renamed field fails the type check.
 
 ## Set up
 
@@ -68,7 +68,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
 Run `npx graft dev -- vite dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server.
+The body can use the components you pass in `components`, and it can't run code. By default, Graft refuses `{expressions}`, `import` and `export` in content, and removes unsafe addresses such as `javascript:` while keeping the text around them. So a writer or an agent can add a page without being able to run anything on your server.
 
 ## What it runs on
 

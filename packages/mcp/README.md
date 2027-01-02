@@ -2,9 +2,9 @@
 
 # @usegraft/mcp
 
-**Let Claude Code, Cursor or any MCP client run your site's content, within limits you set.**
+**Lets you ask Claude Code, Cursor or another AI agent to write and update your website's content, within limits you set.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+It connects the agent to [Graft CMS](https://graft.page), an open-source CMS that lives in your own project, over MCP, the open standard that lets AI agents use tools. The agent can read your content, add a page or fix a typo on every product. It can't save a page that breaks your schema, or delete one without a person's approval.
 
 [Documentation](https://graft.page/docs/mcp-tools) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -46,7 +46,7 @@ Then ask for what you want: "Add a pricing page", or "Update the tagline on ever
 
 ## Serve it from your own app
 
-Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This example uses Postgres. Without a database, pass `staticIndexPath` in place of `db`, and agents can still read and write content.
+Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This example uses Postgres. Without a database, pass `staticIndexPath` in place of `db`. Agents can then write only where the server can change its own files, which most serverless hosts don't allow.
 
 ```bash
 npm i @usegraft/mcp @usegraft/auth @usegraft/db

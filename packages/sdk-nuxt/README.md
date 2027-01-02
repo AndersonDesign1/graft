@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-nuxt
 
-**Add a CMS to your Nuxt app as a module, with typed content in every page.**
+**Add a CMS to your Nuxt app as a module: turn it on in your config, then read content in any page with nothing to import.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Pages are rendered on the server with their content in them, so search engines and first-time visitors see it straight away. [Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database. Your team edits it in a browser, and AI agents edit it over MCP.
 
 [Documentation](https://graft.page/docs/nuxt) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -37,7 +37,8 @@ Pages also read content in the browser, so your collections need a file of their
 
 ```ts
 // graft.collections.ts
-import { defineCollection, field } from "@usegraft/core";
+import { defineCollection, field, mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft/index.collections";
 
 export const pages = defineCollection({
   name: "pages",
@@ -47,14 +48,15 @@ export const pages = defineCollection({
   },
 });
 
-export const collections = { pages };
+export const siteCollections = { pages };
+export const { collections } = mergePrimitives([{ collections: siteCollections }, primitives]);
 ```
 
 ```ts
 // graft.config.ts
 import { mergePrimitives } from "@usegraft/core";
 import * as primitives from "./graft";
-import { collections as siteCollections } from "./graft.collections";
+import { siteCollections } from "./graft.collections";
 
 export const index = "static";
 export const { collections, functions } = mergePrimitives([

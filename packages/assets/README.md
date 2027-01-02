@@ -2,9 +2,9 @@
 
 # @usegraft/assets
 
-**Give your pages images, videos and files, kept in your site's folder or in a bucket you own.**
+**Puts images, videos and files on your website, and keeps them somewhere you own: your site's own folder, or a storage bucket such as Cloudflare R2 or Amazon S3.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+This is the file storage behind [Graft CMS](https://graft.page), an open-source CMS that lives in your own project. Your team adds an image in the editor, you add one from the terminal, and an AI agent can add one while it writes a page. They all end up in the same place.
 
 [Documentation](https://graft.page/docs/assets) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -69,7 +69,7 @@ await storage.put(key, await readFile("Team Photo.jpg"), contentTypeFor(key), {
 });
 ```
 
-Without `ifAbsent`, `put` replaces a file that has the same name. To let a browser upload straight to the bucket, call `storage.presignPut(key)`. Send the file to the `url` it returns with the `headers` it returns, and allow your site in the bucket's CORS rules.
+Without `ifAbsent`, `put` replaces a file that has the same name. When you mean to do that, pass `cacheControlFor({ overwrite: true })`, so browsers don't keep the old one for a year. To let a browser upload straight to the bucket, call `storage.presignPut(key)`. Send the file to the `url` it returns with the `headers` it returns, and allow your site in the bucket's CORS rules.
 
 ## Where it fits
 

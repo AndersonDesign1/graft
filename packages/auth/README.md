@@ -2,9 +2,9 @@
 
 # @usegraft/auth
 
-**Use the sign-in you already have to decide who can change your content.**
+**Decides who can change your website's content, using the sign-in you already have.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that your team and AI agents can use to edit a live site, so it has to know who each one is and what they may do. Connect your login provider, such as Auth0, Clerk or Better Auth, then give each person or agent only the permissions they need.
 
 [Documentation](https://graft.page/docs/auth) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

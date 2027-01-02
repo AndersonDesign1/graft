@@ -2,9 +2,9 @@
 
 # @usegraft/content-api
 
-**Read your content over HTTP, from a browser app, a mobile app or another server.**
+**Lets any app read your website's content over HTTP: a mobile app, a browser app or a second website.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content in your own project, where a server-rendered site reads it directly. This package is for the apps that can't. It serves the same content as read-only JSON, and only from the collections you choose to make public.
 
 [Documentation](https://graft.page/docs/content-api) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -58,7 +58,7 @@ const graft = createClient({
 const page = await graft.getDocument("pages", "home");
 ```
 
-You get the same typed documents as a direct read. In the browser, [`@usegraft/sdk-react`](https://www.npmjs.com/package/@usegraft/sdk-react) and [`@usegraft/sdk-vue`](https://www.npmjs.com/package/@usegraft/sdk-vue) do this for you.
+Move your collections from `graft.config.ts` into `graft.collections.ts` first, because the config also holds your server functions. You get the same typed documents as a direct read. In the browser, [`@usegraft/sdk-react`](https://www.npmjs.com/package/@usegraft/sdk-react) and [`@usegraft/sdk-vue`](https://www.npmjs.com/package/@usegraft/sdk-vue) do this for you.
 
 ## Where it fits
 

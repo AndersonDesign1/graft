@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-nitro
 
-**Read your content in Nitro server routes, with full TypeScript types.**
+**Add a CMS to your Nitro server and send its content from the same routes as the rest of your API.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+It works with Nitro 3 on its own, and in a Nuxt app where you'd rather write the server routes yourself. [Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, so your routes read it directly, with no second service to call.
 
 [Documentation](https://graft.page/docs/nitro) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

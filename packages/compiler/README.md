@@ -2,13 +2,11 @@
 
 # @usegraft/compiler
 
-**Checks every content file against your schema and builds the index your site reads.**
+**Turns a folder of Markdown files into content your website can read and search, and stops when a file has a mistake.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own project. The compiler checks each file against your schema and builds one index from all of them, which is what your pages read. The [Graft CLI](https://www.npmjs.com/package/@usegraft/cli) runs it for you as `graft compile`, so install it yourself only when you're writing a build tool.
 
 [Documentation](https://graft.page/docs/the-model) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
-
-You probably want [`graft compile`](https://www.npmjs.com/package/@usegraft/cli), which runs this package for you. Install it on its own when you are writing a build tool.
 
 ## What it does for you
 
@@ -43,7 +41,7 @@ That writes one SQLite file and needs no database. For Postgres, use `compile` a
 
 ## Allow full MDX
 
-If everyone who can edit the content also has commit access, pass `mdxTrust: "full"` in the options. `graft compile` reads it from `export const mdxTrust = "full"` in `graft.config.ts` instead. Your pages need the same setting to render it, as [MDX safety](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust) shows.
+If everyone who can edit the content also has commit access, pass `mdxTrust: "full"` in the options. `graft compile` reads it from `export const mdxTrust = "full"` in `graft.config.ts` instead. In Next.js, `MdxBody` needs the same setting to render it. `prepareMdx` and `MdxContent` refuse code either way, as [MDX safety](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust) shows.
 
 ## Where it fits
 

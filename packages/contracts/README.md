@@ -2,17 +2,15 @@
 
 # @usegraft/contracts
 
-**The error codes and types that every Graft package shares.**
+**The error codes and shared types behind Graft CMS, for when your own code needs to know what went wrong and what to do next.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that people and AI agents edit together, so its errors are written for both to act on. This package comes with the other Graft packages. Use it directly when you want to catch a Graft error in your own code, or build a tool on top of Graft.
 
 [Documentation](https://graft.page/docs/errors) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
-It comes with the other Graft packages, so you rarely install it yourself. Use it when you want to catch a Graft error in your own code.
-
 ## Errors that say what to do
 
-Every error has a `code`, a `message` that says what happened, and a `fix` that gives the next step. A person can follow it, and so can an agent.
+Every error has a `code`, a `message` that says what happened, and usually a `fix` that gives the next step. A person can follow it, and so can an agent.
 
 ```ts
 import { GraftError } from "@usegraft/contracts";
@@ -23,7 +21,7 @@ try {
 } catch (error) {
   if (!(error instanceof GraftError)) throw error;
   console.error(`${error.code}: ${error.message}`);
-  console.error(`Fix: ${error.fix}`);
+  if (error.fix) console.error(`Fix: ${error.fix}`);
 }
 ```
 

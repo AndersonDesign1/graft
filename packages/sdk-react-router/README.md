@@ -2,17 +2,17 @@
 
 # @usegraft/sdk-react-router
 
-**Add a CMS to your React Router app and read its content in your loaders.**
+**Add a CMS to your React Router app and load its content in your route loaders, the way you load everything else.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Pages arrive with their content already in the HTML, and your database never reaches the browser. [Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database. Your team edits it in a browser, and AI agents edit it over MCP.
 
 [Documentation](https://graft.page/docs/react-router) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
 ## What you get
 
-- **Types from your schema.** They carry from the loader to your component, so a renamed field fails the type check.
 - **Markdown with your components.** The loader prepares the page as plain data, and it renders the same on the server and in the browser.
 - **Your database stays on the server.** The client lives in a `.server.ts` file, and React Router fails the build if the browser would load it.
+- **Types from your schema.** They carry from the loader to your component, so a renamed field fails the type check.
 
 ## Set up
 
@@ -64,7 +64,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 
 Add `route(":slug", "routes/page.tsx")` to `app/routes.ts`. Then run `npx graft dev -- react-router dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server.
+The body can use the components you pass in `components`, and it can't run code. By default, Graft refuses `{expressions}`, `import` and `export` in content, and removes unsafe addresses such as `javascript:` while keeping the text around them. So a writer or an agent can add a page without being able to run anything on your server.
 
 ## What it runs on
 

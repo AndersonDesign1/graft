@@ -2,9 +2,9 @@
 
 # @usegraft/studio
 
-**A browser editor for the people on your team who don't write code.**
+**The editor your team opens in a browser to write pages, add images and publish, without touching code.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+Studio is the editing side of [Graft CMS](https://graft.page), an open-source CMS that lives in your own project. It builds a form for each kind of content you have, so a writer can fill in a title, a price or a cover image, check what changed, and publish. Everything they save goes to your own files or your own database.
 
 [Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

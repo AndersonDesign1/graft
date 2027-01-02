@@ -2,9 +2,9 @@
 
 # @usegraft/mdx-safety
 
-**Let other people and agents write MDX pages without letting them run code on your server.**
+**Checks MDX pages written by guests, teammates or AI agents, so a page can't run code on your server.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+MDX is Markdown that can hold components, and it can hold code too. [Graft CMS](https://graft.page), an open-source CMS, uses this package to refuse that code whenever content is saved or shown. You can also use it on its own, in any project that renders MDX.
 
 [Documentation](https://graft.page/docs/mdx-safety) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

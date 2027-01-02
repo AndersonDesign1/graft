@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-core
 
-**Read your content from any JavaScript project, with full TypeScript types.**
+**Read your website's content from any JavaScript project: a script, a plain Node.js server, or a framework that has no Graft package of its own.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database. This is the part that reads it, and every Graft framework package is built on it. Fetch one page, list many or search them all, starting from one file and no database.
 
 [Documentation](https://graft.page/docs/sdk-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

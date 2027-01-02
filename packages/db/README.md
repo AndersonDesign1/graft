@@ -2,13 +2,13 @@
 
 # @usegraft/db
 
-**Start with one SQLite file and no server. Add Postgres on the day your visitors start writing data.**
+**Where Graft CMS keeps what your website reads: one SQLite file for a content site, or Postgres when visitors send you data.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that lives in your own project. Start with the file: it's built from your Markdown and deploys with your site, so there's no database to run. When you add a contact form, comments or orders, move to Postgres, and the code that reads your content stays the same.
 
 [Documentation](https://graft.page/docs/tiers) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
-This package holds both of Graft's storage engines: the index your site reads, and the Postgres tables for everything your visitors send you.
+## Which one you need
 
 | Engine   | Use it for                                              | What you run                                    |
 | -------- | ------------------------------------------------------- | ----------------------------------------------- |

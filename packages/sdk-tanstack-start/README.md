@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-tanstack-start
 
-**Add a CMS to your TanStack Start app and read its content with full TypeScript types.**
+**Add a CMS to your TanStack Start app and get the same type safety for your content that you chose it for in your routes.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+You read content in a server function, and the types carry through the loader to your component, so a renamed field is an error in your editor and not a blank space on your site. [Graft CMS](https://graft.page) is an open-source CMS that keeps your content in your own repository or Postgres database, where your team edits it in a browser and AI agents edit it over MCP.
 
 [Documentation](https://graft.page/docs/tanstack-start) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -78,7 +78,7 @@ A TanStack Start loader also runs in the browser, so keep every read inside a se
 
 Run `npx graft dev -- vite dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server.
+The body can use the components you pass in `components`, and it can't run code. By default, Graft refuses `{expressions}`, `import` and `export` in content, and removes unsafe addresses such as `javascript:` while keeping the text around them. So a writer or an agent can add a page without being able to run anything on your server.
 
 ## Add forms and agents
 
