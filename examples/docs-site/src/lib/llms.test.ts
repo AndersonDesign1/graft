@@ -225,4 +225,45 @@ describe("componentsToMarkdown", () => {
     );
     expect(componentsToMarkdown(body)).toBe("`lib/graft.ts` (static engine):");
   });
+
+  it("prints a folded change in full, and drops the page's filter", () => {
+    const body = [
+      '<ChangeFilter packages="assets, mcp" />',
+      "",
+      '<ChangeGroup count="2" open>',
+      "",
+      "### Breaking changes",
+      "",
+      '<Change packages="assets, mcp" commit="af56d82">',
+      "",
+      "#### `put` returns a URL",
+      "",
+      "Send it with the upload.",
+      "",
+      "</Change>",
+      "",
+      '<Change packages="mcp">',
+      "",
+      "#### One more",
+      "",
+      "</Change>",
+      "",
+      "</ChangeGroup>",
+    ].join("\n");
+    expect(componentsToMarkdown(body).trim()).toBe(
+      [
+        "### Breaking changes",
+        "",
+        "#### `put` returns a URL",
+        "",
+        "Send it with the upload.",
+        "",
+        "Packages: assets, mcp. Commit: [af56d82](https://github.com/AndersonDesign1/graft/commit/af56d82).",
+        "",
+        "#### One more",
+        "",
+        "Packages: mcp.",
+      ].join("\n"),
+    );
+  });
 });

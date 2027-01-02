@@ -4,6 +4,7 @@
  * rendered to static HTML (shiki + Callout, zero client JS for prose), TOC
  * parsed from the source headings — Fumadocs is the UI, Graft is the source.
  */
+import ChangelogScript from "../../components/ChangelogScript.astro";
 import { DocsShell } from "../../components/docs-shell";
 import DocsRoot from "../../layouts/DocsRoot.astro";
 import { getGraft } from "../../lib/graft";
@@ -37,8 +38,12 @@ const [tree, bodyHtml] = await Promise.all([docsPageTree(), renderMdx(doc.body)]
  * that made 41 of 43 entries dead — every error code in the list. There is one
  * slugger now, and anchor-parity.test.ts holds it to the rendered page.
  */
+const isChangelog = doc.slug === "changelog";
+// The changelog is looked things up in, not read through: its contents list the
+// releases alone, since every release repeats the same three subheadings.
+const tocDepth = isChangelog ? 2 : 3;
 const toc = extractHeadings(doc.body)
-  .filter((heading) => heading.depth >= 2 && heading.depth <= 3)
+  .filter((heading) => heading.depth >= 2 && heading.depth <= tocDepth)
   .map((heading) => ({ title: heading.text, url: `#${heading.id}`, depth: heading.depth }));
 
 /**
@@ -51,7 +56,9 @@ const lede = KICKER.exec(bodyHtml)?.[1];
 const body = lede === undefined ? bodyHtml : bodyHtml.replace(KICKER, "");
 
 /** Reading time from the prose, at a plain 230 words a minute, code included. */
-const minutes = Math.max(1, Math.round(doc.body.split(/\s+/).filter(Boolean).length / 230));
+const minutes = isChangelog
+  ? undefined
+  : Math.max(1, Math.round(doc.body.split(/\s+/).filter(Boolean).length / 230));
 
 /**
  * When the page's content last changed. The compiled index sets a row's
@@ -120,4 +127,5 @@ const jsonLd = {
   >
     <div class="prose" set:html={body} />
   </DocsShell>
+  {isChangelog && <ChangelogScript />}
 </DocsRoot>
