@@ -22,6 +22,8 @@ Then change the import. The names you import stay the same.
 | `@usegraft/sdk-core`    | `@usegraft/core/client`    |
 | `@usegraft/sdk-core/db` | `@usegraft/core/client/db` |
 
+If you connect to Postgres without a framework package, run `npm i drizzle-orm` as well.
+
 [Documentation](https://graft.page/docs/sdk-reference) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---

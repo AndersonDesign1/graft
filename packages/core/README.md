@@ -134,7 +134,7 @@ import { createDb } from "@usegraft/core/db";
 export const { db } = createDb(process.env.DATABASE_URL!);
 ```
 
-Run `npx graft db migrate` to create the tables. `db` is a [Drizzle](https://orm.drizzle.team) client, so you can query your own tables with it too.
+Run `npx graft db migrate` to create the tables. If you don't use a framework package, run `npm i drizzle-orm` first. `db` is a [Drizzle](https://orm.drizzle.team) client, so you can query your own tables with it too.
 
 ## Add images and files
 
