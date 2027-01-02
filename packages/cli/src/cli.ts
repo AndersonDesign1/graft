@@ -46,7 +46,8 @@ export async function run(argv: string[], options: RunOptions = {}): Promise<num
     return 0;
   }
   const look = lookFor(process.stdout);
-  if (first === undefined && look.on) {
+  // Forced color in a pipe is still a pipe, and gets the whole list.
+  if (first === undefined && look.on && process.stdout.isTTY) {
     const { home } = await import("./home");
     console.log(home(look, VERSION));
     return 0;

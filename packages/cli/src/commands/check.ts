@@ -9,6 +9,7 @@ import type { ReadDocsOptions } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig } from "../config";
 import { count, flow, took, type Look } from "../look";
+import { terminalSafe } from "../output";
 
 /** One problem with one file, shaped like the GraftError a compile would throw. */
 export interface CheckProblem {
@@ -40,7 +41,9 @@ export function showCheck(look: Look, result: CheckResult, ms: number): string {
     return `\n  ${look.ok} ${look.strong(checked)} ${look.quiet(`in ${took(ms)}`)}\n`;
   }
   const lines: string[] = [""];
-  for (const { message, fix, details } of problems) {
+  for (const { message: raw, fix, details } of problems) {
+    // A file name or a field can hold anything, escape sequences included.
+    const message = terminalSafe(raw);
     const [file = "", ...rest] = message.split(" ");
     const field = /^field "([^"]+)" (.+)$/s.exec(rest.join(" "));
     // A problem in one place reads as that place, then what is wrong there.
@@ -48,7 +51,7 @@ export function showCheck(look: Look, result: CheckResult, ms: number): string {
       lines.push(`  ${look.bad} ${look.path(file)}`);
       lines.push(flow(look, `${field[1]} ${field[2]}`, "    "));
     } else lines.push(`  ${look.bad} ${flow(look, message, "    ", look.strong).trimStart()}`);
-    if (fix) lines.push(flow(look, fix, "    ", look.quiet));
+    if (fix) lines.push(flow(look, terminalSafe(fix), "    ", look.quiet));
     lines.push("");
   }
   const of = documents > 0 ? ` ${look.quiet(`in ${count(documents, "document")}`)}` : "";

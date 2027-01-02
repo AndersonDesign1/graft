@@ -46,11 +46,7 @@ export interface ProjectMcp {
 
 /** The project's tools as `graft mcp` serves them. */
 export async function openProjectMcp(options: ProjectMcpOptions): Promise<ProjectMcp> {
-  const [project, { createGraftMcp }] = await Promise.all([
-    openProject(options),
-    import("@usegraft/mcp"),
-  ]);
-  return closingOnFailure(project.close, () => ({
+  return withProject(options, import("@usegraft/mcp"), (project, { createGraftMcp }) => ({
     server: createGraftMcp(project.options),
     close: project.close,
   }));
@@ -58,39 +54,47 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
 
 /** The project's tools, called in this process with no server between. */
 export async function openProjectTools(options: ProjectMcpOptions): Promise<ToolClient> {
-  const [project, { openLocalTools }, { openMdxCache }] = await Promise.all([
-    openProject(options),
-    import("@usegraft/mcp/local"),
-    import("./mdx-cache"),
-  ]);
-  return closingOnFailure(project.close, () => {
+  const modules = Promise.all([import("@usegraft/mcp/local"), import("./mdx-cache")]);
+  return withProject(options, modules, (project, [{ openLocalTools }, { openMdxCache }]) => {
     // Opened by the first write that compiles: reading content needs no scan.
-    let cache: FileScanCache | undefined;
-    const open = (): FileScanCache | undefined =>
-      (cache ??= openMdxCache(project.options.contentDir));
+    // Opened once, even when this machine can't keep one.
+    let opened: { cache: FileScanCache | undefined } | undefined;
+    const cache = (): FileScanCache | undefined =>
+      (opened ??= { cache: openMdxCache(project.options.contentDir) }).cache;
     const tools = openLocalTools({
       ...project.options,
       mdxScanCache: {
-        get: (body) => open()?.get(body),
-        set: (body, result) => open()?.set(body, result),
+        get: (body) => cache()?.get(body),
+        set: (body, result) => cache()?.set(body, result),
       },
     });
     return {
       call: tools.call,
       tools: tools.tools,
       async close() {
-        cache?.save();
+        opened?.cache?.save();
         await project.close();
       },
     };
   });
 }
 
-async function closingOnFailure<T>(close: () => Promise<void>, open: () => T): Promise<T> {
+/**
+ * Open the project while `loading` loads, then use both. Whatever fails after
+ * the project opened closes its database connections.
+ */
+async function withProject<Modules, T>(
+  options: ProjectMcpOptions,
+  loading: Promise<Modules>,
+  use: (project: OpenProject, modules: Modules) => T,
+): Promise<T> {
+  // Awaited below; here so a project that fails first leaves nothing unhandled.
+  loading.catch(() => {});
+  const project = await openProject(options);
   try {
-    return open();
+    return use(project, await loading);
   } catch (error) {
-    await close();
+    await project.close();
     throw error;
   }
 }
@@ -150,13 +154,6 @@ async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
       id: "graft-cli",
       scopes: [...new Set([...OPERATOR_SCOPES.filter((s) => s !== "approvals:decide"), ...scopes])],
     } as const;
-    const resolveActor = devToken
-      ? (await import("@usegraft/auth")).createActorResolver({
-          issuers: [],
-          devTokens: { [devToken]: cliActor },
-        })
-      : undefined;
-
     // stdio is a local process the developer started, so there is no untrusted
     // caller to authenticate — it is the CLI acting as an agent. Giving it a
     // stable identity (rather than anonymous) is what lets a destructive op
@@ -164,8 +161,15 @@ async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
     // two different identities, so separation of duties holds locally too.
     // A dev token adds scopes on top; it is not what confers identity.
     const resolveStdioActor = async (request: Request): Promise<FunctionActor> => {
-      const resolved = await resolveActor?.(request);
-      return resolved === undefined || resolved.kind === "anonymous" ? cliActor : resolved;
+      // The token library loads only for a call that carries a token.
+      if (!request.headers.has("authorization")) return cliActor;
+      const { createActorResolver } = await import("@usegraft/auth");
+      const resolve = createActorResolver({
+        issuers: [],
+        devTokens: devToken ? { [devToken]: cliActor } : undefined,
+      });
+      const resolved = await resolve(request);
+      return resolved.kind === "anonymous" ? cliActor : resolved;
     };
 
     // The decider is the OS user, which is exactly who `graft approve` records

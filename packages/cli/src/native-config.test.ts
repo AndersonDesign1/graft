@@ -14,7 +14,7 @@ const bin = resolve(here, "../dist/index.js");
 const hook = pathToFileURL(resolve(here, "../test/forbid-postgres.mjs")).href;
 // Inside the package so the configs' `@usegraft/core` import resolves.
 const project = resolve(here, "../.test-tmp/native-config");
-let cacheHome: string;
+let cacheHome: string | undefined;
 
 beforeEach(() => {
   if (!existsSync(bin)) {
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(project, { recursive: true, force: true });
-  rmSync(cacheHome, { recursive: true, force: true });
+  if (cacheHome) rmSync(cacheHome, { recursive: true, force: true });
 });
 
 const write = (files: Record<string, string>): void => {
@@ -153,15 +153,25 @@ describe("loading graft.config", () => {
       cwd: project,
       env: { ...process.env, XDG_CACHE_HOME: cacheHome },
     });
+    const closed = new Promise<void>((done) => dev.once("close", () => done()));
     let output = "";
     const shows = (text: string): Promise<void> =>
-      new Promise((done) => {
+      new Promise((done, fail) => {
+        const settle = (finish: () => void): void => {
+          dev.stdout.off("data", look);
+          dev.stderr.off("data", look);
+          dev.off("close", ended);
+          finish();
+        };
         const look = (chunk?: Buffer): void => {
           output += chunk?.toString() ?? "";
-          if (output.includes(text)) done();
+          if (output.includes(text)) settle(done);
         };
+        const ended = (): void =>
+          settle(() => fail(new Error(`graft dev ended before it printed ${text}: ${output}`)));
         dev.stdout.on("data", look);
         dev.stderr.on("data", look);
+        dev.once("close", ended);
         look();
       });
     try {
@@ -172,11 +182,16 @@ describe("loading graft.config", () => {
       await shows("Compiled 2 doc(s)");
     } finally {
       dev.kill();
+      await closed;
     }
   }, 30_000);
 
-  it("reports what is wrong with a config neither can load", () => {
-    write({ "graft.config.ts": 'throw new Error("no database yet");' });
-    expect(schema().stderr).toContain("no database yet");
+  it("reports what a config throws, having run it once", () => {
+    write({ "graft.config.ts": 'console.error("ran");\nthrow new Error("no database yet");' });
+    const { stderr, usedJiti } = schema();
+    expect(stderr).toContain("no database yet");
+    // Its own error, so it is not run a second time to get the same one.
+    expect(stderr.split("\n").filter((line) => line === "ran")).toHaveLength(1);
+    expect(usedJiti).toBe(false);
   });
 });

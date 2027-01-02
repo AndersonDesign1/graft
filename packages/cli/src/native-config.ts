@@ -33,6 +33,9 @@ const LOAD = "graft-config";
 const EXTENSIONS = [".ts", ".mts", ".js", ".mjs"];
 const TYPED = /\.m?ts$/;
 
+/** The config is fine, and is for another loader to read. */
+class NodeCannotLoad extends Error {}
+
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 const isFile = (path: string): boolean =>
@@ -143,7 +146,7 @@ function addHooks(): void {
       }
       const loaded = nextLoad(url, context);
       // Node keeps CommonJS by file name, so a reload would get the old one.
-      if (loaded.format !== "module") throw new Error(`${path} is not an ES module.`);
+      if (loaded.format !== "module") throw new NodeCannotLoad(`${path} is not an ES module.`);
       return loaded;
     },
   });
@@ -159,12 +162,19 @@ export async function importConfig(configPath: string): Promise<Record<string, u
   addHooks();
   loads += 1;
   const load = String(loads);
-  const mod: Record<string, unknown> = await import(projectUrl(configPath, load));
+  let mod: Record<string, unknown>;
+  try {
+    mod = await import(projectUrl(configPath, load));
+  } catch (error) {
+    // Whoever answered import(), it was not Node, so this is not the config's.
+    if (!reached.delete(load)) throw new NodeCannotLoad(String(error), { cause: error });
+    throw error;
+  }
   // A test runner can answer import() itself, without these hooks, and then a
   // reload would get files it has kept.
-  if (!reached.has(load)) throw new Error(`${configPath} was not loaded by Node.`);
+  if (!reached.delete(load)) throw new NodeCannotLoad(`${configPath} was not loaded by Node.`);
   if (mod.collections === undefined || "default" in mod) {
-    throw new Error(`${configPath} has a default export, or no collections.`);
+    throw new NodeCannotLoad(`${configPath} has a default export, or no collections.`);
   }
   return mod;
 }

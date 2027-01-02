@@ -5,7 +5,7 @@
  * a failure is one JSON line on stderr. Without it, people get text. Either
  * way the exit code says what kind of outcome it was (topics.ts EXIT_CODES).
  */
-import { commandLine, flow, lookFor, prose, type Look } from "./look";
+import { commandLine, flow, lookFor, prose, withPlainLook, type Look } from "./look";
 import { EXIT_FOR_ERROR } from "./topics";
 
 /** An error that crossed into the CLI with a code and a fix: GraftError or UsageError. */
@@ -54,7 +54,7 @@ export function exitCodeFor(code: string): number {
 
 /** A line for a person: its `commands` in color at a terminal, as written anywhere else. */
 export function say(line: string): void {
-  console.log(prose(lookFor(process.stdout), line));
+  console.log(prose(lookFor(process.stdout), terminalSafe(redact(line))));
 }
 
 /**
@@ -122,7 +122,7 @@ export async function withStdoutReserved<T>(fn: () => Promise<T>): Promise<T> {
   console.log = console.info = console.debug = console.error;
   process.stdout.write = process.stderr.write.bind(process.stderr) as typeof process.stdout.write;
   try {
-    return await fn();
+    return await withPlainLook(fn);
   } finally {
     process.stdout.write = write;
     Object.assign(console, { log, info, debug });

@@ -75,3 +75,30 @@ export async function findStoredPath(
   }
   return null;
 }
+
+/**
+ * The document a slug names in a store, and the version there now. A store
+ * that is the source has every document; one on top of a checkout may not
+ * have this one's file under its own name, and the checkout says which it is.
+ */
+export async function documentInStore(
+  store: Pick<ContentStore, "entries" | "read">,
+  contentDir: string,
+  collectionName: string,
+  collection: AnyCollection,
+  slug: string,
+  actor: StoreActor,
+): Promise<{ path: string; version?: string }> {
+  let path = `${collectionName}/${slug}.mdx`;
+  if (store.entries) {
+    const stored = await findStoredPath(store, collectionName, collection, slug, actor);
+    if (!stored) throw documentNotFound(collectionName, slug);
+    path = stored;
+  }
+  let file = await store.read(path, actor);
+  if (!file && !store.entries) {
+    path = findDoc(contentDir, collectionName, collection, slug).sourcePath;
+    file = await store.read(path, actor);
+  }
+  return file ? { path, version: file.version } : { path };
+}

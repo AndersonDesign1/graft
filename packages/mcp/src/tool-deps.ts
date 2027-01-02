@@ -28,7 +28,7 @@ import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
 import { openStaticIndex } from "@usegraft/db/static";
 import { decodeJwt } from "jose/jwt/decode";
 import type { MdxScanCache } from "@usegraft/mdx-safety";
-import { documentNotFound, findDoc, findStoredPath, requireCollection } from "./content-hints";
+import { documentInStore, findDoc, requireCollection } from "./content-hints";
 import type { GraftMcpOptions } from "./options";
 import type { ProjectedContent, ToolDeps } from "./tools/deps";
 
@@ -360,7 +360,8 @@ export function openToolDeps(
     }
   };
   const storeActor = () => {
-    const id = options.connectionActor?.id;
+    const actor = options.connectionActor;
+    const id = actor?.id;
     if (!id) {
       throw new GraftError({
         code: "UNAUTHORIZED",
@@ -369,7 +370,9 @@ export function openToolDeps(
         fix: "Connect with a bearer token (its subject names your draft branch), or give the MCP handler a connectionActor with an id.",
       });
     }
-    return { id: draftIdentity(id), name: id };
+    // The history says whether an agent or a person wrote it.
+    const kind = actor?.kind === "agent" ? "agent" : "human";
+    return { id: draftIdentity(id), name: id, kind } as const;
   };
 
   const deleteContentFn = defineFunction({
@@ -382,6 +385,10 @@ export function openToolDeps(
     input: {
       collection: field.string({ description: "Collection name" }),
       slug: field.string({ description: "Document slug to delete" }),
+      version: field.string({
+        description: "The version being deleted, when the content is in a store",
+        optional: true,
+      }),
     },
     handler: async ({ input }) => {
       // Re-resolve at execution time — the tree may have changed since the
@@ -390,23 +397,20 @@ export function openToolDeps(
       if (remoteStore) {
         // A draft deletion on the caller's branch: the live site keeps the
         // document until a human publishes the change.
-        let path = `${input.collection}/${input.slug}.mdx`;
-        if (remoteStore.entries) {
-          // The store is the source: the document may be `.md`, or claim its
-          // slug in frontmatter, and there is no checkout to fall back on.
-          const stored = await findStoredPath(
-            remoteStore,
-            input.collection,
-            collection,
-            input.slug,
-            storeActor(),
-          );
-          if (!stored) throw documentNotFound(input.collection, input.slug);
-          path = stored;
-        } else if (!(await remoteStore.read(path, storeActor()))) {
-          path = findDoc(contentDir, input.collection, collection, input.slug).sourcePath;
-        }
-        await remoteStore.write(path, null, { actor: storeActor() });
+        const { path } = await documentInStore(
+          remoteStore,
+          contentDir,
+          input.collection,
+          collection,
+          input.slug,
+          storeActor(),
+        );
+        // The version the person approved deleting: an edit that lands while
+        // this runs is refused instead of going with it.
+        await remoteStore.write(path, null, {
+          actor: storeActor(),
+          ...(input.version ? { baseVersion: input.version } : {}),
+        });
         return {
           deleted: path,
           branch: branchId,

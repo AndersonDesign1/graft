@@ -6,9 +6,10 @@
  */
 import type { ContentStore, StoredFile } from "@usegraft/compiler";
 import { defineCollection, field } from "@usegraft/core";
+import type { ApprovalStore } from "@usegraft/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { findStoredPath } from "./content-hints";
 import { createGraftMcp } from "./server";
 
@@ -57,12 +58,38 @@ describe("findStoredPath", () => {
   });
 });
 
-async function connect(store: ContentStore) {
+/** Approvals that a test decides, kept with the input they were asked for. */
+function memoryApprovals() {
+  const rows = new Map<string, { input: string; approved: boolean }>();
+  const store: ApprovalStore = {
+    async request({ inputCanonical }) {
+      const id = `ap-${rows.size + 1}`;
+      rows.set(id, { input: inputCanonical, approved: false });
+      return id;
+    },
+    async consume(id, match) {
+      const row = rows.get(id);
+      if (!row) return { ok: false, reason: "not_found" };
+      if (!row.approved) return { ok: false, reason: "pending" };
+      if (row.input !== match.inputCanonical) return { ok: false, reason: "mismatch" };
+      rows.delete(id);
+      return { ok: true };
+    },
+  };
+  const approve = (id: string): void => {
+    const row = rows.get(id);
+    if (row) row.approved = true;
+  };
+  return { store, approve };
+}
+
+async function connect(store: ContentStore, approvals?: ApprovalStore) {
   const server = createGraftMcp({
     contentDir: "/nonexistent/content",
     collections: { pages },
     db: {} as never,
     audit: false,
+    approvals,
     source: "database",
     store,
     actor: () => ({ kind: "agent", id: "agent-1", scopes: [] }),
@@ -93,6 +120,56 @@ describe("MCP over a database store", () => {
     expect(result.isError).toBe(true);
     expect(JSON.parse(result.content[0]?.text ?? "{}")).toMatchObject({
       error: "DOCUMENT_NOT_FOUND",
+    });
+  });
+
+  describe("deleting", () => {
+    async function setup() {
+      const file = { raw: "---\ntitle: Home\n---\n", version: "v1" };
+      const write = vi.fn<ContentStore["write"]>(async () => ({ version: null }));
+      const approvals = memoryApprovals();
+      const client = await connect(
+        {
+          ...memoryStore({}),
+          read: async (path) => (path === "pages/home.mdx" ? { ...file } : null),
+          entries: async () => [{ path: "pages/home.mdx", ...file }],
+          write,
+        },
+        approvals.store,
+      );
+      const remove = async (approval?: string) => {
+        const result = (await client.callTool({
+          name: "delete_content",
+          arguments: { collection: "pages", slug: "home", ...(approval ? { approval } : {}) },
+        })) as { content: { text: string }[] };
+        return JSON.parse(result.content[0]?.text ?? "{}");
+      };
+      const { details } = await remove();
+      approvals.approve(details.approvalId);
+      return { file, write, remove, id: details.approvalId as string };
+    }
+
+    it("deletes the version that was approved", async () => {
+      const { write, remove, id } = await setup();
+      expect(await remove(id)).toMatchObject({ deleted: "pages/home.mdx" });
+      expect(write).toHaveBeenCalledWith(
+        "pages/home.mdx",
+        null,
+        expect.objectContaining({
+          baseVersion: "v1",
+          actor: expect.objectContaining({ kind: "agent" }),
+        }),
+      );
+    });
+
+    it("asks again when the document was edited after the approval", async () => {
+      const { file, write, remove, id } = await setup();
+      file.version = "v2";
+      expect(await remove(id)).toMatchObject({
+        error: "APPROVAL_INVALID",
+        details: { reason: "mismatch" },
+      });
+      expect(write).not.toHaveBeenCalled();
     });
   });
 });

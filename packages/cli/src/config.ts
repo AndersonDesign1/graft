@@ -56,17 +56,29 @@ export async function loadConfig(configPath: string): Promise<ProjectConfig> {
   return configFromModule(mod, configPath);
 }
 
-/** Node's loader, then jiti, whose error is the one worth reporting: it reads everything. */
+/** Node's loader, then jiti for what Node can't load. */
 async function importModule(configPath: string): Promise<Record<string, unknown>> {
   try {
     const { importConfig } = await import("./native-config");
     return await importConfig(configPath);
-  } catch {
+  } catch (error) {
+    if (isOwnFailure(error)) throw error;
     const { createJiti } = await import("jiti");
     // moduleCache off so `graft dev` reloads pick up config edits; the transform
     // cache (fsCache) stays on — it is keyed by content, so edits still invalidate.
     return createJiti(configPath, { moduleCache: false }).import(configPath);
   }
+}
+
+/**
+ * Whether the config itself threw, such as for a variable that is not set.
+ * Running it again in jiti would only fail again, after doing twice whatever
+ * it did first. Anything that could be Node's loader, or code written for
+ * another one (a missing `require`, a default import that differs), is not.
+ */
+function isOwnFailure(error: unknown): boolean {
+  if (error instanceof GraftError) return true;
+  return error instanceof Error && error.constructor === Error && !("code" in error);
 }
 
 /**

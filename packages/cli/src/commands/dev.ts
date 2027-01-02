@@ -58,12 +58,13 @@ export function showSave(look: Look, result: CompileResult, ms: number, at: Date
  * it runs exits, with the exit code `graft dev` should end with.
  */
 export async function devCommand(options: DevCommandOptions): Promise<number> {
+  loadProjectEnv(options.cwd);
+  // After .env, which can hold NO_COLOR.
   const look = lookFor(process.stdout);
   /** `  Studio     http://…`: what is running, lined up under the title. */
   const about = (name: string, value: string): string => `  ${pad(name, 11, look.quiet)}${value}`;
   /** Something that happened along the way, quieter than the result of a save. */
   const note = (line: string): void => console.log(look.on ? `  ${look.quiet(line)}` : line);
-  loadProjectEnv(options.cwd);
   const configPath = findConfig(options.cwd);
   let config: ProjectConfig = await loadConfig(configPath);
 
@@ -107,6 +108,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let configDirty = false;
   /** Whether a compile has succeeded: the dev server waits for one, so it never starts without an index. */
   let compiled = false;
+  /** Whether one has failed: the next that succeeds is a save, not the start. */
+  let failed = false;
   /** Starts the dev server once a compile has succeeded; set once the stop logic below exists. */
   let startServerIfReady: (() => void) | undefined;
   /** Restarts Studio on the config the last compile used; set once Studio can run. */
@@ -176,8 +179,9 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       const ms = performance.now() - started;
       if (!look.on) console.log(formatCompileResult(result));
       else if (compiled) console.log(showSave(look, result, ms, new Date()));
-      // The first one says the site is ready; what it built is not news.
-      else console.log(`  ${readyLine(look, result, ms)}`);
+      // The first one says the site is ready; what it built is not news. Its
+      // time is the whole wait, from the process starting.
+      else console.log(`  ${readyLine(look, result, failed ? ms : performance.now())}`);
       compiled = true;
       // After the compile succeeds, so Studio never runs a config the index refused.
       if (studioBehind) {
@@ -187,6 +191,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       startServerIfReady?.();
     } catch (error) {
       // Keep watching: the next save is the retry.
+      failed = true;
       if (error instanceof GraftError) reportError(error, false);
       else console.error(error);
     } finally {
