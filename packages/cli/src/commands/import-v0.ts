@@ -19,7 +19,11 @@ import { GraftError } from "@usegraft/core/contracts";
 import { defineCollection, field, type FieldDefinition } from "@usegraft/core";
 import { markdownToMdx } from "@usegraft/core/mdx";
 import { readFrontmatter, writeFrontmatter } from "@usegraft/core/mdx/frontmatter";
-import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/mcp/registry";
+import {
+  barrelSource,
+  COLLECTIONS_BARREL_FILE,
+  collectionsBarrelSource,
+} from "@usegraft/mcp/registry";
 import { createJiti } from "jiti";
 import { CONFIG_FILENAMES } from "../config";
 import { GITIGNORE_TEMPLATE, llmsTemplate } from "./init";

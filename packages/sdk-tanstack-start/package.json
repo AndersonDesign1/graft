@@ -56,7 +56,8 @@
   },
   "dependencies": {
     "@usegraft/core": "workspace:*",
-    "@usegraft/sdk-react": "workspace:*"
+    "@usegraft/sdk-react": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {},
   "peerDependencies": {

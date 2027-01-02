@@ -57,6 +57,7 @@
     "@usegraft/core": "workspace:*",
     "@usegraft/mcp": "workspace:*",
     "@usegraft/studio": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jiti": "^2.7.0"
   },
   "devDependencies": {},

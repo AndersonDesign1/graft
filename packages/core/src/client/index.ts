@@ -8,9 +8,4 @@ export * from "./client";
 export * from "./tags";
 // Convenience re-exports so consumers can type helpers without importing @usegraft/core or @usegraft/core/db.
 export type { AnyCollection, DocumentData } from "..";
-export type {
-  ChangeSet,
-  ContentIndexReader,
-  ContentRow,
-  ContentSearchHit,
-} from "../contracts";
+export type { ChangeSet, ContentIndexReader, ContentRow, ContentSearchHit } from "../contracts";

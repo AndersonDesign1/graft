@@ -61,7 +61,7 @@ describe("scanMdx", () => {
 describe("mdxScanVersion", () => {
   it("covers every package the scan runs, down the whole dependency tree", () => {
     const names = (mdxScanPackages() ?? []).map((id) => id.slice(0, id.lastIndexOf("@")));
-    expect(names[0]).toBe("@usegraft/core/mdx");
+    expect(names[0]).toBe("@usegraft/core");
     expect(names).toEqual(
       expect.arrayContaining([
         "remark-parse",
@@ -81,7 +81,7 @@ describe("mdxScanVersion", () => {
 
   it("changes when any package under the scanner changes version, in any order", () => {
     const packages = [
-      "@usegraft/core/mdx@1.0.0",
+      "@usegraft/core@1.0.0",
       "remark-mdx@3.1.1",
       "micromark-extension-mdx-jsx@3.0.2",
     ];

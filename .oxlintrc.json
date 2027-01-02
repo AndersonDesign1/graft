@@ -86,7 +86,7 @@
       }
     },
     {
-      "files": ["packages/mdx-safety/src/frontmatter.ts"],
+      "files": ["packages/core/src/mdx/frontmatter.ts"],
       "rules": {
         "no-restricted-imports": "off"
       }

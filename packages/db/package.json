@@ -30,7 +30,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@usegraft/core": "workspace:^"
+    "@usegraft/core": "workspace:^",
+    "drizzle-orm": "catalog:"
   },
   "engines": {
     "node": ">=22.16"

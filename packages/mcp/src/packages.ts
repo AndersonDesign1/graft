@@ -12,6 +12,9 @@
  * manifest listing. A test asserts every published package appears here, so
  * adding one without saying what it is for fails rather than silently going
  * undiscoverable — the same lockstep rule ERROR_KNOWLEDGE keeps with ErrorCodes.
+ *
+ * `@usegraft/core` holds many jobs behind one install, so its import paths are
+ * entries too, each naming the package to install.
  */
 
 /** Which index a package needs. `either` works on both tiers. */
@@ -33,7 +36,10 @@ export const FRAMEWORKS = [
 export type Framework = (typeof FRAMEWORKS)[number];
 
 export interface PackageGuide {
+  /** What to import: a package, or a path inside one such as `@usegraft/core/db`. */
   name: string;
+  /** The package to install, when `name` is a path inside it. */
+  install?: string;
   /** One line: what it is. */
   role: string;
   /** When you actually need it — the sentence that decides the choice. */
@@ -41,7 +47,7 @@ export interface PackageGuide {
   tier: PackageTier;
   /** The framework this adapter serves, for the "I am on X" question. */
   framework?: Framework;
-  /** True for packages you install directly; false for ones pulled in as deps. */
+  /** True for what your own code imports; false for what the other packages use. */
   direct: boolean;
 }
 
@@ -134,6 +140,7 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/client": {
     name: "@usegraft/core/client",
+    install: "@usegraft/core",
     role: "The framework-agnostic read client the adapters are built on.",
     when: "You are on a framework with no adapter, or you want the client directly.",
     tier: "either",
@@ -141,6 +148,7 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/content-api": {
     name: "@usegraft/core/content-api",
+    install: "@usegraft/core",
     role: "The HTTP content API: a handler to mount, and a reader to consume it.",
     when: "Something reads content over HTTP rather than in-process — the browser client, or another service.",
     tier: "either",
@@ -169,6 +177,7 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/db": {
     name: "@usegraft/core/db",
+    install: "@usegraft/core",
     role: "The Postgres schema and Drizzle handle for operational data.",
     when: "You are on the Postgres tier. Never reaches a browser.",
     tier: "postgres",
@@ -176,6 +185,7 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/auth": {
     name: "@usegraft/core/auth",
+    install: "@usegraft/core",
     role: "Actor resolution: bearer tokens, OIDC issuers and scopes.",
     when: "You are authenticating callers to functions, MCP or Studio.",
     tier: "postgres",
@@ -183,6 +193,7 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/assets": {
     name: "@usegraft/core/assets",
+    install: "@usegraft/core",
     role: "The S3-compatible asset store behind `graft asset put` and `put_asset`.",
     when: "Documents reference images or files.",
     tier: "either",
@@ -190,27 +201,31 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/core/compiler": {
     name: "@usegraft/core/compiler",
+    install: "@usegraft/core",
     role: "Reads authored MDX and projects it into the content index.",
-    when: "Pulled in by the CLI. Install directly only to compile from your own code.",
+    when: "The CLI runs it for you. Import it only to compile from your own code.",
     tier: "either",
     direct: false,
   },
   "@usegraft/core/contracts": {
     name: "@usegraft/core/contracts",
+    install: "@usegraft/core",
     role: "Shared types, error codes and the content-index interface.",
-    when: "A dependency of everything. Install directly only to implement your own index reader.",
+    when: "You catch a GraftError, or implement your own index reader.",
     tier: "either",
     direct: false,
   },
   "@usegraft/core/mdx": {
     name: "@usegraft/core/mdx",
+    install: "@usegraft/core",
     role: "Refuses executable MDX in authored bodies, per the project's mdxTrust.",
-    when: "Pulled in by the compiler and MCP. Install directly only to check MDX yourself.",
+    when: "The compiler and MCP run it for you. Import it only to check MDX yourself.",
     tier: "either",
     direct: false,
   },
   "@usegraft/core/migrations": {
     name: "@usegraft/core/migrations",
+    install: "@usegraft/core",
     role: "Migrations for authored documents, as opposed to database rows.",
     when: "A schema change needs existing MDX rewritten.",
     tier: "either",
@@ -225,8 +240,9 @@ export const PACKAGE_KNOWLEDGE = {
   },
   "@usegraft/mcp/registry": {
     name: "@usegraft/mcp/registry",
+    install: "@usegraft/mcp",
     role: "The owned primitives `graft add` copies into a project.",
-    when: "Pulled in by the CLI. Browse the items with list_registry.",
+    when: "The CLI uses it. Browse the items with list_registry.",
     tier: "either",
     direct: false,
   },

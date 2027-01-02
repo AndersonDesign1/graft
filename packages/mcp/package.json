@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/mcp",
   "version": "1.0.0-beta.13",
-  "description": "The MCP server for Graft CMS: agents read and write your content, use its schema and run typed functions, with errors they can act on.",
+  "description": "The MCP server for Graft CMS: agents read and write your content, use its schema, run typed functions and add ready-made features, with errors they can act on.",
   "keywords": [
     "agent",
     "agent-tools",
@@ -23,7 +23,8 @@
   },
   "files": [
     "dist",
-    "docs"
+    "docs",
+    "registry"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -62,14 +63,15 @@
   },
   "scripts": {
     "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/explain.ts src/local.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/explain.ts src/local.ts --format esm --watch",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.31.0",
     "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jose": "^6.2.10",
     "zod": "^4.6.7"
   },

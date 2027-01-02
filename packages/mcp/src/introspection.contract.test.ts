@@ -10,7 +10,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FunctionDescriptor, RegistryItemDescriptor, SchemaDescription } from "@usegraft/core/contracts";
+import {
+  FunctionDescriptor,
+  RegistryItemDescriptor,
+  SchemaDescription,
+} from "@usegraft/core/contracts";
 import { defineCollection, defineFunction, field } from "@usegraft/core";
 import type { Database } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

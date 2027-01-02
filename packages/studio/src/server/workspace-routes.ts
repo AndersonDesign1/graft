@@ -20,7 +20,11 @@ import {
   defaultKeyFor,
   resolveUploadType,
 } from "@usegraft/core/assets";
-import { deployHookHostProblem, deployHookUrlProblem, sendDeployHook } from "@usegraft/core/compiler";
+import {
+  deployHookHostProblem,
+  deployHookUrlProblem,
+  sendDeployHook,
+} from "@usegraft/core/compiler";
 import { GraftError } from "@usegraft/core/contracts";
 import { AssetRef } from "@usegraft/core";
 import {

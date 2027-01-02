@@ -46,7 +46,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/core": "workspace:*"
+    "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "h3-v1": "npm:h3@1.15.11",

@@ -97,8 +97,7 @@ async function mirrorOnce(
   branch: string,
   options: MirrorOptions,
 ): Promise<MirrorRound> {
-  const { liveVersions, mirroredVersions, readHeads, recordMirrored } =
-    await import("../db");
+  const { liveVersions, mirroredVersions, readHeads, recordMirrored } = await import("../db");
   const mirrored = await mirroredVersions(tx, branch);
   const paths = outstanding(await liveVersions(tx, branch), mirrored);
   // Bytes, version and author come from this one read. A publish can land at

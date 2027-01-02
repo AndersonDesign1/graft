@@ -14,7 +14,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { GraftError } from "@usegraft/core/contracts";
 import { setUpAgents, type AgentFile } from "../agents";
-import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/mcp/registry";
+import {
+  barrelSource,
+  COLLECTIONS_BARREL_FILE,
+  collectionsBarrelSource,
+} from "@usegraft/mcp/registry";
 import { CONFIG_FILENAMES } from "../config";
 
 export type InitDriver = "static" | "postgres";

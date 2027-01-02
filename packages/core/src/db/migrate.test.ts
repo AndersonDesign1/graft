@@ -38,6 +38,6 @@ describe("shipped migrations", () => {
     })();
     expect(error).toBeInstanceOf(GraftError);
     expect((error as GraftError).code).toBe("MIGRATION_FAILED");
-    expect((error as GraftError).fix).toContain("@usegraft/core/db");
+    expect((error as GraftError).fix).toContain("Reinstall @usegraft/core.");
   });
 });

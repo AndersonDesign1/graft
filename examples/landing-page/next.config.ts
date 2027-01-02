@@ -10,8 +10,8 @@ try {
   /* no root .env — rely on the ambient environment */
 }
 
-// withGraft keeps @usegraft/mcp/registry server-external (it reads its bundled
-// primitives from disk at runtime) plus any future Graft bundler requirements.
+// withGraft warns about an unsupported or unpatched Next.js, and is where any
+// future Graft requirement of the bundler lands.
 const nextConfig: NextConfig = withGraft({});
 
 export default nextConfig;

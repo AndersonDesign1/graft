@@ -3,9 +3,9 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { contentLockPath, inTurn, writingContent } from "./in-turn";
+import { packageRoot } from "../package-root";
 
 function deferred() {
   let resolve!: () => void;
@@ -55,16 +55,16 @@ describe("writingContent", () => {
 
   afterEach(() => rmSync(project, { recursive: true, force: true }));
 
-  /** Another program, such as `graft mcp`, in the middle of a write. */
+  /** Another program, such as `graft mcp`, in the middle of a write. It runs the built package, as one would. */
   async function otherProgram() {
-    const code = `import { tryFileLock } from "../db/static-entry";
+    const code = `import { tryFileLock } from "./dist/db/static.js";
       const release = tryFileLock(process.argv[1]);
       process.stdin.once("data", () => { release(); process.exit(0); });
       console.log(release ? "writing" : "refused");`;
     const child = spawn(
       process.execPath,
       ["--input-type=module", "-e", code, contentLockPath(content)],
-      { cwd: fileURLToPath(new URL("..", import.meta.url)), stdio: ["pipe", "pipe", "inherit"] },
+      { cwd: packageRoot(import.meta.url), stdio: ["pipe", "pipe", "inherit"] },
     );
     const [said] = await once(child.stdout, "data");
     expect(String(said).trim()).toBe("writing");

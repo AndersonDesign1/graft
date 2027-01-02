@@ -4,7 +4,11 @@
  * identical to @usegraft/core/contracts' introspection enums, so the descriptor is the
  * single source of truth without contracts depending on registry.
  */
-import { RegistryFileRole, RegistryItemDescriptor, RegistryItemType } from "@usegraft/core/contracts";
+import {
+  RegistryFileRole,
+  RegistryItemDescriptor,
+  RegistryItemType,
+} from "@usegraft/core/contracts";
 import { describe, expect, it } from "vitest";
 import { FILE_ROLES, ITEM_TYPES } from "./manifest";
 import { describeItem, findItem, listItems, loadItem } from "./registry";
@@ -39,10 +43,11 @@ describe("registry browse", () => {
     expect(descriptor).not.toHaveProperty("dir");
   });
 
-  it("carries npm dependencies through (scoped-access → @usegraft/core/auth)", () => {
-    const descriptor = describeItem(loadItem("scoped-access"));
+  it("carries npm dependencies through", () => {
+    const item = { ...loadItem("scoped-access"), dependencies: { "date-fns": "^4.1.0" } };
+    const descriptor = describeItem(item);
     expect(descriptor.type).toBe("access");
-    expect(descriptor.dependencies).toEqual({ "@usegraft/core/auth": "workspace:*" });
+    expect(descriptor.dependencies).toEqual({ "date-fns": "^4.1.0" });
     expect(descriptor.registryDependencies).toEqual([]);
   });
 });

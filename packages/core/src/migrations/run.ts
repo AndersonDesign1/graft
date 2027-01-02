@@ -8,11 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { GraftError } from "../contracts";
-import {
-  readFrontmatter,
-  writeFrontmatter,
-  type Frontmatter,
-} from "../mdx/frontmatter";
+import { readFrontmatter, writeFrontmatter, type Frontmatter } from "../mdx/frontmatter";
 import type { AnyContentMigration } from "./define";
 
 export interface RunContentMigrationOptions {

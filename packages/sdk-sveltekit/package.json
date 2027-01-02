@@ -55,7 +55,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/core": "workspace:*"
+    "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "svelte": "5.57.3"

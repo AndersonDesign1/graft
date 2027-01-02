@@ -15,14 +15,14 @@
  * it unattended for the same reason.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { GraftError } from "../contracts";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { SCHEMA_MIGRATION_LOCK } from "./bundled-migrate";
 import { pgOptions } from "./client";
+import { packageRoot } from "../package-root";
 
 /**
  * Absolute path to the generated SQL that ships with this package. Path-form
@@ -30,7 +30,7 @@ import { pgOptions } from "./client";
  * module — the P6.3 registryRoot() lesson.
  */
 export function migrationsFolder(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), "..", "drizzle");
+  return join(packageRoot(import.meta.url), "drizzle");
 }
 
 interface JournalEntry {
@@ -46,7 +46,7 @@ export function readJournal(folder = migrationsFolder()): JournalEntry[] {
     throw new GraftError({
       code: "MIGRATION_FAILED",
       message: `No migration journal found at ${journalPath}.`,
-      fix: "Reinstall @usegraft/core/db. The package ships its generated SQL in drizzle/. If you are working in the Graft monorepo, run `pnpm --filter @usegraft/core/db db:generate` first.",
+      fix: "Reinstall @usegraft/core. The package ships its generated SQL in drizzle/. If you are working in the Graft monorepo, run `pnpm --filter @usegraft/core db:generate` first.",
       details: { folder },
     });
   }
@@ -57,7 +57,7 @@ export function readJournal(folder = migrationsFolder()): JournalEntry[] {
     throw new GraftError({
       code: "MIGRATION_FAILED",
       message: `Migration journal at ${journalPath} is unreadable: ${error instanceof Error ? error.message : String(error)}`,
-      fix: "Reinstall @usegraft/core/db; the journal is generated data that ships with the package and should never be hand-edited.",
+      fix: "Reinstall @usegraft/core; the journal is generated data that ships with the package and should never be hand-edited.",
       details: { journalPath },
     });
   }

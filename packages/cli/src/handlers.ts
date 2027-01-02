@@ -52,9 +52,7 @@ async function addMissing(
   if (!missing) {
     return {
       added: [],
-      toRun: [
-        "Run `npm init -y`, then add @usegraft/core and @usegraft/core/db, and @usegraft/cli as a dev dependency",
-      ],
+      toRun: ["Run `npm init -y`, then add @usegraft/core, and @usegraft/cli as a dev dependency"],
     };
   }
   const names = [...missing.dependencies, ...missing.devDependencies];

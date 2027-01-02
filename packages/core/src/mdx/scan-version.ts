@@ -10,6 +10,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import * as nodeModule from "node:module";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { packageRoot } from "../package-root";
 
 /**
  * The packages the scan runs. Every package they depend on, however deep,
@@ -98,7 +99,7 @@ export function mdxScanPackages(): string[] | null {
   return walkPackages()?.ids ?? null;
 }
 
-const ownPackageFile = (): string => fileURLToPath(new URL("../package.json", import.meta.url));
+const ownPackageFile = (): string => join(packageRoot(import.meta.url), "package.json");
 
 /** The node_modules directories Node searches for a package imported from `dir`, nearest first. */
 function* searchedFrom(dir: string): Generator<string> {
@@ -117,8 +118,12 @@ function walkPackages(): { ids: string[]; paths: Set<string> } | null {
   }
   const find = nodeModule.findPackageJSON;
   try {
-    const own = new URL("../package.json", import.meta.url).href;
-    const ids = [readPackage(own).id];
+    const own = pathToFileURL(ownPackageFile()).href;
+    const scanner = readPackage(own).id;
+    // Bundled into an app, the nearest package.json is the app's, and its
+    // version says nothing about the scanner's.
+    if (!scanner.startsWith("@usegraft/core@")) return null;
+    const ids = [scanner];
     const paths = new Set([ownPackageFile()]);
     const seen = new Set<string>();
     const queue = SCANNER_ROOTS.map((name) => ({ name, from: own }));

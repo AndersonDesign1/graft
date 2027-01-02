@@ -30,7 +30,7 @@ import {
   revalidateWebhookFromEnv,
   type MirrorResult,
 } from "@usegraft/core/compiler";
-import { bodyLimit, GraftError, type RegistryItemDescriptor } from "@usegraft/core/contracts";
+import { bodyLimit, GraftError } from "@usegraft/core/contracts";
 import type { BranchHandle, Database } from "@usegraft/core/db";
 import type { defineProtectedResource, ProtectedResource } from "@usegraft/mcp";
 import type { ProjectConfig } from "./config-module";
@@ -270,8 +270,6 @@ export interface GraftRuntimeOptions {
   mirrorSchedule: boolean;
   /** Where Studio's UI files come from on a host with no filesystem. See createStudioHandler. */
   readUiFile?: UiFileReader;
-  /** The registry's items, for a bundled server that has no registry directory to read. */
-  registryItems?: readonly RegistryItemDescriptor[];
 }
 
 export interface GraftRuntime {
@@ -411,7 +409,6 @@ export async function createGraftRuntime(options: GraftRuntimeOptions): Promise<
       actor: resolveActor,
       allowAnonymous,
       protectedResource,
-      registryItems: options.registryItems,
       // The same backstop the functions handler gets. Without it a function with
       // no per-function rateLimit was capped over POST /api/fn and uncapped over
       // run_function, so the transport decided the limit — and tools/functions.ts

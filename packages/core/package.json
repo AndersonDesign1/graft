@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/core",
   "version": "1.0.0-beta.13",
-  "description": "The schema and typed functions of Graft, the open-source CMS for agents and humans: defineCollection, field and defineFunction.",
+  "description": "The core of Graft, the open-source CMS for agents and humans: the schema, typed functions, content reads, the database, sign-in, file storage and MDX checks, each on its own import path.",
   "keywords": [
     "agent",
     "ai",
@@ -24,7 +24,9 @@
   },
   "files": [
     "dist",
-    "docs"
+    "docs",
+    "drizzle/*.sql",
+    "drizzle/meta/_journal.json"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -121,14 +123,17 @@
   },
   "scripts": {
     "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/formats.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/formats.ts --format esm --watch",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file=../../.env ./scripts/migrate.mjs",
+    "gen:migrations": "node ./scripts/gen-bundled-migrations.mjs",
+    "check:migrations": "node ./scripts/gen-bundled-migrations.mjs --check"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",
-    "drizzle-orm": "^0.45.2",
     "gray-matter": "^4.0.3",
     "jose": "^6.2.10",
     "mdast-util-mdx": "^3.0.0",
@@ -146,7 +151,16 @@
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",
-    "drizzle-kit": "^0.31.10"
+    "drizzle-kit": "^0.31.10",
+    "drizzle-orm": "catalog:"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-orm": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.16"

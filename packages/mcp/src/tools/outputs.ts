@@ -22,7 +22,11 @@
 // an object schema's fields, not a name this file chose. registerTool takes the
 // raw field map rather than the schema object, so reading it is the only way to
 // reuse a published contract instead of restating it.
-import { FunctionDescriptor, RegistryItemDescriptor, SchemaDescription } from "@usegraft/core/contracts";
+import {
+  FunctionDescriptor,
+  RegistryItemDescriptor,
+  SchemaDescription,
+} from "@usegraft/core/contracts";
 import { z } from "zod";
 
 /** Authored frontmatter: shaped by the project's collection, not by us. */
@@ -94,6 +98,7 @@ export const listPackagesOutput = {
   packages: z.array(
     z.object({
       name: z.string(),
+      install: z.string().optional(),
       role: z.string(),
       when: z.string(),
       tier: z.enum(["static", "postgres", "either"]),

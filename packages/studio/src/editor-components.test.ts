@@ -137,7 +137,7 @@ describe("GET /editor-components", () => {
  */
 describe("shipped editor declarations", () => {
   const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-  const registry = join(repo, "packages", "registry", "registry");
+  const registry = join(repo, "packages", "mcp", "registry");
   const files = [
     ...readdirSync(registry).flatMap((item) => {
       const dir = join(registry, item, "editor");
@@ -172,8 +172,8 @@ describe("the declarations the repository ships", () => {
   // block loses its card and its settings bar. Check every shipped copy.
   const repo = fileURLToPath(new URL("../../../", import.meta.url));
   const dirs = [
-    ...readdirSync(join(repo, "packages/registry/registry")).map((item) =>
-      join(repo, "packages/registry/registry", item, "editor"),
+    ...readdirSync(join(repo, "packages/mcp/registry")).map((item) =>
+      join(repo, "packages/mcp/registry", item, "editor"),
     ),
     ...readdirSync(join(repo, "examples")).map((example) =>
       join(repo, "examples", example, "graft/editor"),

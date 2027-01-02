@@ -13,7 +13,7 @@
  * The static artifact has no `deleted` column — every row here is live.
  */
 
-/** Same rule as `packages/compiler/src/parse.ts`. Kept here so this script
+/** Same rule as `packages/core/src/compiler/parse.ts`. Kept here so this script
  *  has no package import (the checker runs against a built site, not src). */
 export const COMPILED_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

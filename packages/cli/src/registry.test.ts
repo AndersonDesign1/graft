@@ -94,7 +94,6 @@ describe("the command registry", () => {
  * --framework entry, or a reason it has none.
  */
 const NOT_A_SITE: Record<string, string> = {
-  "@usegraft/core/client": "the reads every adapter shares, not a framework",
   "@usegraft/sdk-nitro": "a server module that serves Graft from a Nitro app, not a site",
   "@usegraft/sdk-react": "the browser client for React; a Vite React site is not made yet",
   "@usegraft/sdk-vue": "the browser client for Vue; a Vite Vue site is not made yet",
@@ -106,7 +105,13 @@ describe("the frameworks graft create makes a site in", () => {
     .filter((folder) => folder.startsWith("sdk-"))
     .map((folder) => new URL(`${folder}/package.json`, packagesDir))
     .filter((manifest) => existsSync(manifest))
-    .map((manifest) => (JSON.parse(readFileSync(manifest, "utf8")) as { name: string }).name);
+    .map(
+      (manifest) =>
+        JSON.parse(readFileSync(manifest, "utf8")) as { name: string; graft?: { movedTo: string } },
+    )
+    // An old name that forwards to its new home is not an adapter any more.
+    .filter((manifest) => !manifest.graft?.movedTo)
+    .map((manifest) => manifest.name);
 
   it("has an entry, or a reason for none, for every adapter in packages/", () => {
     const listed = new Set<string>([

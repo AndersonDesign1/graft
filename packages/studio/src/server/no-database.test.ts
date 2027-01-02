@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineCollection, field } from "@usegraft/core";
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioApiHandler } from "../api";
 import type { EntryDto, SetFieldResultDto, WorkspaceDto } from "../editor-types";

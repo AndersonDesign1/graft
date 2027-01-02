@@ -1,9 +1,4 @@
-import type {
-  ContentIndexReader,
-  ContentRow,
-  ReaderReadOptions,
-  ReaderSearchOptions,
-} from "../db";
+import type { ContentIndexReader, ContentRow, ReaderReadOptions, ReaderSearchOptions } from "../db";
 import { setRequestPeer } from "../contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createContentApiHandler, createContentApiReader } from "./index";

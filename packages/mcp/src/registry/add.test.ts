@@ -120,7 +120,8 @@ describe("planAdd / applyPlan", () => {
       "graft/comments.ts",
       "graft/scoped-access.ts",
     ]);
-    expect(plan.npmDependencies).toMatchObject({ "@usegraft/core/auth": "workspace:*" });
+    // Every import is in @usegraft/core, which a project with a schema has.
+    expect(plan.npmDependencies).toEqual({});
     expect(plan.conflicts).toEqual([]);
     expect(plan.mdxMap).toBeNull();
 

@@ -743,7 +743,7 @@ describe("search_content", () => {
   });
 
   // Ranking itself is proven against a live database in
-  // packages/db/src/search.integration.test.ts ("ranks slug/title matches above
+  // packages/core/src/db/search.integration.test.ts ("ranks slug/title matches above
   // body-only matches"). What THIS test owns is the mapping: which columns of a
   // hit reach the agent, and — more to the point — which do not.
   it("maps a hit to the agent's shape and leaks no internal columns", async () => {

@@ -6,52 +6,10 @@ afterEach(() => {
 });
 
 describe("withGraft", () => {
-  it("injects @usegraft/mcp/registry as a server-external package", () => {
-    expect(withGraft({}, { nextVersion: "16.3.8" }).serverExternalPackages).toEqual([
-      "@usegraft/mcp/registry",
-    ]);
-  });
-
-  it("preserves the app's config and existing externals without duplicating", () => {
-    const config = withGraft(
-      { reactStrictMode: true, serverExternalPackages: ["sharp", "@usegraft/mcp/registry"] },
-      { nextVersion: "15.5.27" },
-    );
-    expect(config.reactStrictMode).toBe(true);
-    expect(config.serverExternalPackages).toEqual(["sharp", "@usegraft/mcp/registry"]);
-  });
-
-  it("writes Next.js 14's experimental key there, keeping the app's other settings", () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const config = withGraft(
-      { reactStrictMode: true, experimental: { typedRoutes: true } },
-      { nextVersion: "14.2.35" },
-    );
-    expect(config).toEqual({
-      reactStrictMode: true,
-      experimental: { typedRoutes: true, serverComponentsExternalPackages: ["@usegraft/mcp/registry"] },
-    });
-    expect(config).not.toHaveProperty("serverExternalPackages");
-  });
-
-  it("moves an old experimental list into the key 15 and later read", () => {
-    // Left there, Next.js 15 moves it over serverExternalPackages and drops Graft's entry.
-    const config = withGraft(
-      { experimental: { serverComponentsExternalPackages: ["sharp"], typedRoutes: true } },
-      { nextVersion: "15.5.27" },
-    );
-    expect(config).toEqual({
-      experimental: { typedRoutes: true },
-      serverExternalPackages: ["sharp", "@usegraft/mcp/registry"],
-    });
-  });
-
-  it("moves a top-level list into the key 14 reads", () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const config = withGraft({ serverExternalPackages: ["sharp"] }, { nextVersion: "14.2.35" });
-    expect(config).toEqual({
-      experimental: { serverComponentsExternalPackages: ["sharp", "@usegraft/mcp/registry"] },
-    });
+  it("returns the app's config as it was written", () => {
+    const config = { reactStrictMode: true, serverExternalPackages: ["sharp"] };
+    expect(withGraft(config, { nextVersion: "16.3.8" })).toEqual(config);
+    expect(withGraft(config, { nextVersion: "not-a-version" })).toEqual(config);
   });
 
   it("warns once, however many times the config is loaded", async () => {
@@ -62,12 +20,6 @@ describe("withGraft", () => {
     fresh.withGraft({}, { nextVersion: "15.5.23" });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain("Upgrade to 15.5.24 or later.");
-  });
-
-  it("writes the current key when the version can't be read", () => {
-    expect(withGraft({}, { nextVersion: "not-a-version" }).serverExternalPackages).toEqual([
-      "@usegraft/mcp/registry",
-    ]);
   });
 });
 

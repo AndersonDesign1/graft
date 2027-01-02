@@ -10,30 +10,39 @@ import { PACKAGE_KNOWLEDGE, allPackages, packageForFramework, type PackageGuide 
 
 const workspace = resolve(import.meta.dirname, "..", "..");
 
-/** Every publishable @usegraft package in packages/. */
-function publishedPackages(): string[] {
-  const manifests = readdirSync(workspace, { withFileTypes: true })
+interface Manifest {
+  name: string;
+  private?: boolean;
+  exports?: Record<string, unknown>;
+  /** Set on an old name that only forwards to its new home. */
+  graft?: { movedTo: string };
+}
+
+/** Every publishable package in packages/, without the old names that only forward. */
+function publishedPackages(): Manifest[] {
+  return readdirSync(workspace, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => join(workspace, entry.name, "package.json"))
     .filter((manifest) => existsSync(manifest))
-    .map((manifest) => JSON.parse(readFileSync(manifest, "utf8")))
-    .filter((pkg) => !pkg.private && typeof pkg.name === "string");
-
-  // SAFETY: narrowing-only. The filter above keeps only entries whose `name` is
-  // typeof "string", so this states what that check already established.
-  return manifests.map((pkg) => pkg.name as string);
+    .map((manifest): Manifest => JSON.parse(readFileSync(manifest, "utf8")))
+    .filter((pkg) => !pkg.private && typeof pkg.name === "string" && !pkg.graft?.movedTo);
 }
 
 describe("PACKAGE_KNOWLEDGE", () => {
   it("describes every published package", () => {
-    const missing = publishedPackages().filter((name) => !(name in PACKAGE_KNOWLEDGE));
+    const missing = publishedPackages()
+      .map((pkg) => pkg.name)
+      .filter((name) => !(name in PACKAGE_KNOWLEDGE));
     expect(missing, `add these to PACKAGE_KNOWLEDGE: ${missing.join(", ")}`).toEqual([]);
   });
 
-  it("describes no package that does not ship", () => {
-    const published = new Set(publishedPackages());
-    const extra = Object.keys(PACKAGE_KNOWLEDGE).filter((name) => !published.has(name));
-    expect(extra, `these are described but not published: ${extra.join(", ")}`).toEqual([]);
+  it("describes nothing a project cannot install and import", () => {
+    const published = new Map(publishedPackages().map((pkg) => [pkg.name, pkg]));
+    const extra = allPackages().filter(({ name, install = name }) => {
+      const pkg = published.get(install);
+      return !pkg || (install !== name && !pkg.exports?.[`.${name.slice(install.length)}`]);
+    });
+    expect(extra.map(({ name }) => name)).toEqual([]);
   });
 
   it("keys match their own name field", () => {
@@ -66,7 +75,7 @@ describe("PACKAGE_KNOWLEDGE", () => {
 
   it("never points a static project at a Postgres-only package", () => {
     // The tier filter in list_packages is only as good as these values, and
-    // telling a static project to install @usegraft/core/db is advice that cannot work.
+    // telling a static project to open @usegraft/core/db is advice that cannot work.
     for (const guide of allPackages()) {
       expect(["static", "postgres", "either"]).toContain(guide.tier);
     }

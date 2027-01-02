@@ -3,10 +3,7 @@
   "type": "bundle",
   "description": "Commerce foundation: file-authoritative product catalog + db-authoritative orders with place/list/update/cancel functions.",
   "graftVersion": "*",
-  "dependencies": {
-    "@usegraft/core/auth": "workspace:*",
-    "@usegraft/core/contracts": "workspace:*"
-  },
+  "dependencies": {},
   "registryDependencies": [],
   "files": [
     {

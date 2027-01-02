@@ -1,11 +1,11 @@
 /**
  * Apply pending schema migrations to DATABASE_URL.
- * Run: pnpm --filter @usegraft/core/db db:migrate   (loads repo-root .env)
+ * Run: pnpm --filter @usegraft/core db:migrate   (loads repo-root .env)
  *
  * Thin wrapper over the same `runMigrations` that `graft db migrate` calls, so
  * the monorepo exercises the path npm consumers get rather than a parallel one.
  */
-import { runMigrations } from "../dist/index.js";
+import { runMigrations } from "../dist/db.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) {

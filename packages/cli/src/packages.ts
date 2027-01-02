@@ -88,7 +88,7 @@ export function missingPackages(
   if (!names) return undefined;
   const framework = FRAMEWORK_DEPENDENCY.find(([dependency]) => names.has(dependency))?.[1];
   const runtime = options.runtime
-    ? ["@usegraft/core", "@usegraft/core/db", ...(framework ? [`@usegraft/sdk-${framework}`] : [])]
+    ? ["@usegraft/core", ...(framework ? [`@usegraft/sdk-${framework}`] : [])]
     : [];
   return {
     dependencies: runtime.filter((name) => !names.has(name)),

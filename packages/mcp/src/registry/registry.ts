@@ -16,14 +16,20 @@ import { satisfies } from "./version";
 const MANIFEST_FILE = "registry.item.json";
 
 /**
- * The bundled registry root — the sibling `registry/` dir (one level up from src
- * or dist). Built from `import.meta.url` via path.join rather than
+ * The bundled registry root: `registry/` in the nearest folder above this file
+ * that has a package.json. Found rather than counted in `..` steps, because
+ * this file and the one it is built into sit at different depths. Built from
+ * `import.meta.url` via path.join rather than
  * `new URL("../registry", import.meta.url)` so bundlers (Turbopack in the Next
  * example) don't try to statically resolve the directory as a module asset; it
  * stays plain runtime code. The package is server-external where it runs bundled.
  */
 export function registryRoot(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), "..", "registry");
+  const start = dirname(fileURLToPath(import.meta.url));
+  for (let at = start; ; at = dirname(at)) {
+    if (existsSync(join(at, "package.json"))) return join(at, "registry");
+    if (at === dirname(at)) return join(start, "registry");
+  }
 }
 
 /** Names of every bundled item (a subdirectory holding a manifest), sorted. */

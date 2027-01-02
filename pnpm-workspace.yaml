@@ -11,6 +11,12 @@ packages:
   - "examples/*"
   - "deploy/docker/project"
 
+# One Drizzle version for the workspace. @usegraft/core takes it as an optional
+# peer, so a browser package that builds on core (sdk-react, sdk-vue) does not
+# install it, and every package that reads Postgres brings it.
+catalog:
+  drizzle-orm: ^0.45.2
+
 # Transitive pins their parents will not move. Each line is a leftover
 # Dependabot row: browserslist 4.28.5 (two advisories, patched in 4.28.7+),
 # path-to-regexp 6.1.0 under @vercel/routing-utils, launch-editor under Vite 5,

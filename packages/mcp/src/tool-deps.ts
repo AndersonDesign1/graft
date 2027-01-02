@@ -292,7 +292,9 @@ export function openToolDeps(
         // requireDb throws here, synchronously, as it always has; only the
         // Postgres code that resolves the scope loads on demand.
         const db = requireDb("Branch scope resolution", "");
-        const resolving = import("@usegraft/core/db").then((pg) => pg.resolveBranchScope(db, branchId));
+        const resolving = import("@usegraft/core/db").then((pg) =>
+          pg.resolveBranchScope(db, branchId),
+        );
         scopePromise = resolving;
         // A failure isn't kept: the next search tries again.
         resolving.catch(() => {

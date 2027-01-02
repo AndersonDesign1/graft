@@ -46,7 +46,7 @@
   },
   "1.0.0-beta.12": {
     "`graft create` with no answers now makes a Next.js blog whose content is files in git, with no database: `--edit online` (or `--database new`) still makes or connects one, but it is no longer the default.": "`graft create` now makes a Next.js blog with no database by default",
-    "Every framework package now reads one document with `getDocument`, the same name `@usegraft/core/client` uses.": "Every framework package reads one document with `getDocument`",
+    "Every framework package now reads one document with `getDocument`, the same name `@usegraft/sdk-core` uses.": "Every framework package reads one document with `getDocument`",
     "A schema can declare `field.url()`, `field.email()` and `field.color()`, which hold a checked http or https address, an email address or a hex color as a plain string, with matching inputs in Studio and the format in `describe_schema`.": "New `field.url()`, `field.email()` and `field.color()`",
     "A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start.": "In Next.js, Vue and Nuxt, a missing MDX component still renders its content",
     "`graft approve` now says how each kind of caller retries: the `approval` argument over MCP, `--approval <id>` on the CLI, or the `x-graft-approval` header over HTTP.": "`graft approve` says how each kind of caller retries"
@@ -102,11 +102,11 @@
     "Studio opens an entry as panes.": "Studio opens an entry in panes, with its collection beside it"
   },
   "1.0.0-beta.6": {
-    "One loopback list decides every \"https unless loopback\" question: `@usegraft/core/compiler` exports `LOOPBACK_HOSTS` and `isLoopbackHost`, and the revalidate webhook, Studio's `Secure` session cookie and `graft studio invite` all use them, so the invite check and the cookie can never disagree about a host.": "One list decides which hosts count as loopback",
+    "One loopback list decides every \"https unless loopback\" question: `@usegraft/compiler` exports `LOOPBACK_HOSTS` and `isLoopbackHost`, and the revalidate webhook, Studio's `Secure` session cookie and `graft studio invite` all use them, so the invite check and the cookie can never disagree about a host.": "One list decides which hosts count as loopback",
     "`graft studio invite` refuses a plain `http://` address unless it is `localhost`, `127.0.0.1` or `[::1]`.": "`graft studio invite` refuses plain `http://` except on this machine",
     "Two error-handling fixes.": "Webhook secrets stay out of errors, and failed GitHub drafts say why",
     "`GITHUB_STORE_ENV` now lists the host commit variables the store reads (`VERCEL_GIT_COMMIT_SHA`, `RENDER_GIT_COMMIT`, `RAILWAY_GIT_COMMIT_SHA`, `COMMIT_REF`, `GITHUB_SHA`), exported on their own as `DEPLOYED_SHA_ENV`.": "`GITHUB_STORE_ENV` lists the host commit variables the store reads",
-    "`@usegraft/studio` also exports `ContentChangeNotice` and `ReviewRequest`, the two types its editor DTOs refer to, so typing a response needs one import instead of a second one from `@usegraft/core/compiler`.": "`@usegraft/studio` exports `ContentChangeNotice` and `ReviewRequest`",
+    "`@usegraft/studio` also exports `ContentChangeNotice` and `ReviewRequest`, the two types its editor DTOs refer to, so typing a response needs one import instead of a second one from `@usegraft/compiler`.": "`@usegraft/studio` exports `ContentChangeNotice` and `ReviewRequest`",
     "Studio fixes from review:": "Fixes to Studio's discards, draft versions, GitHub sign-in and more"
   },
   "1.0.0-beta.5": {
@@ -140,7 +140,7 @@
   },
   "1.0.0-beta.0": {
     "`writeDocumentFile(root, sourcePath, raw)` replaces `writeDocumentFile(fullPath, raw)`, and contains the path itself.": "`writeDocumentFile` takes the content root and contains the path itself",
-    "`@usegraft/core/db` is an optional peer dependency of `@usegraft/core` rather than a dependency.": "`@usegraft/core/db` is now an optional peer dependency of `@usegraft/core`",
+    "`@usegraft/db` is an optional peer dependency of `@usegraft/core` rather than a dependency.": "`@usegraft/db` is now an optional peer dependency of `@usegraft/core`",
     "Let `endpoint` be a same-origin path, which is what the docs already tell you to write.": "`endpoint` can be a path on the same origin",
     "Rate-limit the content API, and give `graft serve` the same backstop there it already gave functions.": "The content API has a rate limit",
     "Add a versioned, read-only authored-content HTTP API and a remote `ContentIndexReader`.": "Add a read-only HTTP API for authored content",

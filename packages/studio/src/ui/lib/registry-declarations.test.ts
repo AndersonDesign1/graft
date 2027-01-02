@@ -14,7 +14,7 @@ import { EditorComponentSpec } from "@usegraft/core/contracts";
 import { describe, expect, it } from "vitest";
 import { propValue, readBlock, splitSegments } from "./component-block";
 
-const registry = fileURLToPath(new URL("../../../../registry/registry/", import.meta.url));
+const registry = fileURLToPath(new URL("../../../../mcp/registry/", import.meta.url));
 
 const declarations = readdirSync(registry).flatMap((item) => {
   const dir = join(registry, item, "editor");

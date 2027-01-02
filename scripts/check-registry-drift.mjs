@@ -1,6 +1,6 @@
 /**
  * `graft add` COPIES registry primitives into a project — that is the shadcn
- * model, and the duplication between packages/registry/registry/<item>/graft/
+ * model, and the duplication between packages/mcp/registry/<item>/graft/
  * and examples/landing-page/graft/ is the mechanic being demonstrated, not
  * something to deduplicate away.
  *
@@ -14,7 +14,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
-const registryRoot = join(root, "packages", "registry", "registry");
+const registryRoot = join(root, "packages", "mcp", "registry");
 const exampleGraft = join(root, "examples", "landing-page", "graft");
 
 const drifted = [];

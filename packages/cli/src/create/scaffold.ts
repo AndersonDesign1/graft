@@ -8,7 +8,11 @@
  * what lets the tests check every template compiles without a disk or a
  * network.
  */
-import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/mcp/registry";
+import {
+  barrelSource,
+  COLLECTIONS_BARREL_FILE,
+  collectionsBarrelSource,
+} from "@usegraft/mcp/registry";
 import { AGENT_RULES, newAgentFiles } from "../agents";
 import type { Framework } from "../registry";
 import { templateFor, type TemplateName } from "./templates";
@@ -448,7 +452,6 @@ function packageJson(options: ScaffoldOptions): string {
     scripts: { ...site.scripts, studio: "graft studio", doctor: "graft doctor" },
     dependencies: {
       "@usegraft/core": graft,
-      "@usegraft/core/db": graft,
       ...site.dependencies,
     },
     devDependencies: { "@usegraft/cli": graft, ...site.devDependencies },
@@ -471,7 +474,7 @@ function readerModule(
   const imports = passMdxTrust ? "collections, mdxTrust" : "collections";
   const trust = passMdxTrust ? ", mdxTrust" : "";
   if (options.index === "static") {
-    return `import { openStaticIndex } from "@usegraft/core/db";
+    return `import { openStaticIndex } from "@usegraft/core/db/static";
 import { createGraft } from "${sdk}";
 import { ${imports} } from "${configImport}";
 

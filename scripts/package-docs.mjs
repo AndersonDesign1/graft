@@ -46,18 +46,21 @@ const FRAMEWORK_PAGES = {
 
 /** The pages about one package, by package folder: a second copy of pages @usegraft/cli has. */
 const OWN_PAGES = {
-  assets: ["assets"],
-  auth: ["auth"],
-  compiler: ["the-model"],
-  "content-api": ["content-api"],
-  "content-migrations": ["migrations"],
-  contracts: ["errors"],
-  core: ["schema", "functions-and-access"],
-  db: ["tiers", "operational-data"],
-  mcp: ["mcp-tools", "connecting-agents"],
-  "mdx-safety": ["mdx-safety"],
-  registry: ["owned-primitives"],
-  "sdk-core": ["reading-content", "sdk-reference"],
+  core: [
+    "schema",
+    "functions-and-access",
+    "reading-content",
+    "sdk-reference",
+    "tiers",
+    "operational-data",
+    "content-api",
+    "auth",
+    "assets",
+    "migrations",
+    "mdx-safety",
+    "the-model",
+  ],
+  mcp: ["mcp-tools", "connecting-agents", "owned-primitives"],
   studio: ["studio", "studio-hosting"],
 };
 
@@ -244,7 +247,8 @@ export function problems() {
     const manifest = JSON.parse(
       readFileSync(join(root, "packages", folder, "package.json"), "utf8"),
     );
-    if (manifest.private) continue;
+    // An old name that only forwards to its new home has nothing of its own to document.
+    if (manifest.private || manifest.graft?.movedTo) continue;
     const files = docsFor(folder, pages);
     if (!files) {
       if (!NO_DOCS[folder]) {

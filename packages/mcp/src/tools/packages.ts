@@ -24,7 +24,7 @@ export const registerPackageTools: RegisterTools = (server, deps) => {
       outputSchema: listPackagesOutput,
       annotations: READS,
       description:
-        "Which @usegraft/* package to install for a given framework or job: what each one is, when you need it, and which tier it requires. Filter by `framework` when the user is on a known one, or by `tier`. Use this before suggesting an install; use list_registry for copy-in primitives instead.",
+        "Which @usegraft/* package to install for a given framework or job: what each one is, when you need it, and which tier it requires. `name` is what to import; when an entry has `install`, that is the package to install. Filter by `framework` when the user is on a known one, or by `tier`. Use this before suggesting an install; use list_registry for copy-in primitives instead.",
       inputSchema: {
         framework: z
           .enum(FRAMEWORKS)
@@ -37,7 +37,7 @@ export const registerPackageTools: RegisterTools = (server, deps) => {
         includeIndirect: z
           .boolean()
           .optional()
-          .describe("Include packages pulled in as dependencies rather than installed directly"),
+          .describe("Include what the other packages use and your own code rarely imports"),
       },
     },
     ({ framework, tier, includeIndirect }) =>

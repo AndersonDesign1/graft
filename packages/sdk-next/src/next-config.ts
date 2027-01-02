@@ -1,19 +1,10 @@
 /**
- * withGraft — wrap a Next config with everything a Graft app needs from the
- * bundler, so consuming apps can't forget it.
+ * withGraft: wrap a Next.js config with what a Graft app needs from it, so an
+ * app can't forget it.
  *
- * Today that is one thing: `@usegraft/mcp/registry` reads its bundled primitives from
- * disk at runtime (registryRoot() → the package's registry/ dir in
- * node_modules), so it must stay server-external — bundling it breaks
- * list_registry / describe_item at runtime with no build-time error. Future
- * Graft-wide Next requirements land here instead of in every app's config.
- *
- * Next.js 15 named the setting `serverExternalPackages`; 14 reads
- * `experimental.serverComponentsExternalPackages` and warns about the new
- * name. withGraft reads the installed Next.js version and writes the one it
- * understands, so the unsupported 14 still works for the Next.js guide's
- * "Run Graft on Next.js 14". It also warns, once, when that version is
- * unsupported or has known security advisories.
+ * Today that is one warning, when the installed Next.js is unsupported or has
+ * known security advisories. The config comes back as the app wrote it.
+ * Graft-wide Next.js requirements land here rather than in every app's config.
  *
  * Shipped as its own `@usegraft/sdk-next/config` entry: next.config.ts is loaded
  * with require semantics and must not drag the React/MDX runtime surface in.
@@ -21,8 +12,6 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import type { NextConfig } from "next";
-
-const GRAFT_SERVER_EXTERNALS = ["@usegraft/mcp/registry"];
 
 /** How to run the unsupported Next.js 14, and what it costs. */
 const GUIDE_14 = "https://graft.page/docs/next#run-graft-on-nextjs-14";
@@ -98,14 +87,6 @@ export function nextVersionAdvice(version: string): string | null {
 
 let warned = false;
 
-const strings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
-
-/** Every package in the lists, once each, then Graft's. */
-function merged(...lists: string[][]): string[] {
-  return [...new Set([...lists.flat(), ...GRAFT_SERVER_EXTERNALS])];
-}
-
 export function withGraft(
   config: NextConfig = {},
   options: { nextVersion?: string } = {},
@@ -117,40 +98,5 @@ export function withGraft(
     console.warn(`graft: ${advice}`);
   }
 
-  // Both names are read from the app's config and written as the one this
-  // Next.js reads. Left in place, the other is ignored on 14, and on 15 and
-  // later it is moved over `serverExternalPackages`, dropping Graft's entry.
-  // The types installed here are 15's or later, which no longer declare the
-  // experimental name, so it is narrowed by `in`.
-  const { serverExternalPackages: current, experimental, ...rest } = config;
-  const { legacy, others } = splitExperimental(experimental);
-  const major = version ? parse(version)?.major : undefined;
-  if (major !== undefined && major < 15) {
-    return {
-      ...rest,
-      experimental: {
-        ...others,
-        serverComponentsExternalPackages: merged(legacy, strings(current)),
-      },
-    };
-  }
-  const next: NextConfig = { ...rest, serverExternalPackages: merged(strings(current), legacy) };
-  if (experimental) next.experimental = others;
-  return next;
-}
-
-interface ExperimentalSplit {
-  /** Next.js 14's externals list, if the app set one. */
-  legacy: string[];
-  /** Every other experimental setting, as the app wrote it. */
-  others: NonNullable<NextConfig["experimental"]>;
-}
-
-/** The legacy externals list out of `experimental`, and everything else in it. */
-function splitExperimental(experimental: NextConfig["experimental"]): ExperimentalSplit {
-  if (!experimental) return { legacy: [], others: {} };
-  if (!("serverComponentsExternalPackages" in experimental))
-    return { legacy: [], others: experimental };
-  const { serverComponentsExternalPackages: legacy, ...others } = experimental;
-  return { legacy: strings(legacy), others };
+  return config;
 }

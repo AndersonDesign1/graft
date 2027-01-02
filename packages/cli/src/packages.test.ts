@@ -36,7 +36,7 @@ describe("missingPackages", () => {
   ])("finds the package for a site on %s", (dependency, sdk) => {
     manifest({ devDependencies: { [dependency]: "1.0.0", vite: "8.0.0" } });
     expect(missingPackages(dir, { runtime: true })).toEqual({
-      dependencies: ["@usegraft/core", "@usegraft/core/db", sdk],
+      dependencies: ["@usegraft/core", sdk],
       devDependencies: ["@usegraft/cli"],
     });
   });
@@ -53,7 +53,7 @@ describe("missingPackages", () => {
 
   it("asks only for what package.json does not name", () => {
     manifest({
-      dependencies: { "@usegraft/core": "1", "@usegraft/core/db": "1" },
+      dependencies: { "@usegraft/core": "1" },
       devDependencies: { "@usegraft/cli": "1" },
     });
     expect(missingPackages(dir, { runtime: true })).toEqual({
@@ -84,13 +84,13 @@ describe("projectPackageManager", () => {
 
 describe("adding packages", () => {
   const missing: MissingPackages = {
-    dependencies: ["@usegraft/core", "@usegraft/core/db"],
+    dependencies: ["@usegraft/core"],
     devDependencies: ["@usegraft/cli"],
   };
 
   it("adds them at this CLI's version, with the project's package manager", () => {
     expect(addCommands(dir, missing, "npm")).toEqual([
-      ["npm", "install", `@usegraft/core@${VERSION}`, `@usegraft/core/db@${VERSION}`],
+      ["npm", "install", `@usegraft/core@${VERSION}`],
       ["npm", "install", "-D", `@usegraft/cli@${VERSION}`],
     ]);
     writeFileSync(join(dir, "pnpm-lock.yaml"), "");

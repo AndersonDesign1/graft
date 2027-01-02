@@ -9,11 +9,7 @@
  * - `openStaticIndex` (static.ts): the compiled SQLite artifact — no server,
  *   no env; the artifact IS the branch.
  */
-import type {
-  ContentIndexReader,
-  ReaderReadOptions,
-  ReaderSearchOptions,
-} from "../contracts";
+import type { ContentIndexReader, ReaderReadOptions, ReaderSearchOptions } from "../contracts";
 import { readContent, resolveBranchScope, scopeChain } from "./branch";
 import { memoizeScopes } from "./scope-memo";
 import type { Database } from "./client";
@@ -23,11 +19,7 @@ import type { ContentRow } from "./schema";
 // The seam itself is published from @usegraft/core/contracts, so a consumer can
 // implement or describe it without a database driver. Re-exported here because
 // this is where callers already import it from.
-export type {
-  ContentIndexReader,
-  ReaderReadOptions,
-  ReaderSearchOptions,
-} from "../contracts";
+export type { ContentIndexReader, ReaderReadOptions, ReaderSearchOptions } from "../contracts";
 
 /** The Postgres-backed reader over an existing Database handle (does not own/close it). */
 export function createDbIndexReader(db: Database): ContentIndexReader {
