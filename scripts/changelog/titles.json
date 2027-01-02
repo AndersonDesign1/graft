@@ -1,0 +1,175 @@
+{
+  "1.0.0-beta.13": {
+    "Every actor now lists its scopes, and no list never means all.": "Actors must list their scopes, and a token with none can only read",
+    "Studio refuses an approval decision from a request with no signed-in person, instead of recording it under a fixed identity.": "Studio refuses an approval decision when nobody is signed in",
+    "The MCP read tools and document resources now need a read scope (`studio:read`, `content:read`, `content:write` or `content:publish`).": "MCP read tools and document resources now need a read scope",
+    "The browser build of a Nuxt site reads its collections from `graft.collections.ts`, next to `graft.config.ts`, and fails with a fix if it would include `graft.config.ts`.": "Nuxt reads browser collections from `graft.collections.ts`",
+    "`graft serve` and `graft studio` on a loopback address no longer treat a request that carries `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` or `X-Real-IP` as local.": "`graft serve` and `graft studio` no longer treat proxied requests as local",
+    "A deploy hook is refused when its host resolves to a private, loopback, link-local, unique-local, shared (CGNAT) or unspecified address, at save and again at delivery.": "Deploy hooks to private or loopback addresses are refused",
+    "a granted approval now expires after 24 hours and can only be spent by the caller that asked for it, on the branch it was asked on.": "Approvals expire after 24 hours and belong to the caller that asked",
+    "A mutation with no `access` rule now also refuses a token whose listed scopes hold neither `content:write` nor `studio:write`.": "Mutations with no `access` rule refuse tokens without a write scope",
+    "MDX bodies can no longer use `<meta>`, `<link>`, `<form>`, `<style>`, or the SVG elements `<animate>`, `<set>`, `<animateMotion>` and `<animateTransform>`.": "MDX bodies can no longer use `<meta>`, `<link>`, `<form>`, `<style>` or SVG animation",
+    "under restricted trust, `style` attributes are dropped from rendered MDX, on HTML elements and components alike.": "Restricted MDX drops `style` attributes",
+    "`prepareMdx` from `@usegraft/sdk-next` is now synchronous and returns a tree of plain data, and `MdxContent` from `@usegraft/sdk-next/mdx` takes it as `tree` instead of a compiled string as `code`.": "`prepareMdx` and `MdxContent` in Next.js use a tree, not compiled code",
+    "`prepareMdx` from `@usegraft/sdk-vue/server` (and the one Nuxt auto-imports) is now synchronous and returns a tree of plain data, and `MdxContent` (`<GraftMdx>` in Nuxt) takes it as `tree` instead of a compiled string as `code`.": "`prepareMdx` and `MdxContent` in Vue and Nuxt use a tree, not compiled code",
+    "On a Studio that saves to local files, saving, creating, duplicating, deleting and bulk-editing entries need the `studio:publish` scope, because each of those goes live at once.": "On a local Studio, changing entries needs the `studio:publish` scope",
+    "`createGraft` takes an optional `mdxTrust` (default `\"restricted\"`), the value `graft compile` reads from graft.config.ts.": "`createGraft` takes `mdxTrust`, the trust level `graft compile` uses",
+    "An editor declaration (`graft/editor/<Component>.json`) can now say what its block is for.": "Editor declarations can say what a block is for and how to fill it in",
+    "Select a component block in Studio's editor and its settings show in a small bar above it.": "A component's settings show in a bar above it in Studio",
+    "`presignPut` now signs the content type from the key's extension and `If-None-Match: *` (pass `overwrite: true` to replace), and caps the link at 15 minutes (`MAX_PRESIGN_PUT_SECONDS`).": "`presignPut` signs the content type and caps links at 15 minutes",
+    "Text from sites, publishers and documents is printed with control and escape characters replaced, so it cannot rewrite the terminal.": "Control characters in outside text can no longer rewrite the terminal",
+    "`graft serve` and `graft studio` on a loopback address, and the stdio `graft mcp`, still call deploy hooks on `localhost`.": "Local servers still call deploy hooks on `localhost`",
+    "A primitive's collections are now in the browser.": "Collections from primitives such as `comments` work in the browser",
+    "Studio's wrong-password limit no longer counts a loopback or private address as one visitor, so a reverse proxy in front of `graft serve` does not pause sign-in for everyone.": "Studio's wrong-password limit works behind a reverse proxy",
+    "The Nuxt template renders each body with `<GraftMdx :tree>` from a tree that `prepareMdx` returns.": "The Nuxt template renders bodies with `<GraftMdx :tree>`",
+    "A new Next.js, SvelteKit, Astro, React Router or TanStack Start site keeps its collections in `graft.collections.ts`, as a new Nuxt site does, and its pages import them from there.": "New sites keep their collections in `graft.collections.ts`",
+    "The GitHub mirror and review list only use pull requests whose branch lives in this repository, and the mirror merges only the commit it made.": "The GitHub mirror and review list ignore pull requests from forks",
+    "A database publish accepts an `expected` draft version for each path and refuses with CONTENT_CONFLICT when the draft changed since, so a review approves the version it showed.": "A database publish can require the draft version you reviewed",
+    "Submitting drafts for review, and publishing from a local Studio, now refuse a draft that changed after the person reviewed it, as a direct publish already did.": "Local publishes and review submissions refuse a draft that changed after review",
+    "A publish can now name a reviewed deletion, with `null` in `expected`, and is refused with `CONTENT_CONFLICT` when the draft has content by then.": "A publish can name a reviewed deletion",
+    "Unexpected failures in a function, the content API or the engine start now answer callers with an error code and a generic message.": "Unexpected failures answer with an error code and a generic message",
+    "Full-text search clamps its row cap to `MAX_RECORD_LIMIT`, the same ceiling `listRecords` uses.": "Full-text search caps its rows at `MAX_RECORD_LIMIT`",
+    "Deciding an approval with the runtime database login now answers `APPROVAL_NEEDS_OPERATOR`, with a fix naming `graft approve <id>` and the operator's database URL, instead of a Postgres permission error.": "Approving with the runtime database login answers `APPROVAL_NEEDS_OPERATOR`",
+    "A Studio agent token is now identified by its own id, so two tokens with the same name no longer share history and approvals.": "Two agent tokens with the same name no longer share history and approvals",
+    "Removing someone from People now ends their open invitations and reset links, and a link made before the removal no longer brings the account back.": "Removing someone from People ends their invitations and reset links",
+    "Publishing a review in Studio now sends the draft versions the reviewer saw, and `publish_drafts` accepts an optional `expected` map of path to draft version.": "Publishing a review sends the draft versions the reviewer saw",
+    "`MdxBody` now renders a body under any trust other than `\"full\"` from a tree of plain data (`prepareMdx` and `MdxContent`), so a restricted body is never compiled or run on the server.": "`MdxBody` never compiles or runs a body unless trust is `\"full\"`",
+    "The `callout` and `faq` items' editor declarations now say what each block is, when to use it and how to fill it in.": "The `callout` and `faq` blocks say when to use them and how to fill them in",
+    "`MdxBody` and `MdxContent` give a compiled body its component map with no prototype, so a tag such as `<constructor.constructor />` reports a missing component instead of resolving to a built-in.": "Tags such as `<constructor.constructor />` no longer resolve to a built-in",
+    "`MdxContent` renders a Markdown element through the `components` entry for its tag, as compiled MDX does, so `components={{ a: Link, h1: Heading }}` replaces links and headings.": "`MdxContent` in React and Vue can replace Markdown elements through `components`",
+    "`MdxContent` now lets an entry in `components` keyed by an HTML tag (`a`, `h1`, `img`) replace that element, as the React and Vue renderers do.": "`MdxContent` in SvelteKit can replace HTML elements through `components`",
+    "Studio history, version and diff routes only read paths inside a collection's folder, including when the GitHub content path is the repository root.": "Studio's history routes only read paths inside a collection's folder",
+    "The editor card now reads inline markdown in a single pass, so a very long line of component text no longer slows the editor.": "Very long lines of component text no longer slow Studio's editor",
+    "Studio reads a block declaration with no how-to, settings or hidden props as having none, so an older server's reply no longer stops Studio.": "An older server's reply about blocks no longer stops Studio",
+    "Sign-in only returns to a path on this Studio, and refuses control characters and backslashes in it.": "Studio sign-in only returns to a path on the same Studio",
+    "The pending approvals list shows each request's input only to a caller who can decide approvals.": "The approvals list hides request inputs from callers who can't decide"
+  },
+  "1.0.0-beta.12": {
+    "`graft create` with no answers now makes a Next.js blog whose content is files in git, with no database: `--edit online` (or `--database new`) still makes or connects one, but it is no longer the default.": "`graft create` now makes a Next.js blog with no database by default",
+    "Every framework package now reads one document with `getDocument`, the same name `@usegraft/sdk-core` uses.": "Every framework package reads one document with `getDocument`",
+    "A schema can declare `field.url()`, `field.email()` and `field.color()`, which hold a checked http or https address, an email address or a hex color as a plain string, with matching inputs in Studio and the format in `describe_schema`.": "New `field.url()`, `field.email()` and `field.color()`",
+    "A component an MDX body uses but the site doesn't pass now renders its content without the wrapper in Next.js, Vue and Nuxt, as it already did in Astro, SvelteKit, React Router and TanStack Start.": "In Next.js, Vue and Nuxt, a missing MDX component still renders its content",
+    "`graft approve` now says how each kind of caller retries: the `approval` argument over MCP, `--approval <id>` on the CLI, or the `x-graft-approval` header over HTTP.": "`graft approve` says how each kind of caller retries"
+  },
+  "1.0.0-beta.11": {
+    "Images work with no setup.": "Images work with no bucket, saved in your site's `public/` folder",
+    "MCP clients can sign in to a hosted MCP endpoint through your identity provider, instead of someone pasting a token into their settings.": "MCP clients can sign in through your identity provider",
+    "`graft init` in an app that already has a `.gitignore` and a `build` script now adds `.graft/` to the `.gitignore` and puts `graft compile &&` in front of the build.": "`graft init` sets up `.gitignore` and the build script in an existing app"
+  },
+  "1.0.0-beta.10": {
+    "Add `@usegraft/sdk-vue`, the Vue client.": "Restricted MDX refuses `innerHTML` attributes, and `@usegraft/sdk-vue` is new",
+    "`createGraft` with an `endpoint` builds its content API reader on the first read instead of when the handle is made.": "With an `endpoint`, `createGraft` in React refuses `branch` and `index`",
+    "`graft create --framework astro`, `react-router` and `tanstack-start` make the same site the other frameworks get: a home page, a page for each collection and each entry, and MDX bodies rendered with the adapter's `MdxContent`.": "`graft create` makes Astro, React Router and TanStack Start sites",
+    "`graft create --framework nuxt` makes a Nuxt site with `@usegraft/sdk-nuxt` set up: a home page, a page for each collection and each entry, server-rendered through the module's composables, and MDX bodies compiled by a server route and rendered with `<GraftMdx>`.": "`graft create --framework nuxt` makes a Nuxt site",
+    "`graft create --framework sveltekit` makes a SvelteKit 3 site with `@usegraft/sdk-sveltekit` set up: a home page, a page for each collection and each entry, read in server `load` functions, and MDX bodies prepared on the server and rendered with `<MdxContent>`.": "`graft create --framework sveltekit` makes a SvelteKit 3 site",
+    "Every route that reads a request body now stops at a limit and answers `413` with the new `PAYLOAD_TOO_LARGE` error.": "Request bodies have a size limit, and anything larger answers `413`",
+    "The README says how to import the client on SvelteKit 3, which removed `$lib`: map `#lib/*` under `imports` in `package.json` and import `#lib/server/graft.ts`.": "The SvelteKit README covers `#lib` imports for SvelteKit 3"
+  },
+  "1.0.0-beta.9": {
+    "`graft` exits with a code that says what kind of failure it was, and refuses a flag the command does not take.": "`graft` exits with a code for each kind of failure, and refuses unknown flags",
+    "Read and write content from the terminal.": "New content commands, and `graft content` lists files instead of the index",
+    "`graft api --paginate --slurp` prints every page as one JSON array once the last one arrives.": "`graft api --paginate --slurp` prints every page as one JSON array",
+    "`graft check` and `graft compile` skip the executable-MDX scan for a body they have already scanned.": "`graft check` and `graft compile` skip bodies they have already scanned",
+    "These packages now need zod 4.6.7 or newer.": "`contracts`, `core`, `mcp` and `registry` need zod 4.6.7 or newer"
+  },
+  "1.0.0-beta.8": {
+    "`graft compile` now stops on a `field.reference({ to })` that names a document that doesn't exist, with `CONTENT_REFERENCE_NOT_FOUND`.": "`graft compile` stops on a reference to a document that doesn't exist",
+    "A local Studio save now updates the index for the file it wrote, instead of recompiling the whole content tree.": "A local Studio save updates the index for one file, not the whole tree",
+    "`autoJoinAccount` creates a Studio account for an email that has never had one, with a given role.": "`autoJoinAccount` creates a Studio account for a new email",
+    "`acceptInviteForEmail` uses the newest open Studio invitation for an email, for someone who proved they own the address another way, such as a verified email from GitHub, Google or single sign-on.": "`acceptInviteForEmail` accepts an invitation for a verified email",
+    "`@usegraft/sdk-next` runs on Next.js 14.2 and later, and in the Pages Router as well as the App Router.": "`@usegraft/sdk-next` runs on Next.js 14.2 and later, and in the Pages Router",
+    "`GRAFT_STUDIO_AUTO_JOIN` lets a whole email domain join a hosted Studio without invitations: `GRAFT_STUDIO_AUTO_JOIN=\"shop.example.com=contributor\"`.": "`GRAFT_STUDIO_AUTO_JOIN` lets a whole email domain join without invitations",
+    "A hosted Studio can sign people in with Google, and with any other OpenID Connect provider: Okta, Entra ID, Keycloak, your app's own Better Auth (with `@better-auth/oauth-provider`) and others.": "Sign in to a hosted Studio with Google or any OpenID Connect provider",
+    "Set one field on many entries at once.": "Set one field on many entries at once in Studio",
+    "`tools/list` no longer fails with \"Cannot read properties of undefined (reading 'push')\" when the MCP SDK resolves an older zod than Graft's.": "`tools/list` no longer fails when a project resolves an older zod",
+    "Studio no longer loops silently when opened over plain http on an address other than localhost.": "Studio says sign-in needs https instead of looping silently",
+    "Studio's Publish button no longer says \"Publish\" for a moment before it says Commit or Submit for review.": "Studio's Publish button no longer shows the wrong word for a moment",
+    "An agent's `write_content` and `delete_content` now update the index for the file they wrote, instead of recompiling the whole content tree, as a Studio save does.": "Agent writes update the index for one file, not the whole tree",
+    "Fixes from a review of the Next.js 14 and Pages Router support.": "Restricted MDX drops unsafe URLs, and other fixes for Next.js 14",
+    "Lists can be walked from the keyboard.": "Studio lists work from the keyboard, and forms fit what they hold",
+    "Settings, Keyboard lists the list shortcuts: J and K move down and up a collection's entries, the arrow keys, Home and End move through a list once it has focus, and Enter opens the selected entry.": "Studio's settings list the keyboard shortcuts for lists",
+    "An agent's request in the Inbox is titled with what it would do, such as \"Delete projects/welup-digital\", instead of the tool's name, and Approve asks once more before the agent may run it.": "Agent requests in the Inbox say what they would do, and Approve asks once more",
+    "Studio fixes from a review of the last release's UI work.": "Fixes to Studio's editor menus, publish sheet and more"
+  },
+  "1.0.0-beta.7": {
+    "Studio now uses the docs' type, color and icons.": "Studio takes the docs' look, and embedded panels need `lucide-react`",
+    "Moving content between the database, your files and git.": "Move content between the database, your files and git",
+    "Studio accounts: people sign in to a hosted Studio with an email and a password.": "Studio accounts: people sign in with an email and a password",
+    "Studio keeps each entry's history, puts every decision in one inbox, and shows what was published lately.": "Studio keeps each entry's history and puts every decision in one inbox",
+    "Studio's developer views follow the docs.": "Studio's developer views follow the docs' design",
+    "Studio's editor screens follow the docs.": "Studio's editor screens follow the docs' design",
+    "Studio's frame and popups now match the docs.": "Studio's frame and popups follow the docs' design",
+    "Studio opens an entry as panes.": "Studio opens an entry in panes, with its collection beside it"
+  },
+  "1.0.0-beta.6": {
+    "One loopback list decides every \"https unless loopback\" question: `@usegraft/compiler` exports `LOOPBACK_HOSTS` and `isLoopbackHost`, and the revalidate webhook, Studio's `Secure` session cookie and `graft studio invite` all use them, so the invite check and the cookie can never disagree about a host.": "One list decides which hosts count as loopback",
+    "`graft studio invite` refuses a plain `http://` address unless it is `localhost`, `127.0.0.1` or `[::1]`.": "`graft studio invite` refuses plain `http://` except on this machine",
+    "Two error-handling fixes.": "Webhook secrets stay out of errors, and failed GitHub drafts say why",
+    "`GITHUB_STORE_ENV` now lists the host commit variables the store reads (`VERCEL_GIT_COMMIT_SHA`, `RENDER_GIT_COMMIT`, `RAILWAY_GIT_COMMIT_SHA`, `COMMIT_REF`, `GITHUB_SHA`), exported on their own as `DEPLOYED_SHA_ENV`.": "`GITHUB_STORE_ENV` lists the host commit variables the store reads",
+    "`@usegraft/studio` also exports `ContentChangeNotice` and `ReviewRequest`, the two types its editor DTOs refer to, so typing a response needs one import instead of a second one from `@usegraft/compiler`.": "`@usegraft/studio` exports `ContentChangeNotice` and `ReviewRequest`",
+    "Studio fixes from review:": "Fixes to Studio's discards, draft versions, GitHub sign-in and more"
+  },
+  "1.0.0-beta.5": {
+    "`graft serve --studio` no longer serves `GET` and `PUT /api/studio/v1/document`.": "`graft serve --studio` no longer serves `/api/studio/v1/document`",
+    "remove `GET` and `PUT /api/studio/v1/document` and the `DocumentDto` type.": "The `/api/studio/v1/document` routes and the `DocumentDto` type are removed",
+    "MCP writes through the content store.": "On a server that writes to GitHub, agents save to their own draft branch",
+    "Add the content store: where authored content is read from and written to, behind one interface.": "Add the content store, one interface for reading and writing content",
+    "Fields can say how an editor should see them.": "New choice, reference and money fields, and a label on every field",
+    "Committing a staged rename from Studio works: the old path is recorded as removed instead of passed to `git add`, which refused it because the file is gone.": "Committing a staged rename from Studio works",
+    "`@usegraft/studio` exports the types of the editor API: `EntryDto` (the replacement for the removed `DocumentDto`), `EntryList`, `EntrySummary`, `SaveEntryResult`, `WorkspaceDto`, `DraftsDto`, `DraftDiffDto`, `PublishResultDto` and the types they use.": "`@usegraft/studio` exports the types of the editor API"
+  },
+  "1.0.0-beta.4": {
+    "Graft now tells your app when content changes, so its cache refreshes without a manual call.": "Graft tells your app when content changes, so its cache refreshes"
+  },
+  "1.0.0-beta.3": {
+    "`graft asset put` refuses a key that already holds a file, like `put_asset`.": "`graft asset put` refuses a key that already holds a file",
+    "`@usegraft/sdk-next` now works on Next.js 15 as well as 16, and needs a release with the 2026 security fixes.": "`@usegraft/sdk-next` works on Next.js 15, and needs 15.5.24 or 16.3.3",
+    "Clearer wording for two error explanations.": "Clearer wording for two error explanations, and two new tokens",
+    "`useContentSearch` and `graft.searchContent` now treat an empty or whitespace-only query as a search with no results.": "An empty search query in React returns no results"
+  },
+  "1.0.0-beta.2": {
+    "Clear leftover CodeQL findings: no ReDoS regex on storage URLs, no exception text on `/healthz` or Studio asset-url failures, and `graft studio` only opens a validated loopback URL.": "Security scan fixes in storage URLs, `/healthz` and `graft studio`"
+  },
+  "1.0.0-beta.1": {
+    "Install commands drop `@beta`.": "Install commands no longer need `@beta`",
+    "Point the getting-started install at `@beta`, because the docs already describe it.": "The getting-started install uses `@beta`",
+    "Move the docs site to the static tier.": "The docs site moves to the static engine and needs no database",
+    "Mark a grouped release as a prerelease when the version has one.": "Grouped GitHub releases are marked as prereleases during beta",
+    "Keep every documented install command on the channel we actually ship.": "Documented install commands follow the release channel",
+    "`npx @usegraft/cli init` in the README could run a copy from weeks ago.": "The README's `npx` command can no longer run an old cached copy"
+  },
+  "1.0.0-beta.0": {
+    "`writeDocumentFile(root, sourcePath, raw)` replaces `writeDocumentFile(fullPath, raw)`, and contains the path itself.": "`writeDocumentFile` takes the content root and contains the path itself",
+    "`@usegraft/db` is an optional peer dependency of `@usegraft/core` rather than a dependency.": "`@usegraft/db` is now an optional peer dependency of `@usegraft/core`",
+    "Let `endpoint` be a same-origin path, which is what the docs already tell you to write.": "`endpoint` can be a path on the same origin",
+    "Rate-limit the content API, and give `graft serve` the same backstop there it already gave functions.": "The content API has a rate limit",
+    "Add a versioned, read-only authored-content HTTP API and a remote `ContentIndexReader`.": "Add a read-only HTTP API for authored content",
+    "Let a local MCP server ask its operator to decide a destructive call in-band, instead of failing with an id for them to run `graft approve` on.": "A local MCP server can ask its operator to decide a destructive call",
+    "CI asserts that `.github/rulesets/*.json` still matches the branch protection GitHub is actually enforcing.": "CI checks that the repository's branch rules match GitHub's",
+    "Add `approvalPolicy: \"unattended\"`, so a caller with no human behind it can run a destructive function.": "Add `approvalPolicy: \"unattended\"` for callers with no person behind them",
+    "Refuse elicited approvals over HTTP, and stop a failed prompt breaking the call.": "Approval prompts are refused over HTTP, and a failed prompt no longer breaks the call",
+    "Add `createDocsMcp` / `createDocsMcpHandler`: a public, read-only documentation MCP server, for `/mcp` on a docs domain.": "Add `createDocsMcp`, a public read-only MCP server for a docs site",
+    "Declare `outputSchema` on the 16 tools whose answer has a fixed shape, so `structuredContent` is a validated contract rather than a convenience.": "16 MCP tools declare an `outputSchema`",
+    "**Security:** `write_content` could write outside `contentDir`.": "Security: `write_content` can no longer write outside `contentDir`",
+    "Add prompts and argument completion.": "The MCP server has prompts and argument completion",
+    "Return `resource_link` blocks from the content tools, so an answer that names documents also says where they are.": "Content tools return links to the documents they name",
+    "Declare what every MCP tool does to the world, and answer with data as well as prose.": "Every MCP tool declares what it does, and answers with data as well as prose"
+  },
+  "0.2.0": {
+    "MCP over HTTP fails closed.": "MCP over HTTP refuses anonymous callers unless you allow them",
+    "One path-containment helper, and it refuses symlinks.": "One path check covers every write, and it refuses symlinks",
+    "Rate limits key on the real peer address, and concurrency can no longer outrun them.": "Rate limits use the real peer address and hold under concurrent calls",
+    "Authorization is per-route and scope-based.": "Studio and MCP routes check scopes, not only sign-in",
+    "Field builders can bound what they accept, and query limits are clamped server-side.": "Fields can limit what they accept, and the server caps query limits",
+    "The hardened runtime role can project content, and the container hardens by default.": "The hardened database role can write content, and the container uses it by default",
+    "Thirteen self-contained defects, led by a data-loss bug in the editor.": "Thirteen fixes, led by a data-loss bug in the editor",
+    "Fixes found by independent review of the hardening work itself.": "Fixes from a review of the hardening work",
+    "An approval is filed pending by construction.": "A new approval always starts as pending"
+  },
+  "0.1.1": {
+    "`graft --version` reported `0.0.0` instead of the released version.": "`graft --version` prints the released version, not `0.0.0`"
+  },
+  "0.1.0": {
+    "Initial public release of the Graft packages: contracts, core, db, assets, compiler, content-migrations, auth, sdk-core, sdk-next, sdk-astro, sdk-sveltekit, cli, mcp, registry, studio, tokens.": "First public release of the Graft packages"
+  }
+}

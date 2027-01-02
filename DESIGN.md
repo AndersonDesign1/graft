@@ -224,6 +224,9 @@ action pills and meta line; the contents rail (`toc-rail.tsx`); search.
 | `<FieldTable>`                | A schema's fields, read from the live schema |
 | `<TierBadge>`                 | Which engine a page needs                    |
 
+Two more are written by a script, never by an author: `<Change>` and
+`<ChangeFilter>`, on the changelog page.
+
 Markdown tables, fences and inline code render through `Table`, `Pre` and
 `InlineCode`, so an author never writes a class name.
 
@@ -257,6 +260,13 @@ Markdown tables, fences and inline code render through `Table`, `Pre` and
   hairline rows, numbers right-aligned. Error tables are code, meaning, fix.
   A table of frameworks leads each row with the framework's mark.
 - **Next steps.** `<DocCards>`: a title and one line per link.
+- **Changelog.** A release is its version, a faint line with its date and
+  counts, a summary of at most two sentences, then its changes under Breaking
+  changes, Features and Fixes. A change is one row: a title that makes sense
+  alone, and the packages it touched in faint meta text at the right edge. The
+  row opens to the detail, the full package list and the commit. No rules,
+  cards or badges: the line that opens a release is the only one. The package
+  filter sits above the newest release.
 
 ## Studio
 

@@ -329,6 +329,11 @@ kbd {
   border-block-start: 1px solid var(--hairline);
 }
 
+/* A link to a section lands under the sticky header, not behind it. */
+#nd-page .prose :is(h2, h3) {
+  scroll-margin-block-start: 4rem;
+}
+
 /* A body that opens on a section heading already has the header's rule. */
 #nd-page .prose > h2:first-child {
   margin-block-start: var(--space-4);
@@ -1770,5 +1775,155 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   .prose details::details-content,
   .prose details > summary::before {
     transition: none;
+  }
+}
+
+/* ---- Changelog --------------------------------------------------------------
+   One row per change: a title to scan, the packages it touched at the right
+   edge, and the detail behind it. It is the disclosure above without its box,
+   because two hundred boxes would bury the titles. The only line on the page
+   is the one that opens a release. */
+#nd-page .prose:has(.change) h3 {
+  margin-block: var(--space-8) var(--space-2);
+}
+
+/* When a release shipped and how much is in it: metadata, under its version. */
+#nd-page .prose:has(.change) h2 + p {
+  margin-block: calc(-1 * var(--space-2)) var(--space-3);
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+#nd-page .prose .change-filter + h2 {
+  margin-block-start: var(--space-8);
+}
+
+.prose .change {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.prose .change[hidden] {
+  display: none;
+}
+
+/* "Open all" opens every row at once, so a row opens without a transition. */
+.prose .change::details-content {
+  transition: none;
+}
+
+.prose .change > summary {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+
+@media (hover: hover) {
+  .prose .change > summary:hover {
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+}
+
+#nd-page .prose .change h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  scroll-margin-block-start: 6rem;
+}
+
+.change-packages {
+  font-weight: 400;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+/* The detail starts under the title, not under the chevron. */
+.change-detail {
+  padding-block: var(--space-1) var(--space-6);
+  padding-inline-start: var(--space-6);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.change-detail > :first-child {
+  margin-block-start: 0;
+}
+
+#nd-page .prose .change-source {
+  margin-block: var(--space-4) 0;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+.change-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-6) 0;
+  font-size: var(--text-sm);
+}
+
+.change-filter[hidden] {
+  display: none;
+}
+
+.change-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.change-filter :is(select, button) {
+  min-height: 2.5rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.change-filter select {
+  background: var(--paper);
+}
+
+@media (hover: hover) {
+  .change-filter :is(select, button):hover {
+    background: var(--paper-sunken);
+  }
+}
+
+@media (pointer: coarse) {
+  .change-filter :is(select, button) {
+    min-height: 2.75rem;
+  }
+}
+
+.change-filter-status {
+  color: var(--ink-faint);
+  font-size: var(--type-meta);
+}
+
+/* No room for two columns on a phone: the packages go under the title. */
+@media (max-width: 40rem) {
+  .prose .change > summary {
+    grid-template-columns: 0.75rem minmax(0, 1fr);
+  }
+
+  .change-packages {
+    grid-column: 2;
   }
 }

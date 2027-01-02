@@ -11,6 +11,7 @@
  */
 import { AgentPrompt } from "./AgentPrompt";
 import { Callout } from "./Callout";
+import { Change, ChangeFilter } from "./Change";
 import { CodeBlock } from "./CodeBlock";
 import { DocCard, DocCards } from "./DocCards";
 import { FieldTable } from "./FieldTable";
@@ -24,6 +25,8 @@ import { TierBadge } from "./TierBadge";
 export const mdxComponents = {
   AgentPrompt,
   Callout,
+  Change,
+  ChangeFilter,
   CodeBlock,
   DocCard,
   DocCards,

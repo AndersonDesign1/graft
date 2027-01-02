@@ -261,3 +261,37 @@ describe("FieldTable", () => {
     expect(html).toContain("docs");
   });
 });
+
+describe("Change", () => {
+  const change = (packages: string) =>
+    [
+      `<Change packages="${packages}" commit="af56d82">`,
+      "",
+      "#### `put` returns a URL",
+      "",
+      "Send it.",
+      "",
+      "</Change>",
+    ].join("\n");
+
+  it("puts the title in the summary with its id, and the detail behind it", async () => {
+    const html = await render(change("assets, mcp"));
+    const [summary, detail] = html.split("</summary>");
+
+    expect(summary).toContain('<h4 id="put-returns-a-url">');
+    expect(summary).toContain(">assets, mcp<");
+    expect(summary).not.toContain("Send it.");
+    expect(detail).toContain("Send it.");
+    expect(detail).toContain("https://github.com/AndersonDesign1/graft/commit/af56d82");
+    expect(detail).toContain('href="#put-returns-a-url"');
+  });
+
+  it("counts the packages that do not fit beside the title, and names them all in the detail", async () => {
+    const html = await render(change("assets, auth, cli, mcp"));
+    const [summary, detail] = html.split("</summary>");
+
+    expect(summary).toContain("assets, auth and 2 more");
+    expect(detail).toContain("Packages: assets, auth, cli, mcp");
+    expect(html).toContain('data-packages="assets auth cli mcp"');
+  });
+});
