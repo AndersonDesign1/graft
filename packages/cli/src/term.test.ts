@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promptsDisabled, useColor } from "./term";
+import { drawsBlocks, promptsDisabled, useColor } from "./term";
 
 describe("useColor", () => {
   it.each([
@@ -25,5 +25,17 @@ describe("promptsDisabled", () => {
     [{ GRAFT_PROMPT_DISABLED: "0" }, false, false],
   ])("%j with --no-input=%s is %s", (env, flag, expected) => {
     expect(promptsDisabled(env, flag)).toBe(expected);
+  });
+});
+
+describe("drawsBlocks", () => {
+  it.each([
+    [{ TERM: "xterm-256color" }, "darwin", true],
+    [{ TERM: "linux" }, "linux", false],
+    [{}, "win32", false],
+    [{ WT_SESSION: "a-guid" }, "win32", true],
+    [{ TERM_PROGRAM: "vscode" }, "win32", true],
+  ] as const)("%j on %s is %s", (env, platform, expected) => {
+    expect(drawsBlocks(env, platform)).toBe(expected);
   });
 });

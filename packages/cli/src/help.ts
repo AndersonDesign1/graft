@@ -44,7 +44,7 @@ export function rootHelp(look: Look = PLAIN): string {
   const title = (text: string): string => (look.on ? look.strong(text) : `${text}:`);
   const lines = look.on
     ? [
-        `${look.mark} ${look.strong("graft")}`,
+        look.strong("graft"),
         look.quiet("The agent-native CMS"),
         "",
         commandLine(look, "graft <command> [options]"),

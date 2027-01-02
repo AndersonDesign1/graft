@@ -120,6 +120,27 @@ describe("home", () => {
     );
     expect(new Set(starts)).toEqual(new Set([22]));
   });
+
+  it("draws the mark in the terminal's own text color, beside the name", () => {
+    const rows = home(COLOR, "1.0.0", true).split("\n").slice(1, 5);
+    // Swapping the two colors is the only code in the mark: no color of its own.
+    const codes = [...rows.join("").matchAll(CODES)].map(([, code]) => code);
+    expect(codes).toEqual(["7", "7", "7", "1", "2", "2"]);
+    const shown = rows.map((row) => row.replace(CODES, (_all, _code, inner: string) => inner));
+    expect(shown).toEqual([
+      "  ▐██████▂",
+      "  ▐███▃▅▄▖  graft 1.0.0",
+      "  ▝▀▃▅███▌  The agent-native CMS",
+      "  ▆██████▌",
+    ]);
+  });
+
+  it("shows the name alone where blocks can't be drawn, and in plain output", () => {
+    for (const text of [home(COLOR, "1.0.0", false), home(PLAIN, "1.0.0", true)]) {
+      expect(text).not.toMatch(/[▀-▟]/);
+      expect(text).toContain("The agent-native CMS");
+    }
+  });
 });
 
 describe("formatError", () => {

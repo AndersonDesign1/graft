@@ -45,7 +45,7 @@ export function announceService(service: Service): void {
   console.log(
     [
       "",
-      `  ${look.mark} ${look.strong(command)} ${look.quiet(`on ${branch}`)}`,
+      `  ${look.strong(command)} ${look.quiet(`on ${branch}`)}`,
       "",
       ...rows,
       ...(notes.length > 0 ? ["", ...notes.map((note) => `  ${note}`)] : []),
