@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/assets",
   "version": "1.0.0-beta.13",
-  "description": "S3-compatible object storage for binary assets: Cloudflare R2, MinIO, Tigris.",
+  "description": "Asset storage for Graft CMS: save images and files in your site's public folder or an S3-compatible bucket (Cloudflare R2, MinIO, Tigris).",
   "keywords": [
     "agent",
     "ai",
@@ -16,7 +16,7 @@
     "storage",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/assets",
   "license": "MIT",
   "repository": {
     "type": "git",

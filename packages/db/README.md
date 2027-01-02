@@ -1,8 +1,21 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/db
 
-> Postgres client, schema, copy-on-write branches, and the privilege split behind the approval gate.
+**Where Graft CMS keeps what your website reads: one SQLite file for a content site, or Postgres when visitors send you data.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that lives in your own project. Start with the file: it's built from your Markdown and deploys with your site, so there's no database to run. When you add a contact form, comments or orders, move to Postgres, and the code that reads your content stays the same.
+
+[Documentation](https://graft.page/docs/tiers) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## Which one you need
+
+| Engine   | Use it for                                              | What you run                                    |
+| -------- | ------------------------------------------------------- | ----------------------------------------------- |
+| Static   | Blogs, docs, portfolios and marketing sites             | Nothing. The index is a file, `.graft/index.db` |
+| Postgres | Forms, comments, orders, approvals and preview branches | A Postgres database                             |
+
+You read content with the same code on both.
 
 ## Install
 
@@ -10,26 +23,7 @@ Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI 
 npm i @usegraft/db
 ```
 
-## Connect
-
-```ts
-import { createDb } from "@usegraft/db";
-
-const handle = createDb(process.env.DATABASE_URL!);
-try {
-  // handle.db is a Drizzle client over the Graft schema
-} finally {
-  await handle.close();
-}
-```
-
-## Static index without Postgres
-
-`@usegraft/db/static` is the part of this package a static project needs: the
-SQLite content index (`openStaticIndex`, `projectStaticContent`), the content
-diff, the search query check and branch scopes. It loads no drizzle-orm and no
-Postgres driver, so importing it costs a few milliseconds instead of a few
-hundred. Everything in it is also exported from `@usegraft/db`.
+## Open the static index
 
 ```ts
 import { openStaticIndex } from "@usegraft/db/static";
@@ -37,36 +31,32 @@ import { openStaticIndex } from "@usegraft/db/static";
 const index = await openStaticIndex(".graft/index.db");
 ```
 
-## Two credentials, one job each
+Pass `index` to the `createGraft` of your [framework's package](https://graft.page/docs/sdk-reference). Run `graft compile` first, since that is what writes the file. The `/static` entry never loads the Postgres driver.
 
-A deployed app or an autonomous agent should not hold a credential that can approve its own destructive operation. `hardenRuntimeRole` grants a role exactly what serving needs:
+## Connect to Postgres
 
 ```ts
-import { createDb, hardenRuntimeRole, runtimeRoleGrantsSql } from "@usegraft/db";
+import { createDb } from "@usegraft/db";
 
-// Inspect the grants without applying them
-console.log(runtimeRoleGrantsSql("graft_runtime"));
-
-// Or apply them over an operator connection
-await hardenRuntimeRole(handle.db, "graft_runtime");
+const { db } = createDb(process.env.DATABASE_URL!);
 ```
 
-The hardened role serves reads, runs functions, projects authored content, and files approval requests. It has **no `UPDATE` on `approvals`** and only a **column-scoped `INSERT`**, so it can neither flip a pending row nor file one that is already approved. Consuming an approval rides a `SECURITY DEFINER` function. Migration `0009` puts the same rule in the table, so it holds for every role including the owner.
+`graft db migrate` creates the tables. `db` is a [Drizzle](https://orm.drizzle.team) client, so you can also query them yourself.
 
-Create the role yourself first, then harden it:
+## Keep approvals out of your app's reach
 
-```sql
-CREATE ROLE graft_runtime LOGIN PASSWORD '…';
+Your deployed app should not be able to approve its own destructive actions. `graft harden` limits its database login, so Postgres itself refuses:
+
+```bash
+graft harden graft_runtime
 ```
 
-## Branches
+Deploy with that login as `DATABASE_URL`, and keep the admin one for yourself. The [hardening guide](https://graft.page/docs/hardening) starts with creating the role.
 
-`resolveBranchScope` plus overlay-aware `readContent` / `searchContent` implement copy-on-write content branches. A branch searches its full ancestor chain, so inherited content is found, branch overrides win, and tombstones hide.
+## Where it fits
 
-## Migrations
-
-Schema lives in `drizzle/`, applied by `node packages/db/scripts/migrate.mjs` or `graft db migrate`. Migrations are shipped in the package and applied in journal order.
+Graft is split into small packages, so your app installs only the parts it uses. This one comes with every package that reads content on a server. Add it to your own `package.json` when you import from it, as the examples here do.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/db/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/db/CHANGELOG.md) · [Report a vulnerability](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)

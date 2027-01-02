@@ -1,94 +1,92 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-core
 
-> Framework-agnostic typed read client over the content index, plus the cache-tag contract.
+**Read your website's content from any JavaScript project: a script, a plain Node.js server, or a framework that has no Graft package of its own.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database. This is the part that reads it, and every Graft framework package is built on it. Fetch one page, list many or search them all, starting from one file and no database.
 
-## Install
+[Documentation](https://graft.page/docs/sdk-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## Is there a package for your framework?
+
+Use that one first. Each is built on this package and adds what the framework needs.
+
+| Framework      | Package                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| Next.js        | [`@usegraft/sdk-next`](https://www.npmjs.com/package/@usegraft/sdk-next)                     |
+| Astro          | [`@usegraft/sdk-astro`](https://www.npmjs.com/package/@usegraft/sdk-astro)                   |
+| SvelteKit      | [`@usegraft/sdk-sveltekit`](https://www.npmjs.com/package/@usegraft/sdk-sveltekit)           |
+| Nuxt           | [`@usegraft/sdk-nuxt`](https://www.npmjs.com/package/@usegraft/sdk-nuxt)                     |
+| React Router   | [`@usegraft/sdk-react-router`](https://www.npmjs.com/package/@usegraft/sdk-react-router)     |
+| TanStack Start | [`@usegraft/sdk-tanstack-start`](https://www.npmjs.com/package/@usegraft/sdk-tanstack-start) |
+| Nitro          | [`@usegraft/sdk-nitro`](https://www.npmjs.com/package/@usegraft/sdk-nitro)                   |
+| React          | [`@usegraft/sdk-react`](https://www.npmjs.com/package/@usegraft/sdk-react)                   |
+| Vue            | [`@usegraft/sdk-vue`](https://www.npmjs.com/package/@usegraft/sdk-vue)                       |
+
+Use this one for a script, a plain Node.js server, or a framework that isn't listed.
+
+## Set up
 
 ```bash
-npm i @usegraft/sdk-core
+npm i @usegraft/sdk-core @usegraft/core @usegraft/db
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-Most apps use a framework adapter instead: [`@usegraft/sdk-next`](https://www.npmjs.com/package/@usegraft/sdk-next), [`@usegraft/sdk-astro`](https://www.npmjs.com/package/@usegraft/sdk-astro), or [`@usegraft/sdk-sveltekit`](https://www.npmjs.com/package/@usegraft/sdk-sveltekit). Reach for this package directly when yours has no adapter yet.
+You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 
-## Read, with no database
-
-`graft compile` writes the index to a SQLite artifact. Point the client at it and nothing else has to be running.
+## Read your content
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
-import { createClient } from "@usegraft/sdk-core";
-import { collections } from "./graft.config";
-
-const index = await openStaticIndex(".graft/index.db");
-const graft = createClient({ index, collections });
-
-const page = await graft.getDocument("pages", "home");
-const posts = await graft.listDocuments("posts", { limit: 10 });
-const hits = await graft.searchDocuments("posts", "postgres");
-```
-
-Return types are derived from your collection schemas. There is no codegen step.
-
-## Read from Postgres
-
-Use `createDbClient` from the `/db` entry point. Everything above is unchanged.
-
-```ts
-import { createDb } from "@usegraft/db";
-import { createDbClient } from "@usegraft/sdk-core/db";
-import { collections } from "./graft.config";
-
-const graft = createDbClient({ db: createDb(process.env.DATABASE_URL!).db, collections });
-```
-
-`createClient` itself takes only an `index`, and that is deliberate. Accepting a
-`db` handle there meant this package imported `@usegraft/db` for its value,
-which put `postgres` and `drizzle-orm` into the dependency graph of everything
-downstream — including [`@usegraft/sdk-react`](https://www.npmjs.com/package/@usegraft/sdk-react),
-a browser package whose whole premise is that a database never reaches a bundle.
-The database edge lives behind `/db`, and `@usegraft/db` is an optional peer
-dependency: a server install has it, a browser install does not.
-
-Add `branch` to read from a preview branch, on either backend.
-
-## Read from a remote `graft serve`
-
-`createContentApiReader` implements the same `index` seam. Every SDK package keeps its existing `createClient` / `createGraft` surface; only the transport changes. The endpoint is fixed to the server's branch, so a caller cannot switch a production read to preview content.
-
-```ts
-import { createContentApiReader } from "@usegraft/content-api";
+// read.ts
+import { openStaticIndex } from "@usegraft/db/static";
 import { createClient } from "@usegraft/sdk-core";
 import { collections } from "./graft.config";
 
 const graft = createClient({
-  index: createContentApiReader({
-    endpoint: "https://cms.example.com/api/content/v1",
-    headers: { authorization: `Bearer ${process.env.GRAFT_CONTENT_TOKEN}` },
-  }),
+  index: await openStaticIndex(".graft/index.db"),
   collections,
 });
+
+const home = await graft.getDocument("pages", "home");
+const pages = await graft.listDocuments("pages", { limit: 10 });
+const hits = await graft.searchDocuments("pages", "git");
+
+console.log(home?.data.title); // "Hello, Graft", typed as string
+console.log(pages.length, hits.length);
 ```
 
-This client is server-only. It holds a database handle, an open SQLite file, or a remote endpoint, so never import it into browser code.
+The types come straight from your schema, so there is no code to generate. Full-text search is built in.
 
-## Cache tags
+## Read from somewhere else
 
-The tag helpers are a contract, not a wrapper. Your app decides where caching happens. These say what to tag and what to invalidate.
+The reads stay the same. Only the client changes:
+
+- **Postgres:** make `db` with `createDb(process.env.DATABASE_URL!)` from `@usegraft/db`, then use `createDbClient({ db, collections })` from `@usegraft/sdk-core/db`.
+- **Another server:** install [`@usegraft/content-api`](https://www.npmjs.com/package/@usegraft/content-api), and pass its `createContentApiReader({ endpoint })` as `index`.
+
+## Refresh only what changed
+
+`tagsFor` names the cache tags a page depends on, and `tagsForChanges` names the ones to clear after a compile. One edited page clears that page and the lists it appears in, and nothing else.
 
 ```ts
-import { tagsFor, documentTag, collectionTag, tagsForChanges } from "@usegraft/sdk-core";
+import { tagsFor, tagsForChanges } from "@usegraft/sdk-core";
 
-// tag a cached read
-cacheTag(...tagsFor(branch, "pages", "home"));
-
-// after a compile, invalidate exactly what changed
-const tags = tagsForChanges(branch, changes);
+const pageTags = tagsFor("main", "pages", "home"); // set these when you cache the page
+const staleTags = tagsForChanges("main", {
+  added: [],
+  changed: ["pages/home"],
+  removed: [],
+  unchanged: 11,
+}); // clear these
 ```
 
-`tagsForChanges` takes the `ChangeSet` a compile returns, so a run that touched one document invalidates one document.
+## Where it fits
+
+Graft is split into small packages, so your app installs only the parts it uses. This is the smallest way to read content, and the database driver is an optional extra that comes with `@usegraft/db`.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-core/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-core/CHANGELOG.md)

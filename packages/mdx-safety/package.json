@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/mdx-safety",
   "version": "1.0.0-beta.13",
-  "description": "Refuse executable MDX before it is stored or rendered. MDX is code, and rendering evaluates it on the server.",
+  "description": "MDX safety for Graft CMS: refuses MDX that can run code before it is stored or rendered.",
   "keywords": [
     "agent",
     "ai",
@@ -15,7 +15,7 @@
     "security",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/mdx-safety",
   "license": "MIT",
   "repository": {
     "type": "git",

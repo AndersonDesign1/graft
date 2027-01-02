@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/core",
   "version": "1.0.0-beta.13",
-  "description": "Schema and typed functions as owned code: defineCollection, field, defineFunction.",
+  "description": "The schema and typed functions of Graft, the open-source CMS for agents and humans: defineCollection, field and defineFunction.",
   "keywords": [
     "agent",
     "ai",
@@ -15,7 +15,7 @@
     "typescript",
     "zod"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/schema",
   "license": "MIT",
   "repository": {
     "type": "git",

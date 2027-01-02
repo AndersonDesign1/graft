@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/auth",
   "version": "1.0.0-beta.13",
-  "description": "Turn a request into a scoped actor by verifying bearer JWTs against trusted OIDC issuers. Graft verifies identity, it does not mint it.",
+  "description": "Authentication for Graft CMS: verify JWTs from your OpenID Connect provider and turn each request into an actor with scopes. Graft verifies identity, it does not mint it.",
   "keywords": [
     "agent",
     "ai",
@@ -16,7 +16,7 @@
     "scopes",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/auth",
   "license": "MIT",
   "repository": {
     "type": "git",

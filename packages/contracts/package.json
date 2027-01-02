@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/contracts",
   "version": "1.0.0-beta.13",
-  "description": "Shared error codes and introspection schemas: the vocabulary every Graft package speaks.",
+  "description": "Shared error codes and introspection schemas for the Graft CMS packages.",
   "keywords": [
     "agent",
     "ai",
@@ -14,7 +14,7 @@
     "schemas",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/errors",
   "license": "MIT",
   "repository": {
     "type": "git",

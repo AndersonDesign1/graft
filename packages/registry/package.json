@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/registry",
   "version": "1.0.0-beta.13",
-  "description": "The shadcn-style registry behind `graft add`. Primitives are copied into your repository, not imported from ours.",
+  "description": "The registry behind `graft add` in Graft CMS: comments, commerce, SEO fields and content blocks, copied into your repository as code you own.",
   "keywords": [
     "agent",
     "ai",
@@ -15,7 +15,7 @@
     "shadcn",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/owned-primitives",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -1,42 +1,40 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-next
 
-> Next.js adapter for the App Router and the Pages Router: typed content reads, cache-tag invalidation, and real MDX rendering.
+**Add a CMS to your Next.js app and keep what you chose Next.js for: pages that arrive with their content already in the HTML, ready for search engines and quick to cache.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, so your pages read it directly instead of calling another company's API. It works with both the App Router and the Pages Router. Your team edits in a browser, and AI agents edit over MCP.
 
-## Install
+[Documentation](https://graft.page/docs/next) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## What you get
+
+- **Both routers.** Read content in Server Components on the App Router, or in `getStaticProps` and `getServerSideProps` on the Pages Router.
+- **Content in the HTML.** Pages render on the server or at build time, so search engines and visitors get the words straight away.
+- **One read per document.** On the App Router, a layout and a page that ask for the same page share one read.
+- **Markdown with your components.** `MdxBody` renders on the server and sends no MDX parser to the browser.
+- **Refresh only what changed.** On Postgres, Graft can refresh the pages whose content changed and leave the rest cached.
+- **Types from your schema.** A misspelled field is an error when you build, and not a blank space on your site.
+
+## Set up
 
 ```bash
-npm i @usegraft/sdk-next
+npm i @usegraft/sdk-next @usegraft/core @usegraft/db
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-## Read content
+You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 
-`createGraft` wraps the read client with `React.cache` where React has it, so repeated reads of the same document within one render are deduped. Server-only: it holds a database handle. Use it in Server Components, route handlers, `getStaticProps` and `getServerSideProps`.
+## Show a page
 
 ```ts
 // lib/graft.ts
-import { createDb } from "@usegraft/db";
-import { createGraft } from "@usegraft/sdk-next";
-import { collections } from "@/graft.config";
-
-export const graft = createGraft({ db: createDb(process.env.DATABASE_URL!).db, collections });
-```
-
-```ts
-// in a Server Component
-const page = await graft.getDocument("pages", "home");
-const posts = await graft.listContent("posts", { limit: 10 });
-```
-
-Return types come from your `defineCollection` schemas, so a renamed field is a build error rather than a runtime `undefined`.
-
-### With no database
-
-Pass `index` instead of `db` and the same surface reads the SQLite artifact `graft compile` writes. Nothing else has to be running.
-
-```ts
 import { openStaticIndex } from "@usegraft/db";
+import { createGraft } from "@usegraft/sdk-next";
+import { collections } from "../graft.config";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
@@ -44,54 +42,82 @@ export const graft = createGraft({
 });
 ```
 
-## Render MDX bodies
-
 ```tsx
+// app/[slug]/page.tsx
 import { MdxBody } from "@usegraft/sdk-next";
-import { mdxComponents } from "@/components/mdx-components";
+import { notFound } from "next/navigation";
+import { graft } from "../../lib/graft";
 
-<MdxBody source={page.body} components={mdxComponents} />;
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const page = await graft.getDocument("pages", slug);
+  if (!page) notFound();
+
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MdxBody source={page.body} />
+    </article>
+  );
+}
 ```
 
-`MdxBody` defaults to `trust: "restricted"`, which refuses `{…}` expressions, `import`, `export` and spread attributes. A restricted body is rendered from a tree of plain data and is never compiled or run, so on a Studio hosted for writers, "can author a page" does not mean "can execute code on the render host". Only `trust: "full"` compiles the body and runs it on the server.
-
-Pass `trust="full"` only when every author of the repository has commit access, and set `export const mdxTrust = "full"` in `graft.config.ts` to match. The two have to agree.
-
-## Invalidate only what changed
-
-```ts
-import { revalidateContent, updateContent } from "@usegraft/sdk-next";
-
-// in your own route handler, called with a compile's change list
-revalidateContent(branch, changes);
-
-// in a Server Action, for read-your-own-writes (Next.js 16 only)
-updateContent(branch, changes);
-```
-
-Both turn a compile's `ChangeSet` into the exact `revalidateTag` / `updateTag` calls that refresh the changed pages, and no others. A no-op unless your reads were tagged, but always safe to call. On Next.js 16, tag reads with `'use cache'` and `cacheTag`. On Next.js 14 and 15, wrap them in `unstable_cache` with `tags: tagsFor(...)`. The Pages Router refreshes by path instead, with `res.revalidate`. `updateContent` needs Next.js 16 and throws on older versions. Use `revalidateContent` there.
-
-## Use the Pages Router
-
-Read in `getStaticProps`, prepare the body there with `prepareMdx`, and render the tree with `MdxContent` from `@usegraft/sdk-next/mdx`, which carries no server code and evaluates nothing:
+On the Pages Router, keep `lib/graft.ts` and read the page in `getStaticProps`:
 
 ```tsx
-import { prepareMdx } from "@usegraft/sdk-next";
+// pages/[slug].tsx
+import { prepareMdx, type MdxTree } from "@usegraft/sdk-next";
 import { MdxContent } from "@usegraft/sdk-next/mdx";
+import type { GetStaticPaths, GetStaticProps } from "next";
+import { graft } from "../lib/graft";
 
-// in getStaticProps
-const body = prepareMdx(page.body);
+type Props = { title: string; body: MdxTree };
 
-// in the page
-<MdxContent tree={body} />;
+export const getStaticPaths: GetStaticPaths = async () => {
+  const pages = await graft.listContent("pages");
+  return { paths: pages.map(({ slug }) => ({ params: { slug } })), fallback: "blocking" };
+};
+
+export const getStaticProps: GetStaticProps<Props, { slug: string }> = async ({ params }) => {
+  const page = await graft.getDocument("pages", params?.slug ?? "");
+  if (!page) return { notFound: true };
+  return { props: { title: page.data.title, body: prepareMdx(page.body) } };
+};
+
+export default function Page({ title, body }: Props) {
+  return (
+    <article>
+      <h1>{title}</h1>
+      <MdxContent tree={body} />
+    </article>
+  );
+}
 ```
 
-## Supported versions
+Run `npx graft dev -- next dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-Next.js 15 and 16, with the App Router or the Pages Router, on React 18.2 or 19. CI builds and serves a real app on each major, with an App Router and a Pages Router page. 15.5.24 and 16.3.3 are the first releases with fixes for the critical Next.js advisories published in 2026, and `withGraft` warns when your app runs a release without them.
+The body can use the components you pass in `components`, and it can't run code. By default, Graft refuses `{expressions}`, `import` and `export` in content, and removes unsafe addresses such as `javascript:` while keeping the text around them. So a writer or an agent can add a page without being able to run anything on your server. If everyone who edits the content also has commit access, you can [turn that off](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust).
 
-Next.js 14 is not supported. It no longer gets security fixes, and its last release, 14.2.35, has two critical remote code execution advisories that will not be fixed on 14. The adapter still runs on 14.2, and the [Next.js guide](https://graft.page/docs/next#run-graft-on-nextjs-14) shows how, for a project that has to adopt Graft before it can upgrade. CI does not test it.
+## What it runs on
+
+Next.js 15 and 16, with the App Router or the [Pages Router](https://graft.page/docs/next#use-the-pages-router), on React 18.2 or 19. Use 15.5.24, 16.3.3 or later, which have the fixes for the critical Next.js security advisories of 2026.
+
+## Add forms and agents
+
+When visitors need to send you data, or an agent needs to edit the live site, move to Postgres and serve both from the same app. The [guide](https://graft.page/docs/next#serve-functions-and-mcp-from-your-app) has the routes.
+
+## Start a new site instead
+
+One command makes a Next.js site with sample content and Studio, the browser editor, already set up:
+
+```bash
+npm create graft@latest my-site -- --framework next
+```
+
+## Where it fits
+
+Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-next/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-next/CHANGELOG.md)
