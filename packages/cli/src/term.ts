@@ -19,6 +19,16 @@ export function useColor(env: NodeJS.ProcessEnv, isTTY: boolean | undefined): bo
 }
 
 /**
+ * Whether the terminal draws block characters as solid blocks. The Linux
+ * console's font lacks most of them, and so do the fonts of the old Windows
+ * console, which sets neither variable that newer terminals there do.
+ */
+export function drawsBlocks(env: NodeJS.ProcessEnv, platform = process.platform): boolean {
+  if (env.TERM === "linux") return false;
+  return platform !== "win32" || isSet(env.WT_SESSION) || isSet(env.TERM_PROGRAM);
+}
+
+/**
  * Whether questions are off: --no-input, or GRAFT_PROMPT_DISABLED for every
  * command at once. A command still asks only on a terminal; when it cannot
  * ask, it says which flag answers the question instead.

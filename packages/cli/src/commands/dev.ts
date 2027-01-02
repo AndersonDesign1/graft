@@ -209,7 +209,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
     timer = setTimeout(() => void runCompile(), DEBOUNCE_MS);
   };
 
-  if (look.on) console.log(`\n  ${look.mark} ${look.strong("graft dev")}\n`);
+  if (look.on) console.log(`\n  ${look.strong("graft dev")}\n`);
   await runCompile();
 
   // In a database-sourced project the files are a checkout: an edit to one
