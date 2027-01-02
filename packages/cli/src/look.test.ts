@@ -85,7 +85,10 @@ describe("flow", () => {
 
 describe("withPlainLook", () => {
   it("turns color off for what --json leaves on stderr", async () => {
-    const inside = await withPlainLook(async () => lookFor({ isTTY: true }, {}));
+    const inside = await withPlainLook(async () => {
+      await new Promise((done) => setImmediate(done));
+      return lookFor({ isTTY: true }, {});
+    });
     expect(inside).toBe(PLAIN);
     expect(lookFor({ isTTY: true }, {})).toBe(COLOR);
   });
@@ -172,6 +175,9 @@ describe("showCompile", () => {
   it("shows a file name that holds an escape sequence without obeying it", () => {
     const [line = ""] = changeLines(COLOR, result(["docs/\u001b[2Jgone"]).changes);
     expect(line).toContain("docs/\uFFFD[2Jgone");
+    expect(changeLines(COLOR, result(["docs/two\n\tlines"]).changes)[0]).toContain(
+      "docs/two lines",
+    );
     const check = {
       documents: 1,
       problems: [
