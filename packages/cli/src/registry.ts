@@ -140,6 +140,11 @@ const FORCE_SYNC: FlagSpec = {
   type: "boolean",
   summary: "Settle a conflict: pull takes the published version, push publishes yours",
 };
+const NO_INSTALL: FlagSpec = {
+  name: "no-install",
+  type: "boolean",
+  summary: "Write the files and print the install commands instead of running them",
+};
 const ONLY: FlagSpec = {
   name: "only",
   type: "string",
@@ -290,10 +295,12 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ["init"],
     group: "start",
-    summary: "Add Graft to a folder: graft.config.ts, content/ and llms.txt",
+    summary: "Add Graft to a project: its packages, graft.config.ts, content/ and agent setup",
     description: [
-      "Scaffold a Graft project in dir (default: here). The static engine is the",
-      "default: no database and no environment variables.",
+      "Add Graft to the project in dir (default: here). It writes the schema and a sample",
+      "page, adds the Graft packages package.json is missing, and sets up coding agents as",
+      "`graft agents` does. The static engine is the default: no database and no",
+      "environment variables.",
     ],
     args: [{ name: "dir" }],
     flags: [
@@ -307,7 +314,28 @@ export const COMMANDS: readonly CommandSpec[] = [
         type: "boolean",
         summary: "Postgres engine: operational data, typed functions, database branching",
       },
+      NO_INSTALL,
+      {
+        name: "no-agents",
+        type: "boolean",
+        summary: "Leave out AGENTS.md, CLAUDE.md and the MCP configs",
+      },
     ],
+    json: true,
+    database: "never",
+  },
+  {
+    path: ["agents"],
+    group: "start",
+    summary: "Set up coding agents in this project: the CLI, the MCP server and AGENTS.md",
+    description: [
+      "Set up this project for coding agents, as a new site already is: the CLI as a dev",
+      "dependency, its MCP server for Claude Code, Cursor, VS Code and Codex, and a block in",
+      "AGENTS.md that points at the docs installed with the packages. It adds to the files",
+      "you have and never replaces what is in them. Run it again after an upgrade to bring",
+      "the block up to date.",
+    ],
+    flags: [NO_INSTALL],
     json: true,
     database: "never",
   },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SITE_FRAMEWORKS, type Framework } from "../registry";
+import { AGENT_RULES, newAgentFiles } from "../agents";
 import { scaffoldFiles, type ScaffoldOptions } from "./scaffold";
 
 const base: ScaffoldOptions = {
@@ -67,6 +68,19 @@ describe("AGENTS.md", () => {
       ];
       expect(live, framework).toContain("a publish in Studio shows on the next page load");
       expect(live, framework).not.toContain("recompiles");
+    }
+  });
+});
+
+describe("a new site's agent setup", () => {
+  it("is there in every framework: the block, and the MCP server for each agent", () => {
+    for (const framework of [...SITE_FRAMEWORKS.map((site) => site.name), "none"] as const) {
+      const files = scaffoldFiles({ ...base, framework });
+      expect(files["AGENTS.md"], framework).toContain(AGENT_RULES);
+      expect(files, framework).toMatchObject(newAgentFiles());
+      expect(JSON.parse(files["package.json"] ?? "{}").devDependencies, framework).toHaveProperty(
+        "@usegraft/cli",
+      );
     }
   });
 });

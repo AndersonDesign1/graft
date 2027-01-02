@@ -80,6 +80,13 @@ export interface SetupStatusInput {
  */
 const FOR_LATER = new Set(["studio-secret"]);
 
+/**
+ * Checks for something a project can do without, such as coding agents. A
+ * warning shows how to set it up, and is never `next` or a reason to say the
+ * site is not ready to go online.
+ */
+const OPTIONAL = new Set(["agents"]);
+
 const MIN_POSTGRES = 130000;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -102,6 +109,14 @@ function hasContentFiles(dir: string): boolean {
     if (entry.isFile() && /\.mdx?$/.test(entry.name)) return true;
   }
   return false;
+}
+
+/** Whether AGENTS.md or CLAUDE.md has the block `graft agents` writes. */
+function hasAgentRules(projectDir: string): boolean {
+  return ["AGENTS.md", "CLAUDE.md"].some((name) => {
+    const path = join(projectDir, name);
+    return existsSync(path) && readFileSync(path, "utf8").includes("BEGIN:graft-agent-rules");
+  });
 }
 
 export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus> {
@@ -342,6 +357,25 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
     }
   }
 
+  // ---- coding agents --------------------------------------------------------
+  add(
+    hasAgentRules(input.projectDir)
+      ? {
+          id: "agents",
+          state: "pass",
+          title: "Coding agents",
+          detail: "AGENTS.md points them at the installed docs.",
+        }
+      : {
+          id: "agents",
+          state: "warn",
+          title: "Coding agents",
+          detail:
+            "Not set up. If you use one, `graft agents` connects the MCP server and points it at the installed docs.",
+          fix: "Run `graft agents`.",
+        },
+  );
+
   return {
     ready: !checks.some((check) => check.state === "fail"),
     checks,
@@ -351,12 +385,20 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
 
 /**
  * The one thing to do now: the first failure's fix, else the first warning's.
- * A check about putting the site online is not the next thing to do here.
+ * A check about putting the site online, or about something optional, is not
+ * the next thing to do here.
  */
 export function nextStep(checks: readonly SetupCheck[]): string | null {
   const failing = checks.find((check) => check.state === "fail");
-  const warning = checks.find((check) => check.state === "warn" && !FOR_LATER.has(check.id));
+  const warning = checks.find(
+    (check) => check.state === "warn" && !FOR_LATER.has(check.id) && !OPTIONAL.has(check.id),
+  );
   return failing?.fix ?? warning?.fix ?? null;
+}
+
+/** Whether a warning is about putting the site online, which is when it starts to matter. */
+export function warnsForLater(status: SetupStatus): boolean {
+  return status.checks.some((check) => check.state === "warn" && !OPTIONAL.has(check.id));
 }
 
 /** The checklist as lines for a terminal. */
@@ -366,7 +408,7 @@ export function formatSetupStatus(status: SetupStatus): string {
     (check) => `${mark[check.state]} ${check.title}: ${check.detail}`,
   );
   lines.push("");
-  const later = status.checks.some((check) => check.state === "warn");
+  const later = warnsForLater(status);
   lines.push(
     status.next
       ? `Next: ${status.next}`

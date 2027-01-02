@@ -3,7 +3,7 @@
  * one next step. MCP `setup_status` answers the same, so a coding agent and
  * the person it is helping read the same thing.
  */
-import type { SetupStatus } from "@usegraft/compiler";
+import { setupStatus, warnsForLater, type SetupStatus } from "@usegraft/compiler/static";
 import { findConfig, loadConfig, loadProjectEnv } from "../config";
 import { flow, pad, type Look } from "../look";
 
@@ -21,7 +21,7 @@ export function showDoctor(look: Look, status: SetupStatus): string {
     );
     return `  ${sign[check.state]} ${pad(check.title, width)}${detail.trimStart()}`;
   });
-  const later = status.checks.some((check) => check.state === "warn");
+  const later = warnsForLater(status);
   const next = status.next
     ? flow(look, status.next, "        ").trimStart()
     : flow(
@@ -37,7 +37,6 @@ export function showDoctor(look: Look, status: SetupStatus): string {
 export async function doctorCommand(options: { cwd: string }): Promise<SetupStatus> {
   loadProjectEnv(options.cwd);
   const config = await loadConfig(findConfig(options.cwd));
-  const { setupStatus } = await import("@usegraft/compiler/static");
   const url = process.env.DATABASE_URL;
   const postgres = config.index.driver === "postgres";
   const handle = postgres && url ? (await import("@usegraft/db")).createDb(url) : undefined;

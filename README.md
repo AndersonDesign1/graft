@@ -81,9 +81,13 @@ reads your real schema through `describe_schema` instead of guessing at it, and
 every error it can hit carries a `fix` it can act on.
 
 ```jsonc
-// .mcp.json
-{ "mcpServers": { "graft": { "command": "npx", "args": ["-y", "@usegraft/cli@latest", "mcp"] } } }
+// .mcp.json, which `npx graft agents` writes
+{ "mcpServers": { "graft": { "command": "npx", "args": ["--no", "graft", "mcp"] } } }
 ```
+
+A new site has this from the start, for Claude Code, Cursor, VS Code and Codex,
+with an `AGENTS.md` that points agents at the docs inside each installed
+package. `npx graft agents` adds the same to a project you already have.
 
 The agent surface is not a subset of the human one. It reads and writes
 content, uploads assets, browses and installs registry primitives, runs typed

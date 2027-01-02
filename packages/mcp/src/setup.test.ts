@@ -49,6 +49,7 @@ describe("setup_status", () => {
       ["database", "pass"],
       ["content", "pass"],
       ["index", "fail"],
+      ["agents", "warn"],
     ]);
   });
 

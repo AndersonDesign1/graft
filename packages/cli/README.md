@@ -38,7 +38,8 @@ export const index = "postgres";
 | Command                   | What it does                                                                            |
 | ------------------------- | --------------------------------------------------------------------------------------- |
 | `graft create`            | Make a new site with a template, sample content, Studio and a website in your framework |
-| `graft init`              | Add Graft to a folder: graft.config.ts, content/ and llms.txt                           |
+| `graft init`              | Add Graft to a project: its packages, graft.config.ts, content/ and agent setup         |
+| `graft agents`            | Set up coding agents in this project: the CLI, the MCP server and AGENTS.md             |
 | `graft import v0-cms`     | Turn a v0 CMS project into a Graft project: schema, content and llms.txt                |
 | `graft doctor`            | Check the setup and print the one thing to do next                                      |
 | `graft add`               | Copy a ready-made primitive and its dependencies into graft/; alone, list them          |

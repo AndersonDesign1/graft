@@ -1,13 +1,15 @@
 /**
  * The files `graft create` writes: the schema and example content from a
- * template, an AGENTS.md for whoever opens the folder next, and, unless the
- * framework is "none", a small site that lists and renders every collection.
+ * template, an AGENTS.md and MCP config for the agent that opens the folder
+ * next, and, unless the framework is "none", a small site that lists and
+ * renders every collection.
  *
  * Pure: it returns paths and contents, and the command writes them. That is
  * what lets the tests check every template compiles without a disk or a
  * network.
  */
 import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
+import { AGENT_RULES, newAgentFiles } from "../agents";
 import type { Framework } from "../registry";
 import { templateFor, type TemplateName } from "./templates";
 
@@ -165,8 +167,8 @@ function agentsMd(options: ScaffoldOptions): string {
   return `# Working on this site
 
 This site uses Graft: content is MDX checked against one schema in
-\`graft.config.ts\`. Read the setup guide for agents before you change
-anything: https://graft.page/start.md
+\`graft.config.ts\`. Setting it up for someone who doesn't code? The guide for
+that is \`node_modules/@usegraft/cli/docs/start.md\`.
 
 ## Where things are
 
@@ -183,9 +185,10 @@ ${siteLine(options.framework)}
 
 ## Rules
 
-- Every Graft error has a \`fix\`. Do what it says, then try again.
 - Never put a password, a database URL or a secret in a file you commit. They live in \`.env\`.
 - ${online ? "Publishing makes a change live immediately. Ask the owner before publishing for them." : "Commit content changes with git, like code."}
+
+${AGENT_RULES}
 `;
 }
 
@@ -1720,6 +1723,7 @@ export function scaffoldFiles(options: ScaffoldOptions): Record<string, string> 
     "graft/index.ts": barrelSource([]),
     [`graft/${COLLECTIONS_BARREL_FILE}`]: collectionsBarrelSource([]),
     "AGENTS.md": agentsMd(options),
+    ...newAgentFiles(),
     ".gitignore": gitignore(options),
     "package.json": packageJson(options),
   };

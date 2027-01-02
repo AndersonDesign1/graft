@@ -148,6 +148,7 @@ describe("setupStatus, static index", () => {
       ["database", "pass"],
       ["content", "warn"],
       ["index", "fail"],
+      ["agents", "warn"],
     ]);
     expect(status).toMatchObject({ ready: false, next: "Run `graft compile`." });
   });
@@ -159,7 +160,30 @@ describe("setupStatus, static index", () => {
       ["database", "pass"],
       ["content", "pass"],
       ["index", "pass"],
+      ["agents", "warn"],
     ]);
+  });
+});
+
+describe("setupStatus, coding agents", () => {
+  it("says how to set them up without making it the next step", async () => {
+    const status = await run(project({ content: true, index: true }));
+    expect(status.checks.find((c) => c.id === "agents")).toMatchObject({
+      state: "warn",
+      fix: "Run `graft agents`.",
+    });
+    expect(status.next).toBeNull();
+    // The line about going online is for other warnings.
+    expect(formatSetupStatus(status)).toContain("Everything is set up.");
+  });
+
+  it("passes once AGENTS.md or CLAUDE.md has the block", async () => {
+    for (const name of ["AGENTS.md", "CLAUDE.md"]) {
+      const dir = project({ content: true, index: true });
+      writeFileSync(join(dir, name), "# Mine\n\n<!-- BEGIN:graft-agent-rules -->\n");
+      const status = await run(dir);
+      expect(status.checks.find((c) => c.id === "agents")?.state).toBe("pass");
+    }
   });
 });
 
@@ -216,6 +240,7 @@ describe("setupStatus, Postgres index", () => {
       ["database", "fail"],
       ["content", "pass"],
       ["studio-secret", "warn"],
+      ["agents", "warn"],
     ]);
     expect(status.next).toContain("DATABASE_URL");
   });
@@ -231,9 +256,12 @@ describe("setupStatus, Postgres index", () => {
       ["content", "pass"],
       ["index", "pass"],
       ["studio", "pass"],
+      ["agents", "warn"],
     ]);
     expect(status.checks[0]?.detail).toBe("Connected to Postgres 16.");
-    expect(status.checks.at(-1)?.detail).toBe("2 people have a Studio account.");
+    expect(status.checks.find((c) => c.id === "studio")?.detail).toBe(
+      "2 people have a Studio account.",
+    );
   });
 
   it("makes the owner account the next step once the secret is set", async () => {
