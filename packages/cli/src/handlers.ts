@@ -219,11 +219,21 @@ const handlers = {
     for (const line of lines) console.log(line);
     const packages = await addMissing(ctx, result.projectDir, result.missing);
     for (const step of packages.toRun) say(step);
+    if (result.outdated) {
+      say(
+        `${look.warn} The Graft packages installed here don't have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading`,
+      );
+    }
     if (lines.length > 0) {
       console.log("Restart your agent in that folder, and allow the graft MCP server if it asks.");
     }
     return {
-      data: { projectDir: result.projectDir, files: result.files, packages: packages.added },
+      data: {
+        projectDir: result.projectDir,
+        files: result.files,
+        packages: packages.added,
+        outdated: result.outdated,
+      },
     };
   },
 

@@ -213,6 +213,28 @@ function write(folder) {
   console.error(`Wrote ${Object.keys(files).length} docs pages to packages/${folder}/docs`);
 }
 
+/**
+ * Links in packages' docs that no package has a page for. `all` holds each
+ * package folder's files by name.
+ */
+export function brokenLinks(all) {
+  const found = [];
+  for (const [folder, files] of all) {
+    for (const [name, text] of Object.entries(files)) {
+      const prose = componentsToMarkdown(text).replace(/```[\s\S]*?```/g, "");
+      for (const [, target] of prose.matchAll(/\]\((\.[^)#\s]+)(?:#[^)]*)?\)/g)) {
+        const [, other, file] = /^\.\.\/\.\.\/([^/]+)\/docs\/(.+)$/.exec(target) ?? [];
+        const held = other ? all.get(other) : files;
+        const page = other ? file : target.slice(2);
+        if (!held || !Object.hasOwn(held, page)) {
+          found.push(`packages/${folder}/docs/${name} links to ${target}, which nothing ships.`);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 /** What is wrong with the plan, as sentences that say what to change. */
 export function problems() {
   const found = [];
@@ -242,19 +264,7 @@ export function problems() {
       );
     }
   }
-  for (const [folder, files] of all) {
-    for (const [name, text] of Object.entries(files)) {
-      const prose = componentsToMarkdown(text).replace(/```[\s\S]*?```/g, "");
-      for (const [, target] of prose.matchAll(/\]\((\.[^)#\s]+)(?:#[^)]*)?\)/g)) {
-        const [, other, file] = /^\.\.\/\.\.\/([^/]+)\/docs\/(.+)$/.exec(target) ?? [];
-        const held = other ? all.get(other) : files;
-        if (!held || !(file ?? target.slice(2) in held)) {
-          found.push(`packages/${folder}/docs/${name} links to ${target}, which nothing ships.`);
-        }
-      }
-    }
-  }
-  return found;
+  return [...found, ...brokenLinks(all)];
 }
 
 if (process.argv.includes("--check")) {

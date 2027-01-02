@@ -19,10 +19,12 @@ same tools:
 ## Connect an agent on your machine
 
 A new site is set up for agents already: `npm create graft` and `graft init`
-both do it. In a project that had Graft before, run one command:
+both do it. In a project that had Graft before,
+[upgrade its packages](/docs/upgrading#upgrade-your-packages), then run one
+command:
 
 ```sh
-npx graft agents
+npx @usegraft/cli@latest agents
 ```
 
 It adds to the files you have and never replaces what is in them. Run it twice

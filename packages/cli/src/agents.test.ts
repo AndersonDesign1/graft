@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AGENT_RULES, agentLines, newAgentFiles, setUpAgents } from "./agents";
+import { agentsCommand } from "./commands/agents";
 
 let root: string;
 let dir: string;
@@ -192,5 +193,21 @@ describe("links out of the project", () => {
     expect(readFileSync(join(shared, "AGENTS.md"), "utf8")).toBe("# Everyone's\n");
     expect(existsSync(join(shared, "mcp.json"))).toBe(false);
     expect(existsSync(join(shared, "missing.json"))).toBe(false);
+  });
+});
+
+describe("graft agents", () => {
+  it("says when the installed packages are from before they carried docs", () => {
+    write("graft.config.ts", "");
+    write("package.json", '{"devDependencies":{"@usegraft/cli":"1.0.0"}}');
+    // Nothing installed yet: there is nothing to call old.
+    expect(agentsCommand({ cwd: dir }).outdated).toBe(false);
+    write("node_modules/@usegraft/cli/package.json", '{"name":"@usegraft/cli"}');
+    expect(agentsCommand({ cwd: dir }).outdated).toBe(true);
+    write("node_modules/@usegraft/cli/docs/index.md", "");
+    expect(agentsCommand({ cwd: dir })).toMatchObject({
+      outdated: false,
+      missing: { dependencies: [], devDependencies: [] },
+    });
   });
 });
