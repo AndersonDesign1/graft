@@ -13,7 +13,7 @@ On Nuxt 4.6 or newer, use [`@usegraft/sdk-nuxt`](https://www.npmjs.com/package/@
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-nitro @usegraft/core @usegraft/core/db
+npm i @usegraft/sdk-nitro @usegraft/core
 npm i -D @usegraft/cli
 npx graft init      # adds graft.config.ts and a sample page
 npx graft compile   # checks the content and builds the index
@@ -25,7 +25,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // server/utils/graft.ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
@@ -84,7 +84,7 @@ import { useGraft } from "../../utils/graft";
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. This one has no Markdown parser, which keeps it small, so add [`@usegraft/core/mdx`](https://www.npmjs.com/package/@usegraft/core/mdx) if you render MDX.
+Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. To render MDX, prepare it with `prepareMdx` from `@usegraft/core/mdx/prepare`, which you already have.
 
 ---
 

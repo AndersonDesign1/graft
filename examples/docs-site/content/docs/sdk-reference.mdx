@@ -51,9 +51,9 @@ Unknown collection names are compile-time errors when you pass your
 
 Every framework package accepts `db` directly, as above. `createClient` in
 `@usegraft/core/client` does not: it takes an `index`. For Postgres without a
-framework, use `createDbClient` from `@usegraft/core/client/db`. Keeping the
-database code on its own entry point means a browser install never pulls in a
-Postgres driver.
+framework, add `drizzle-orm` to your project and use `createDbClient` from
+`@usegraft/core/client/db`. The database code has its own entry point, so a
+browser bundle never contains a Postgres driver.
 
 Pass `index` instead of `db` to read a static SQLite artifact or a remote
 `graft serve` through `createContentApiReader`. The SDK surface does not
@@ -161,6 +161,5 @@ never refreshes `main`.
   `@usegraft/core/client` tag contract onto HTTP: stamp `tagsFor(...)` into a CDN
   header and purge `tagsForChanges(...)` at the CDN when content changes.
 - **`sdk-react` has no cache and no `db` option,** by design. See above.
-- **Next.js apps that mount the MCP route need `withGraft(nextConfig)`.** It keeps
-  `@usegraft/mcp/registry` out of the server bundle, because that package reads its
-  files from disk at runtime.
+- **Next.js apps wrap their config with `withGraft(nextConfig)`.** It warns when
+  the installed Next.js is not supported or has known security advisories.

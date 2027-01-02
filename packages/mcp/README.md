@@ -49,7 +49,7 @@ Then ask for what you want: "Add a pricing page", or "Update the tagline on ever
 Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This example uses Postgres. Without a database, pass `staticIndexPath` in place of `db`. Agents can then write only where the server can change its own files, which most serverless hosts don't allow.
 
 ```bash
-npm i @usegraft/mcp @usegraft/core/auth @usegraft/core/db
+npm i @usegraft/mcp @usegraft/core
 ```
 
 ```ts
@@ -73,7 +73,7 @@ If your app caches pages, also pass `onContentChange`, so a page refreshes when 
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. This one comes with the CLI, so an agent on your machine needs nothing more. Add it to your app only when agents should reach your deployed site.
+This package comes with the CLI, so an agent on your machine needs nothing more. Add it to your app only when agents should reach your deployed site.
 
 ---
 

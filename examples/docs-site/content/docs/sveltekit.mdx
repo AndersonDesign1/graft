@@ -32,7 +32,7 @@ collection and each entry, and MDX bodies rendered with `<MdxContent>`.
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-sveltekit @usegraft/core/db
+pnpm add @usegraft/sdk-sveltekit @usegraft/core
 ```
 
 </Tab>
@@ -40,7 +40,7 @@ pnpm add @usegraft/sdk-sveltekit @usegraft/core/db
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-sveltekit @usegraft/core/db
+npm i @usegraft/sdk-sveltekit @usegraft/core
 ```
 
 </Tab>
@@ -48,7 +48,7 @@ npm i @usegraft/sdk-sveltekit @usegraft/core/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-sveltekit @usegraft/core/db
+bun add @usegraft/sdk-sveltekit @usegraft/core
 ```
 
 </Tab>
@@ -90,7 +90,7 @@ export const graft = createGraft({ db, collections });
 Static index instead of Postgres:
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
@@ -196,10 +196,10 @@ was created with `createGraft({ db, collections, mdxTrust })` and `mdxTrust` is
 
 ## Serve functions and MCP from your app
 
-This step is optional: it needs the Postgres engine and three more packages:
+This step is optional: it needs the Postgres engine and one more package:
 
 ```sh
-npm i @usegraft/core @usegraft/core/auth @usegraft/mcp
+npm i @usegraft/mcp
 ```
 
 <CodeBlock title="src/routes/api/fn/[name]/+server.ts">

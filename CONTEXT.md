@@ -92,7 +92,7 @@ Distinct from an authorization scope; when both could be meant, say
 **Registry item** — an owned primitive (`comments`, `commerce`,
 `scoped-access`). `graft add` **copies** its files into the project, shadcn-style
 — so a project owns and edits its copy. The duplication between
-`packages/registry/registry/*/graft/` and `examples/landing-page/graft/` is that
+`packages/mcp/registry/*/graft/` and `examples/landing-page/graft/` is that
 model being demonstrated, not something to deduplicate. `check:registry-drift`
 asserts the copies still match, because the real hazard is a fix reaching one
 and not the other.

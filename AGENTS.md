@@ -40,7 +40,7 @@ Skills live in `.agents/skills/` (`.claude/skills` links to it).
 - Each package ships its docs pages, written by `prepack` from
   `examples/docs-site/content/docs`. A new package or framework guide goes in the
   lists in `scripts/package-docs.mjs`.
-- `packages/registry/registry/*/graft/` and `examples/*/graft/` are copies on
+- `packages/mcp/registry/*/graft/` and `examples/*/graft/` are copies on
   purpose. Change both; `pnpm check:registry-drift` checks them.
 
 ## Never

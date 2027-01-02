@@ -35,7 +35,7 @@ rendered with `<MdxContent>`. Its `npm start` serves the build on Node with
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-tanstack-start @usegraft/core/db
+pnpm add @usegraft/sdk-tanstack-start @usegraft/core
 ```
 
 </Tab>
@@ -43,7 +43,7 @@ pnpm add @usegraft/sdk-tanstack-start @usegraft/core/db
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-tanstack-start @usegraft/core/db
+npm i @usegraft/sdk-tanstack-start @usegraft/core
 ```
 
 </Tab>
@@ -51,7 +51,7 @@ npm i @usegraft/sdk-tanstack-start @usegraft/core/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-tanstack-start @usegraft/core/db
+bun add @usegraft/sdk-tanstack-start @usegraft/core
 ```
 
 </Tab>
@@ -79,7 +79,7 @@ export const graft = createGraft({ db, collections });
 Static index instead of Postgres:
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
@@ -187,10 +187,10 @@ other source, and the rest of the body renders: a link keeps its text. Pass `tru
 
 ## Serve functions and MCP from your app
 
-This step is optional: it needs the Postgres engine and three more packages:
+This step is optional: it needs the Postgres engine and one more package:
 
 ```sh
-npm i @usegraft/core @usegraft/core/auth @usegraft/mcp
+npm i @usegraft/mcp
 ```
 
 Copy these mounts as written. The server-route factory name has moved across

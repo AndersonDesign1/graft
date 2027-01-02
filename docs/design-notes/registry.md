@@ -43,7 +43,7 @@ drops it into _any_ project.
 
 ## The manifest (a registry item)
 
-Each item is a directory under `packages/registry/registry/<name>/` with a
+Each item is a directory under `packages/mcp/registry/<name>/` with a
 `registry.item.json` manifest + the source files it ships. Manifest shape (validated by a
 Zod schema in `@usegraft/mcp/registry`, so a malformed item is a `REGISTRY_ITEM_INVALID`, never a
 half-written project):

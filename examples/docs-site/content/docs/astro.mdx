@@ -34,7 +34,7 @@ Astro 7 needs Node.js 22.23.4 or newer.
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-astro @usegraft/core/db
+pnpm add @usegraft/sdk-astro @usegraft/core
 ```
 
 </Tab>
@@ -42,7 +42,7 @@ pnpm add @usegraft/sdk-astro @usegraft/core/db
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-astro @usegraft/core/db
+npm i @usegraft/sdk-astro @usegraft/core
 ```
 
 </Tab>
@@ -50,7 +50,7 @@ npm i @usegraft/sdk-astro @usegraft/core/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-astro @usegraft/core/db
+bun add @usegraft/sdk-astro @usegraft/core
 ```
 
 </Tab>
@@ -67,7 +67,7 @@ endpoints, and middleware. Never from a client island.
 <CodeBlock title="src/lib/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createGraft } from "@usegraft/sdk-astro";
 import { collections } from "../../graft.config";
 
@@ -165,10 +165,10 @@ audit log they write live in the database. The routes below import the `db`
 exported by the Postgres version of `src/lib/graft.ts` above. The static setup
 exports no `db`, so these routes do not work on it.
 
-It also needs three more packages:
+It also needs one more package:
 
 ```sh
-npm i @usegraft/core @usegraft/core/auth @usegraft/mcp
+npm i @usegraft/mcp
 ```
 
 `graftRoute` binds a Graft handler to an Astro endpoint. It takes the handler,

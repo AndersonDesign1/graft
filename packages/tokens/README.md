@@ -29,7 +29,7 @@ The colors named for a job, like these two, have a light and a dark value and fo
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. Nothing in your site needs this one, and it has no dependencies.
+Nothing in your site needs this package, and it has no dependencies.
 
 ---
 

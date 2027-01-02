@@ -90,7 +90,7 @@ Preconditions: `REPO` and `O` from the skill's Launch step, a sandbox from `scri
   `graft pull` then lists it under "changed both here and in the database".
 - **Mirror** without a real repository: serve the in-memory GitHub with a
   script that calls `createGitHubFake().listen(0)` from
-  `packages/compiler/dist/testing.js`, then run
+  `packages/core/dist/compiler/testing.js`, then run
   `$O --db "$URL" env GRAFT_GITHUB_REPO=acme/site GRAFT_GITHUB_TOKEN=test-token GRAFT_GITHUB_API_URL=<printed url> $G mirror`.
   A second run prints "Git already has everything that is published."
 

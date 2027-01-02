@@ -60,7 +60,7 @@ Everything Studio does goes through an HTTP API you can call too. `STUDIO_OPENAP
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. This one comes with the CLI, so your site never includes the editor unless you mount it there yourself.
+This package comes with the CLI, so your site never includes the editor unless you mount it there yourself.
 
 ---
 

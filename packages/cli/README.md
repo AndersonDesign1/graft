@@ -143,7 +143,7 @@ Run `graft <command> --help` for a command's flags, or read the [CLI reference](
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. The CLI is the exception: it brings the compiler, the editor and the MCP server with it. Keep it as a development dependency, and none of that goes into your built site.
+Most projects need three Graft packages: `@usegraft/core`, the package for your framework, and this one. The CLI brings the editor and the MCP server with it. Keep it as a development dependency, and none of that goes into your built site.
 
 ---
 

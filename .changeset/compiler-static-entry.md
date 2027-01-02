@@ -1,7 +1,5 @@
 ---
-"@usegraft/compiler": patch
-"@usegraft/mdx-safety": patch
-"@usegraft/auth": patch
+"@usegraft/core": patch
 ---
 
-`@usegraft/compiler/static` compiles and edits a static project without loading the MDX parser or the Postgres client; the parser loads on the first body that needs a scan. `@usegraft/mdx-safety/light` and `@usegraft/auth/scopes` are the parts of those packages that need no parser and no token library. The root entries export everything they did.
+`@usegraft/core/compiler/static` compiles a static project without the Postgres client. It edits one too, and it loads the MDX parser only on the first body that needs a scan. `@usegraft/core/mdx/light` and `@usegraft/core/auth/scopes` are the parts of those two that need no parser and no token library. `@usegraft/core/compiler`, `/mdx` and `/auth` export everything they did.

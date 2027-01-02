@@ -111,7 +111,7 @@ npm create graft@latest my-site -- --framework nuxt
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
+Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. Sign-in, file storage and the database client are already in `@usegraft/core`, and your app loads only what you use.
 
 ---
 

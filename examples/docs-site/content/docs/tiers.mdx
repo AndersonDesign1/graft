@@ -103,7 +103,7 @@ Your app opens the file and reads from it:
 <CodeBlock title="lib/graft.ts" note="static engine">
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createClient } from "@usegraft/core/client";
 import { collections } from "../graft.config";
 
@@ -199,8 +199,9 @@ export const graft = createGraft({
 
 </CodeBlock>
 
-Without a framework, use `createDbClient` from `@usegraft/core/client/db` in the
-same way.
+Without a framework, run `npm i drizzle-orm`, which the framework packages bring
+for you, then use `createDbClient` from `@usegraft/core/client/db` in the same
+way.
 
 ## Moving back to static
 

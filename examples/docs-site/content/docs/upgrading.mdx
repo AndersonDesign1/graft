@@ -20,7 +20,7 @@ naming every `@usegraft/*` package your project already uses and no others.
 For a Next.js project on Postgres, that might be:
 
 ```sh
-npm i @usegraft/core @usegraft/db @usegraft/sdk-next
+npm i @usegraft/core @usegraft/sdk-next
 npm i -D @usegraft/cli
 ```
 
@@ -37,6 +37,44 @@ site has from the start.
   Upgrade every @usegraft package in this project to the latest version,
   following https://graft.page/docs/upgrading.md. Run graft compile and fix
   anything it reports.
+</AgentPrompt>
+
+## 1.0.0-beta.15
+
+**Ten packages moved into `@usegraft/core` and `@usegraft/mcp`.** The names you
+import changed, and nothing else about them did: the functions, options and
+types are the same.
+
+| Before | After |
+| --- | --- |
+| `@usegraft/db`, `@usegraft/db/static` | `@usegraft/core/db`, `@usegraft/core/db/static` |
+| `@usegraft/sdk-core`, `@usegraft/sdk-core/db` | `@usegraft/core/client`, `@usegraft/core/client/db` |
+| `@usegraft/auth`, `@usegraft/auth/scopes` | `@usegraft/core/auth`, `@usegraft/core/auth/scopes` |
+| `@usegraft/assets`, `@usegraft/assets/local` | `@usegraft/core/assets`, `@usegraft/core/assets/local` |
+| `@usegraft/content-api` | `@usegraft/core/content-api` |
+| `@usegraft/content-migrations` | `@usegraft/core/migrations` |
+| `@usegraft/mdx-safety` and its subpaths | `@usegraft/core/mdx` and the same subpaths |
+| `@usegraft/compiler` and its subpaths | `@usegraft/core/compiler` and the same subpaths |
+| `@usegraft/contracts` | `@usegraft/core/contracts` |
+| `@usegraft/registry` | `@usegraft/mcp/registry` |
+
+**What to do:** nothing right away. This release also publishes the old names
+one last time, and each one forwards to its new home. They get no later
+versions, so move over when you upgrade:
+
+1. Change the imports in your project, as the table shows. Files that
+   `graft add` copied into `graft/` have them too.
+2. Remove the old names from `package.json`, and add `@usegraft/mcp` if you
+   import from `@usegraft/mcp/registry`.
+3. If you connect to Postgres without a framework package, run
+   `npm i drizzle-orm`. The framework packages, the CLI and the MCP server bring
+   it themselves.
+
+<AgentPrompt>
+  Move this project off the old Graft package names, following the
+  1.0.0-beta.15 section of https://graft.page/docs/upgrading.md. Change the
+  imports, remove the old packages from package.json, install, and run graft
+  compile and the type check.
 </AgentPrompt>
 
 ## 1.0.0-beta.14

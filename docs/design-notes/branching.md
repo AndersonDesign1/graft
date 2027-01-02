@@ -68,7 +68,7 @@ Per-branch schema with `CREATE TABLE (LIKE … INCLUDING ALL)` + `INSERT … SEL
 # Phase 4 hand-off — the branch-handle abstraction (decided 2026-07-06)
 
 Phase 3 is closed; the schema is already branch-ready (every operational table carries
-`branch_id` default `'main'` + uuid keys; see `packages/db/src/schema.ts`). What is **not**
+`branch_id` default `'main'` + uuid keys; see `packages/core/src/db/schema.ts`). What is **not**
 built: a branch registry, ancestor-chain overlay resolution, and per-branch endpoint
 routing. Today every read/write scopes by **exact match** (`eq(branch_id, $branch)`), which
 is correct for `main` but is _not_ copy-on-write — a fresh branch would see zero rows, not

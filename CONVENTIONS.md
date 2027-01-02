@@ -198,6 +198,13 @@ the canary tag. Run it locally with `pnpm check:canary-snapshot`.
 
 ## Adding a package
 
+Most new code belongs in a package that exists. Every package is one more name to
+install, keep on the same version and publish, so a part that several packages
+share is an import path of `@usegraft/core`, like `@usegraft/core/auth`: a folder
+in `packages/core/src/`, an entry in its `tsup.config.ts` and one in its
+`exports`. Give a part its own package only when people install it by itself, or
+when it brings a heavy dependency the rest must not carry, as Studio does.
+
 1. Create `packages/<name>/` with `package.json` (`@usegraft/<name>`), `tsconfig.json`, `src/index.ts`.
 2. Copy the build/test/typecheck/lint scripts from an existing package.
 3. Give it its docs pages in `scripts/package-docs.mjs`, with `"docs"` in `files` and the
@@ -221,5 +228,5 @@ the canary tag. Run it locally with `pnpm check:canary-snapshot`.
    from then on.
 
 Skipping 5 and 6 is what left `npm i @usegraft/cli` broken after the `0.2.0`
-release: 15 packages published, `@usegraft/core/mdx` did not, and five of the
+release: 15 packages published, `@usegraft/mdx-safety` did not, and five of the
 15 depended on it.

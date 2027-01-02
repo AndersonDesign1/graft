@@ -78,7 +78,7 @@ Your server prepares the body with `prepareMdx` from `@usegraft/sdk-vue/server`,
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. This one never installs a database driver.
+This is the only Graft package your browser app imports. It brings `@usegraft/core` with it, and your bundle gets the small part that reads content over HTTP. No database code is in it.
 
 ---
 

@@ -4,8 +4,8 @@
 
 This is its last version. It forwards to the new home, so a project that still imports it keeps working. To move over, install `@usegraft/core`, change the import, and remove this package.
 
-| Before | After |
-| --- | --- |
+| Before                | After                      |
+| --------------------- | -------------------------- |
 | `@usegraft/contracts` | `@usegraft/core/contracts` |
 
 [Graft CMS](https://graft.page) is an open-source CMS that lives in your own project.

@@ -40,7 +40,7 @@ npx @usegraft/cli@latest compile   # writes .graft/index.db
 ```
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createClient } from "@usegraft/core/client";
 import { collections } from "./graft.config";
 
@@ -130,7 +130,7 @@ functions).
 | [`@usegraft/sdk-nitro`](packages/sdk-nitro)                   | Nitro 3. Typed reads plus `graftHandler` for h3 1 and 2                                   |
 | [`@usegraft/sdk-react`](packages/sdk-react)                   | The browser. Reads over HTTP, plus hooks                                                  |
 | [`@usegraft/sdk-vue`](packages/sdk-vue)                       | Vue. Reads over HTTP, composables, and MDX rendering                                      |
-| [`@usegraft/core/client`](packages/sdk-core)                     | Anything else. The typed client the others wrap                                           |
+| [`@usegraft/core/client`](packages/core/src/client)           | Anything else. The typed client the others wrap                                           |
 
 To start a new site in one of these instead, run
 `npm create graft@latest my-site -- --framework <name>` with `next`, `nuxt`,
@@ -139,7 +139,7 @@ To start a new site in one of these instead, run
 Every adapter is typed structurally, so none of them depends on the framework it
 adapts. The exception is `sdk-nuxt`, which is a Nuxt module and builds on
 `@nuxt/kit`. `sdk-react` and `sdk-vue` are the ones that do not read a database: they read a
-[`@usegraft/core/content-api`](packages/content-api) endpoint over HTTP, because a
+[`@usegraft/core/content-api`](packages/core/src/content-api) endpoint over HTTP, because a
 Postgres handle in a browser bundle is a database URL in a browser bundle.
 
 ## Telemetry
@@ -151,32 +151,42 @@ and your OIDC issuer.
 
 ## Packages
 
-| Package                        | Purpose                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------- |
-| `@usegraft/core`               | Schema (`defineCollection`), typed functions, access, the function runtime   |
-| `@usegraft/core/compiler`           | Validate authored MDX and project it into the index                          |
-| `@usegraft/core/db`                 | Postgres client, migrations, the static SQLite index, copy-on-write branches |
-| `@usegraft/core/contracts`          | Error codes and introspection schemas every package shares                   |
-| `@usegraft/core/client`           | Framework-agnostic typed read client and the cache-tag contract              |
-| `@usegraft/core/content-api`        | Read-only HTTP transport for the authored-content index                      |
-| `@usegraft/sdk-next`           | Next.js adapter                                                              |
-| `@usegraft/sdk-astro`          | Astro adapter                                                                |
-| `@usegraft/sdk-sveltekit`      | SvelteKit adapter                                                            |
-| `@usegraft/sdk-tanstack-start` | TanStack Start adapter                                                       |
-| `@usegraft/sdk-react-router`   | React Router 7 and 8 adapter, framework mode                                 |
-| `@usegraft/sdk-nuxt`           | Nuxt module, for Nuxt 4.6+ and Nuxt 5                                        |
-| `@usegraft/sdk-nitro`          | Nitro adapter, for Nitro 3 and Nuxt apps that mount their own routes         |
-| `@usegraft/sdk-react`          | Browser client and hooks over the content API                                |
-| `@usegraft/sdk-vue`            | Vue client, composables and MDX rendering over the content API               |
-| `@usegraft/cli`                | The `graft` command                                                          |
-| `@usegraft/mcp`                | The agent surface: content, functions, introspection                         |
-| `@usegraft/studio`             | The optional editing UI and approval queue                                   |
-| `@usegraft/mcp/registry`           | The registry behind `graft add`                                              |
-| `@usegraft/core/auth`               | OIDC verification, actor resolution, scope checks                            |
-| `@usegraft/core/assets`             | S3-compatible storage and agent upload primitives                            |
+A project installs three: `@usegraft/core`, the package for its framework, and
+the CLI as a development dependency.
+
+| Package                        | Purpose                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `@usegraft/core`               | Schema, typed functions, reads, the database, sign-in, files and MDX checks    |
+| `@usegraft/cli`                | The `graft` command                                                            |
+| `@usegraft/mcp`                | The agent surface: content, functions, introspection, and what `graft add` has |
+| `@usegraft/studio`             | The optional editing UI and approval queue                                     |
+| `@usegraft/sdk-next`           | Next.js adapter                                                                |
+| `@usegraft/sdk-astro`          | Astro adapter                                                                  |
+| `@usegraft/sdk-sveltekit`      | SvelteKit adapter                                                              |
+| `@usegraft/sdk-tanstack-start` | TanStack Start adapter                                                         |
+| `@usegraft/sdk-react-router`   | React Router 7 and 8 adapter, framework mode                                   |
+| `@usegraft/sdk-nuxt`           | Nuxt module, for Nuxt 4.6+ and Nuxt 5                                          |
+| `@usegraft/sdk-nitro`          | Nitro adapter, for Nitro 3 and Nuxt apps that mount their own routes           |
+| `@usegraft/sdk-react`          | Browser client and hooks over the content API                                  |
+| `@usegraft/sdk-vue`            | Vue client, composables and MDX rendering over the content API                 |
+| `@usegraft/tokens`             | The design tokens the Studio and examples share                                |
+| `create-graft`                 | What `npm create graft` runs                                                   |
+
+`@usegraft/core` holds several parts, each with its own import path. Your app
+loads only the ones it imports.
+
+| Import path                  | Purpose                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `@usegraft/core`             | Schema (`defineCollection`), typed functions, access, the function runtime   |
+| `@usegraft/core/client`      | Framework-agnostic typed read client and the cache-tag contract              |
+| `@usegraft/core/db`          | Postgres client, migrations, the static SQLite index, copy-on-write branches |
+| `@usegraft/core/auth`        | OIDC verification, actor resolution, scope checks                            |
+| `@usegraft/core/assets`      | S3-compatible storage and agent upload primitives                            |
+| `@usegraft/core/content-api` | Read-only HTTP transport for the authored-content index                      |
+| `@usegraft/core/compiler`    | Validate authored MDX and project it into the index                          |
 | `@usegraft/core/mdx`         | Refuses executable constructs in authored MDX                                |
-| `@usegraft/core/migrations` | Codemod-style transforms for authored content                                |
-| `@usegraft/tokens`             | The design tokens the Studio and examples share                              |
+| `@usegraft/core/migrations`  | Codemod-style transforms for authored content                                |
+| `@usegraft/core/contracts`   | Error codes and introspection schemas every package shares                   |
 
 ## Self-host
 

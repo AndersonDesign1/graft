@@ -17,7 +17,7 @@ Pages arrive with their content already in the HTML, and your database never rea
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-react-router @usegraft/core @usegraft/core/db
+npm i @usegraft/sdk-react-router @usegraft/core
 npm i -D @usegraft/cli
 npx graft init      # adds graft.config.ts and a sample page
 npx graft compile   # checks the content and builds the index
@@ -29,7 +29,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // app/lib/graft.server.ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createGraft } from "@usegraft/sdk-react-router";
 import { collections } from "../../graft.config";
 
@@ -84,7 +84,7 @@ npm create graft@latest my-site -- --framework react-router
 
 ## Where it fits
 
-Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
+Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. Sign-in, file storage and the database client are already in `@usegraft/core`, and your app loads only what you import. MCP is a separate package, because only a site that agents edit needs it.
 
 ---
 

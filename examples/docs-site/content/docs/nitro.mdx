@@ -42,7 +42,7 @@ with compiled content. If you do not have those yet, run through
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-nitro @usegraft/core/db
+pnpm add @usegraft/sdk-nitro @usegraft/core
 ```
 
 </Tab>
@@ -50,7 +50,7 @@ pnpm add @usegraft/sdk-nitro @usegraft/core/db
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-nitro @usegraft/core/db
+npm i @usegraft/sdk-nitro @usegraft/core
 ```
 
 </Tab>
@@ -58,7 +58,7 @@ npm i @usegraft/sdk-nitro @usegraft/core/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-nitro @usegraft/core/db
+bun add @usegraft/sdk-nitro @usegraft/core
 ```
 
 </Tab>
@@ -74,7 +74,7 @@ In a standalone Nitro app, put the same file in your server's `utils/`.
 <CodeBlock title="server/utils/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/db/static";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
@@ -153,10 +153,10 @@ field is a build error in the server route rather than `undefined` at runtime.
 
 ## Serve functions and MCP from your app
 
-This step is optional. It needs the Postgres engine and three more packages:
+This step is optional. It needs the Postgres engine and one more package:
 
 ```sh
-npm i @usegraft/core @usegraft/core/auth @usegraft/mcp
+npm i @usegraft/mcp
 ```
 
 Both routes identify callers the same way, so put the resolver in one file:
