@@ -170,13 +170,15 @@ const handlers = {
     }
     for (const line of agentLines(result.agents, look)) console.log(line);
 
-    const { missingPackages } = await import("./packages");
+    const { installedCliProblem, missingPackages } = await import("./packages");
     const packages = await addMissing(
       ctx,
       result.projectDir,
       missingPackages(result.projectDir, { runtime: true }),
       "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
     );
+    const problem = packages.toRun.length === 0 && installedCliProblem(result.projectDir);
+    if (problem) say(`${look.warn} ${problem}`);
     const steps = [
       ...packages.toRun,
       ...(result.driver === "static" ? [] : ["Put DATABASE_URL=postgres://… in .env"]),
@@ -225,11 +227,10 @@ const handlers = {
       "@usegraft/cli as a dev dependency",
     );
     for (const step of packages.toRun) say(step);
-    if (result.outdated) {
-      say(
-        `${look.warn} The Graft packages installed here don't have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading`,
-      );
-    }
+    const { installedCli, installedCliProblem } = await import("./packages");
+    // With a command left to run above, the CLI not being here is no news.
+    const problem = packages.toRun.length === 0 && installedCliProblem(result.projectDir);
+    if (problem) say(`${look.warn} ${problem}`);
     if (lines.length > 0 || packages.added.length > 0) {
       console.log("Restart your agent in that folder, and allow the graft MCP server if it asks.");
     }
@@ -238,7 +239,7 @@ const handlers = {
         projectDir: result.projectDir,
         files: result.files,
         packages: packages.added,
-        outdated: result.outdated,
+        cli: installedCli(result.projectDir),
       },
     };
   },

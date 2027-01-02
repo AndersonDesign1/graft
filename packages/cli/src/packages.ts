@@ -97,6 +97,43 @@ export function missingPackages(
   };
 }
 
+/**
+ * How a project's own CLI is installed, which is what an agent runs and reads:
+ * "ready", "outdated" (from before packages carried their docs), "missing", or
+ * "pnp" (Yarn Plug'n'Play, which has no node_modules for either).
+ */
+export type InstalledCli = "ready" | "outdated" | "missing" | "pnp";
+
+/**
+ * It looks in node_modules here and in each folder above, for a workspace, and
+ * not with `require.resolve`: pnpm sets NODE_PATH, which would find the CLI
+ * that is running when the project has none.
+ */
+export function installedCli(projectDir: string): InstalledCli {
+  for (let dir = resolve(projectDir); ; dir = dirname(dir)) {
+    const cli = join(dir, "node_modules", "@usegraft", "cli");
+    if (existsSync(join(cli, "package.json"))) {
+      return existsSync(join(cli, "docs", "index.md")) ? "ready" : "outdated";
+    }
+    if (existsSync(join(dir, ".pnp.cjs"))) return "pnp";
+    if (dir === dirname(dir)) return "missing";
+  }
+}
+
+/** What stops an agent from using the installed CLI and its docs, and what to do; undefined when nothing does. */
+export function installedCliProblem(projectDir: string): string | undefined {
+  switch (installedCli(projectDir)) {
+    case "ready":
+      return undefined;
+    case "outdated":
+      return "The Graft packages installed here don't have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading";
+    case "missing":
+      return `The Graft CLI isn't installed here yet, and your agent needs it to start the MCP server and read the docs. Run \`${projectPackageManager(projectDir)} install\`.`;
+    case "pnp":
+      return "Yarn Plug'n'Play has no node_modules folder, so your agent can't start the MCP server or read the installed docs. Put `nodeLinker: node-modules` in .yarnrc.yml, then run `yarn install`.";
+  }
+}
+
 /** The commands that add the missing packages at this CLI's version, in order. */
 export function addCommands(
   projectDir: string,

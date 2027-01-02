@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   addCommands,
   addPackages,
+  installedCli,
+  installedCliProblem,
   missingPackages,
   projectPackageManager,
   type MissingPackages,
@@ -129,5 +131,33 @@ describe("adding packages", () => {
     expect(fix).toContain(`npm install -D @usegraft/cli@${VERSION}`);
     // A bare `npx graft` can be an unrelated package while ours is not installed.
     expect(fix).toContain("npx @usegraft/cli doctor");
+  });
+});
+
+describe("the installed CLI, which agents run and read", () => {
+  const put = (path: string, text = ""): void => {
+    mkdirSync(join(dir, path, ".."), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+
+  it("is missing, then outdated without its docs, then ready", () => {
+    writeFileSync(join(dir, "pnpm-lock.yaml"), "");
+    expect(installedCli(dir)).toBe("missing");
+    expect(installedCliProblem(dir)).toContain("`pnpm install`");
+    put("node_modules/@usegraft/cli/package.json", "{}");
+    expect(installedCli(dir)).toBe("outdated");
+    expect(installedCliProblem(dir)).toContain("/docs/upgrading");
+    put("node_modules/@usegraft/cli/docs/index.md");
+    expect(installedCli(dir)).toBe("ready");
+    expect(installedCliProblem(dir)).toBeUndefined();
+    // A package inside the workspace uses the one above it.
+    mkdirSync(join(dir, "apps", "web"), { recursive: true });
+    expect(installedCli(join(dir, "apps", "web"))).toBe("ready");
+  });
+
+  it("says what Yarn Plug'n'Play needs, which has no node_modules", () => {
+    put(".pnp.cjs");
+    expect(installedCli(dir)).toBe("pnp");
+    expect(installedCliProblem(dir)).toContain("nodeLinker: node-modules");
   });
 });

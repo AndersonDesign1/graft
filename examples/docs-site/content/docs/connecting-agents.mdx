@@ -72,7 +72,8 @@ content, and `explain_error` turns any failure into a next step.
 
 ### Set it up by hand
 
-Most other clients read an `mcpServers` map. Add Graft to it:
+Most other clients read an `mcpServers` map, as Claude Code and Cursor do. Add
+Graft to it:
 
 <CodeBlock title="Your client's MCP config">
 
@@ -89,9 +90,41 @@ Most other clients read an `mcpServers` map. Add Graft to it:
 
 </CodeBlock>
 
+VS Code calls the map `servers`:
+
+<CodeBlock title=".vscode/mcp.json">
+
+```json
+{
+  "servers": {
+    "graft": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--no", "graft", "mcp"]
+    }
+  }
+}
+```
+
+</CodeBlock>
+
+Codex reads TOML:
+
+<CodeBlock title=".codex/config.toml">
+
+```toml
+[mcp_servers.graft]
+command = "npx"
+args = ["--no", "graft", "mcp"]
+```
+
+</CodeBlock>
+
 `--no` tells `npx` to run the CLI installed in your project, or stop. Without
 it, a project that has not been installed yet fetches an unrelated npm package
-named `graft`. If the agent can't connect, run `npm install` first.
+named `graft`. If the agent can't connect, run `npm install` first. Yarn
+Plug'n'Play has no `node_modules` folder for `npx` or the docs, so set
+`nodeLinker: node-modules` in `.yarnrc.yml` there.
 
 ### Docs that match your version
 
