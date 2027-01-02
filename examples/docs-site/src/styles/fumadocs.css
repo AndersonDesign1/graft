@@ -1772,3 +1772,151 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
     transition: none;
   }
 }
+
+/* ---- Changelog --------------------------------------------------------------
+   One row per change: a title to scan, the packages it touched at the right
+   edge, and the detail behind it. Rows carry no rules or boxes, so the only
+   line on the page is the one that opens a release. */
+#nd-page .prose:has(.change) h3 {
+  margin-block: var(--space-8) var(--space-2);
+}
+
+/* When a release shipped and how much is in it: metadata, under its version. */
+#nd-page .prose:has(.change) h2 + p {
+  margin-block: calc(-1 * var(--space-2)) var(--space-3);
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+.change[hidden] {
+  display: none;
+}
+
+.change > summary {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  list-style: none;
+}
+
+.change > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .change > summary:hover {
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
+  }
+}
+
+.change-chevron {
+  align-self: start;
+  margin-block-start: 0.3125rem;
+  color: var(--ink-faint);
+}
+
+.change[open] .change-chevron {
+  rotate: 90deg;
+}
+
+#nd-page .prose .change h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  scroll-margin-block-start: 6rem;
+}
+
+.change-packages {
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+/* The detail starts under the title, not under the chevron. */
+.change-detail {
+  padding-block: var(--space-1) var(--space-6);
+  padding-inline-start: var(--space-6);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.change-detail > :first-child {
+  margin-block-start: 0;
+}
+
+#nd-page .prose .change-source {
+  margin-block: var(--space-4) 0;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+.change-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-6) 0;
+  font-size: var(--text-sm);
+}
+
+.change-filter[hidden] {
+  display: none;
+}
+
+.change-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.change-filter :is(select, button) {
+  min-height: 2.5rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.change-filter select {
+  background: var(--paper);
+}
+
+@media (hover: hover) {
+  .change-filter :is(select, button):hover {
+    background: var(--paper-sunken);
+  }
+}
+
+@media (pointer: coarse) {
+  .change-filter :is(select, button) {
+    min-height: 2.75rem;
+  }
+}
+
+.change-filter-status {
+  color: var(--ink-faint);
+  font-size: var(--type-meta);
+}
+
+/* No room for two columns on a phone: the packages go under the title. */
+@media (max-width: 40rem) {
+  .change > summary {
+    grid-template-columns: 1rem minmax(0, 1fr);
+  }
+
+  .change-packages {
+    grid-column: 2;
+  }
+}

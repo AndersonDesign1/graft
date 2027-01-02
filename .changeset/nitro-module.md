@@ -5,7 +5,7 @@
 "@usegraft/registry": minor
 ---
 
-Run Graft as its own server on any host Nitro 3 builds for: AWS Lambda, AWS Amplify, Bun, Deno, Node.js, Vercel, Netlify, Azure Static Web Apps and Cloudflare. Add the module to `nitro.config.ts`, beside `graft.config.ts`:
+Run Graft as its own server on any host Nitro 3 builds for. That includes AWS Lambda, AWS Amplify, Bun, Deno, Node.js, Vercel, Netlify, Azure Static Web Apps and Cloudflare. Add the module to `nitro.config.ts`, beside `graft.config.ts`:
 
 ```ts
 import { graft } from "@usegraft/cli/nitro";
