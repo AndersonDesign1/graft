@@ -1,6 +1,6 @@
 # The registry & `graft add` (Phase 5 design)
 
-Hand-off from the Phase 5 kickoff to the real `@usegraft/registry` + `graft add`
+Hand-off from the Phase 5 kickoff to the real `@usegraft/mcp/registry` + `graft add`
 implementation. Locks the item format, the registry source, and — the load-bearing
 call — **how an added primitive wires itself into a project**.
 
@@ -45,7 +45,7 @@ drops it into _any_ project.
 
 Each item is a directory under `packages/registry/registry/<name>/` with a
 `registry.item.json` manifest + the source files it ships. Manifest shape (validated by a
-Zod schema in `@usegraft/registry`, so a malformed item is a `REGISTRY_ITEM_INVALID`, never a
+Zod schema in `@usegraft/mcp/registry`, so a malformed item is a `REGISTRY_ITEM_INVALID`, never a
 half-written project):
 
 ```jsonc
@@ -87,7 +87,7 @@ access rules at once. Prove the mechanism against a bundle and `block`/`field` a
 
 ## Registry source — local-first
 
-Phase 5's registry is **bundled inside `@usegraft/registry`** (`registry/<name>/…`), read from
+Phase 5's registry is **bundled inside `@usegraft/mcp/registry`** (`registry/<name>/…`), read from
 disk (or from the built package). No network. The manifest already carries everything a
 remote registry would serve as JSON, so "point `graft add` at a URL" is a later, additive
 change — not a rewrite. Governance (PRD): Tier-1 primitives + the Tier-2 commerce foundation
@@ -151,7 +151,7 @@ Resolve → plan → write:
 files in a git-tracked tree — reversible, so the `REGISTRY_FILE_EXISTS` guard + `--dry-run`
 are enough. Keeping the common path a single no-flag command matters for agents.
 
-## Error codes (new, in `@usegraft/contracts`)
+## Error codes (new, in `@usegraft/core/contracts`)
 
 - `REGISTRY_ITEM_NOT_FOUND` — unknown item name; fix lists what's available.
 - `REGISTRY_ITEM_INVALID` — malformed manifest **or** `graftVersion` mismatch; fix names the
@@ -190,7 +190,7 @@ bundles on the same rails.
 ## Build sequence
 
 - **P5.0** — this note (lock the format + wiring). ✅
-- **P5.1** — `@usegraft/registry` + `graft add` + comments/scoped-access. ✅
+- **P5.1** — `@usegraft/mcp/registry` + `graft add` + comments/scoped-access. ✅
 - **P5.2** — real MDX (`MdxBody` + generated mdx-components map) · `field.object` /
   `field.array` · Tier-1 `seo` / `callout` / `faq` · Tier-2 `commerce`. ✅ **Phase 5 closed.**
 - **P6+** — MCP `list_registry` / `describe_item`; remote registry; cold-agent CI (P6.1

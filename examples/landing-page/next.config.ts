@@ -10,7 +10,7 @@ try {
   /* no root .env — rely on the ambient environment */
 }
 
-// withGraft keeps @usegraft/registry server-external (it reads its bundled
+// withGraft keeps @usegraft/mcp/registry server-external (it reads its bundled
 // primitives from disk at runtime) plus any future Graft bundler requirements.
 const nextConfig: NextConfig = withGraft({});
 

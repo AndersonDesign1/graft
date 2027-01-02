@@ -1,4 +1,4 @@
-import { listItems } from "@usegraft/registry";
+import { listItems } from "@usegraft/mcp/registry";
 import { defineConfig } from "tsup";
 
 /**

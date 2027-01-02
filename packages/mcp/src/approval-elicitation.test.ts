@@ -6,7 +6,7 @@
  * client that declares the elicitation capability, against a fake approvals
  * store that records exactly what the real one is asked to do.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -85,7 +85,7 @@ async function connectThatFailsElicitation() {
 const APPROVAL_ID = "11111111-1111-1111-1111-111111111111";
 const DECIDER = { kind: "human", id: "operator@example.com" };
 
-/** Stands in for @usegraft/db's decideApproval, recording what it was asked. */
+/** Stands in for @usegraft/core/db's decideApproval, recording what it was asked. */
 function fakeDb(behaviour: { decided?: boolean; throws?: GraftError } = {}) {
   const decisions: Array<{ id: string; decision: string; decider: unknown }> = [];
   const db = {

@@ -14,9 +14,9 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GraftError } from "@usegraft/contracts";
-import { openStaticIndex } from "@usegraft/db";
-import { createClient } from "@usegraft/sdk-core";
+import { GraftError } from "@usegraft/core/contracts";
+import { openStaticIndex } from "@usegraft/core/db";
+import { createClient } from "@usegraft/core/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { compileCommand } from "./commands/compile";
 import { initCommand } from "./commands/init";

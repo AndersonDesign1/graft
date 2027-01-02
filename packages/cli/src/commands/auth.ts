@@ -7,7 +7,7 @@
  * stdin or a prompt that does not echo. No token can decide an approval, so a
  * remote CLI cannot approve its own destructive calls.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { UsageError } from "../args";
 import { terminalSafe } from "../output";
 import {

@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { clientConfigGuard } from "./client-config";
 
 function project(withCollections: boolean, configName = "graft.config.ts") {

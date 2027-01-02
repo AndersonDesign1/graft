@@ -4,8 +4,8 @@
  * refused rather than defaulted, so a typo cannot pick a weaker policy than
  * the one written down. No Nuxt imports, so it is tested on its own.
  */
-import { trustedIssuersFrom, type TrustedIssuer } from "@usegraft/auth";
-import { GraftError } from "@usegraft/contracts";
+import { trustedIssuersFrom, type TrustedIssuer } from "@usegraft/core/auth";
+import { GraftError } from "@usegraft/core/contracts";
 import type { RuntimeSettings } from "./runtime-config";
 
 export { mdxTrustFor, type MdxTrust } from "./mdx-trust";

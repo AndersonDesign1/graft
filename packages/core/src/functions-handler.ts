@@ -24,8 +24,8 @@ import {
   rateIdentity,
   readBodyText,
   type ErrorCode,
-} from "@usegraft/contracts";
-import type { ApprovalStore, AuditStore, Database } from "@usegraft/db";
+} from "./contracts";
+import type { ApprovalStore, AuditStore, Database } from "./db";
 import type { AnyGraftFunction, FunctionActor, RateLimit } from "./function";
 
 export interface FunctionsHandlerOptions {
@@ -36,7 +36,7 @@ export interface FunctionsHandlerOptions {
   /** Branch invocations target. Defaults to "main". */
   branch?: string;
   /**
-   * Resolve the caller from the request — the seam where @usegraft/auth plugs in.
+   * Resolve the caller from the request — the seam where @usegraft/core/auth plugs in.
    * Defaults to `{ kind: "anonymous", scopes: [] }`.
    */
   actor?: (request: Request) => FunctionActor | Promise<FunctionActor>;
@@ -222,10 +222,10 @@ export function createFunctionsHandler(options: FunctionsHandlerOptions): GraftF
     // Loaded only when a store has to be built from the database, so a handler
     // given its stores never loads the Postgres code.
     if (options.audit !== false && auditStore === undefined) {
-      auditStore = options.audit ?? (await import("@usegraft/db")).createDbAuditStore(db);
+      auditStore = options.audit ?? (await import("./db")).createDbAuditStore(db);
     }
     if (approvalStore === undefined) {
-      approvalStore = options.approvals ?? (await import("@usegraft/db")).createDbApprovalStore(db);
+      approvalStore = options.approvals ?? (await import("./db")).createDbApprovalStore(db);
     }
     return { audit: options.audit === false ? undefined : auditStore, approvals: approvalStore };
   };

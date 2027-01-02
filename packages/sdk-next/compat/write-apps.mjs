@@ -42,7 +42,7 @@ for (const [name, v] of Object.entries(majors)) {
     scripts: { smoke: `node ../smoke.mjs --port ${v.port}` },
     dependencies: {
       "@usegraft/core": "workspace:*",
-      "@usegraft/db": "workspace:*",
+      "@usegraft/core/db": "workspace:*",
       "@usegraft/sdk-next": "workspace:*",
       next: v.next,
       react: v.react,

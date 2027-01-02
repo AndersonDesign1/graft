@@ -1,16 +1,16 @@
 /**
  * graft db migrate — bring a Postgres database's schema up to date.
  *
- * The generated SQL ships inside @usegraft/db, so this works for a project
+ * The generated SQL ships inside @usegraft/core/db, so this works for a project
  * installed from npm: no monorepo tooling, no drizzle-kit, no checked-out
  * migrations folder. It is the first command a Postgres-tier project runs.
  *
- * Applies by default (see the reasoning in @usegraft/db's migrate.ts: this is
+ * Applies by default (see the reasoning in @usegraft/core/db's migrate.ts: this is
  * additive, generated, idempotent DDL — the prerequisite for anything working,
  * unlike the content/data migrations `graft migrate` gates behind --apply).
  * `--dry-run` lists what is pending without connecting a migrator.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 
 export interface DbMigrateOptions {
@@ -42,7 +42,7 @@ export async function dbMigrateCommand(options: DbMigrateOptions): Promise<DbMig
   }
 
   const url = requireDatabaseUrl();
-  const { runMigrations } = await import("@usegraft/db");
+  const { runMigrations } = await import("@usegraft/core/db");
   return runMigrations(url, { dryRun: options.dryRun });
 }
 

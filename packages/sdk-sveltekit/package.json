@@ -55,12 +55,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
+    "@usegraft/core": "workspace:*"
   },
   "devDependencies": {
-    "@usegraft/core": "workspace:*",
     "svelte": "5.57.3"
   },
   "peerDependencies": {

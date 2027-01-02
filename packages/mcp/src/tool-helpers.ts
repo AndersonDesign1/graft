@@ -7,13 +7,13 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { parseDocument } from "@usegraft/compiler/static";
+import { parseDocument } from "@usegraft/core/compiler/static";
 import {
   GraftError,
   type ErrorCode,
   type FieldDescriptor,
   type GraftErrorJSON,
-} from "@usegraft/contracts";
+} from "@usegraft/core/contracts";
 import { APPROVAL_HEADER, type AnyCollection, type GraftFunctionsHandler } from "@usegraft/core";
 import type { ApprovalElicitor } from "./approval-elicitation";
 

@@ -9,7 +9,7 @@
  * server runs: a Nuxt server route, or a Vite SSR server.
  *
  * The same `prepareMdx` serves every framework's MdxContent; it lives in
- * `@usegraft/mdx-safety/prepare`.
+ * `@usegraft/core/mdx/prepare`.
  */
 export {
   prepareMdx,
@@ -18,4 +18,4 @@ export {
   type MdxTree,
   type MdxTrust,
   type PrepareMdxOptions,
-} from "@usegraft/mdx-safety/prepare";
+} from "@usegraft/core/mdx/prepare";

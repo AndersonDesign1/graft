@@ -15,7 +15,7 @@ export {
   type MdxPropValue,
   type MdxTree,
   type PrepareMdxOptions,
-} from "@usegraft/mdx-safety/prepare";
+} from "@usegraft/core/mdx/prepare";
 // Re-export the core read + cache-tag surface so apps import one package.
 export {
   createClient,
@@ -34,4 +34,4 @@ export {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";

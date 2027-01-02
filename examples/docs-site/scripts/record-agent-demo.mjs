@@ -65,7 +65,7 @@ if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
 // tables in it, Graft's or anyone else's, is not a throwaway one.
 
 {
-  const { createDb } = await import("@usegraft/db");
+  const { createDb } = await import("@usegraft/core/db");
   const handle = createDb(databaseUrl);
   try {
     const tables = (

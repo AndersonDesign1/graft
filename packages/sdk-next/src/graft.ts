@@ -1,5 +1,5 @@
 /**
- * Next.js adapter over @usegraft/sdk-core, for the App Router and the Pages
+ * Next.js adapter over @usegraft/core/client, for the App Router and the Pages
  * Router, on Next.js 15 and 16. Next.js 14 is not supported, but the two
  * things it needs are kept (the React 18 fallback below and withGraft's
  * experimental externals key), so the Next.js guide can show how to run it.
@@ -23,7 +23,7 @@
  * read through a namespace and feature-detected at call time: a named import
  * of `updateTag` (Next 16 only) is an import of a missing export before 16.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 // With the extension: the Pages Router on Next.js 14 loads this package with
 // Node's own ESM loader, and next has no exports map to resolve "next/cache".
 import * as nextCache from "next/cache.js";
@@ -34,8 +34,8 @@ import {
   type MdxTree,
   type MdxTrust,
   type PrepareMdxOptions,
-} from "@usegraft/mdx-safety/prepare";
-import { createDbClient, type DbClientOptions } from "@usegraft/sdk-core/db";
+} from "@usegraft/core/mdx/prepare";
+import { createDbClient, type DbClientOptions } from "@usegraft/core/client/db";
 import {
   createClient,
   tagsForChanges,
@@ -48,7 +48,7 @@ import {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";
 import { MdxBody, type MdxBodyProps } from "./mdx";
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
@@ -97,7 +97,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
  * Either an index this adapter reads through, or a Postgres handle it builds
  * the reader for. Two shapes rather than one optional field so that neither can
  * be omitted: `createClient` no longer accepts `db`, because taking it there
- * meant every consumer of `@usegraft/sdk-core` — the browser client included —
+ * meant every consumer of `@usegraft/core/client` — the browser client included —
  * carried a Postgres driver in its dependency graph.
  */
 export type GraftOptions<TCollections extends Record<string, AnyCollection>> = (

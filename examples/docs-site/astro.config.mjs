@@ -224,10 +224,10 @@ export default defineConfig({
     // landing + tokens stay hand-written CSS).
     plugins: [tailwindcss()],
     ssr: {
-      // @usegraft/registry reads its bundled primitives from disk at runtime
+      // @usegraft/mcp/registry reads its bundled primitives from disk at runtime
       // (path-form registryRoot()) — never inline it into the SSR bundle.
       // Same reason sdk-next's withGraft sets serverExternalPackages.
-      external: ["@usegraft/registry"],
+      external: ["@usegraft/mcp/registry"],
     },
   },
 });

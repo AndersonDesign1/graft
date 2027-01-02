@@ -6,19 +6,19 @@ afterEach(() => {
 });
 
 describe("withGraft", () => {
-  it("injects @usegraft/registry as a server-external package", () => {
+  it("injects @usegraft/mcp/registry as a server-external package", () => {
     expect(withGraft({}, { nextVersion: "16.3.8" }).serverExternalPackages).toEqual([
-      "@usegraft/registry",
+      "@usegraft/mcp/registry",
     ]);
   });
 
   it("preserves the app's config and existing externals without duplicating", () => {
     const config = withGraft(
-      { reactStrictMode: true, serverExternalPackages: ["sharp", "@usegraft/registry"] },
+      { reactStrictMode: true, serverExternalPackages: ["sharp", "@usegraft/mcp/registry"] },
       { nextVersion: "15.5.27" },
     );
     expect(config.reactStrictMode).toBe(true);
-    expect(config.serverExternalPackages).toEqual(["sharp", "@usegraft/registry"]);
+    expect(config.serverExternalPackages).toEqual(["sharp", "@usegraft/mcp/registry"]);
   });
 
   it("writes Next.js 14's experimental key there, keeping the app's other settings", () => {
@@ -29,7 +29,7 @@ describe("withGraft", () => {
     );
     expect(config).toEqual({
       reactStrictMode: true,
-      experimental: { typedRoutes: true, serverComponentsExternalPackages: ["@usegraft/registry"] },
+      experimental: { typedRoutes: true, serverComponentsExternalPackages: ["@usegraft/mcp/registry"] },
     });
     expect(config).not.toHaveProperty("serverExternalPackages");
   });
@@ -42,7 +42,7 @@ describe("withGraft", () => {
     );
     expect(config).toEqual({
       experimental: { typedRoutes: true },
-      serverExternalPackages: ["sharp", "@usegraft/registry"],
+      serverExternalPackages: ["sharp", "@usegraft/mcp/registry"],
     });
   });
 
@@ -50,7 +50,7 @@ describe("withGraft", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const config = withGraft({ serverExternalPackages: ["sharp"] }, { nextVersion: "14.2.35" });
     expect(config).toEqual({
-      experimental: { serverComponentsExternalPackages: ["sharp", "@usegraft/registry"] },
+      experimental: { serverComponentsExternalPackages: ["sharp", "@usegraft/mcp/registry"] },
     });
   });
 
@@ -66,7 +66,7 @@ describe("withGraft", () => {
 
   it("writes the current key when the version can't be read", () => {
     expect(withGraft({}, { nextVersion: "not-a-version" }).serverExternalPackages).toEqual([
-      "@usegraft/registry",
+      "@usegraft/mcp/registry",
     ]);
   });
 });

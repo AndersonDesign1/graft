@@ -9,9 +9,9 @@
  * has no top-level await, and a failed open is forgotten so the next request
  * tries again.
  */
-import type { ContentIndexReader } from "@usegraft/contracts";
-import { GraftError } from "@usegraft/contracts";
-import { createDb, createDbIndexReader, openStaticIndex, type Database } from "@usegraft/db";
+import type { ContentIndexReader } from "@usegraft/core/contracts";
+import { GraftError } from "@usegraft/core/contracts";
+import { createDb, createDbIndexReader, openStaticIndex, type Database } from "@usegraft/core/db";
 import type { AnyGraftFunction } from "@usegraft/core";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import * as graftConfig from "#graft/config";

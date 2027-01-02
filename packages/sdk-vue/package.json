@@ -59,13 +59,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/content-api": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
+    "@usegraft/core": "workspace:*"
   },
   "devDependencies": {
-    "@usegraft/core": "workspace:*",
     "jsdom": "^25.0.1",
     "vue": "^3.5.44"
   },

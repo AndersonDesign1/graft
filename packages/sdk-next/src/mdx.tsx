@@ -17,14 +17,14 @@
  * `components/mdx-components.ts` map that `graft add` regenerates.
  */
 import { compile, run } from "@mdx-js/mdx";
-import { assertSafeMdx, remarkExportComponentNames, type MdxTrust } from "@usegraft/mdx-safety";
-import { prepareMdx } from "@usegraft/mdx-safety/prepare";
+import { assertSafeMdx, remarkExportComponentNames, type MdxTrust } from "@usegraft/core/mdx";
+import { prepareMdx } from "@usegraft/core/mdx/prepare";
 import { MdxContent, type MdxContentProps } from "@usegraft/sdk-react/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ReactElement } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
-import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/core/mdx/tree";
 import { withStandIns } from "./missing-components";
 
 export type MdxComponents = MDXComponents;

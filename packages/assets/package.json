@@ -1,21 +1,7 @@
 {
   "name": "@usegraft/assets",
   "version": "1.0.0-beta.13",
-  "description": "Asset storage for Graft CMS: save images and files in your site's public folder or an S3-compatible bucket (Cloudflare R2, MinIO, Tigris).",
-  "keywords": [
-    "agent",
-    "ai",
-    "assets",
-    "cms",
-    "graft",
-    "headless-cms",
-    "mcp",
-    "minio",
-    "r2",
-    "s3",
-    "storage",
-    "typescript"
-  ],
+  "description": "Moved to @usegraft/core/assets. This package only forwards to it.",
   "homepage": "https://graft.page/docs/assets",
   "license": "MIT",
   "repository": {
@@ -24,38 +10,32 @@
     "directory": "packages/assets"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./local": {
-      "types": "./dist/local.d.ts",
-      "import": "./dist/local.js"
+      "types": "./local.d.ts",
+      "import": "./local.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/local.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/local.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "aws4fetch": "^1.0.20"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/assets"
   }
 }

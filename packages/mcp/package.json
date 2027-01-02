@@ -51,6 +51,10 @@
     "./local": {
       "types": "./dist/local.d.ts",
       "import": "./dist/local.js"
+    },
+    "./registry": {
+      "types": "./dist/registry.d.ts",
+      "import": "./dist/registry.js"
     }
   },
   "publishConfig": {
@@ -65,19 +69,11 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.31.0",
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/registry": "workspace:*",
     "jose": "^6.2.10",
     "zod": "^4.6.7"
   },
-  "devDependencies": {
-    "@usegraft/auth": "workspace:*"
-  },
+  "devDependencies": {},
   "engines": {
     "node": ">=22.16"
   }

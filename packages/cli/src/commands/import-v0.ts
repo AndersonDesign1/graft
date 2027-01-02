@@ -15,11 +15,11 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { defineCollection, field, type FieldDefinition } from "@usegraft/core";
-import { markdownToMdx } from "@usegraft/mdx-safety";
-import { readFrontmatter, writeFrontmatter } from "@usegraft/mdx-safety/frontmatter";
-import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
+import { markdownToMdx } from "@usegraft/core/mdx";
+import { readFrontmatter, writeFrontmatter } from "@usegraft/core/mdx/frontmatter";
+import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/mcp/registry";
 import { createJiti } from "jiti";
 import { CONFIG_FILENAMES } from "../config";
 import { GITIGNORE_TEMPLATE, llmsTemplate } from "./init";
@@ -855,7 +855,7 @@ async function setProblems(
     } else owner.set(key, doc.to);
     return { collection: doc.collection, slug, data: doc.frontmatter, sourcePath: doc.to };
   });
-  const { findBrokenReferences } = await import("@usegraft/compiler/static");
+  const { findBrokenReferences } = await import("@usegraft/core/compiler/static");
   for (const broken of findBrokenReferences(docs, collections)) {
     problems.push({
       file: broken.sourcePath,

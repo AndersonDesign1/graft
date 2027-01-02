@@ -14,8 +14,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GitHubStore, compileDocuments, tokenAuth } from "@usegraft/compiler";
-import { createGitHubFake } from "@usegraft/compiler/testing";
+import { GitHubStore, compileDocuments, tokenAuth } from "@usegraft/core/compiler";
+import { createGitHubFake } from "@usegraft/core/compiler/testing";
 import { defineCollection, field } from "@usegraft/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -30,8 +30,8 @@ import type {
   WorkspaceDto,
 } from "../editor-types";
 
-vi.mock("@usegraft/compiler", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@usegraft/compiler")>();
+vi.mock("@usegraft/core/compiler", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usegraft/core/compiler")>();
   return {
     ...actual,
     // Projection has its own integration tests; this suite is about which
@@ -45,7 +45,7 @@ vi.mock("@usegraft/compiler", async (importOriginal) => {
   };
 });
 
-const { checkChange, fireDeployHooks } = await import("@usegraft/compiler");
+const { checkChange, fireDeployHooks } = await import("@usegraft/core/compiler");
 
 const { createStudioApiHandler } = await import("../api");
 
@@ -246,8 +246,8 @@ describe("editor API on a local checkout", () => {
   });
 
   it("refuses a deletion other entries point at, and leaves the file", async () => {
-    const { checkRemoval } = await import("@usegraft/compiler");
-    const { GraftError } = await import("@usegraft/contracts");
+    const { checkRemoval } = await import("@usegraft/core/compiler");
+    const { GraftError } = await import("@usegraft/core/contracts");
     vi.mocked(checkRemoval).mockRejectedValueOnce(
       new GraftError({
         code: "CONTENT_REFERENCE_NOT_FOUND",
@@ -376,7 +376,7 @@ describe("editor API on a local checkout", () => {
   });
 
   it("tells the app after a local save, and says so when that fails", async () => {
-    const { compileDocuments } = await import("@usegraft/compiler");
+    const { compileDocuments } = await import("@usegraft/core/compiler");
     vi.mocked(compileDocuments).mockResolvedValueOnce({
       count: 3,
       docs: [],
@@ -529,7 +529,7 @@ describe("editor API on a local checkout", () => {
   });
 
   it("checks a deletion against the save before it, not beside it", async () => {
-    const { checkRemoval } = await import("@usegraft/compiler");
+    const { checkRemoval } = await import("@usegraft/core/compiler");
     const file = join(contentDir, "products", "linen-shirt.mdx");
     const opened = await call<EntryDto>(
       handler,
@@ -570,7 +570,7 @@ describe("editor API on a local checkout", () => {
 
   it("sets one field on many entries as drafts, and reports the ones it can't save", async () => {
     // Whichever compile the save path uses is the mocked one.
-    const compiler: Record<string, unknown> = await import("@usegraft/compiler");
+    const compiler: Record<string, unknown> = await import("@usegraft/core/compiler");
     const projections = () =>
       ["compile", "compileDocuments", "compileStatic"]
         .map((name) => compiler[name])

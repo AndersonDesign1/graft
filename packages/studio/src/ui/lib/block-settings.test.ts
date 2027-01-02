@@ -3,7 +3,7 @@
  * doesn't list, a size with a unit, a size it can't read. Showing any of
  * these as a listed option would say the file holds something it doesn't.
  */
-import type { EditorSetting } from "@usegraft/contracts";
+import type { EditorSetting } from "@usegraft/core/contracts";
 import { describe, expect, it } from "vitest";
 import {
   barLayout,

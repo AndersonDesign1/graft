@@ -1,5 +1,5 @@
 // A real Graft handler mounted with graftRoute: the read-only content API.
-import { createContentApiHandler } from "@usegraft/content-api";
+import { createContentApiHandler } from "@usegraft/core/content-api";
 import { graftRoute } from "@usegraft/sdk-sveltekit";
 import { collections } from "../../../../../../graft.config";
 import { index } from "#lib/server/graft.ts";

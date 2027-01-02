@@ -1,7 +1,7 @@
 import { LucideProvider } from "lucide-react";
 import { Toaster } from "sonner";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { EditorComponentList } from "@usegraft/contracts";
+import type { EditorComponentList } from "@usegraft/core/contracts";
 import type { SiteDto } from "../editor-types";
 import type { ContentTree } from "../types";
 import { BrandMark } from "./components/brand-mark";

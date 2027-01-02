@@ -15,8 +15,8 @@ import {
   disableAccount,
   runMigrations,
   type DbHandle,
-} from "@usegraft/db";
-import { setRequestPeer } from "@usegraft/contracts";
+} from "@usegraft/core/db";
+import { setRequestPeer } from "@usegraft/core/contracts";
 import { SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupCode } from "../accounts";

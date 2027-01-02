@@ -19,9 +19,9 @@ import {
   contentTypeFor,
   defaultKeyFor,
   resolveUploadType,
-} from "@usegraft/assets";
-import { deployHookHostProblem, deployHookUrlProblem, sendDeployHook } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+} from "@usegraft/core/assets";
+import { deployHookHostProblem, deployHookUrlProblem, sendDeployHook } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import { AssetRef } from "@usegraft/core";
 import {
   createAgentToken,
@@ -43,7 +43,7 @@ import {
   type AssetRow,
   type Database,
   type DeployHookRow,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import type { Route, RouteContext } from "../api";
 import { projectRootOf } from "./project-root";
 import { readJson, UPLOAD_BODY_BYTES } from "../body";
@@ -136,7 +136,7 @@ function keyOf(raw: unknown): string {
 
 /* ---- media ------------------------------------------------------------- */
 
-type AssetStore = import("@usegraft/assets/local").AssetStore;
+type AssetStore = import("@usegraft/core/assets/local").AssetStore;
 
 /**
  * Where uploads go. A Studio that saves to the project's files saves images
@@ -145,8 +145,8 @@ type AssetStore = import("@usegraft/assets/local").AssetStore;
  * site, and needs the bucket.
  */
 export async function assetStoreOf(options: RouteContext["options"]): Promise<AssetStore> {
-  const { createStorage, storageConfigFromEnv } = await import("@usegraft/assets");
-  const { assetStoreFor, namesBucket } = await import("@usegraft/assets/local");
+  const { createStorage, storageConfigFromEnv } = await import("@usegraft/core/assets");
+  const { assetStoreFor, namesBucket } = await import("@usegraft/core/assets/local");
   const files = options.store === undefined || options.store.kind === "filesystem";
   if (files && !namesBucket()) return assetStoreFor(projectRootOf(options));
   const config = storageConfigFromEnv();

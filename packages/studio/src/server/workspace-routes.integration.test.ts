@@ -12,9 +12,9 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DatabaseStore } from "@usegraft/compiler";
+import { DatabaseStore } from "@usegraft/core/compiler";
 import { defineCollection, field } from "@usegraft/core";
-import { actorForAgentToken, createDb, runMigrations, type DbHandle } from "@usegraft/db";
+import { actorForAgentToken, createDb, runMigrations, type DbHandle } from "@usegraft/core/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentsDto,
@@ -29,8 +29,8 @@ let storageConfigured = true;
 /** Runs once the bucket has dropped a file, before the library hears of it. */
 let afterDelete: (() => Promise<void>) | undefined;
 
-vi.mock("@usegraft/assets", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@usegraft/assets")>();
+vi.mock("@usegraft/core/assets", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usegraft/core/assets")>();
   return {
     ...actual,
     createStorage: () => {

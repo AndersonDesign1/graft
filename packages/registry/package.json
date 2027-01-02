@@ -1,20 +1,7 @@
 {
   "name": "@usegraft/registry",
   "version": "1.0.0-beta.13",
-  "description": "The registry behind `graft add` in Graft CMS: comments, commerce, SEO fields and content blocks, copied into your repository as code you own.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "codegen",
-    "graft",
-    "headless-cms",
-    "mcp",
-    "primitives",
-    "registry",
-    "shadcn",
-    "typescript"
-  ],
+  "description": "Moved to @usegraft/mcp/registry. This package only forwards to it.",
   "homepage": "https://graft.page/docs/owned-primitives",
   "license": "MIT",
   "repository": {
@@ -23,35 +10,28 @@
     "directory": "packages/registry"
   },
   "files": [
-    "dist",
-    "docs",
-    "registry"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "zod": "^4.6.7"
+    "@usegraft/mcp": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/mcp/registry"
   }
 }

@@ -1,6 +1,6 @@
 import { Command } from "cmdk";
 import { useEffect, useRef, useState } from "react";
-import type { EditorComponentSpec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
 import type { EntryList, EntrySummary } from "../../editor-types";
 import { api, qs } from "../lib/api";
 import { canInsert } from "../lib/editor-insert";

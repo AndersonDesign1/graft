@@ -1,5 +1,5 @@
 /** POST /api/fn/:name: the project's typed functions. Needs the Postgres engine. */
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 import { createFunctionsHandler } from "@usegraft/core";
 import { graftHandler } from "@usegraft/sdk-nitro";
 import { defineEventHandler, useRuntimeConfig } from "nuxt/server";

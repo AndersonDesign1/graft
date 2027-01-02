@@ -10,7 +10,7 @@
  * Lists and panels render in a portal, so the bar, which scrolls inside
  * itself when it runs out of room, never clips them.
  */
-import type { EditorSetting } from "@usegraft/contracts";
+import type { EditorSetting } from "@usegraft/core/contracts";
 import { LucideProvider } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

@@ -5,14 +5,14 @@
  *
  * Includes content tools + list_functions / describe_function / run_function
  * (run_function reuses createFunctionsHandler — same access/audit/approval gates
- * as POST /api/fn/<name>). Callers are identified by the same @usegraft/auth
+ * as POST /api/fn/<name>). Callers are identified by the same @usegraft/core/auth
  * resolver (Better Auth JWTs or GRAFT_DEV_TOKEN). Anonymous callers are refused
  * by default; GRAFT_MCP_ALLOW_ANONYMOUS=1 opts back in for local development
  * only — never set it on a deployed instance. Writes need this process to see
  * the repo checkout (dev / self-host).
  */
 import { resolve } from "node:path";
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraftMcpHandler, type GraftMcpHandler } from "@usegraft/mcp";
 import { collections, functions } from "@/graft.config";
 import { resolveActor } from "@/lib/actor";

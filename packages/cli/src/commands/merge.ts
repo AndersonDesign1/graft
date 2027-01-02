@@ -22,9 +22,9 @@
  * `--apply` is the operator's consent, same contract as `graft migrate`.
  */
 import { basename } from "node:path";
-import type { ContentChangeEvent } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
-import type { ChangeSet, MigrationAppliedRow } from "@usegraft/db";
+import type { ContentChangeEvent } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
+import type { ChangeSet, MigrationAppliedRow } from "@usegraft/core/db";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { assertGitSourced } from "../content-source";
 import { discoverMigrations } from "./migrate";
@@ -129,8 +129,8 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
     },
     { runDataMigration },
   ] = await Promise.all([
-    import("@usegraft/compiler"),
-    import("@usegraft/db"),
+    import("@usegraft/core/compiler"),
+    import("@usegraft/core/db"),
     import("@usegraft/core"),
   ]);
   // Before any connection opens, so a bad GRAFT_REVALIDATE_URL stops the merge.

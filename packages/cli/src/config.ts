@@ -9,7 +9,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { configFromModule, type ProjectConfig } from "./config-module";
 import { findProjectEnvFile } from "./env-file";
 

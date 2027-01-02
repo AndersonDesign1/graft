@@ -14,12 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/auth": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/registry": "workspace:*",
+    "@usegraft/mcp": "workspace:*",
     "@usegraft/sdk-next": "workspace:*",
     "better-auth": "^1.7.30",
     "next": "^16.4.6",
@@ -32,9 +28,6 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@usegraft/cli": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/content-migrations": "workspace:*",
-    "@usegraft/mcp": "workspace:*",
     "tsx": "^4.23.13",
     "typescript": "7.0.2"
   }

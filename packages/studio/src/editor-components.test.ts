@@ -18,7 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EditorComponentSpec } from "@usegraft/contracts";
+import { EditorComponentSpec } from "@usegraft/core/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { createStudioHandler } from "./handler";
 

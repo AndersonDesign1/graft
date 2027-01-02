@@ -1,4 +1,4 @@
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 

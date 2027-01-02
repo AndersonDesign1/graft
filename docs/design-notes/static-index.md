@@ -134,7 +134,7 @@ functions; the fix gives the order: set DATABASE_URL, switch `index`, run
 ## `graft db migrate`
 
 The Postgres tier must be installable from npm alone. The generated SQL ships
-inside `@usegraft/db` (`files: ["dist", "drizzle"]`), and `runMigrations`
+inside `@usegraft/core/db` (`files: ["dist", "drizzle"]`), and `runMigrations`
 resolves it path-form (the P6.3 `registryRoot()` lesson) so a consumer needs no
 drizzle-kit and no checked-out migrations. **It applies by default** — a
 deliberate divergence from `graft migrate` / `graft merge`, whose `--apply`

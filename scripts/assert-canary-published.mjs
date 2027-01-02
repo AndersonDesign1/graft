@@ -2,7 +2,7 @@
  * After a canary publish, ask the registry what actually landed.
  *
  * `changeset publish` cannot be trusted to report this. On 2026-08-31 it
- * printed `error an error occurred while publishing @usegraft/content-api:
+ * printed `error an error occurred while publishing @usegraft/core/content-api:
  * E404` for six packages, then listed **all twenty-one** under "packages
  * published successfully:" and printed an empty "packages failed to publish:"
  * list. The job exited 1, so the failure was not silent — but the one piece of

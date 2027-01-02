@@ -1,5 +1,5 @@
 /**
- * SvelteKit adapter over @usegraft/sdk-core — the same `getDocument` /
+ * SvelteKit adapter over @usegraft/core/client — the same `getDocument` /
  * `listContent` / `searchContent` surface as @usegraft/sdk-next, so a schema
  * types every read identically across frameworks.
  *
@@ -21,8 +21,8 @@ import {
   type MdxTree,
   type MdxTrust,
   type PrepareMdxOptions,
-} from "@usegraft/mdx-safety/prepare";
-import { createDbClient, type DbClientOptions } from "@usegraft/sdk-core/db";
+} from "@usegraft/core/mdx/prepare";
+import { createDbClient, type DbClientOptions } from "@usegraft/core/client/db";
 import {
   createClient,
   type AnyCollection,
@@ -33,7 +33,7 @@ import {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";
 
 export interface Graft<TCollections extends Record<string, AnyCollection>> {
   /**
@@ -75,7 +75,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
  * Either an index this adapter reads through, or a Postgres handle it builds
  * the reader for. Two shapes rather than one optional field so that neither can
  * be omitted: `createClient` no longer accepts `db`, because taking it there
- * meant every consumer of `@usegraft/sdk-core` — the browser client included —
+ * meant every consumer of `@usegraft/core/client` — the browser client included —
  * carried a Postgres driver in its dependency graph.
  */
 export type GraftOptions<TCollections extends Record<string, AnyCollection>> = (

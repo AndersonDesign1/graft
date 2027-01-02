@@ -66,11 +66,11 @@ describe("PACKAGE_KNOWLEDGE", () => {
 
   it("never points a static project at a Postgres-only package", () => {
     // The tier filter in list_packages is only as good as these values, and
-    // telling a static project to install @usegraft/db is advice that cannot work.
+    // telling a static project to install @usegraft/core/db is advice that cannot work.
     for (const guide of allPackages()) {
       expect(["static", "postgres", "either"]).toContain(guide.tier);
     }
-    expect(PACKAGE_KNOWLEDGE["@usegraft/db"]?.tier).toBe("postgres");
+    expect(PACKAGE_KNOWLEDGE["@usegraft/core/db"]?.tier).toBe("postgres");
     expect(PACKAGE_KNOWLEDGE["@usegraft/studio"]?.tier).toBe("postgres");
   });
 });

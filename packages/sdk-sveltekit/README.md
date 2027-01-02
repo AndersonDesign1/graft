@@ -17,7 +17,7 @@ You read a page in a `load` function, the way you load everything else, and show
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-sveltekit @usegraft/core @usegraft/db
+npm i @usegraft/sdk-sveltekit @usegraft/core @usegraft/core/db
 npm i -D @usegraft/cli
 npx graft init      # adds graft.config.ts and a sample page
 npx graft compile   # checks the content and builds the index
@@ -29,7 +29,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // src/lib/server/graft.ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-sveltekit";
 import { collections } from "../../../graft.config";
 

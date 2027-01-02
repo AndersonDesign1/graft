@@ -116,7 +116,7 @@ database instead of the sandbox's. Ready when the log prints `graft studio — b
   `No database: saves update .graft/index.db`, `/workspace` says
   `"database":false,"index":"static"`, and `/approvals` answers 503
   `NEEDS_DATABASE`. A save updates `content/` and `.graft/index.db`; read the
-  artifact back with `openStaticIndex` from `@usegraft/db`.
+  artifact back with `openStaticIndex` from `@usegraft/core/db`.
 - Studio is unauthenticated on loopback by design. Off loopback it needs
   scopes, so a remote check needs a token.
 - Stop it with `kill $STUDIO_PID`, then `pg.sh down "$P/pg"`.

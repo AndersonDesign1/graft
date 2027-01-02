@@ -1,10 +1,10 @@
-import { setRequestPeer } from "@usegraft/contracts";
+import { setRequestPeer } from "@usegraft/core/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 // The sign-in route reads accounts from Postgres and checks a scrypt hash.
 // Both are replaced so the test exercises only the per-client limit.
-vi.mock("@usegraft/db", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@usegraft/db")>();
+vi.mock("@usegraft/core/db", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@usegraft/core/db")>();
   const account = (email: string) => ({
     id: email,
     email,

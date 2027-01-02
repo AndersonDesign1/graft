@@ -42,7 +42,7 @@ with compiled content. If you do not have those yet, run through
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-nitro @usegraft/db
+pnpm add @usegraft/sdk-nitro @usegraft/core/db
 ```
 
 </Tab>
@@ -50,7 +50,7 @@ pnpm add @usegraft/sdk-nitro @usegraft/db
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-nitro @usegraft/db
+npm i @usegraft/sdk-nitro @usegraft/core/db
 ```
 
 </Tab>
@@ -58,7 +58,7 @@ npm i @usegraft/sdk-nitro @usegraft/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-nitro @usegraft/db
+bun add @usegraft/sdk-nitro @usegraft/core/db
 ```
 
 </Tab>
@@ -74,7 +74,7 @@ In a standalone Nitro app, put the same file in your server's `utils/`.
 <CodeBlock title="server/utils/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
@@ -99,7 +99,7 @@ export function useGraft(): Promise<Graft<typeof collections>> {
 Postgres instead of the static index:
 
 ```ts
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
@@ -156,7 +156,7 @@ field is a build error in the server route rather than `undefined` at runtime.
 This step is optional. It needs the Postgres engine and three more packages:
 
 ```sh
-npm i @usegraft/core @usegraft/auth @usegraft/mcp
+npm i @usegraft/core @usegraft/core/auth @usegraft/mcp
 ```
 
 Both routes identify callers the same way, so put the resolver in one file:
@@ -164,7 +164,7 @@ Both routes identify callers the same way, so put the resolver in one file:
 <CodeBlock title="server/utils/actor.ts">
 
 ```ts
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 
 // A dev token never expires, so it is accepted only in development. An unset
 // NODE_ENV counts as production, so a deploy that forgets it stays closed.

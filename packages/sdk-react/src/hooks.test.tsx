@@ -9,7 +9,7 @@
  */
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { defineCollection, field } from "@usegraft/core";
-import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/core/client";
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft, type Graft } from "./graft";
 import { createGraftHooks, type AsyncState } from "./hooks";

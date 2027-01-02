@@ -1,21 +1,7 @@
 {
   "name": "@usegraft/auth",
   "version": "1.0.0-beta.13",
-  "description": "Authentication for Graft CMS: verify JWTs from your OpenID Connect provider and turn each request into an actor with scopes. Graft verifies identity, it does not mint it.",
-  "keywords": [
-    "agent",
-    "ai",
-    "auth",
-    "better-auth",
-    "cms",
-    "graft",
-    "headless-cms",
-    "jwt",
-    "mcp",
-    "oidc",
-    "scopes",
-    "typescript"
-  ],
+  "description": "Moved to @usegraft/core/auth. This package only forwards to it.",
   "homepage": "https://graft.page/docs/auth",
   "license": "MIT",
   "repository": {
@@ -24,46 +10,32 @@
     "directory": "packages/auth"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "typesVersions": {
-    "*": {
-      "scopes": [
-        "./dist/scopes.d.ts"
-      ]
-    }
-  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./scopes": {
-      "types": "./dist/scopes.d.ts",
-      "import": "./dist/scopes.js"
+      "types": "./scopes.d.ts",
+      "import": "./scopes.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/scopes.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/scopes.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/core": "workspace:*",
-    "jose": "^6.2.10"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/auth"
   }
 }

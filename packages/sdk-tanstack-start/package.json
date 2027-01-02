@@ -55,14 +55,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*",
+    "@usegraft/core": "workspace:*",
     "@usegraft/sdk-react": "workspace:*"
   },
-  "devDependencies": {
-    "@usegraft/core": "workspace:*"
-  },
+  "devDependencies": {},
   "peerDependencies": {
     "react": ">=18.0.0"
   },

@@ -38,6 +38,82 @@
     "./formats": {
       "types": "./dist/formats.d.ts",
       "import": "./dist/formats.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "import": "./dist/contracts.js"
+    },
+    "./db": {
+      "types": "./dist/db.d.ts",
+      "import": "./dist/db.js"
+    },
+    "./db/static": {
+      "types": "./dist/db/static.d.ts",
+      "import": "./dist/db/static.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./client/db": {
+      "types": "./dist/client/db.d.ts",
+      "import": "./dist/client/db.js"
+    },
+    "./content-api": {
+      "types": "./dist/content-api.d.ts",
+      "import": "./dist/content-api.js"
+    },
+    "./mdx": {
+      "types": "./dist/mdx.d.ts",
+      "import": "./dist/mdx.js"
+    },
+    "./mdx/frontmatter": {
+      "types": "./dist/mdx/frontmatter.d.ts",
+      "import": "./dist/mdx/frontmatter.js"
+    },
+    "./mdx/tree": {
+      "types": "./dist/mdx/tree.d.ts",
+      "import": "./dist/mdx/tree.js"
+    },
+    "./mdx/prepare": {
+      "types": "./dist/mdx/prepare.d.ts",
+      "import": "./dist/mdx/prepare.js"
+    },
+    "./mdx/light": {
+      "types": "./dist/mdx/light.d.ts",
+      "import": "./dist/mdx/light.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler.d.ts",
+      "import": "./dist/compiler.js"
+    },
+    "./compiler/static": {
+      "types": "./dist/compiler/static.d.ts",
+      "import": "./dist/compiler/static.js"
+    },
+    "./compiler/testing": {
+      "types": "./dist/compiler/testing.d.ts",
+      "import": "./dist/compiler/testing.js"
+    },
+    "./migrations": {
+      "types": "./dist/migrations.d.ts",
+      "import": "./dist/migrations.js"
+    },
+    "./assets": {
+      "types": "./dist/assets.d.ts",
+      "import": "./dist/assets.js"
+    },
+    "./assets/local": {
+      "types": "./dist/assets/local.d.ts",
+      "import": "./dist/assets/local.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "import": "./dist/auth.js"
+    },
+    "./auth/scopes": {
+      "types": "./dist/auth/scopes.d.ts",
+      "import": "./dist/auth/scopes.js"
     }
   },
   "publishConfig": {
@@ -51,19 +127,26 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.45.2",
+    "gray-matter": "^4.0.3",
+    "jose": "^6.2.10",
+    "mdast-util-mdx": "^3.0.0",
+    "mdast-util-mdx-jsx": "^3.2.0",
+    "postgres": "^3.4.9",
+    "property-information": "^7.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-mdx": "^3.1.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "remark-stringify": "^11.0.0",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@usegraft/db": "workspace:*"
-  },
-  "peerDependencies": {
-    "@usegraft/db": "workspace:*"
-  },
-  "peerDependenciesMeta": {
-    "@usegraft/db": {
-      "optional": true
-    }
+    "@types/mdast": "^4.0.4",
+    "drizzle-kit": "^0.31.10"
   },
   "engines": {
     "node": ">=22.16"

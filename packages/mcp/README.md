@@ -49,13 +49,13 @@ Then ask for what you want: "Add a pricing page", or "Update the tagline on ever
 Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This example uses Postgres. Without a database, pass `staticIndexPath` in place of `db`. Agents can then write only where the server can change its own files, which most serverless hosts don't allow.
 
 ```bash
-npm i @usegraft/mcp @usegraft/auth @usegraft/db
+npm i @usegraft/mcp @usegraft/core/auth @usegraft/core/db
 ```
 
 ```ts
 import { createGraftMcpHandler } from "@usegraft/mcp";
 import { collections, functions } from "./graft.config";
-import { actor } from "./lib/actor"; // from @usegraft/auth
+import { actor } from "./lib/actor"; // from @usegraft/core/auth
 import { db } from "./lib/graft";
 
 export const POST = createGraftMcpHandler({

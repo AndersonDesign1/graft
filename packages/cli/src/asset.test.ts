@@ -7,8 +7,8 @@ import {
   type PutOptions,
   REPLACED_CACHE_CONTROL,
   type Storage,
-} from "@usegraft/assets";
-import { GraftError } from "@usegraft/contracts";
+} from "@usegraft/core/assets";
+import { GraftError } from "@usegraft/core/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { assetPutCommand, contentTypeFor, defaultKeyFor } from "./commands/asset";
 

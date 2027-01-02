@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, createDbApprovalStore, type DbHandle } from "@usegraft/db";
+import { createDb, createDbApprovalStore, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
 

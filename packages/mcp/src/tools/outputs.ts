@@ -7,7 +7,7 @@
  * server, so a tool that quietly changes its shape fails here rather than in
  * whatever the agent tried to do with the answer.
  *
- * Where a contract already exists in `@usegraft/contracts` it is reused rather
+ * Where a contract already exists in `@usegraft/core/contracts` it is reused rather
  * than restated; `describe_schema`, `describe_function` and `describe_item`
  * were already published shapes with a drift test (`introspection.contract`),
  * and this attaches them to the wire.
@@ -22,7 +22,7 @@
 // an object schema's fields, not a name this file chose. registerTool takes the
 // raw field map rather than the schema object, so reading it is the only way to
 // reuse a published contract instead of restating it.
-import { FunctionDescriptor, RegistryItemDescriptor, SchemaDescription } from "@usegraft/contracts";
+import { FunctionDescriptor, RegistryItemDescriptor, SchemaDescription } from "@usegraft/core/contracts";
 import { z } from "zod";
 
 /** Authored frontmatter: shaped by the project's collection, not by us. */
@@ -35,7 +35,7 @@ const ChangeSet = z.object({
   unchanged: z.number(),
 });
 
-/** ContentChangeNotice from @usegraft/compiler. */
+/** ContentChangeNotice from @usegraft/core/compiler. */
 export const ContentRefresh = z.union([
   z.object({ ok: z.literal(true) }),
   z.object({

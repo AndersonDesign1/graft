@@ -51,13 +51,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
-  },
-  "devDependencies": {
     "@usegraft/core": "workspace:*"
   },
+  "devDependencies": {},
   "engines": {
     "node": ">=22.16"
   }

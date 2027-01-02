@@ -14,8 +14,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { gitBlobSha } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import { gitBlobSha } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   commitChanges,
   isStaged,

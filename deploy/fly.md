@@ -67,7 +67,7 @@ identically (swap the endpoint). Run migrations once from your machine with
 the operator URL:
 
 ```sh
-DATABASE_URL=<operator-url> pnpm --filter @usegraft/db db:migrate
+DATABASE_URL=<operator-url> pnpm --filter @usegraft/core/db db:migrate
 ```
 
 ## Harden (recommended)

@@ -26,4 +26,4 @@ export {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";

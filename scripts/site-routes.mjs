@@ -5,7 +5,7 @@
  * Filenames are the wrong source: `parse.ts` honours a frontmatter `slug` over
  * the filename, and a top-level `readdir` never sees a nested *source* file.
  *
- * The slug itself is still kebab-case. `SLUG_RE` in `@usegraft/compiler` rejects
+ * The slug itself is still kebab-case. `SLUG_RE` in `@usegraft/core/compiler` rejects
  * slashes, and `parseDocument` takes `basename(sourcePath)` when frontmatter
  * has no slug — so `content/docs/guides/install/quickstart.mdx` compiles to
  * `quickstart` and the site serves it from `[slug].astro`, not `[...slug]`.

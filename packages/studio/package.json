@@ -63,12 +63,7 @@
     "clean:lib": "node ./scripts/clean-lib.mjs"
   },
   "dependencies": {
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
     "jose": "^6.2.10"
   },
   "devDependencies": {

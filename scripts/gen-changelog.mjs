@@ -77,7 +77,7 @@ function parseChangelog(text) {
   const flush = () => {
     if (!item) return;
     // Early releases nested the bumps under a real change instead
-    // (`  - @usegraft/assets@0.1.1`), so drop those lines from inside a body too.
+    // (`  - @usegraft/core/assets@0.1.1`), so drop those lines from inside a body too.
     const body = item.lines
       .filter((line) => !/^\s+- @usegraft\/[\w-]+@\S+$/.test(line))
       // changesets indents every line after the first under its list item.
@@ -150,7 +150,7 @@ function compareVersionsDesc(a, b) {
 /**
  * Changeset text was written for GitHub and npm, so it can hold characters MDX
  * parses as syntax: `<slug>` opens a JSX element and `{ … }` is an expression
- * that @usegraft/mdx-safety refuses. Escape `<` and `{` everywhere except in
+ * that @usegraft/core/mdx refuses. Escape `<` and `{` everywhere except in
  * code: fenced blocks and inline spans. A scan, not a regex replace, for the
  * reason gen-error-docs.mjs gives.
  */

@@ -9,7 +9,7 @@
  * rather than like an error.
  */
 import { describe, expect, it } from "vitest";
-import { assertSafeMdx } from "@usegraft/mdx-safety";
+import { assertSafeMdx } from "@usegraft/core/mdx";
 import { renderMdx } from "./mdx";
 
 /** Render the way a compiled document would, gate included. */

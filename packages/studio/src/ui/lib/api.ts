@@ -3,7 +3,7 @@
  * the SPA is served both at `/` and under `/studio/`, but the API is always
  * mounted at `/api/studio/v1/*`.
  */
-import type { ContentChangeNotice } from "@usegraft/compiler";
+import type { ContentChangeNotice } from "@usegraft/core/compiler";
 import { warnIfNotRefreshed } from "./refresh";
 
 const BASE = "/api/studio/v1";

@@ -2,13 +2,13 @@
  * defineCollection — the core "everything is code" primitive.
  *
  * A collection is a content type defined entirely in code: its fields (Zod), its
- * content-authority mode, and a describe() that yields a @usegraft/contracts
+ * content-authority mode, and a describe() that yields a @usegraft/core/contracts
  * CollectionDescriptor so MCP `describe_schema` and the CLI all agree on shape.
  *
  * The collection is generic over its fields, so the document type is inferred —
  * `DocumentData<typeof posts>` is the exact frontmatter shape, no codegen needed.
  */
-import { GraftError, type CollectionDescriptor, type ContentAuthority } from "@usegraft/contracts";
+import { GraftError, type CollectionDescriptor, type ContentAuthority } from "./contracts";
 import { z } from "zod";
 import { toFieldDescriptor, type FieldDefinition } from "./field";
 

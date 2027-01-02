@@ -3,7 +3,7 @@
  *
  * Everything an agent needs to teach itself the schema before touching it.
  */
-import { GraftError, type SchemaDescription } from "@usegraft/contracts";
+import { GraftError, type SchemaDescription } from "@usegraft/core/contracts";
 import { z } from "zod";
 import { teachFieldFormats } from "../tool-helpers";
 import { guarded } from "../tool-result";

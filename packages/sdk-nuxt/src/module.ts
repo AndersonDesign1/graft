@@ -27,7 +27,7 @@ import {
   defineNuxtModule,
 } from "@nuxt/kit";
 import type { NuxtModule } from "@nuxt/schema";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { CONFIG_ALIAS, clientConfigGuard } from "./client-config";
 
 export interface ModuleOptions {
@@ -147,7 +147,7 @@ const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       }
     });
 
-    // The browser build reaches @usegraft/db only through @usegraft/core's
+    // The browser build reaches @usegraft/core/db only through @usegraft/core's
     // lazy imports, which never run there. Resolving it to an empty module in
     // the client build spares Vite from walking the Postgres driver and
     // printing a warning for every Node built-in it imports.
@@ -155,7 +155,7 @@ const graftModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       name: "graft:no-db-in-the-browser",
       enforce: "pre",
       resolveId(id, _importer, resolveOptions) {
-        return id === "@usegraft/db" && resolveOptions?.ssr !== true ? EMPTY_DB : undefined;
+        return id === "@usegraft/core/db" && resolveOptions?.ssr !== true ? EMPTY_DB : undefined;
       },
       load(id) {
         return id === EMPTY_DB ? "export {};" : undefined;

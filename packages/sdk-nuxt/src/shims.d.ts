@@ -5,7 +5,7 @@
  * checked again there against the real types. Not shipped.
  */
 declare module "#graft/config" {
-  import type { AnyCollection } from "@usegraft/sdk-core";
+  import type { AnyCollection } from "@usegraft/core/client";
   import type { AnyGraftFunction } from "@usegraft/core";
   export const collections: Record<string, AnyCollection>;
   export const functions: Record<string, AnyGraftFunction> | undefined;

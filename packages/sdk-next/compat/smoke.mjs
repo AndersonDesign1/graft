@@ -114,7 +114,7 @@ const serverFiles = JSON.parse(
 );
 const externals = serverFiles.config.serverExternalPackages;
 check(
-  Array.isArray(externals) && externals.includes("@usegraft/registry"),
+  Array.isArray(externals) && externals.includes("@usegraft/mcp/registry"),
   "withGraft set serverExternalPackages",
 );
 

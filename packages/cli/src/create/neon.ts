@@ -6,8 +6,8 @@
  * The connection string it returns goes through Neon's pooler. Migrations want
  * the direct host, which is the same name without `-pooler`.
  */
-import { GraftError } from "@usegraft/contracts";
-import type { ClaimableDatabase } from "@usegraft/compiler";
+import { GraftError } from "@usegraft/core/contracts";
+import type { ClaimableDatabase } from "@usegraft/core/compiler";
 
 const API = "https://neon.new/api/v1/database";
 

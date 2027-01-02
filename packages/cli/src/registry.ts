@@ -982,7 +982,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     group: "database",
     summary: "Create or update the tables Graft needs; safe to run again",
     description: [
-      "Apply the Postgres schema migrations that ship with @usegraft/db. This is the",
+      "Apply the Postgres schema migrations that ship with @usegraft/core/db. This is the",
       "first command a Postgres-engine project runs.",
     ],
     flags: [{ ...DRY_RUN, summary: "List pending schema migrations without applying them" }],

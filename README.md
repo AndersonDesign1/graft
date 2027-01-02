@@ -40,8 +40,8 @@ npx @usegraft/cli@latest compile   # writes .graft/index.db
 ```
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
-import { createClient } from "@usegraft/sdk-core";
+import { openStaticIndex } from "@usegraft/core/db";
+import { createClient } from "@usegraft/core/client";
 import { collections } from "./graft.config";
 
 const index = await openStaticIndex(".graft/index.db");
@@ -130,7 +130,7 @@ functions).
 | [`@usegraft/sdk-nitro`](packages/sdk-nitro)                   | Nitro 3. Typed reads plus `graftHandler` for h3 1 and 2                                   |
 | [`@usegraft/sdk-react`](packages/sdk-react)                   | The browser. Reads over HTTP, plus hooks                                                  |
 | [`@usegraft/sdk-vue`](packages/sdk-vue)                       | Vue. Reads over HTTP, composables, and MDX rendering                                      |
-| [`@usegraft/sdk-core`](packages/sdk-core)                     | Anything else. The typed client the others wrap                                           |
+| [`@usegraft/core/client`](packages/sdk-core)                     | Anything else. The typed client the others wrap                                           |
 
 To start a new site in one of these instead, run
 `npm create graft@latest my-site -- --framework <name>` with `next`, `nuxt`,
@@ -139,7 +139,7 @@ To start a new site in one of these instead, run
 Every adapter is typed structurally, so none of them depends on the framework it
 adapts. The exception is `sdk-nuxt`, which is a Nuxt module and builds on
 `@nuxt/kit`. `sdk-react` and `sdk-vue` are the ones that do not read a database: they read a
-[`@usegraft/content-api`](packages/content-api) endpoint over HTTP, because a
+[`@usegraft/core/content-api`](packages/content-api) endpoint over HTTP, because a
 Postgres handle in a browser bundle is a database URL in a browser bundle.
 
 ## Telemetry
@@ -154,11 +154,11 @@ and your OIDC issuer.
 | Package                        | Purpose                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------- |
 | `@usegraft/core`               | Schema (`defineCollection`), typed functions, access, the function runtime   |
-| `@usegraft/compiler`           | Validate authored MDX and project it into the index                          |
-| `@usegraft/db`                 | Postgres client, migrations, the static SQLite index, copy-on-write branches |
-| `@usegraft/contracts`          | Error codes and introspection schemas every package shares                   |
-| `@usegraft/sdk-core`           | Framework-agnostic typed read client and the cache-tag contract              |
-| `@usegraft/content-api`        | Read-only HTTP transport for the authored-content index                      |
+| `@usegraft/core/compiler`           | Validate authored MDX and project it into the index                          |
+| `@usegraft/core/db`                 | Postgres client, migrations, the static SQLite index, copy-on-write branches |
+| `@usegraft/core/contracts`          | Error codes and introspection schemas every package shares                   |
+| `@usegraft/core/client`           | Framework-agnostic typed read client and the cache-tag contract              |
+| `@usegraft/core/content-api`        | Read-only HTTP transport for the authored-content index                      |
 | `@usegraft/sdk-next`           | Next.js adapter                                                              |
 | `@usegraft/sdk-astro`          | Astro adapter                                                                |
 | `@usegraft/sdk-sveltekit`      | SvelteKit adapter                                                            |
@@ -171,11 +171,11 @@ and your OIDC issuer.
 | `@usegraft/cli`                | The `graft` command                                                          |
 | `@usegraft/mcp`                | The agent surface: content, functions, introspection                         |
 | `@usegraft/studio`             | The optional editing UI and approval queue                                   |
-| `@usegraft/registry`           | The registry behind `graft add`                                              |
-| `@usegraft/auth`               | OIDC verification, actor resolution, scope checks                            |
-| `@usegraft/assets`             | S3-compatible storage and agent upload primitives                            |
-| `@usegraft/mdx-safety`         | Refuses executable constructs in authored MDX                                |
-| `@usegraft/content-migrations` | Codemod-style transforms for authored content                                |
+| `@usegraft/mcp/registry`           | The registry behind `graft add`                                              |
+| `@usegraft/core/auth`               | OIDC verification, actor resolution, scope checks                            |
+| `@usegraft/core/assets`             | S3-compatible storage and agent upload primitives                            |
+| `@usegraft/core/mdx`         | Refuses executable constructs in authored MDX                                |
+| `@usegraft/core/migrations` | Codemod-style transforms for authored content                                |
 | `@usegraft/tokens`             | The design tokens the Studio and examples share                              |
 
 ## Self-host

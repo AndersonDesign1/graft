@@ -14,7 +14,7 @@
  * than that a table stops being the right shape, and the honest answer for a
  * genuinely nested schema is prose plus an example rather than a wider table.
  */
-import type { FieldDescriptor } from "@usegraft/contracts";
+import type { FieldDescriptor } from "@usegraft/core/contracts";
 import { collections } from "../../../graft.config";
 
 export interface FieldTableProps {

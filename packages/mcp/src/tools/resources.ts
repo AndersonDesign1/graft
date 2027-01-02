@@ -19,8 +19,8 @@
  * work on a static project with no database at all.
  */
 import { readFileSync } from "node:fs";
-import { GraftError, type SchemaDescription } from "@usegraft/contracts";
-import { readCollectionDocs, resolveContained } from "@usegraft/compiler/static";
+import { GraftError, type SchemaDescription } from "@usegraft/core/contracts";
+import { readCollectionDocs, resolveContained } from "@usegraft/core/compiler/static";
 import { ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { requireCollection } from "../content-hints";
 import { teachFieldFormats } from "../tool-helpers";

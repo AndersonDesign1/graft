@@ -10,7 +10,7 @@
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraftMcp, serveStdio } from "@usegraft/mcp";
 import { collections, functions } from "../graft.config";
 import { resolveActor } from "../lib/actor";

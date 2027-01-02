@@ -1,5 +1,5 @@
 // The SvelteKit guide's client, on the static index.
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-sveltekit";
 import { collections } from "../../../graft.config";
 

@@ -4,7 +4,7 @@
 # database, Neon project, bucket or GitHub repository by accident.
 #
 #   offline.sh pnpm test
-#   offline.sh --db <url> env RUN_INTEGRATION=1 pnpm --filter @usegraft/db exec vitest run
+#   offline.sh --db <url> env RUN_INTEGRATION=1 pnpm --filter @usegraft/core/db exec vitest run
 #
 # --db sets DATABASE_URL to the given URL (a throwaway from pg.sh) after the
 # scrub. A cloud session's environment can hold live keys, and an integration

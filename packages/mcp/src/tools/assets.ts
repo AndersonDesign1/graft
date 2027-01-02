@@ -9,10 +9,10 @@ import {
   cacheControlFor,
   defaultKeyFor,
   resolveUploadType,
-} from "@usegraft/assets";
+} from "@usegraft/core/assets";
 import { AssetRef } from "@usegraft/core";
-import { resolveContained } from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+import { resolveContained } from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import { z } from "zod";
 import { guarded } from "../tool-result";
 import { DESTROYS } from "./annotations";

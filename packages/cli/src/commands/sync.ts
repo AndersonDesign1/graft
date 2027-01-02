@@ -7,8 +7,8 @@
  * a pull, and a push is refused if someone published over its base since.
  */
 import { join } from "node:path";
-import type { MirrorResult, PullResult, PushResult } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import type { MirrorResult, PullResult, PushResult } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   findConfig,
   loadConfig,
@@ -46,10 +46,10 @@ async function databaseProject(cwd: string, command: string): Promise<ProjectCon
 }
 
 async function withDatabase<T>(
-  fn: (db: import("@usegraft/db").Database) => Promise<T>,
+  fn: (db: import("@usegraft/core/db").Database) => Promise<T>,
 ): Promise<T> {
   const url = requireDatabaseUrl();
-  const { createDb } = await import("@usegraft/db");
+  const { createDb } = await import("@usegraft/core/db");
   const handle = createDb(url);
   try {
     return await fn(handle.db);
@@ -60,7 +60,7 @@ async function withDatabase<T>(
 
 export async function pullCommand(options: SyncCommandOptions): Promise<PullResult> {
   const config = await databaseProject(options.cwd, "pull");
-  const { pullContent } = await import("@usegraft/compiler");
+  const { pullContent } = await import("@usegraft/core/compiler");
   return withDatabase((db) =>
     pullContent({
       db,
@@ -96,7 +96,7 @@ export function formatPull(result: PullResult): string[] {
 
 export async function pushCommand(options: SyncCommandOptions): Promise<PushResult> {
   const config = await databaseProject(options.cwd, "push");
-  const { pushContent } = await import("@usegraft/compiler");
+  const { pushContent } = await import("@usegraft/core/compiler");
   const name = operatorName();
   return withDatabase((db) =>
     pushContent({
@@ -131,7 +131,7 @@ export async function mirrorCommand(options: {
   branchId?: string;
 }): Promise<MirrorResult> {
   const config = await databaseProject(options.cwd, "mirror");
-  const { githubStoreFromEnv, mirrorToGit } = await import("@usegraft/compiler");
+  const { githubStoreFromEnv, mirrorToGit } = await import("@usegraft/core/compiler");
   const github = githubStoreFromEnv({
     contentDir: config.contentDir,
     projectRoot: config.projectDir,

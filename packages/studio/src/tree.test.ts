@@ -7,13 +7,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineCollection, field } from "@usegraft/core";
-import { parseDocument } from "@usegraft/compiler";
+import { parseDocument } from "@usegraft/core/compiler";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Rows the fake `readContent` will return, keyed by collection. */
 let indexRows: Record<string, Array<Record<string, unknown>>> = {};
 
-vi.mock("@usegraft/db", () => ({
+vi.mock("@usegraft/core/db", () => ({
   resolveBranchScope: vi.fn(async (_db: unknown, branch: string) => ({
     kind: "overlay",
     chain: [branch],

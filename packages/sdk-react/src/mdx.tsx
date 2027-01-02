@@ -2,7 +2,7 @@
  * @usegraft/sdk-react/mdx: render an MDX body that `prepareMdx` prepared on
  * the server, with React.
  *
- * The tree is plain JSON (see `@usegraft/mdx-safety/tree`), so it travels in
+ * The tree is plain JSON (see `@usegraft/core/mdx/tree`), so it travels in
  * a loader's data and renders the same on the server and when the page
  * hydrates. Nothing in it is evaluated: text is text, HTML elements are
  * elements, and a component the body names renders only if `components` has
@@ -19,7 +19,7 @@ import {
   type MdxNode,
   type MdxPropValue,
   type MdxTree,
-} from "@usegraft/mdx-safety/tree";
+} from "@usegraft/core/mdx/tree";
 import {
   createElement,
   Fragment,

@@ -39,7 +39,7 @@ npm i @usegraft/studio
 ```ts
 import { createStudioHandler } from "@usegraft/studio";
 import { collections } from "./graft.config";
-import { actor } from "./lib/actor"; // from @usegraft/auth
+import { actor } from "./lib/actor"; // from @usegraft/core/auth
 import { db } from "./lib/graft";
 
 export const studio = createStudioHandler({

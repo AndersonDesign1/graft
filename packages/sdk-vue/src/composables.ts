@@ -42,7 +42,7 @@ import type {
   ReadOptions,
   SearchHit,
   SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";
 import type { Graft } from "./graft";
 
 /** What a composable reports about the read it is running. */

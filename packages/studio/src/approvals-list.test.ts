@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@usegraft/db", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@usegraft/db")>()),
+vi.mock("@usegraft/core/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@usegraft/core/db")>()),
   canDecideApprovals: vi.fn(async () => true),
   listPendingApprovals: vi.fn(async () => [
     {

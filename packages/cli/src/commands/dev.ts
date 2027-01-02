@@ -12,8 +12,8 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, watch, type FSWatcher } from "node:fs";
 import { basename, relative } from "node:path";
-import type { CompileResult } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import type { CompileResult } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   CONFIG_FILENAMES,
   findConfig,
@@ -84,11 +84,11 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   // Heavy imports only after the project checks out, and the database driver
   // only for a project that has a database.
   const [{ compileStatic }, { openMdxCache }, postgres] = await Promise.all([
-    import("@usegraft/compiler/static"),
+    import("@usegraft/core/compiler/static"),
     import("../mdx-cache"),
     url === undefined
       ? undefined
-      : Promise.all([import("@usegraft/compiler"), import("@usegraft/db")]),
+      : Promise.all([import("@usegraft/core/compiler"), import("@usegraft/core/db")]),
   ]);
   const [compiler, db] = postgres ?? [];
   // Resolved once at startup: a neon branch gets its own connection; overlay
@@ -250,7 +250,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   // connection (most hosted Postgres) drops LISTEN between transactions.
   let announcer: NodeJS.Timeout | undefined;
   if (fromDatabase && branch !== undefined) {
-    const { publishedSince } = await import("@usegraft/db");
+    const { publishedSince } = await import("@usegraft/core/db");
     let since = new Date();
     let seen = new Set<string>();
     announcer = setInterval(() => {

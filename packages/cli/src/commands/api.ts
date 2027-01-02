@@ -12,7 +12,7 @@
  * speaks properly.
  */
 import { readFileSync } from "node:fs";
-import { ErrorCodes, GraftError, type ErrorCode } from "@usegraft/contracts";
+import { ErrorCodes, GraftError, type ErrorCode } from "@usegraft/core/contracts";
 import { UsageError } from "../args";
 import { formatJson, terminalSafe } from "../output";
 import { siteFetch } from "../remote/site-http";

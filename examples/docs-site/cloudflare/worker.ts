@@ -14,7 +14,7 @@
  *
  * No bindings besides the static assets, no database, no KV.
  */
-import { DEFAULT_MAX_BODY_BYTES, GraftError, readBodyText } from "@usegraft/contracts";
+import { DEFAULT_MAX_BODY_BYTES, GraftError, readBodyText } from "@usegraft/core/contracts";
 import snapshot from "graft-docs-mcp-snapshot";
 
 type Json = Record<string, unknown>;

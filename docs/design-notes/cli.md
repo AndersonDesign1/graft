@@ -52,7 +52,7 @@ mistakes are `USAGE_INVALID`; an error the CLI does not recognize is
 
 A program decides what to do next from the exit code alone, without parsing
 the message. GraftErrors are recognized by shape rather than `instanceof`, so
-printing an error never loads Zod and a second copy of `@usegraft/contracts`
+printing an error never loads Zod and a second copy of `@usegraft/core/contracts`
 cannot defeat the check.
 
 ## Questions and color
@@ -98,8 +98,8 @@ Two later changes took most of what was left, measured the same way on
 
 - **Static commands never load the Postgres code.** drizzle-orm and its
   Postgres module took about 370 ms to load, and every package that touched
-  `@usegraft/db` loaded them at import, static project or not. The static
-  engine now imports `@usegraft/db/static`, which has no drizzle behind it,
+  `@usegraft/core/db` loaded them at import, static project or not. The static
+  engine now imports `@usegraft/core/db/static`, which has no drizzle behind it,
   and core, the compiler and the MCP server load the root entry inside the
   functions that talk to Postgres. `graft content get` went from 951 ms to
   481 ms. `src/static-startup.test.ts` runs the built CLI under a resolve
@@ -140,10 +140,10 @@ medians on a 4-core cloud machine with Node 22.24:
 A first run is nearly all parsing. A body of plain Markdown skips the parser,
 but nothing here makes parsing the others cheaper.
 
-- **A light entry for each package a command reaches.** `@usegraft/compiler/static`
+- **A light entry for each package a command reaches.** `@usegraft/core/compiler/static`
   has no MDX parser, and loads Node's HTTP client only to call a hook, and `validateTree` loads the parser
   for the first body that needs it: one with no cached scan and something in it
-  MDX could read as syntax (`isPlainMarkdown`). `@usegraft/mdx-safety/light`
+  MDX could read as syntax (`isPlainMarkdown`). `@usegraft/core/mdx/light`
   says whether a cached scan still counts with a `stat` per package instead of
   resolving seventy of them.
 - **The config loads in Node.** `native-config.ts` strips the types with Node's

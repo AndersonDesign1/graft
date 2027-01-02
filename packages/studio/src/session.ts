@@ -13,8 +13,8 @@
  * GRAFT_STUDIO_SECRET signs everyone out and voids every unused invite.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { isLoopbackHost, withoutTrailingSlashes } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import { isLoopbackHost, withoutTrailingSlashes } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 
 /** What a person may do in Studio. Ordered from least to most. */
 export const STUDIO_ROLES = ["viewer", "contributor", "editor", "admin"] as const;

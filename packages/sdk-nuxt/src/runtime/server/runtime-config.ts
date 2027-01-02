@@ -1,10 +1,10 @@
 /**
  * The module's runtime config, read as text. Kept apart from settings.ts so
- * the content route, which every app mounts, does not load @usegraft/auth, an
+ * the content route, which every app mounts, does not load @usegraft/core/auth, an
  * optional peer only the functions and MCP routes need. No Nuxt imports, so it
  * is tested on its own.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 
 /**
  * The module's runtime config, as strings. Nuxt reads each `NUXT_GRAFT_*`

@@ -25,8 +25,8 @@ import {
   DEFAULT_MAX_MCP_BODY_BYTES,
   GraftError,
   payloadTooLarge,
-} from "@usegraft/contracts";
-import { resolveGitSha } from "@usegraft/compiler/static";
+} from "@usegraft/core/contracts";
+import { resolveGitSha } from "@usegraft/core/compiler/static";
 import { setRequestPeer } from "@usegraft/core";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { announceService, type Address } from "./service";
@@ -269,7 +269,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
     });
   }
 
-  const { createDb, resolveBranchHandle } = await import("@usegraft/db");
+  const { createDb, resolveBranchHandle } = await import("@usegraft/core/db");
   const control = createDb(url);
   const branchName = options.branchId ?? "main";
   let branch: Awaited<ReturnType<typeof resolveBranchHandle>> | undefined;

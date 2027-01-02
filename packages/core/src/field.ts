@@ -16,7 +16,7 @@ import type {
   FieldDescriptor,
   FieldFormat,
   SelectOption,
-} from "@usegraft/contracts";
+} from "./contracts";
 import { z } from "zod";
 import { isEmail, isHexColor, isWebUrl } from "./formats";
 

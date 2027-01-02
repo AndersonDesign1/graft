@@ -10,8 +10,8 @@
  * it does under `graft serve`.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { GraftError, type RegistryItemDescriptor } from "@usegraft/contracts";
-import type { Database, DbHandle } from "@usegraft/db";
+import { GraftError, type RegistryItemDescriptor } from "@usegraft/core/contracts";
+import type { Database, DbHandle } from "@usegraft/core/db";
 import { configFromModule, type ProjectConfig } from "./config-module";
 import {
   createGraftRuntime,
@@ -149,7 +149,7 @@ export class HostedRuntime {
   }
 
   private async build(context: RequestContext): Promise<GraftRuntime> {
-    const { resolveBranchHandle, runBundledMigrations } = await import("@usegraft/db");
+    const { resolveBranchHandle, runBundledMigrations } = await import("@usegraft/core/db");
     if (this.options.migrate) {
       const applied = await runBundledMigrations(context.handle.sql);
       if (applied.length > 0) console.log(`graft: applied ${applied.length} schema migration(s)`);

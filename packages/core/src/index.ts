@@ -12,7 +12,7 @@ export * from "./functions-handler";
 export * from "./primitives";
 export * from "./records";
 // Peer registration and the anonymous rate identity moved to
-// @usegraft/contracts, so the content API can share the one
+// @usegraft/core/contracts, so the content API can share the one
 // implementation of the x-forwarded-for rule instead of copying it.
 // Re-exported here because this is where callers already import them.
-export { setRequestPeer, getRequestPeer, rateIdentity } from "@usegraft/contracts";
+export { setRequestPeer, getRequestPeer, rateIdentity } from "./contracts";

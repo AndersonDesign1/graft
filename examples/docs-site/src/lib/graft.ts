@@ -10,8 +10,8 @@
  */
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { STATIC_INDEX_DEFAULT_PATH } from "@usegraft/contracts";
-import { openStaticIndex } from "@usegraft/db";
+import { STATIC_INDEX_DEFAULT_PATH } from "@usegraft/core/contracts";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft, type Graft } from "@usegraft/sdk-astro";
 import { collections } from "../../graft.config";
 

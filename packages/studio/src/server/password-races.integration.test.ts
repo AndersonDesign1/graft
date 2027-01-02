@@ -16,7 +16,7 @@ import {
   runMigrations,
   type Database,
   type DbHandle,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 /** While `held` is set, password checks wait on it, and `waiting` counts them. */

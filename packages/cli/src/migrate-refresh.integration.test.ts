@@ -12,7 +12,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { migrateCommand } from "./commands/migrate";
 
@@ -42,7 +42,7 @@ export const collections = { pages };
 `;
 
 const BACKFILL = `
-import { defineContentMigration } from "@usegraft/content-migrations";
+import { defineContentMigration } from "@usegraft/core/migrations";
 import { pages } from "../graft.config";
 
 export default defineContentMigration({
@@ -53,7 +53,7 @@ export default defineContentMigration({
 `;
 
 const BROKEN = `
-import { defineContentMigration } from "@usegraft/content-migrations";
+import { defineContentMigration } from "@usegraft/core/migrations";
 import { pages } from "../graft.config";
 
 export default defineContentMigration({

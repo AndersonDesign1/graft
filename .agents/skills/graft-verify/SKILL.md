@@ -81,7 +81,7 @@ report which ones ran:
 ```sh
 cd "$REPO"
 mkdir -p "$P/itest" && URL=$($V/pg.sh up "$P/itest")
-$O --db "$URL" env RUN_INTEGRATION=1 pnpm --filter @usegraft/db exec vitest run
+$O --db "$URL" env RUN_INTEGRATION=1 pnpm --filter @usegraft/core/db exec vitest run
 $V/pg.sh down "$P/itest"
 ```
 

@@ -14,10 +14,10 @@ import {
   SLUG_RE,
   writingContent,
   FilesystemStore,
-} from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+} from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import type { AnyCollection } from "@usegraft/core";
-import { assertSearchQuery, scopeChain } from "@usegraft/db/static";
+import { assertSearchQuery, scopeChain } from "@usegraft/core/db/static";
 import { z } from "zod";
 import { documentInStore, documentNotFound, findDoc, requireCollection } from "../content-hints";
 import { assertSlugFree, invokeFunctionWithApproval } from "../tool-helpers";
@@ -312,7 +312,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
           // Content arriving over the wire is not operator-authored, and MDX is
           // code: rendering evaluates `{…}` and `import` as JavaScript on the
           // server. Refuse it here, before it is stored.
-          const { assertSafeMdx } = await import("@usegraft/mdx-safety");
+          const { assertSafeMdx } = await import("@usegraft/core/mdx");
           assertSafeMdx(body ?? "", { label: `${name}/${slug}` });
 
           if (remoteStore) {

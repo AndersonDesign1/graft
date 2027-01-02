@@ -4,7 +4,7 @@
  * SDK surface. Shaping the hits into fumadocs' SortedResult[] lives in
  * lib/search-results, where it can be tested without any index at all.
  */
-import { frontText } from "@usegraft/db";
+import { frontText } from "@usegraft/core/db";
 import type { APIRoute } from "astro";
 import { getGraft } from "../../lib/graft";
 import {

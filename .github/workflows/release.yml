@@ -241,7 +241,7 @@ jobs:
       # the release is finished.
       #
       # 600 seconds, not 120: for 1.0.0-beta.8 the registry still showed
-      # @usegraft/db on beta.7 after two minutes, though the move had worked,
+      # @usegraft/core/db on beta.7 after two minutes, though the move had worked,
       # and the run went red on a finished release. A tag that is really wrong
       # still fails, only later.
       - name: Point `latest` at what we just published

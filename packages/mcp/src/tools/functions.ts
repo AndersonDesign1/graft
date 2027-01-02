@@ -3,7 +3,7 @@
  *
  * Routes through the same createFunctionsHandler pipeline POST /api/fn/<name> takes, so access rules, rate limits, audit and the human gate all apply identically.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { z } from "zod";
 import { invokeFunctionWithApproval } from "../tool-helpers";
 import { guarded } from "../tool-result";

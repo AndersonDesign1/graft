@@ -2,7 +2,7 @@
  * withGraft — wrap a Next config with everything a Graft app needs from the
  * bundler, so consuming apps can't forget it.
  *
- * Today that is one thing: `@usegraft/registry` reads its bundled primitives from
+ * Today that is one thing: `@usegraft/mcp/registry` reads its bundled primitives from
  * disk at runtime (registryRoot() → the package's registry/ dir in
  * node_modules), so it must stay server-external — bundling it breaks
  * list_registry / describe_item at runtime with no build-time error. Future
@@ -22,7 +22,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import type { NextConfig } from "next";
 
-const GRAFT_SERVER_EXTERNALS = ["@usegraft/registry"];
+const GRAFT_SERVER_EXTERNALS = ["@usegraft/mcp/registry"];
 
 /** How to run the unsupported Next.js 14, and what it costs. */
 const GUIDE_14 = "https://graft.page/docs/next#run-graft-on-nextjs-14";

@@ -1,20 +1,7 @@
 {
   "name": "@usegraft/sdk-core",
   "version": "1.0.0-beta.13",
-  "description": "The typed read client for Graft CMS that every framework SDK wraps, plus its cache tags. Works in any JavaScript project.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cache-tags",
-    "cms",
-    "content-api",
-    "graft",
-    "headless-cms",
-    "mcp",
-    "sdk",
-    "typed-client",
-    "typescript"
-  ],
+  "description": "Moved to @usegraft/core/client. This package only forwards to it.",
   "homepage": "https://graft.page/docs/sdk-reference",
   "license": "MIT",
   "repository": {
@@ -23,57 +10,32 @@
     "directory": "packages/sdk-core"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "typesVersions": {
-    "*": {
-      "db": [
-        "./dist/db.d.ts"
-      ]
-    }
-  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./db": {
-      "types": "./dist/db.d.ts",
-      "import": "./dist/db.js"
+      "types": "./db.d.ts",
+      "import": "./db.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/db.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/db.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/core": "workspace:*"
-  },
-  "devDependencies": {
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/db": "workspace:*"
-  },
-  "peerDependencies": {
-    "@usegraft/db": "workspace:*"
-  },
-  "peerDependenciesMeta": {
-    "@usegraft/db": {
-      "optional": true
-    }
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/client"
   }
 }

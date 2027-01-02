@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { migrateCommand } from "./commands/migrate";
 
@@ -42,7 +42,7 @@ export const collections = { pages, submissions };
 `;
 
 const CONTENT_MIGRATION = `
-import { defineContentMigration } from "@usegraft/content-migrations";
+import { defineContentMigration } from "@usegraft/core/migrations";
 import { pages } from "../graft.config";
 
 export default defineContentMigration({
@@ -83,7 +83,7 @@ describe.skipIf(!runIntegration)("graft migrate end to end", () => {
     writeFileSync(join(projectDir, "migrations", "0001-pages-description.ts"), CONTENT_MIGRATION);
     writeFileSync(join(projectDir, "migrations", "0002-lowercase-emails.ts"), DATA_MIGRATION);
 
-    await handle.db.insert((await import("@usegraft/db")).dataRecords).values({
+    await handle.db.insert((await import("@usegraft/core/db")).dataRecords).values({
       branchId: BRANCH,
       collection: "submissions",
       data: { email: "ADA@Example.com" },
@@ -233,7 +233,7 @@ export const collections = { products, categories };
       );
       writeFileSync(
         file("migrations/0001-cents.ts"),
-        `import { defineContentMigration } from "@usegraft/content-migrations";
+        `import { defineContentMigration } from "@usegraft/core/migrations";
 import { products } from "../graft.config";
 export default defineContentMigration({ collection: products, description: "Prices in cents", transform: ({ data }) => ({ data: { ...data, cents: Number(data.cents) * 100 } }) });
 `,

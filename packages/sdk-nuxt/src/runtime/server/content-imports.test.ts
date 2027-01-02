@@ -28,8 +28,8 @@ describe("the content API route", () => {
     // A content-only app installs none of these, and Nitro fails the build on
     // an import it cannot resolve.
     const loaded = packagesLoadedBy("content.ts");
-    expect(loaded).toContain("@usegraft/content-api");
-    for (const peer of ["@usegraft/auth", "@usegraft/core", "@usegraft/mcp"]) {
+    expect(loaded).toContain("@usegraft/core/content-api");
+    for (const peer of ["@usegraft/core/auth", "@usegraft/core", "@usegraft/mcp"]) {
       expect(loaded).not.toContain(peer);
     }
   });

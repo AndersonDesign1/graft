@@ -1,15 +1,15 @@
 /**
  * Data migrations — backfills over db-authoritative collections.
  *
- * The mirror of @usegraft/content-migrations for rows Postgres owns: the
+ * The mirror of @usegraft/core/migrations for rows Postgres owns: the
  * transform receives each record's OLD `data` shape (untyped) and returns the
  * NEW shape, validated against the collection's current schema. A run is one
  * transaction — every row transforms and validates before anything is
  * updated, and the ledger row (migrations_applied) commits with the updates,
  * so a migration either fully happened and is recorded, or neither.
  */
-import { GraftError } from "@usegraft/contracts";
-import type { Database } from "@usegraft/db";
+import { GraftError } from "./contracts";
+import type { Database } from "./db";
 import type { AnyCollection, DocumentData } from "./collection";
 import { canonicalJson } from "./functions-handler";
 
@@ -52,7 +52,7 @@ export function defineDataMigration<TCollection extends AnyCollection>(
     throw new GraftError({
       code: "AUTHORITY_MISMATCH",
       message: `Data migrations transform Postgres rows, but collection "${options.collection.name}" is ${options.collection.authority}, so its documents are files.`,
-      fix: `Use defineContentMigration from "@usegraft/content-migrations" for file-authoritative collections; defineDataMigration is only for collections defined with authority: "db-authoritative".`,
+      fix: `Use defineContentMigration from "./migrations" for file-authoritative collections; defineDataMigration is only for collections defined with authority: "db-authoritative".`,
       details: { collection: options.collection.name, authority: options.collection.authority },
     });
   }
@@ -110,7 +110,7 @@ export async function runDataMigration(
   const { migration } = options;
   const collection = migration.collection;
   const branchId = options.branchId ?? "main";
-  const { and, asc, dataRecords, eq, migrationsApplied } = await import("@usegraft/db");
+  const { and, asc, dataRecords, eq, migrationsApplied } = await import("./db");
 
   const execute = async (tx: MigrationDb): Promise<DataMigrationReport> => {
     const query = tx

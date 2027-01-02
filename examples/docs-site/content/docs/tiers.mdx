@@ -103,8 +103,8 @@ Your app opens the file and reads from it:
 <CodeBlock title="lib/graft.ts" note="static engine">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
-import { createClient } from "@usegraft/sdk-core";
+import { openStaticIndex } from "@usegraft/core/db";
+import { createClient } from "@usegraft/core/client";
 import { collections } from "../graft.config";
 
 const index = await openStaticIndex(".graft/index.db");
@@ -165,7 +165,7 @@ export const index = "postgres";
 graft db migrate
 ```
 
-This creates the tables Graft needs. The SQL ships inside `@usegraft/db`, so
+This creates the tables Graft needs. The SQL ships inside `@usegraft/core/db`, so
 there is nothing else to install. It is safe to run again: it only adds what is
 missing. Pass `--dry-run` to see what it would create first.
 
@@ -187,7 +187,7 @@ package, pass `db` where you passed `index` (Next.js shown):
 <CodeBlock title="lib/graft.ts" note="Postgres engine">
 
 ```ts
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 
@@ -199,7 +199,7 @@ export const graft = createGraft({
 
 </CodeBlock>
 
-Without a framework, use `createDbClient` from `@usegraft/sdk-core/db` in the
+Without a framework, use `createDbClient` from `@usegraft/core/client/db` in the
 same way.
 
 ## Moving back to static

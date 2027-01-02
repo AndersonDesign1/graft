@@ -19,7 +19,7 @@ import {
   DEFAULT_MAX_MCP_BODY_BYTES,
   GraftError,
   readBodyText,
-} from "@usegraft/contracts";
+} from "@usegraft/core/contracts";
 import type { FunctionActor } from "@usegraft/core";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
@@ -33,7 +33,7 @@ import { createDocsMcp, createGraftMcp, type DocsMcpOptions, type GraftMcpOption
 
 export interface GraftMcpHandlerOptions extends GraftMcpOptions {
   /**
-   * Resolve the caller — the same @usegraft/auth `createActorResolver` seam the
+   * Resolve the caller — the same @usegraft/core/auth `createActorResolver` seam the
    * functions handler uses. A resolver that throws (TOKEN_INVALID) rejects the
    * request with 401; per-tool authorization lands with function introspection.
    */
@@ -146,7 +146,7 @@ export function createGraftMcpHandler(options: GraftMcpHandlerOptions): GraftMcp
       code: "CONFIG_INVALID",
       message:
         "createGraftMcpHandler was given no way to authenticate callers, and this endpoint serves content writes, asset uploads and approval decisions.",
-      fix: "Pass `actor`: the @usegraft/auth `createActorResolver` seam, the same one the functions route uses. For a local dev server with no auth at all, pass `allowAnonymous: true` explicitly; never do that on anything reachable from a network.",
+      fix: "Pass `actor`: the @usegraft/core/auth `createActorResolver` seam, the same one the functions route uses. For a local dev server with no auth at all, pass `allowAnonymous: true` explicitly; never do that on anything reachable from a network.",
     });
   }
 

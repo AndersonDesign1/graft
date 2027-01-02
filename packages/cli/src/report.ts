@@ -1,8 +1,8 @@
 /**
  * CLI-facing rendering of compile results. Errors are printed by output.ts.
  */
-import type { CompileResult } from "@usegraft/compiler";
-import type { ChangeSet } from "@usegraft/contracts";
+import type { CompileResult } from "@usegraft/core/compiler";
+import type { ChangeSet } from "@usegraft/core/contracts";
 import { count, took, type Look } from "./look";
 import { terminalSafe } from "./output";
 

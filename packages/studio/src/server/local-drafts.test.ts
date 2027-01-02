@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gitBlobSha } from "@usegraft/compiler";
+import { gitBlobSha } from "@usegraft/core/compiler";
 import { afterEach, describe, expect, it } from "vitest";
 import { localDrafts } from "./local-drafts";
 

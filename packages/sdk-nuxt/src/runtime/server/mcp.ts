@@ -1,6 +1,6 @@
 /** POST /api/mcp: MCP over Streamable HTTP. Needs the Postgres engine. */
 import { resolve } from "node:path";
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 import { createGraftMcpHandler } from "@usegraft/mcp";
 import { graftHandler } from "@usegraft/sdk-nitro";
 import * as graftConfig from "#graft/config";

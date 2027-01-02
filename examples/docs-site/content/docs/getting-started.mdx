@@ -93,7 +93,7 @@ framework involved. Other frameworks are listed [after the tabs](#your-framework
 In every tab, `npx @usegraft/cli@latest init` does the setup:
 
 - It adds the Graft packages your app needs, with the package manager it
-  already uses: `@usegraft/core`, `@usegraft/db`, the package for your
+  already uses: `@usegraft/core`, `@usegraft/core/db`, the package for your
   framework, and the CLI as a dev dependency.
 - It writes `graft.config.ts` with the static index, and a sample page in
   `content/pages/home.mdx`.
@@ -153,7 +153,7 @@ module, so every page shares it:
 <CodeBlock title="lib/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 
@@ -366,7 +366,7 @@ browser:
 <CodeBlock title="src/lib/server/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-sveltekit";
 import { collections } from "../../../graft.config";
 
@@ -480,7 +480,7 @@ npx graft compile
 
 ```astro
 ---
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-astro";
 import { MdxContent } from "@usegraft/sdk-astro/mdx";
 import { collections } from "../../graft.config";
@@ -575,7 +575,7 @@ the browser bundle:
 <CodeBlock title="app/lib/graft.server.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-react-router";
 import { collections } from "../../graft.config";
 
@@ -686,7 +686,7 @@ npx graft compile
 <CodeBlock title="src/lib/graft.server.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-tanstack-start";
 import { collections } from "../../graft.config";
 
@@ -787,7 +787,7 @@ Goal: read a compiled document from a script, with no framework involved.
 mkdir my-graft-site && cd my-graft-site
 npm init -y
 npm pkg set type=module
-npm i @usegraft/sdk-core
+npm i @usegraft/core/client
 npm i -D tsx typescript @types/node
 npx @usegraft/cli@latest init
 ```
@@ -814,8 +814,8 @@ Create `read.ts`:
 <CodeBlock title="read.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
-import { createClient } from "@usegraft/sdk-core";
+import { openStaticIndex } from "@usegraft/core/db";
+import { createClient } from "@usegraft/core/client";
 import { collections } from "./graft.config";
 
 const index = await openStaticIndex(".graft/index.db");
@@ -829,7 +829,7 @@ console.log("Tagline:", home?.data.tagline);
 
 </CodeBlock>
 
-Without a framework you use `@usegraft/sdk-core` directly. Its read method is
+Without a framework you use `@usegraft/core/client` directly. Its read method is
 `getDocument`, the same name the framework packages use, and it returns the
 same typed document.
 
@@ -871,7 +871,7 @@ with the name in the last column.
 | Nitro 3, or Nuxt before 4.6 | `@usegraft/sdk-nitro` | [Nitro](/docs/nitro) | |
 | React in the browser | `@usegraft/sdk-react` | [React](/docs/react) | |
 | Vue | `@usegraft/sdk-vue` | [Vue](/docs/vue) | |
-| Plain Node or TypeScript | `@usegraft/sdk-core` | [SDK reference](/docs/sdk-reference) | `none` |
+| Plain Node or TypeScript | `@usegraft/core/client` | [SDK reference](/docs/sdk-reference) | `none` |
 
 ## Add your own content
 

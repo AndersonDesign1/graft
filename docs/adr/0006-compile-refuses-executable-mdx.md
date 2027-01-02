@@ -83,6 +83,6 @@ in the config, where it can be read.
 - MCP and Studio recompile the whole tree after a write, so a project that sets
   `mdxTrust = "full"` needs the value at those surfaces too, not just in the
   CLI. Both option types carry it.
-- The compiler now depends on `@usegraft/mdx-safety`.
+- The compiler now depends on `@usegraft/core/mdx`.
 - `docs/configuration` gained a `graft.config.ts` exports table. The config
   contract was previously documented only in the loader's own docstring.

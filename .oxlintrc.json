@@ -50,7 +50,7 @@
         "paths": [
           {
             "name": "gray-matter",
-            "message": "Use readFrontmatter or writeFrontmatter from @usegraft/mdx-safety/frontmatter. gray-matter runs ---js frontmatter as code."
+            "message": "Use readFrontmatter or writeFrontmatter from @usegraft/core/mdx/frontmatter. gray-matter runs ---js frontmatter as code."
           }
         ]
       }

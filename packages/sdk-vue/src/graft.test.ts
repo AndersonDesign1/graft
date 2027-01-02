@@ -4,9 +4,9 @@
  * the two configurations this package refuses, and a round trip through the
  * real content API handler — no network, no database, the actual wire format.
  */
-import { createContentApiHandler } from "@usegraft/content-api";
+import { createContentApiHandler } from "@usegraft/core/content-api";
 import { defineCollection, field } from "@usegraft/core";
-import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/core/client";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft } from "./graft";
 

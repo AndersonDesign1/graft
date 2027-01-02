@@ -3,7 +3,7 @@
  *
  * Read-only: adding an item is `graft add`, which copies files into the project.
  */
-import { describeItem, findItem, listItems, loadItem } from "@usegraft/registry";
+import { describeItem, findItem, listItems, loadItem } from "../registry";
 import { z } from "zod";
 import { guarded } from "../tool-result";
 import { READS } from "./annotations";

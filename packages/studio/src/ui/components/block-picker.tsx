@@ -12,7 +12,7 @@
  * On a laptop the list and the detail sit side by side. Under 48rem they are
  * two steps: the list, then the detail with a back button.
  */
-import type { EditorComponentSpec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
 import {
   useEffect,
   useId,

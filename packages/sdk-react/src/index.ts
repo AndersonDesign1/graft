@@ -29,7 +29,7 @@ export {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";
 // The reader the endpoint shortcut builds, for apps that want to configure it
 // themselves and pass it as `index`.
-export { createContentApiReader, type ContentApiReaderOptions } from "@usegraft/content-api";
+export { createContentApiReader, type ContentApiReaderOptions } from "@usegraft/core/content-api";

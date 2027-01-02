@@ -28,8 +28,8 @@ concurrency:
 
 jobs:
   # Interprocedural taint tracking over the whole workspace. The sinks that
-  # matter here are the filesystem paths in @usegraft/compiler (path traversal
-  # past the containment check), the raw SQL in @usegraft/db, the CLI's process
+  # matter here are the filesystem paths in @usegraft/core/compiler (path traversal
+  # past the containment check), the raw SQL in @usegraft/core/db, the CLI's process
   # spawns, and prototype pollution through the Record<string, unknown>
   # frontmatter and JSONB round-trips that .oxlintrc.json deliberately allows.
   codeql:

@@ -8,7 +8,7 @@
  * (identical files are always skipped, so re-adding is a no-op).
  */
 import { dirname } from "node:path";
-import { type AddPlan, applyPlan, planAdd } from "@usegraft/registry";
+import { type AddPlan, applyPlan, planAdd } from "@usegraft/mcp/registry";
 import { findConfig } from "../config";
 import { say } from "../output";
 

@@ -10,7 +10,7 @@
  * rare enough that the extra requests cost nothing anyone notices.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { withoutTrailingSlashes } from "@usegraft/compiler";
+import { withoutTrailingSlashes } from "@usegraft/core/compiler";
 import {
   createLocalJWKSet,
   decodeProtectedHeader,

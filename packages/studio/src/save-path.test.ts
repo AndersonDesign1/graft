@@ -16,8 +16,8 @@ import { join } from "node:path";
 import { defineCollection, field } from "@usegraft/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@usegraft/compiler", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@usegraft/compiler")>();
+vi.mock("@usegraft/core/compiler", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usegraft/core/compiler")>();
   return {
     ...actual,
     // Projection is a separate concern with its own integration tests. What is

@@ -3,9 +3,9 @@
  * revalidateTag/updateTag. next/cache and react's cache are mocked so the test
  * is pure (no RSC runtime, no database); the tag contract itself is real.
  */
-import type { GraftError } from "@usegraft/contracts";
+import type { GraftError } from "@usegraft/core/contracts";
 import { defineCollection, field } from "@usegraft/core";
-import type { ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { ClientOptions, Document, SearchHit } from "@usegraft/core/client";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 const revalidateTag = vi.fn();

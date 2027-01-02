@@ -17,7 +17,7 @@ You read content in a server function, and the types carry through the loader to
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-tanstack-start @usegraft/core @usegraft/db
+npm i @usegraft/sdk-tanstack-start @usegraft/core @usegraft/core/db
 npm i -D @usegraft/cli
 npx graft init      # adds graft.config.ts and a sample page
 npx graft compile   # checks the content and builds the index
@@ -29,7 +29,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // src/lib/graft.server.ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-tanstack-start";
 import { collections } from "../../graft.config";
 

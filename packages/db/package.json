@@ -1,21 +1,7 @@
 {
   "name": "@usegraft/db",
   "version": "1.0.0-beta.13",
-  "description": "The database layer of Graft CMS: the static SQLite index, the Postgres client and migrations, content branches, and the roles behind the approval gate.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "database-branching",
-    "drizzle",
-    "graft",
-    "headless-cms",
-    "least-privilege",
-    "mcp",
-    "postgres",
-    "sqlite",
-    "typescript"
-  ],
+  "description": "Moved to @usegraft/core/db. This package only forwards to it.",
   "homepage": "https://graft.page/docs/tiers",
   "license": "MIT",
   "repository": {
@@ -24,47 +10,32 @@
     "directory": "packages/db"
   },
   "files": [
-    "dist",
-    "docs",
-    "drizzle"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./static": {
-      "types": "./dist/static-entry.d.ts",
-      "import": "./dist/static-entry.js"
+      "types": "./static.d.ts",
+      "import": "./static.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/static-entry.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/static-entry.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "node --env-file=../../.env ./scripts/migrate.mjs",
-    "gen:migrations": "node ./scripts/gen-bundled-migrations.mjs",
-    "check:migrations": "node ./scripts/gen-bundled-migrations.mjs --check"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "drizzle-orm": "^0.45.2",
-    "postgres": "^3.4.9"
-  },
-  "devDependencies": {
-    "drizzle-kit": "^0.31.10"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/db"
   }
 }

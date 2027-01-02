@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_BODY_BYTES, GraftError, readBodyText } from "@usegraft/contracts";
+import { DEFAULT_MAX_BODY_BYTES, GraftError, readBodyText } from "@usegraft/core/contracts";
 
 export type JsonValue =
   | string

@@ -94,7 +94,7 @@ describe("the command registry", () => {
  * --framework entry, or a reason it has none.
  */
 const NOT_A_SITE: Record<string, string> = {
-  "@usegraft/sdk-core": "the reads every adapter shares, not a framework",
+  "@usegraft/core/client": "the reads every adapter shares, not a framework",
   "@usegraft/sdk-nitro": "a server module that serves Graft from a Nitro app, not a site",
   "@usegraft/sdk-react": "the browser client for React; a Vite React site is not made yet",
   "@usegraft/sdk-vue": "the browser client for Vue; a Vite Vue site is not made yet",

@@ -1,4 +1,4 @@
-import type { Database } from "@usegraft/db";
+import type { Database } from "./db";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { defineCollection } from "./collection";
 import { field } from "./field";

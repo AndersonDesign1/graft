@@ -3,7 +3,7 @@
  * `prepareMdx` and `MdxBody`, and a `trust` on the call still wins.
  */
 import { defineCollection, field } from "@usegraft/core";
-import type { MdxPropValue, MdxTree, MdxTrust } from "@usegraft/mdx-safety/prepare";
+import type { MdxPropValue, MdxTree, MdxTrust } from "@usegraft/core/mdx/prepare";
 import { describe, expect, it } from "vitest";
 import { createGraft } from "./graft";
 

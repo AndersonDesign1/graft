@@ -9,9 +9,9 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DatabaseStore } from "@usegraft/compiler";
+import { DatabaseStore } from "@usegraft/core/compiler";
 import { defineCollection, field } from "@usegraft/core";
-import { createDb, runMigrations, type DbHandle } from "@usegraft/db";
+import { createDb, runMigrations, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createStudioApiHandler } from "../api";
 import type {

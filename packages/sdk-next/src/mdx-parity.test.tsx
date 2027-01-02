@@ -1,6 +1,6 @@
 import { compile, run } from "@mdx-js/mdx";
-import { assertSafeMdx, remarkExportComponentNames, rehypeSafeUrls } from "@usegraft/mdx-safety";
-import { COMPONENT_NAMES_EXPORT } from "@usegraft/mdx-safety/tree";
+import { assertSafeMdx, remarkExportComponentNames, rehypeSafeUrls } from "@usegraft/core/mdx";
+import { COMPONENT_NAMES_EXPORT } from "@usegraft/core/mdx/tree";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ReactNode } from "react";

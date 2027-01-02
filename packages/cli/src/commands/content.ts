@@ -2,7 +2,7 @@
  * graft content import — load the files into a database-sourced project.
  * The other `graft content` commands run the MCP tools (commands/tools.ts).
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { operatorName } from "./approvals";
 
@@ -48,7 +48,7 @@ export async function contentImportCommand(
   const [
     { compile, gitBlobSha, readSourceFiles, validateDocuments },
     { createDb, importPublished, readHeads },
-  ] = await Promise.all([import("@usegraft/compiler"), import("@usegraft/db")]);
+  ] = await Promise.all([import("@usegraft/core/compiler"), import("@usegraft/core/db")]);
   // The bytes validated are the bytes imported: each file is read once.
   const sources = readSourceFiles(config.contentDir);
   const docs = validateDocuments(sources, config.collections, { mdxTrust: config.mdxTrust });

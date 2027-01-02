@@ -132,15 +132,15 @@ export const PACKAGE_KNOWLEDGE = {
     framework: "vue",
     direct: true,
   },
-  "@usegraft/sdk-core": {
-    name: "@usegraft/sdk-core",
+  "@usegraft/core/client": {
+    name: "@usegraft/core/client",
     role: "The framework-agnostic read client the adapters are built on.",
     when: "You are on a framework with no adapter, or you want the client directly.",
     tier: "either",
     direct: true,
   },
-  "@usegraft/content-api": {
-    name: "@usegraft/content-api",
+  "@usegraft/core/content-api": {
+    name: "@usegraft/core/content-api",
     role: "The HTTP content API: a handler to mount, and a reader to consume it.",
     when: "Something reads content over HTTP rather than in-process — the browser client, or another service.",
     tier: "either",
@@ -167,50 +167,50 @@ export const PACKAGE_KNOWLEDGE = {
     tier: "either",
     direct: true,
   },
-  "@usegraft/db": {
-    name: "@usegraft/db",
+  "@usegraft/core/db": {
+    name: "@usegraft/core/db",
     role: "The Postgres schema and Drizzle handle for operational data.",
     when: "You are on the Postgres tier. Never reaches a browser.",
     tier: "postgres",
     direct: true,
   },
-  "@usegraft/auth": {
-    name: "@usegraft/auth",
+  "@usegraft/core/auth": {
+    name: "@usegraft/core/auth",
     role: "Actor resolution: bearer tokens, OIDC issuers and scopes.",
     when: "You are authenticating callers to functions, MCP or Studio.",
     tier: "postgres",
     direct: true,
   },
-  "@usegraft/assets": {
-    name: "@usegraft/assets",
+  "@usegraft/core/assets": {
+    name: "@usegraft/core/assets",
     role: "The S3-compatible asset store behind `graft asset put` and `put_asset`.",
     when: "Documents reference images or files.",
     tier: "either",
     direct: true,
   },
-  "@usegraft/compiler": {
-    name: "@usegraft/compiler",
+  "@usegraft/core/compiler": {
+    name: "@usegraft/core/compiler",
     role: "Reads authored MDX and projects it into the content index.",
     when: "Pulled in by the CLI. Install directly only to compile from your own code.",
     tier: "either",
     direct: false,
   },
-  "@usegraft/contracts": {
-    name: "@usegraft/contracts",
+  "@usegraft/core/contracts": {
+    name: "@usegraft/core/contracts",
     role: "Shared types, error codes and the content-index interface.",
     when: "A dependency of everything. Install directly only to implement your own index reader.",
     tier: "either",
     direct: false,
   },
-  "@usegraft/mdx-safety": {
-    name: "@usegraft/mdx-safety",
+  "@usegraft/core/mdx": {
+    name: "@usegraft/core/mdx",
     role: "Refuses executable MDX in authored bodies, per the project's mdxTrust.",
     when: "Pulled in by the compiler and MCP. Install directly only to check MDX yourself.",
     tier: "either",
     direct: false,
   },
-  "@usegraft/content-migrations": {
-    name: "@usegraft/content-migrations",
+  "@usegraft/core/migrations": {
+    name: "@usegraft/core/migrations",
     role: "Migrations for authored documents, as opposed to database rows.",
     when: "A schema change needs existing MDX rewritten.",
     tier: "either",
@@ -223,8 +223,8 @@ export const PACKAGE_KNOWLEDGE = {
     tier: "either",
     direct: true,
   },
-  "@usegraft/registry": {
-    name: "@usegraft/registry",
+  "@usegraft/mcp/registry": {
+    name: "@usegraft/mcp/registry",
     role: "The owned primitives `graft add` copies into a project.",
     when: "Pulled in by the CLI. Browse the items with list_registry.",
     tier: "either",

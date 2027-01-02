@@ -97,7 +97,7 @@ const body = codes
 // The "do not edit" banner lives in the frontmatter, as YAML comments.
 //
 // It used to be an MDX comment, `{/* … */}`, which is a JSX expression holding
-// a JavaScript comment — and @usegraft/mdx-safety refuses executable MDX, so
+// a JavaScript comment — and @usegraft/core/mdx refuses executable MDX, so
 // this page failed `graft compile` and never entered the index. The whole
 // error reference was missing from docs search, and because the compile aborts
 // on the first offender, no other doc could be reindexed either.

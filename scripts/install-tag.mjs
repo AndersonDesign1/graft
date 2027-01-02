@@ -182,7 +182,7 @@ const want = (runner) => (EPHEMERAL.has(runner) ? "@latest" : "");
  * `pnpm add` or `yarn add` on the same line, up to a closing backtick.
  *
  * INSTALL only sees the first package. `npm i @usegraft/core
- * @usegraft/db@latest` matched on `core`, and the tag on `db` passed `--check`
+ * @usegraft/core/db@latest` matched on `core`, and the tag on `db` passed `--check`
  * untouched. An installer takes any number of packages, and each one follows
  * the rule. Ephemeral runners are left to INSTALL: the first package is the one
  * they run, and anything after it is that program's arguments.
@@ -190,7 +190,7 @@ const want = (runner) => (EPHEMERAL.has(runner) ? "@latest" : "");
  * The run starts only where a command does: at the start of a line (after an
  * optional `$ ` prompt), after an opening backtick, or after a shell separator
  * (`&&`, `||`, `;`). A bare "npm i" in the middle of a sentence is prose, and
- * the words after it ("then read @usegraft/db@0.3.0 in the changelog") are not
+ * the words after it ("then read @usegraft/core/db@0.3.0 in the changelog") are not
  * its arguments. A run's arguments are quoted strings or plain words, and a
  * plain word stops at a separator, so the next command starts its own run.
  */
@@ -206,7 +206,7 @@ const INSTALLER_RUN = new RegExp(
 const TAGGED_PACKAGE = /(@usegraft\/[a-z-]+)@[~^<>=]*[a-z0-9.*-]+/g;
 /**
  * A quoted package with a spec, which is how a range with spaces or `||` is
- * written: `"@usegraft/db@>=1 <2"`. The whole quoted spec goes, and the quotes
+ * written: `"@usegraft/core/db@>=1 <2"`. The whole quoted spec goes, and the quotes
  * with it, since a bare package name needs none.
  */
 const QUOTED_TAGGED_PACKAGE = /(["'])(@usegraft\/[a-z-]+)@[^"'\n]*\1/g;
@@ -251,25 +251,25 @@ const CASES = [
   ["pnpm add @usegraft/core", "pnpm add @usegraft/core"],
   ["yarn add @usegraft/core", "yarn add @usegraft/core"],
   // Every package an installer names, not only the first.
-  ["npm i @usegraft/core @usegraft/db@latest", "npm i @usegraft/core @usegraft/db"],
+  ["npm i @usegraft/core @usegraft/core/db@latest", "npm i @usegraft/core @usegraft/core/db"],
   [
     "npm i -D @usegraft/cli@beta tsx @usegraft/mcp@latest",
     "npm i -D @usegraft/cli tsx @usegraft/mcp",
   ],
-  ["pnpm add @usegraft/core @usegraft/db@1.0.0", "pnpm add @usegraft/core @usegraft/db"],
+  ["pnpm add @usegraft/core @usegraft/core/db@1.0.0", "pnpm add @usegraft/core @usegraft/core/db"],
   // Ranges are tags too, on any package in the run.
-  ["npm i @usegraft/core @usegraft/db@^1.0.0", "npm i @usegraft/core @usegraft/db"],
+  ["npm i @usegraft/core @usegraft/core/db@^1.0.0", "npm i @usegraft/core @usegraft/core/db"],
   [
-    "cd app && pnpm add @usegraft/core @usegraft/db@~1.2",
-    "cd app && pnpm add @usegraft/core @usegraft/db",
+    "cd app && pnpm add @usegraft/core @usegraft/core/db@~1.2",
+    "cd app && pnpm add @usegraft/core @usegraft/core/db",
   ],
-  ["$ npm i @usegraft/core @usegraft/db@>=1", "$ npm i @usegraft/core @usegraft/db"],
+  ["$ npm i @usegraft/core @usegraft/core/db@>=1", "$ npm i @usegraft/core @usegraft/core/db"],
   // A range with a space or `||` has to be quoted, and the quotes go with it.
-  ['npm i "@usegraft/db@>=1 <2"', "npm i @usegraft/db"],
-  ["pnpm add @usegraft/core '@usegraft/db@1 || 2'", "pnpm add @usegraft/core @usegraft/db"],
+  ['npm i "@usegraft/core/db@>=1 <2"', "npm i @usegraft/core/db"],
+  ["pnpm add @usegraft/core '@usegraft/core/db@1 || 2'", "pnpm add @usegraft/core @usegraft/core/db"],
   // Every shell separator starts a new command.
-  ["npm i @usegraft/core; npm i @usegraft/db@^1", "npm i @usegraft/core; npm i @usegraft/db"],
-  ["true || npm i @usegraft/core @usegraft/db@beta", "true || npm i @usegraft/core @usegraft/db"],
+  ["npm i @usegraft/core; npm i @usegraft/core/db@^1", "npm i @usegraft/core; npm i @usegraft/core/db"],
+  ["true || npm i @usegraft/core @usegraft/core/db@beta", "true || npm i @usegraft/core @usegraft/core/db"],
   // The run ends at the inline code span. Prose after it is not the command.
   [
     "`npm i @usegraft/core` then read @usegraft/core@0.2.0",
@@ -289,8 +289,8 @@ const CASES = [
   // An installer named mid-sentence is prose too: the words after it are not
   // its arguments.
   [
-    "Install with npm i @usegraft/core, then read @usegraft/db@0.3.0 in the changelog.",
-    "Install with npm i @usegraft/core, then read @usegraft/db@0.3.0 in the changelog.",
+    "Install with npm i @usegraft/core, then read @usegraft/core/db@0.3.0 in the changelog.",
+    "Install with npm i @usegraft/core, then read @usegraft/core/db@0.3.0 in the changelog.",
   ],
   [
     "We tested npm install @usegraft/sdk-next with Next 15 and @usegraft/cli@0.2.0.",

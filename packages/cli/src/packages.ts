@@ -9,7 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import type { Framework } from "./registry";
 import { VERSION } from "./version";
 
@@ -88,7 +88,7 @@ export function missingPackages(
   if (!names) return undefined;
   const framework = FRAMEWORK_DEPENDENCY.find(([dependency]) => names.has(dependency))?.[1];
   const runtime = options.runtime
-    ? ["@usegraft/core", "@usegraft/db", ...(framework ? [`@usegraft/sdk-${framework}`] : [])]
+    ? ["@usegraft/core", "@usegraft/core/db", ...(framework ? [`@usegraft/sdk-${framework}`] : [])]
     : [];
   return {
     dependencies: runtime.filter((name) => !names.has(name)),

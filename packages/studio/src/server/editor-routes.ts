@@ -3,8 +3,8 @@
  * table, so every route here carries a scope and passes the same origin and
  * scope checks as the rest of the surface.
  */
-import type { StoreActor } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import type { StoreActor } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import type { Route, RouteContext, StudioApiOptions } from "../api";
 import { readJson } from "../body";
 import type { WorkspaceDto } from "../editor-types";

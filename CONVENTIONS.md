@@ -8,7 +8,7 @@ Foundational conventions for the Graft monorepo. Keep this short and current.
 - Each package: `package.json`, `tsconfig.json` (extends `../../tsconfig.base.json`),
   and a `src/` directory with `src/index.ts` as the entry point.
 - Libraries build with `tsup` to `dist/` (ESM + `.d.ts`). Apps (CLI, Studio) may differ.
-- Cross-package imports use the package name (`@usegraft/contracts`), never relative paths
+- Cross-package imports use the package name (`@usegraft/core/contracts`), never relative paths
   across package boundaries.
 
 ## Source of truth (invariants)
@@ -31,7 +31,7 @@ Foundational conventions for the Graft monorepo. Keep this short and current.
   - Drop the dual install when tsup (and peers) support the TS 7 API (expected ~7.1 era).
 - `strict` everywhere (see `tsconfig.base.json`). Target ES2022, ESM, `moduleResolution: Bundler`.
 - Prefer explicit return types on exported functions.
-- Errors thrown across boundaries are `GraftError` (from `@usegraft/contracts`) and must carry a `fix`.
+- Errors thrown across boundaries are `GraftError` (from `@usegraft/core/contracts`) and must carry a `fix`.
 
 ## Scripts (run from the repo root)
 
@@ -221,5 +221,5 @@ the canary tag. Run it locally with `pnpm check:canary-snapshot`.
    from then on.
 
 Skipping 5 and 6 is what left `npm i @usegraft/cli` broken after the `0.2.0`
-release: 15 packages published, `@usegraft/mdx-safety` did not, and five of the
+release: 15 packages published, `@usegraft/core/mdx` did not, and five of the
 15 depended on it.

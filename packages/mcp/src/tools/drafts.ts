@@ -10,7 +10,7 @@
  * Studio's `studio:publish`: an agent drafts freely, and a human, or a token
  * deliberately trusted to, puts it live.
  */
-import { notifyContentChange } from "@usegraft/compiler/static";
+import { notifyContentChange } from "@usegraft/core/compiler/static";
 import { z } from "zod";
 import { DESTROYS, READS, WRITES } from "./annotations";
 import { ContentRefresh } from "./outputs";

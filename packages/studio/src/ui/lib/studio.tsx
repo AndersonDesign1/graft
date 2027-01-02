@@ -6,7 +6,7 @@
  * every form is built from. They live in one context so a save anywhere can
  * refresh the count everywhere.
  */
-import type { EditorComponentSpec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
 import { createContext, useContext, type ReactNode } from "react";
 import type { DraftsDto, PublishAction, WorkspaceDto } from "../../editor-types";
 import type { SchemaCollectionDto, SchemaList } from "../../types";

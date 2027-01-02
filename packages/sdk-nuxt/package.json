@@ -47,31 +47,23 @@
   },
   "dependencies": {
     "@nuxt/kit": "^4.6.3",
-    "@usegraft/content-api": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/db": "workspace:*",
+    "@usegraft/core": "workspace:*",
     "@usegraft/sdk-nitro": "workspace:*",
     "@usegraft/sdk-vue": "workspace:*"
   },
   "devDependencies": {
     "@nuxt/schema": "^4.6.3",
-    "@usegraft/auth": "workspace:*",
-    "@usegraft/core": "workspace:*",
     "@usegraft/mcp": "workspace:*",
     "esbuild": "0.28.2",
     "vue": "^3.5.44"
   },
   "peerDependencies": {
-    "@usegraft/auth": "workspace:*",
     "@usegraft/core": "workspace:*",
     "@usegraft/mcp": "workspace:*",
     "nuxt": "^4.6.0 || >=5.0.0-0",
     "vue": ">=3.5.0"
   },
   "peerDependenciesMeta": {
-    "@usegraft/auth": {
-      "optional": true
-    },
     "@usegraft/core": {
       "optional": true
     },

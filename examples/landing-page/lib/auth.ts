@@ -1,7 +1,7 @@
 /**
- * Better Auth — the identity engine this example hosts (the @usegraft/auth
+ * Better Auth — the identity engine this example hosts (the @usegraft/core/auth
  * default). It owns its own tables in the same Neon database (user, session,
- * account, verification, jwks) and mints the JWTs that @usegraft/auth verifies:
+ * account, verification, jwks) and mints the JWTs that @usegraft/core/auth verifies:
  *
  *   1. sign in        → POST /api/auth/sign-in/email  (session cookie)
  *   2. mint a JWT     → GET  /api/auth/token          → { token }
@@ -72,7 +72,7 @@ export const auth = betterAuth({
     jwt({
       jwt: {
         // Scopes ride the standard OAuth2 `scope` claim (space-separated),
-        // which @usegraft/auth reads into actor.scopes. Being signed in earns
+        // which @usegraft/core/auth reads into actor.scopes. Being signed in earns
         // nothing: an account gets scopes only by being named in
         // GRAFT_OPERATOR_EMAILS. Consider also requiring email verification
         // before minting tokens once this app has a mail sender.

@@ -228,7 +228,7 @@ Add the route to your app, and set `DATABASE_URL` in your host's environment:
 
 ```ts
 import { createFunctionsHandler } from "@usegraft/core";
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { functions } from "@/graft.config";
 
 const { db } = createDb(process.env.DATABASE_URL!);
@@ -246,7 +246,7 @@ export const POST = createFunctionsHandler({ db, functions, trustedProxyHops: 1 
 
 ```ts
 import { createFunctionsHandler } from "@usegraft/core";
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import type { APIRoute } from "astro";
 import { functions } from "../../../../graft.config";
 
@@ -303,7 +303,7 @@ done. This is the route in an Astro app:
 ```ts
 import { env, waitUntil } from "cloudflare:workers";
 import { createFunctionsHandler, setRequestPeer } from "@usegraft/core";
-import { createHyperdriveDb } from "@usegraft/db";
+import { createHyperdriveDb } from "@usegraft/core/db";
 import type { APIRoute } from "astro";
 import { functions } from "../../../../graft.config";
 

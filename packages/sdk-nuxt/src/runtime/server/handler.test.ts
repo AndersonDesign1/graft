@@ -1,4 +1,4 @@
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actorOptions } from "./actor";
 import { lazyHandler } from "./handler";

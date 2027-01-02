@@ -14,7 +14,6 @@
     "@usegraft/core": "workspace:*"
   },
   "devDependencies": {
-    "@usegraft/db": "workspace:*",
     "nitro": "3.0.26122300",
     "wrangler": "4.176.0"
   }
