@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { showCheck } from "./commands/check";
 import { HOME, home } from "./home";
-import { COLOR, PLAIN, commandLine, count, flow, lookFor, pad, prose, took } from "./look";
+import {
+  COLOR,
+  PLAIN,
+  commandLine,
+  count,
+  flow,
+  lookFor,
+  pad,
+  prose,
+  took,
+  withPlainLook,
+} from "./look";
 import { formatError } from "./output";
 import { COMMANDS } from "./registry";
 import { changeLines, showCompile } from "./report";
@@ -42,6 +54,9 @@ describe("commandLine", () => {
     expect(seen(commandLine(COLOR, "npx graft add <item>"))).toBe(
       "npx <blue>graft</> <green>add</> <quiet><item></>",
     );
+    expect(seen(commandLine(COLOR, "graft api -X POST"))).toBe(
+      "<blue>graft</> <green>api</> <cyan>-X</> POST",
+    );
     expect(seen(commandLine(COLOR, "pnpm install"))).toBe("<strong>pnpm install</>");
   });
 
@@ -54,10 +69,25 @@ describe("commandLine", () => {
 describe("flow", () => {
   it("breaks at the width, and never inside a command", () => {
     const text = `${"word ".repeat(14)}then run \`graft content import\` and look again at the result.`;
+    const { columns } = process.stdout;
+    process.stdout.columns = 50;
     const lines = flow(COLOR, text, "    ").split("\n");
-    expect(lines.length).toBeGreaterThan(1);
-    expect(lines.every((line) => line.startsWith("    "))).toBe(true);
+    process.stdout.columns = columns;
+    expect(lines.length).toBeGreaterThan(2);
+    for (const line of lines) {
+      const shown = line.replace(CODES, (_all, _code, inner: string) => inner);
+      expect(shown.startsWith("    ")).toBe(true);
+      expect(shown.length).toBeLessThanOrEqual(50);
+    }
     expect(seen(lines.join(" "))).toContain("<blue>graft</> <green>content</> <green>import</>");
+  });
+});
+
+describe("withPlainLook", () => {
+  it("turns color off for what --json leaves on stderr", async () => {
+    const inside = await withPlainLook(async () => lookFor({ isTTY: true }, {}));
+    expect(inside).toBe(PLAIN);
+    expect(lookFor({ isTTY: true }, {})).toBe(COLOR);
   });
 });
 
@@ -124,7 +154,7 @@ describe("formatError", () => {
 
 describe("showCompile", () => {
   const result = (added: string[], changed: string[] = []) => ({
-    count: 51,
+    count: 50 + added.length + changed.length,
     docs: [],
     gitSha: null,
     changes: { added, changed, removed: [], unchanged: 50 },
@@ -133,10 +163,22 @@ describe("showCompile", () => {
   it("lists what changed, then says it worked", () => {
     expect(seen(showCompile(COLOR, result(["docs/new"], ["docs/cli"]), 84))).toBe(
       "\n  <green>+</> <magenta>docs/new</>\n  <yellow>~</> <magenta>docs/cli</>\n\n" +
-        "  <bold-green>✓</> <strong>51 documents ready</> <quiet>in 84 ms</>\n" +
+        "  <bold-green>✓</> <strong>52 documents ready</> <quiet>in 84 ms</>\n" +
         "  <quiet>1 added, 1 changed, 50 unchanged</>\n",
     );
     expect(seen(showCompile(COLOR, result([]), 84))).toContain("<quiet>Nothing changed</>");
+  });
+
+  it("shows a file name that holds an escape sequence without obeying it", () => {
+    const [line = ""] = changeLines(COLOR, result(["docs/\u001b[2Jgone"]).changes);
+    expect(line).toContain("docs/\uFFFD[2Jgone");
+    const check = {
+      documents: 1,
+      problems: [
+        { code: "X", message: "content/\u001b[2J.mdx is wrong", fix: "Rename \u001b[2J." },
+      ],
+    };
+    expect(showCheck(COLOR, check, 1)).not.toContain("\u001b[2J");
   });
 
   it("counts a long list instead of printing it all", () => {

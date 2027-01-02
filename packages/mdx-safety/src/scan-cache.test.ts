@@ -104,6 +104,13 @@ describe("scanVersionHolds", () => {
     expect(scanVersionHolds({ ...read, stamps: { ...read.stamps, [path]: "1:1" } })).toBe(false);
   });
 
+  it("is false for stamps nobody could have written", () => {
+    const read = readScanVersion();
+    if (!read) throw new Error("no version");
+    const stamps = { ...read.stamps, "/a\u0000b": "1:1" };
+    expect(scanVersionHolds({ ...read, stamps })).toBe(false);
+  });
+
   it("is false for another copy of this package, or for stamps of nothing", () => {
     expect(scanVersionHolds({ version: "x", stamps: {} })).toBe(false);
   });
@@ -112,6 +119,7 @@ describe("scanVersionHolds", () => {
 describe("isPlainMarkdown", () => {
   it.each([
     "Plain prose.",
+    "This is important. We export it to an important place, and  import is a word.",
     "# Title\n\n- a list\n- with *emphasis*, `code` and a [link](https://example.com)",
     "| a | b |\n| - | - |\n| 1 | 2 |\n\nA note.[^1]\n\n[^1]: The note.",
     "~~~ts\nconst a = 1;\n~~~\n\n> quoted\n\nhttps://example.com and me@example.com",
@@ -165,7 +173,11 @@ describe("isPlainMarkdown", () => {
       "---",
       "1. ",
       "\t",
-      "im",
+      "import",
+      "export",
+      "import a",
+      "\uFEFF",
+      "\r",
       "port",
       "ex",
     ];

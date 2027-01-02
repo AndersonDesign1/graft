@@ -1,8 +1,8 @@
 /**
  * How the CLI looks at a terminal: one color for each kind of word, the same
  * in every command and in the docs. `graft` is blue, a command green, a flag
- * cyan, a document or a file magenta. Quiet text is dim, and red is only for
- * what failed.
+ * cyan, a document or a file magenta. Quiet text is dim, and red is what failed
+ * or was removed.
  *
  * All of it is for a person at a terminal. With color off (a pipe, a file,
  * CI, an agent, NO_COLOR) every command prints the plain text it always has,
@@ -66,9 +66,21 @@ function makeLook(on: boolean): Look {
 export const PLAIN = makeLook(false);
 export const COLOR = makeLook(true);
 
+let plain = 0;
+
+/** Run `fn` with every look plain: what --json leaves on stderr is for a log. */
+export async function withPlainLook<T>(fn: () => Promise<T>): Promise<T> {
+  plain += 1;
+  try {
+    return await fn();
+  } finally {
+    plain -= 1;
+  }
+}
+
 /** The look for what goes to this stream: color for a person, plain for anything else. */
 export function lookFor(stream: { isTTY?: boolean }, env: NodeJS.ProcessEnv = process.env): Look {
-  return useColor(env, stream.isTTY) ? COLOR : PLAIN;
+  return plain === 0 && useColor(env, stream.isTTY) ? COLOR : PLAIN;
 }
 
 /** How many of `words` name a command: 2 for `content get posts/launch`. */
@@ -94,7 +106,7 @@ export function commandLine(look: Look, line: string): string {
       if (at === start) return look.bin(word);
       if (at < start) return word;
       if (at <= named) return look.command(word);
-      if (/^\[?--?[a-z]/.test(word)) return look.flag(word);
+      if (/^\[?--?[a-z]/i.test(word)) return look.flag(word);
       return /^[<[]/.test(word) ? look.quiet(word) : word;
     })
     .join(" ");

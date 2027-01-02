@@ -66,6 +66,11 @@ async function addMissing(
 
 const branchOf = (ctx: CommandContext): string | undefined => ctx.flags.string("branch");
 
+/** A list for a person, or nothing when there is nothing to list. */
+function printLines(lines: readonly string[]): void {
+  if (lines.length > 0) console.log(frame(lookFor(process.stdout), lines));
+}
+
 const handlers = {
   /* ---- set up a project ------------------------------------------------- */
 
@@ -492,10 +497,7 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("describe_schema"), "describe_schema"),
     );
-    if (!ctx.json)
-      console.log(
-        frame(lookFor(process.stdout), formatSchema(answer, only, lookFor(process.stdout))),
-      );
+    if (!ctx.json) printLines(formatSchema(answer, only, lookFor(process.stdout)));
     return { data: schemaFor(answer, only) };
   },
 
@@ -504,8 +506,7 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("list_functions"), "list_functions"),
     );
-    if (!ctx.json)
-      console.log(frame(lookFor(process.stdout), formatFunctions(answer, lookFor(process.stdout))));
+    if (!ctx.json) printLines(formatFunctions(answer, lookFor(process.stdout)));
     return { data: answer };
   },
 
@@ -591,8 +592,7 @@ const handlers = {
   async "mcp tools"(ctx) {
     const { formatTools } = await import("./commands/tools");
     const tools = await runTools(ctx, (client) => client.tools());
-    if (!ctx.json)
-      console.log(frame(lookFor(process.stdout), formatTools(tools, lookFor(process.stdout))));
+    if (!ctx.json) printLines(formatTools(tools, lookFor(process.stdout)));
     return { data: { tools } };
   },
 

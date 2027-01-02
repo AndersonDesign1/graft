@@ -4,6 +4,7 @@
 import type { CompileResult } from "@usegraft/compiler";
 import type { ChangeSet } from "@usegraft/contracts";
 import { count, took, type Look } from "./look";
+import { terminalSafe } from "./output";
 
 export function formatCompileResult(result: CompileResult): string {
   const { added, changed, removed, unchanged } = result.changes;
@@ -21,13 +22,18 @@ const LISTED = 20;
 
 /** The documents a compile changed, each with a sign for what happened to it. */
 export function changeLines(look: Look, changes: ChangeSet): string[] {
-  const lines = [
-    ...changes.added.map((key) => `${look.added("+")} ${look.path(key)}`),
-    ...changes.changed.map((key) => `${look.changed("~")} ${look.path(key)}`),
-    ...changes.removed.map((key) => `${look.removed("-")} ${look.path(key)}`),
-  ];
-  if (lines.length <= LISTED) return lines;
-  return [...lines.slice(0, LISTED), look.quiet(`and ${lines.length - LISTED} more`)];
+  const lines: string[] = [];
+  const list = (sign: string, keys: readonly string[]): void => {
+    for (const key of keys.slice(0, LISTED - lines.length)) {
+      lines.push(`${sign} ${look.path(terminalSafe(key))}`);
+    }
+  };
+  list(look.added("+"), changes.added);
+  list(look.changed("~"), changes.changed);
+  list(look.removed("-"), changes.removed);
+  const more =
+    changes.added.length + changes.changed.length + changes.removed.length - lines.length;
+  return more > 0 ? [...lines, look.quiet(`and ${more} more`)] : lines;
 }
 
 /** `58 documents ready in 84 ms`, which is what a compile comes to. */

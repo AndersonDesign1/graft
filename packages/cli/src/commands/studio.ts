@@ -133,12 +133,10 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
       command: "graft studio",
       branch: branchName,
       aside: "(opt-in)",
-      addresses: [
+      lines: [
         { name: "ui", method: "GET", url: `${studio.origin}/` },
         { name: "openapi", method: "GET", url: `${studio.origin}/api/studio/v1/openapi.json` },
-      ],
-      notes: [
-        studio.note?.trim() ?? "Edit content, approve or deny: the same as over MCP and the CLI.",
+        studio.note?.trim() ?? "Edit content, approve/deny — same ops as MCP/CLI.",
       ],
     });
     const { hostname, port } = new URL(studio.origin);

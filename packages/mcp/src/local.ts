@@ -16,7 +16,6 @@ import { z } from "zod";
 import type { GraftMcpOptions } from "./options";
 import {
   toolAnswer,
-  toolResultToGraftError,
   unknownTool,
   type CallResult,
   type ToolClient,
@@ -69,7 +68,7 @@ function inputProblems(error: z.ZodError): string {
     .join("\n");
 }
 
-/** A call refused before the tool ran, or a tool that failed with no GraftError of its own. */
+/** A call refused before the tool ran. */
 const failed = (text: string): CallResult => ({ isError: true, content: [{ type: "text", text }] });
 
 async function callTool(
@@ -103,16 +102,9 @@ export function openLocalTools(options: LocalToolOptions): ToolClient {
     async call(name, input = {}) {
       const tool = list.get(name);
       if (!tool) throw unknownTool(name);
-      let result: CallResult;
-      try {
-        result = await callTool(name, tool, input);
-      } catch (error) {
-        throw toolResultToGraftError(
-          name,
-          failed(error instanceof Error ? error.message : String(error)),
-        );
-      }
-      return toolAnswer(name, result);
+      // A handler that throws has a fault of its own. A server can only send its
+      // message; here the error itself says what went wrong.
+      return toolAnswer(name, await callTool(name, tool, input));
     },
     tools: async () => [...list.values()].map((tool) => tool.info),
     close: async () => {},

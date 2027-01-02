@@ -6,6 +6,7 @@
 import { setupStatus, warnsForLater, type SetupStatus } from "@usegraft/compiler/static";
 import { findConfig, loadConfig, loadProjectEnv } from "../config";
 import { flow, pad, type Look } from "../look";
+import { terminalSafe } from "../output";
 
 /** The checklist for a person at a terminal, with the one next step apart from it. */
 export function showDoctor(look: Look, status: SetupStatus): string {
@@ -15,7 +16,7 @@ export function showDoctor(look: Look, status: SetupStatus): string {
   const lines = status.checks.map((check) => {
     const detail = flow(
       look,
-      check.detail,
+      terminalSafe(check.detail),
       indent,
       check.state === "pass" ? look.quiet : undefined,
     );
@@ -23,7 +24,7 @@ export function showDoctor(look: Look, status: SetupStatus): string {
   });
   const later = warnsForLater(status);
   const next = status.next
-    ? flow(look, status.next, "        ").trimStart()
+    ? flow(look, terminalSafe(status.next), "        ").trimStart()
     : flow(
         look,
         later

@@ -66,10 +66,11 @@ says which flag answers the question instead. Color follows `NO_COLOR`,
 
 At a terminal that shows color, a command prints for a person: `look.ts` gives
 each kind of word one color (`graft` blue, a command green, a flag cyan, a
-document or file magenta), quiet text is dim, and red means something failed.
+document or file magenta), quiet text is dim, and red is what failed or was
+removed.
 The docs color a command line the same way. Anywhere else (a pipe, a file, CI,
 an agent, `NO_COLOR`, `TERM=dumb`) the command prints the plain text it always
-has, byte for byte, because scripts read it. `lookFor(stream)` is the one place
+has, in the same words and order, because scripts read it. `lookFor(stream)` is the one place
 that decides, and a formatter asks `look.on` once.
 
 - `graft` alone lists the dozen commands a day's work uses (`home.ts`).
@@ -136,10 +137,11 @@ medians on a 4-core cloud machine with Node 22.24:
 | `graft dev`, until the site is ready   | 2327 ms | 242 ms  |
 | `graft dev`, one save                  | 1252 ms | 98 ms   |
 
-A first run is nearly all parsing, which nothing here makes cheaper.
+A first run is nearly all parsing. A body of plain Markdown skips the parser,
+but nothing here makes parsing the others cheaper.
 
 - **A light entry for each package a command reaches.** `@usegraft/compiler/static`
-  has no MDX parser and no network code, and `validateTree` loads the parser
+  has no MDX parser, and loads Node's HTTP client only to call a hook, and `validateTree` loads the parser
   for the first body that needs it: one with no cached scan and something in it
   MDX could read as syntax (`isPlainMarkdown`). `@usegraft/mdx-safety/light`
   says whether a cached scan still counts with a `stat` per package instead of

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -168,6 +168,8 @@ describe("knownUpdate", () => {
     });
     expect(knownUpdate({ ...options, now: now + day + 1000 })?.latest).toBe("1.0.0-beta.9");
     expect(ask).toHaveBeenCalledTimes(1);
+    knownUpdate({ ...options, now: now + 2 * day });
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it("asks again after a corrupt cache file", () => {
@@ -175,6 +177,20 @@ describe("knownUpdate", () => {
     writeFileSync(file, "{not json");
     const ask = vi.fn();
     expect(knownUpdate({ current, env: {}, cacheFile: file, ask, now })).toBeUndefined();
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves it to the command that is already asking", () => {
+    mkdirSync(join(dir, "nested"));
+    writeFileSync(`${cacheFile}.lock`, "");
+    const ask = vi.fn();
+    knownUpdate({ current, env: {}, cacheFile, ask, now });
+    expect(ask).not.toHaveBeenCalled();
+
+    // Unless that one was killed a while ago.
+    const old = new Date(Date.now() - 120_000);
+    utimesSync(`${cacheFile}.lock`, old, old);
+    knownUpdate({ current, env: {}, cacheFile, ask, now });
     expect(ask).toHaveBeenCalledTimes(1);
   });
 

@@ -18,6 +18,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
  */
 const SCANNER_ROOTS = ["unified", "remark-parse", "remark-gfm", "remark-mdx", "unist-util-visit"];
 
+let version: { value: string | null } | undefined;
+
 /**
  * This scanner and every package it runs, as one string: this package's name
  * and version, then a hash of every `name@version` under the scanner's own
@@ -26,7 +28,8 @@ const SCANNER_ROOTS = ["unified", "remark-parse", "remark-gfm", "remark-mdx", "u
  * be used.
  */
 export function mdxScanVersion(): string | null {
-  return readScanVersion()?.version ?? null;
+  version ??= { value: readScanVersion()?.version ?? null };
+  return version.value;
 }
 
 /**
@@ -69,7 +72,12 @@ export function readScanVersion(): ScanVersion | null {
 export function scanVersionHolds(past: ScanVersion): boolean {
   // Another copy of this package has parsers of its own.
   if (!(ownPackageFile() in past.stamps)) return false;
-  return Object.entries(past.stamps).every(([path, stamp]) => stampOf(path) === stamp);
+  try {
+    return Object.entries(past.stamps).every(([path, stamp]) => stampOf(path) === stamp);
+  } catch {
+    // Not a path, or not one this user may look at: read the version again.
+    return false;
+  }
 }
 
 /** A version string for a list of `name@version` entries; order does not matter. */

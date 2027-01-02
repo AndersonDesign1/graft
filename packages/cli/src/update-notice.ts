@@ -9,7 +9,7 @@
  * the next command prints what it learned. Every failure (offline, slow
  * registry, unwritable cache) means no notice, never an error.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -224,11 +224,35 @@ export function knownUpdate(options: KnownUpdateOptions): UpdateNotice | undefin
   const known = cached?.registry === registry ? cached : undefined;
   const tags = known?.tags ?? {};
   const age = known ? now - known.checkedAt : Number.POSITIVE_INFINITY;
-  // Marked as asked first, so commands run together start one process.
-  if ((age < 0 || age >= DAY_MS) && writeCache(cacheFile, { checkedAt: now, registry, tags })) {
+  if ((age < 0 || age >= DAY_MS) && claim(cacheFile, { checkedAt: now, registry, tags })) {
     (options.ask ?? askInBackground)(options.env);
   }
   return newerVersion(options.current, tags);
+}
+
+/**
+ * Mark the registry as asked, for one of the commands that found the answer
+ * old at the same moment. The one that makes the lock file writes the mark,
+ * and the rest see it or the lock. False too when the mark can't be kept.
+ */
+function claim(file: string, entry: CacheEntry): boolean {
+  const lock = `${file}.lock`;
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    // Held for one write, so an old one was left by a process that was killed.
+    const held = statSync(lock, { throwIfNoEntry: false });
+    if (held && Date.now() - held.mtimeMs > 60_000) rmSync(lock, { force: true });
+    writeFileSync(lock, "", { flag: "wx" });
+  } catch {
+    return false;
+  }
+  try {
+    const current = readCache(file);
+    if (current?.registry === entry.registry && current.checkedAt === entry.checkedAt) return false;
+    return writeCache(file, entry);
+  } finally {
+    rmSync(lock, { force: true });
+  }
 }
 
 /** The built update-check.js, in a process that outlives this one. Not there from source. */

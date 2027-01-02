@@ -89,8 +89,9 @@ describe("openMdxCache", () => {
     const cache = openMdxCache("/site/content", env);
     cache?.set("Body.", []);
     cache?.save();
+    const before = readFileSync(mdxCacheFile("/site/content", env), "utf8");
     openMdxCache("/site/content", env)?.save();
-    expect(openMdxCache("/site/content", env)?.get("Body.")).toEqual([]);
+    expect(readFileSync(mdxCacheFile("/site/content", env), "utf8")).toBe(before);
   });
 
   it("treats a corrupt file, or a malformed entry, as nothing cached", async () => {

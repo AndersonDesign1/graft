@@ -336,7 +336,7 @@ export async function serveCommand(options: ServeCommandOptions): Promise<void> 
   const running = await startServe(options);
   const base = `http://${running.host}:${running.port}`;
   const studioOn = options.studio === true || process.env.GRAFT_STUDIO === "1";
-  const addresses: Address[] = [
+  const lines: (Address | string)[] = [
     { name: "functions", method: "POST", url: `${base}/api/fn/<name>` },
     { name: "mcp", method: "POST", url: `${base}/api/mcp` },
     { name: "documents", method: "GET", url: `${base}/api/content/v1/documents` },
@@ -344,32 +344,31 @@ export async function serveCommand(options: ServeCommandOptions): Promise<void> 
     { name: "health", method: "GET", url: `${base}/healthz` },
   ];
   if (running.protectedResourceMetadataUrl) {
-    addresses.push({ name: "sign-in", method: "GET", url: running.protectedResourceMetadataUrl });
+    lines.push({ name: "sign-in", method: "GET", url: running.protectedResourceMetadataUrl });
   }
   if (studioOn) {
-    addresses.push(
+    lines.push(
       { name: "studio", method: "GET", url: `${base}/studio` },
       { name: "openapi", method: "GET", url: `${base}/api/studio/v1/openapi.json` },
     );
   }
+  if (running.studioSetup) {
+    lines.push(
+      running.studioSetup.code
+        ? `Studio has no accounts yet. Open /studio and create the owner with setup code ${running.studioSetup.code}.`
+        : "Studio has no accounts yet. Open /studio to create the owner account.",
+    );
+  }
   const revalidate = process.env.GRAFT_REVALIDATE_URL?.trim();
   if (revalidate) {
-    addresses.push({
+    lines.push({
       name: "refresh",
       method: "POST",
       url: revalidateTarget(revalidate),
       note: "after each write",
     });
   }
-  const notes: string[] = [];
-  if (running.studioSetup) {
-    notes.push(
-      running.studioSetup.code
-        ? `Studio has no accounts yet. Open /studio and create the owner with setup code ${running.studioSetup.code}.`
-        : "Studio has no accounts yet. Open /studio to create the owner account.",
-    );
-  }
-  announceService({ command: "graft serve", branch: running.branch, addresses, notes });
+  announceService({ command: "graft serve", branch: running.branch, lines });
   await new Promise<void>((resolve) => {
     const stop = (): void => resolve();
     process.once("SIGINT", stop);

@@ -198,7 +198,7 @@ function showContentListing(listing: ContentListing, look: Look): string[] {
   const width = columnFor(docs.map((doc) => doc.id));
   return [
     "",
-    ...docs.map(({ id, title }) => `  ${pad(id, width, look.path)}${title}`.trimEnd()),
+    ...docs.map(({ id, title }) => `  ${pad(id, width - 2, look.path)}  ${title}`.trimEnd()),
     "",
     `  ${look.strong(counted(docs.length, "document"))}`,
     "",

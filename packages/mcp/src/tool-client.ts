@@ -106,5 +106,6 @@ export function toolAnswer(name: string, result: CallResult): ToolValue {
     return result.structuredContent as ToolObject;
   }
   const text = textOf(result);
-  return parseJson(text) ?? text;
+  const parsed = parseJson(text);
+  return parsed === undefined ? text : parsed;
 }

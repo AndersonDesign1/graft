@@ -248,7 +248,7 @@ Graft never becomes the identity provider of record.
 ## Acceptance (P6.5 — tools half)
 
 - [x] `delete_content` registered on stdio + HTTP; removes the file, recompiles, returns the ChangeSet + correlationId.
-- [x] The destructive gate holds over MCP: no approval → `DESTRUCTIVE_OP_REQUIRES_APPROVAL` with the id; denied → `APPROVAL_INVALID` (denied); consumed ids are one-shot (already_consumed); approvals bind to the exact collection+slug (mismatch).
+- [x] The destructive gate holds over MCP: no approval → `DESTRUCTIVE_OP_REQUIRES_APPROVAL` with the id; denied → `APPROVAL_INVALID` (denied); consumed ids are one-shot (already_consumed); approvals bind to the exact collection+slug and, for content in a store, to the version the approval was asked for (mismatch).
 - [x] No approval is filed for a missing document or a db-authoritative collection (fail-fast before the human is bothered).
 - [x] The internal delete function never appears in `list_functions` / `describe_schema.functions`.
 - [x] `put_asset` uploads via `path` (server-local) and `base64` + `key` (remote); content type inferred; key validated against the asset-key alphabet; response carries key/bytes/url/frontmatter snippet.
