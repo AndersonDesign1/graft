@@ -78,7 +78,8 @@ that decides, and a formatter asks `look.on` once.
 - The mark is on that screen only, four rows tall and in the terminal's own
   text color, so it is light on dark and dark on light with nothing to detect.
   Smaller, it stops reading as the mark, so a one-line heading is the name.
-  Where the font has no block characters (`drawsBlocks`), the name is alone.
+  Where the font has no block characters (`drawsBlocks`), the name and the
+  line under it stand without the mark.
 - An error says what happened, what to do, and the `graft explain` line for
   its code. The `details` are for programs: `--json` has them.
 - A time next to a result is how long the person waited, from the process

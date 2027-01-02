@@ -135,10 +135,11 @@ describe("home", () => {
     ]);
   });
 
-  it("shows the name alone where blocks can't be drawn, and in plain output", () => {
+  it("leaves the mark out where blocks can't be drawn, and in plain output", () => {
     for (const text of [home(COLOR, "1.0.0", false), home(PLAIN, "1.0.0", true)]) {
-      expect(text).not.toMatch(/[▀-▟]/);
-      expect(text).toContain("The agent-native CMS");
+      const shown = text.replace(CODES, (_all, _code, inner: string) => inner);
+      expect(shown.split("\n").slice(1, 3)).toEqual(["  graft 1.0.0", "  The agent-native CMS"]);
+      expect(shown).not.toMatch(/[▀-▟]/);
     }
   });
 });
