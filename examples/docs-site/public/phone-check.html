@@ -1,0 +1,10 @@
+<!doctype html><title>Phone check</title><body style="margin:0;display:flex;gap:16px;background:#888">
+<iframe id="a" width="375" height="900" style="border:0"></iframe><iframe id="b" width="375" height="900" style="border:0"></iframe>
+<script>
+const q = location.search + location.hash;
+for (const [id, theme] of [["a","light"],["b","dark"]]) {
+  const f = document.getElementById(id);
+  f.onload = () => { f.contentDocument.documentElement.dataset.theme = theme; };
+  f.src = "/docs/changelog" + q;
+}
+</script></body>
