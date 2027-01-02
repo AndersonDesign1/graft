@@ -4082,7 +4082,7 @@ html.motion .lab [data-tabs] [data-panel]:not([hidden]) {
    start, and on a phone the belts then stood as long stacked lists. */
 @media (prefers-reduced-motion: no-preference) {
   .lab .belt-track {
-    animation: belt var(--belt-time) linear infinite;
+    animation: belt var(--belt-time, 52s) linear infinite;
   }
 
   .lab .belt[data-dir="back"] .belt-track {
