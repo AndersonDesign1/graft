@@ -4,7 +4,6 @@
  * the block in AGENTS.md that points at the installed docs.
  */
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { setUpAgents, type AgentFile } from "../agents";
 import { findConfig } from "../config";
@@ -22,15 +21,17 @@ export interface AgentsResult {
   outdated: boolean;
 }
 
-/** Whether the project's own CLI is installed and has no docs/. Found as Node finds it, so a workspace's counts. */
+/**
+ * Whether the project's own CLI is installed and has no docs/. It looks in
+ * node_modules here and in each folder above, for a workspace, and not with
+ * `require.resolve`: pnpm sets NODE_PATH, which would find the CLI that is
+ * running when the project has none.
+ */
 function lacksDocs(projectDir: string): boolean {
-  try {
-    const manifest = createRequire(join(projectDir, "package.json")).resolve(
-      "@usegraft/cli/package.json",
-    );
-    return !existsSync(join(dirname(manifest), "docs", "index.md"));
-  } catch {
-    return false;
+  for (let dir = projectDir; ; dir = dirname(dir)) {
+    const cli = join(dir, "node_modules", "@usegraft", "cli");
+    if (existsSync(join(cli, "package.json"))) return !existsSync(join(cli, "docs", "index.md"));
+    if (dir === dirname(dir)) return false;
   }
 }
 
