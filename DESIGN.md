@@ -401,7 +401,12 @@ never gates reading.
 | ------------------------------------------------------------- | ---------------------------------------- |
 | Press: `scale(0.96)` on pills, `scale(0.98)` on previous/next | `--duration-press` (140ms), `--ease-out` |
 | Hover color, border and background                            | `--duration-fast` (180ms), `--ease-out`  |
-| Anything new that opens (a menu, a popover), from its trigger | Under 200ms in, faster out, `--ease-out` |
+| A fold or a select's menu, by its height (`scripts/fold.ts`)  | 420ms in, 280ms out                      |
+| Anything else that opens (a popover), from its trigger        | Under 200ms in, faster out, `--ease-out` |
+
+The landing page's questions, the changelog and the Select share that one fold,
+so everything that drops down on the site moves the same way. Opening or closing
+many at once is instant.
 
 The copy buttons swap their icon to a check with no animation, and say
 "Copied" through a live region.
@@ -409,7 +414,7 @@ The copy buttons swap their icon to a check with no animation, and say
 Never in docs: scroll-triggered reveals, typing animations, blinking
 cursors, marquees, parallax, bounce, page-load sequences, animated keyboard
 actions (search opens instantly), `transition: all`, `ease-in` on UI,
-anything over 300ms in UI. Respect `prefers-reduced-motion` everywhere.
+anything else over 300ms in UI. Respect `prefers-reduced-motion` everywhere.
 
 ## Icons
 

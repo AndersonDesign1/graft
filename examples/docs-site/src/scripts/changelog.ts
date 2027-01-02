@@ -1,3 +1,4 @@
+import { foldDetails, isUnfolded, setDetails } from "./fold";
 import { onPage } from "./page";
 import { setUpSelect } from "./select";
 
@@ -25,6 +26,13 @@ function releaseAfter(heading: Element): Element[] {
 
 const isShown = (element: HTMLElement): boolean => !element.hidden;
 
+const foldBody = (details: HTMLDetailsElement) =>
+  details.querySelector<HTMLElement>(":scope > .change-fold");
+
+/** One fold, on a click, moves. Many at once, or one a link opens, do not. */
+const set = (details: HTMLDetailsElement, open: boolean) =>
+  setDetails(details, foldBody(details), open);
+
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 function setUp(signal: AbortSignal): void {
@@ -50,7 +58,7 @@ function setUp(signal: AbortSignal): void {
 
   const shownGroups = () => groups.map(({ element }) => element).filter(isShown);
   const nameToggle = () => {
-    toggle.textContent = shownGroups().every((group) => group.open) ? "Close all" : "Open all";
+    toggle.textContent = shownGroups().every(isUnfolded) ? "Close all" : "Open all";
   };
 
   function filter(name: string): void {
@@ -64,7 +72,7 @@ function setUp(signal: AbortSignal): void {
       changeCount += shown;
       element.hidden = shown === 0;
       // One package's changes are few, and they are what was asked for.
-      element.open = name !== "" || startsOpen;
+      set(element, name !== "" || startsOpen);
       if (count) count.textContent = String(shown);
     }
     let releaseCount = 0;
@@ -103,8 +111,8 @@ function setUp(signal: AbortSignal): void {
       select!.show("");
       choose("");
     }
-    if (group) group.open = true;
-    if (change) change.open = true;
+    if (group) set(group, true);
+    if (change) set(change, true);
     target.scrollIntoView();
   }
 
@@ -114,13 +122,25 @@ function setUp(signal: AbortSignal): void {
       const open = toggle.textContent === "Open all";
       for (const { element, changes } of groups) {
         if (!isShown(element)) continue;
-        element.open = open;
-        if (!open) for (const change of changes) change.open = false;
+        set(element, open);
+        if (!open) for (const change of changes) set(change, false);
       }
       nameToggle();
     },
     { signal },
   );
+  for (const details of prose.querySelectorAll<HTMLDetailsElement>(".change-group, .change")) {
+    details.querySelector("summary")?.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault();
+        foldDetails(details, foldBody(details), !isUnfolded(details));
+        nameToggle();
+      },
+      { signal },
+    );
+  }
+  // For what opens without a click, such as the browser's find in page.
   // `toggle` does not bubble, so listen on the way down.
   prose.addEventListener("toggle", nameToggle, { capture: true, signal });
   window.addEventListener("hashchange", openTarget, { signal });
