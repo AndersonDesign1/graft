@@ -230,6 +230,10 @@ describe("componentsToMarkdown", () => {
     const body = [
       '<ChangeFilter packages="assets, mcp" />',
       "",
+      '<ChangeGroup count="2" open>',
+      "",
+      "### Breaking changes",
+      "",
       '<Change packages="assets, mcp" commit="af56d82">',
       "",
       "#### `put` returns a URL",
@@ -243,9 +247,13 @@ describe("componentsToMarkdown", () => {
       "#### One more",
       "",
       "</Change>",
+      "",
+      "</ChangeGroup>",
     ].join("\n");
     expect(componentsToMarkdown(body).trim()).toBe(
       [
+        "### Breaking changes",
+        "",
         "#### `put` returns a URL",
         "",
         "Send it with the upload.",
