@@ -48,8 +48,8 @@ cd $REPO/packages/cli/compat/nitro
 Stop Postgres and remove its data:
 
 ```sh
-$REPO/.agents/skills/graft-verify/scripts/pg.sh down "$PG"
-rm -rf "$(cat "$PG/datadir")" "$PG"
+$REPO/.agents/skills/graft-verify/scripts/pg.sh down "$PG" &&
+  rm -rf "$(cat "$PG/datadir")" "$PG"
 ```
 
 ## Gotchas
