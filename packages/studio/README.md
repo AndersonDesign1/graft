@@ -33,7 +33,7 @@ Every change ends up in the same files you edit, or in Postgres if that's where 
 ## Mount it in your own server
 
 ```bash
-npm i @usegraft/studio
+npm i @usegraft/studio @usegraft/core
 ```
 
 ```ts
@@ -60,7 +60,7 @@ Everything Studio does goes through an HTTP API you can call too. `STUDIO_OPENAP
 
 ## Where it fits
 
-This package comes with the CLI, so your site never includes the editor unless you mount it there yourself.
+It comes with the CLI, so your site never includes the editor unless you mount it there yourself.
 
 ---
 

@@ -18,10 +18,10 @@ Pages are rendered on the server with their content in them, so search engines a
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-nuxt @usegraft/core
-npm i -D @usegraft/cli
-npx graft init      # adds graft.config.ts and a sample page
+npx @usegraft/cli@latest init   # installs Graft, then adds graft.config.ts and a sample page
 ```
+
+`init` adds three packages: `@usegraft/sdk-nuxt`, `@usegraft/core` and, as a development dependency, `@usegraft/cli`. It also connects coding agents such as Claude Code, Cursor and Codex to your content.
 
 Turn on the module:
 
@@ -111,7 +111,7 @@ npm create graft@latest my-site -- --framework nuxt
 
 ## Where it fits
 
-Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. Sign-in, file storage and the database client are already in `@usegraft/core`, and your app loads only what you use.
+A Graft site needs three packages: this one, [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core) and [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli). The editor and the MCP server come with the CLI, which is a development dependency, so neither goes into your built site.
 
 ---
 

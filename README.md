@@ -40,7 +40,7 @@ npx @usegraft/cli@latest compile   # writes .graft/index.db
 ```
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createClient } from "@usegraft/core/client";
 import { collections } from "./graft.config";
 
@@ -175,18 +175,19 @@ the CLI as a development dependency.
 `@usegraft/core` holds several parts, each with its own import path. Your app
 loads only the ones it imports.
 
-| Import path                  | Purpose                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `@usegraft/core`             | Schema (`defineCollection`), typed functions, access, the function runtime   |
-| `@usegraft/core/client`      | Framework-agnostic typed read client and the cache-tag contract              |
-| `@usegraft/core/db`          | Postgres client, migrations, the static SQLite index, copy-on-write branches |
-| `@usegraft/core/auth`        | OIDC verification, actor resolution, scope checks                            |
-| `@usegraft/core/assets`      | S3-compatible storage and agent upload primitives                            |
-| `@usegraft/core/content-api` | Read-only HTTP transport for the authored-content index                      |
-| `@usegraft/core/compiler`    | Validate authored MDX and project it into the index                          |
-| `@usegraft/core/mdx`         | Refuses executable constructs in authored MDX                                |
-| `@usegraft/core/migrations`  | Codemod-style transforms for authored content                                |
-| `@usegraft/core/contracts`   | Error codes and introspection schemas every package shares                   |
+| Import path                  | Purpose                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `@usegraft/core`             | Schema (`defineCollection`), typed functions, access, the function runtime |
+| `@usegraft/core/client`      | Framework-agnostic typed read client and the cache-tag contract            |
+| `@usegraft/core/static`      | Opens the SQLite index, with no database driver                            |
+| `@usegraft/core/db`          | Postgres client, migrations, copy-on-write branches                        |
+| `@usegraft/core/auth`        | OIDC verification, actor resolution, scope checks                          |
+| `@usegraft/core/assets`      | S3-compatible storage and agent upload primitives                          |
+| `@usegraft/core/content-api` | Read-only HTTP transport for the authored-content index                    |
+| `@usegraft/core/compiler`    | Validate authored MDX and project it into the index                        |
+| `@usegraft/core/mdx`         | Refuses executable constructs in authored MDX                              |
+| `@usegraft/core/migrations`  | Codemod-style transforms for authored content                              |
+| `@usegraft/core/contracts`   | Error codes and introspection schemas every package shares                 |
 
 ## Self-host
 

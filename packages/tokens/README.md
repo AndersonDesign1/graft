@@ -29,7 +29,7 @@ The colors named for a job, like these two, have a light and a dark value and fo
 
 ## Where it fits
 
-Nothing in your site needs this package, and it has no dependencies.
+Your site doesn't need this one, and it has no dependencies.
 
 ---
 

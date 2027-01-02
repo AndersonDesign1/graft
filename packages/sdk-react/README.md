@@ -17,7 +17,7 @@ It reads over HTTP from Graft's [content API](https://graft.page/docs/content-ap
 ## Install
 
 ```bash
-npm i @usegraft/sdk-react
+npm i @usegraft/sdk-react @usegraft/core
 ```
 
 It works with React 18 and 19.
@@ -89,7 +89,7 @@ useQuery({
 
 ## Where it fits
 
-This is the only Graft package your browser app imports. It brings `@usegraft/core` with it, and your bundle gets the small part that reads content over HTTP. No database code is in it.
+You need this one and [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), where your schema comes from. Core has server code in it too, and none of that goes into the app your visitors download.
 
 ---
 

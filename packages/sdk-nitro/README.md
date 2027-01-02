@@ -25,7 +25,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // server/utils/graft.ts
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
@@ -68,7 +68,7 @@ import { createError, defineEventHandler, getRouterParam } from "nitro/h3";
 import { useGraft } from "../../utils/graft";
 ```
 
-`page.data` is typed from your schema, so a renamed field fails the type check.
+`page.data` is typed from your schema, so a renamed field fails the type check. To render the Markdown body, use `prepareMdx` from `@usegraft/core/mdx/prepare`.
 
 ## Add forms and agents
 
@@ -84,7 +84,7 @@ import { useGraft } from "../../utils/graft";
 
 ## Where it fits
 
-Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. To render MDX, prepare it with `prepareMdx` from `@usegraft/core/mdx/prepare`, which you already have.
+A Graft site needs three packages: this one, [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core) and [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli). The editor and the MCP server come with the CLI, which is a development dependency, so neither goes into your built site.
 
 ---
 

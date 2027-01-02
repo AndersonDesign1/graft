@@ -11,15 +11,13 @@
 ## Add Graft to your project
 
 ```bash
-npm i @usegraft/core
-npm i -D @usegraft/cli
-npx graft init      # adds graft.config.ts and a sample page
-npx graft compile   # checks the content and builds the index
+npx @usegraft/cli@latest init   # installs Graft, then adds graft.config.ts and a sample page
+npx graft compile               # checks the content and builds the index
 ```
 
-You need Node.js 22.16 or newer, and no database. To make a new site instead, run `npm create graft@latest my-site`.
+`init` finds your framework and installs what it needs: core, the package for your framework, and this CLI. You need Node.js 22.16 or newer, and no database. To make a new site instead, run `npm create graft@latest my-site`.
 
-Install the CLI before you run `npx graft`. The bare name `graft` on npm belongs to another project, so without the install, `npx graft` downloads the wrong package.
+Run `init` before any other `npx graft` command. The bare name `graft` on npm belongs to another project, so without the install, `npx graft` downloads the wrong package.
 
 ## The commands you'll use most
 
@@ -31,19 +29,30 @@ Install the CLI before you run `npx graft`. The bare name `graft` on npm belongs
 | `graft add faq`         | Copies a ready-made block into your project as code you own        |
 | `graft doctor`          | Checks your setup and prints the one thing to do next              |
 
+## Add ready-made features
+
+`graft add` copies the source of a feature into the `graft/` folder of your project. It's yours from then on, so no update will overwrite it.
+
+| Name            | What you get                                                              |
+| --------------- | ------------------------------------------------------------------------- |
+| `comments`      | Comments that wait for your approval, with functions to post and moderate |
+| `commerce`      | A product catalog in files, and orders in Postgres                        |
+| `seo`           | Title, description and social image fields for any collection             |
+| `hero`          | A page opening with a large heading and a button                          |
+| `faq`           | A list of questions and answers                                           |
+| `callout`       | A box for a note, a warning or a tip                                      |
+| `picture`       | An image with a width and a caption                                       |
+| `button`        | A link that looks like a button                                           |
+| `scoped-access` | Permission names for your functions, kept in one place                    |
+
+`comments` and `commerce` store data from your visitors, so they need Postgres. The blocks are React components.
+
 ## Connect an agent
 
-Add this to `.mcp.json` for Claude Code, or `.cursor/mcp.json` for Cursor, and the agent can read and edit your content:
+`graft init` and `npm create graft` connect Claude Code, Cursor, VS Code and Codex for you. In a project that already has Graft, run this instead:
 
-```json
-{
-  "mcpServers": {
-    "graft": {
-      "command": "npx",
-      "args": ["-y", "@usegraft/cli@latest", "mcp"]
-    }
-  }
-}
+```bash
+npx graft agents
 ```
 
 The agent works under your schema, so a page that breaks it is refused with a message that says how to fix it.
@@ -143,7 +152,7 @@ Run `graft <command> --help` for a command's flags, or read the [CLI reference](
 
 ## Where it fits
 
-Most projects need three Graft packages: `@usegraft/core`, the package for your framework, and this one. The CLI brings the editor and the MCP server with it. Keep it as a development dependency, and none of that goes into your built site.
+A Graft site needs three packages: [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), the one for your framework, and this one. It brings the editor and the MCP server with it, so keep it as a development dependency, and none of that goes into your built site.
 
 ---
 

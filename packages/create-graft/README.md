@@ -45,7 +45,7 @@ To add Graft to a site you already have, use [`@usegraft/cli`](https://www.npmjs
 
 ## Where it fits
 
-You run it once, and it never becomes part of your site. The site it makes lists only the Graft packages it uses, and its `package.json` is yours to change.
+You run it once, and it never becomes part of your site. The site it makes uses three Graft packages: core, the one for your framework, and the CLI.
 
 ---
 

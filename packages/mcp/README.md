@@ -10,14 +10,22 @@ It connects the agent to [Graft CMS](https://graft.page), an open-source CMS tha
 
 ## Connect an agent
 
-You don't need to install this package for that. Add Graft to `.mcp.json` for Claude Code, or `.cursor/mcp.json` for Cursor, and the CLI serves it:
+You don't need to install this package for that, because the CLI brings it. Run one command in your project:
+
+```bash
+npx @usegraft/cli@latest agents
+```
+
+It adds Graft to the settings of Claude Code, Cursor, VS Code and Codex, and leaves what is already there alone. `npm create graft` and `graft init` do this for you.
+
+For any other client, add this to its MCP settings:
 
 ```json
 {
   "mcpServers": {
     "graft": {
       "command": "npx",
-      "args": ["-y", "@usegraft/cli@latest", "mcp"]
+      "args": ["--no", "graft", "mcp"]
     }
   }
 }
@@ -71,9 +79,26 @@ If your app caches pages, also pass `onContentChange`, so a page refreshes when 
 
 `actor` says who is calling, and a caller without a valid token gets a 401. [Connecting agents](https://graft.page/docs/connecting-agents) shows how to set it up, and how to let people sign in through your own provider.
 
+## List and add blocks from code
+
+`graft add` and agents take their ready-made features, such as comments or an FAQ, from a list in this package. You can read it from your own tool:
+
+```ts
+import { applyPlan, listItems, planAdd } from "@usegraft/mcp/registry";
+
+console.log(listItems().map((item) => item.name));
+
+const plan = planAdd(["faq"], { targetDir: process.cwd() });
+console.log(plan.files.map((file) => file.relPath)); // what it would write
+
+applyPlan(plan);
+```
+
+`applyPlan` stops if it would replace a file you changed, unless you pass `{ overwrite: true }`.
+
 ## Where it fits
 
-This package comes with the CLI, so an agent on your machine needs nothing more. Add it to your app only when agents should reach your deployed site.
+It comes with the CLI, so an agent on your machine needs nothing more. Add it to your app only when agents should reach your deployed site.
 
 ---
 

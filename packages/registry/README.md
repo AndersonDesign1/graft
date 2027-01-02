@@ -1,15 +1,30 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/registry
 
-**This package moved into [`@usegraft/mcp`](https://www.npmjs.com/package/@usegraft/mcp).**
+**This package is now part of [`@usegraft/mcp`](https://www.npmjs.com/package/@usegraft/mcp), and this is its last version.**
 
-This is its last version. It forwards to the new home, so a project that still imports it keeps working. To move over, install `@usegraft/mcp`, change the import, and remove this package.
+It holds the ready-made features that `graft add` copies into your project, such as comments or an FAQ. They come from [Graft CMS](https://graft.page), an open-source CMS that lives in your own project.
+
+Your code keeps working, because this version passes every import through to `@usegraft/mcp`. Switch over when it suits you.
+
+## Switch to the new package
+
+```bash
+npm i @usegraft/mcp
+npm uninstall @usegraft/registry
+```
+
+Then change the import. The names you import stay the same.
 
 | Before               | After                    |
 | -------------------- | ------------------------ |
 | `@usegraft/registry` | `@usegraft/mcp/registry` |
 
-[Graft CMS](https://graft.page) is an open-source CMS that lives in your own project.
+If you only run `graft add`, you don't need either package. The CLI brings its own copy.
+
+[Documentation](https://graft.page/docs/owned-primitives) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/mcp/CHANGELOG.md)
 
 ---
 
-MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Upgrading](https://graft.page/docs/upgrading)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

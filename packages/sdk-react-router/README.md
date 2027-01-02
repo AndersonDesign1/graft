@@ -17,11 +17,11 @@ Pages arrive with their content already in the HTML, and your database never rea
 ## Set up
 
 ```bash
-npm i @usegraft/sdk-react-router @usegraft/core
-npm i -D @usegraft/cli
-npx graft init      # adds graft.config.ts and a sample page
-npx graft compile   # checks the content and builds the index
+npx @usegraft/cli@latest init   # installs Graft, then adds graft.config.ts and a sample page
+npx graft compile               # checks the content and builds the index
 ```
+
+`init` adds three packages: `@usegraft/sdk-react-router`, `@usegraft/core` and, as a development dependency, `@usegraft/cli`. It also connects coding agents such as Claude Code, Cursor and Codex to your content.
 
 You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content. React Router 8 itself needs Node.js 22.22 or newer.
 
@@ -29,7 +29,7 @@ You need Node.js 22.16 or newer. You don't need a database: the index is one SQL
 
 ```ts
 // app/lib/graft.server.ts
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft } from "@usegraft/sdk-react-router";
 import { collections } from "../../graft.config";
 
@@ -84,7 +84,7 @@ npm create graft@latest my-site -- --framework react-router
 
 ## Where it fits
 
-Your app needs three packages: this one, `@usegraft/core` and the CLI, which stays a development dependency. Sign-in, file storage and the database client are already in `@usegraft/core`, and your app loads only what you import. MCP is a separate package, because only a site that agents edit needs it.
+A Graft site needs three packages: this one, [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core) and [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli). The editor and the MCP server come with the CLI, which is a development dependency, so neither goes into your built site.
 
 ---
 
