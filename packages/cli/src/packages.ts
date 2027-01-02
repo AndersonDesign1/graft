@@ -53,6 +53,9 @@ const FRAMEWORK_DEPENDENCY: ReadonlyArray<readonly [dependency: string, framewor
   ["@react-router/dev", "react-router"],
 ];
 
+const frameworkOf = (names: ReadonlySet<string>): Framework | undefined =>
+  FRAMEWORK_DEPENDENCY.find(([dependency]) => names.has(dependency))?.[1];
+
 export interface MissingPackages {
   dependencies: string[];
   devDependencies: string[];
@@ -87,7 +90,7 @@ export function missingPackages(
 ): MissingPackages | undefined {
   const names = installedNames(projectDir);
   if (!names) return undefined;
-  const framework = FRAMEWORK_DEPENDENCY.find(([dependency]) => names.has(dependency))?.[1];
+  const framework = frameworkOf(names);
   const runtime = options.runtime
     ? ["@usegraft/core", "@usegraft/db", ...(framework ? [`@usegraft/sdk-${framework}`] : [])]
     : [];
@@ -97,38 +100,56 @@ export function missingPackages(
   };
 }
 
+/** The nearest `path` in this folder or one above it, for a workspace. */
+function findUp(projectDir: string, path: string): string | undefined {
+  for (let dir = resolve(projectDir); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, path))) return join(dir, path);
+    if (dir === dirname(dir)) return undefined;
+  }
+}
+
 /**
- * How a project's own CLI is installed, which is what an agent runs and reads:
- * "ready", "outdated" (from before packages carried their docs), "missing", or
- * "pnp" (Yarn Plug'n'Play, which has no node_modules for either).
+ * Whether an agent can use what is installed: "ready", "outdated" (from before
+ * packages carried their docs), "missing", or "pnp" (Yarn Plug'n'Play, which
+ * has no node_modules to run the CLI or read the docs from).
  */
 export type InstalledCli = "ready" | "outdated" | "missing" | "pnp";
 
 /**
- * It looks in node_modules here and in each folder above, for a workspace, and
- * not with `require.resolve`: pnpm sets NODE_PATH, which would find the CLI
- * that is running when the project has none.
+ * Looks for the CLI, and for the docs in it and in the framework's package.
+ * By folder and not with `require.resolve`: pnpm sets NODE_PATH, which would
+ * find the CLI that is running when the project has none.
  */
 export function installedCli(projectDir: string): InstalledCli {
-  for (let dir = resolve(projectDir); ; dir = dirname(dir)) {
-    const cli = join(dir, "node_modules", "@usegraft", "cli");
-    if (existsSync(join(cli, "package.json"))) {
-      return existsSync(join(cli, "docs", "index.md")) ? "ready" : "outdated";
-    }
-    if (existsSync(join(dir, ".pnp.cjs"))) return "pnp";
-    if (dir === dirname(dir)) return "missing";
-  }
+  const manifestOf = (name: string) =>
+    findUp(projectDir, join("node_modules", "@usegraft", name, "package.json"));
+  const cli = manifestOf("cli");
+  if (!cli) return findUp(projectDir, ".pnp.cjs") ? "pnp" : "missing";
+  const names = installedNames(projectDir);
+  const framework = names && frameworkOf(names);
+  const sdk = framework && manifestOf(`sdk-${framework}`);
+  const hasDocs = (manifest: string) => existsSync(join(dirname(manifest), "docs", "index.md"));
+  return hasDocs(cli) && (!sdk || hasDocs(sdk)) ? "ready" : "outdated";
 }
 
-/** What stops an agent from using the installed CLI and its docs, and what to do; undefined when nothing does. */
-export function installedCliProblem(projectDir: string): string | undefined {
+/**
+ * What stops an agent from using the installed CLI and its docs, and what to
+ * do; undefined when nothing does. `toInstall` is true when the person was just
+ * given a command that installs the CLI, so a missing one is no news.
+ */
+export function installedCliProblem(
+  projectDir: string,
+  options: { toInstall: boolean },
+): string | undefined {
   switch (installedCli(projectDir)) {
     case "ready":
       return undefined;
     case "outdated":
-      return "The Graft packages installed here don't have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading";
+      return "The Graft packages installed here don't all have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading";
     case "missing":
-      return `The Graft CLI isn't installed here yet, and your agent needs it to start the MCP server and read the docs. Run \`${projectPackageManager(projectDir)} install\`.`;
+      return options.toInstall
+        ? undefined
+        : `The Graft CLI isn't installed here yet, and your agent needs it to start the MCP server and read the docs. Run \`${projectPackageManager(projectDir)} install\`.`;
     case "pnp":
       return "Yarn Plug'n'Play has no node_modules folder, so your agent can't start the MCP server or read the installed docs. Put `nodeLinker: node-modules` in .yarnrc.yml, then run `yarn install`.";
   }

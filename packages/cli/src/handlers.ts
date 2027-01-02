@@ -177,7 +177,9 @@ const handlers = {
       missingPackages(result.projectDir, { runtime: true }),
       "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
     );
-    const problem = packages.toRun.length === 0 && installedCliProblem(result.projectDir);
+    const problem = installedCliProblem(result.projectDir, {
+      toInstall: packages.toRun.length > 0,
+    });
     if (problem) say(`${look.warn} ${problem}`);
     const steps = [
       ...packages.toRun,
@@ -228,8 +230,9 @@ const handlers = {
     );
     for (const step of packages.toRun) say(step);
     const { installedCli, installedCliProblem } = await import("./packages");
-    // With a command left to run above, the CLI not being here is no news.
-    const problem = packages.toRun.length === 0 && installedCliProblem(result.projectDir);
+    const problem = installedCliProblem(result.projectDir, {
+      toInstall: packages.toRun.length > 0,
+    });
     if (problem) say(`${look.warn} ${problem}`);
     if (lines.length > 0 || packages.added.length > 0) {
       console.log("Restart your agent in that folder, and allow the graft MCP server if it asks.");

@@ -124,7 +124,7 @@ args = ["--no", "graft", "mcp"]
 it, a project that has not been installed yet fetches an unrelated npm package
 named `graft`. If the agent can't connect, run `npm install` first. Yarn
 Plug'n'Play has no `node_modules` folder for `npx` or the docs, so set
-`nodeLinker: node-modules` in `.yarnrc.yml` there.
+`nodeLinker: node-modules` in `.yarnrc.yml` there and run `yarn install` again.
 
 ### Docs that match your version
 

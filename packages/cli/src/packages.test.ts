@@ -143,13 +143,13 @@ describe("the installed CLI, which agents run and read", () => {
   it("is missing, then outdated without its docs, then ready", () => {
     writeFileSync(join(dir, "pnpm-lock.yaml"), "");
     expect(installedCli(dir)).toBe("missing");
-    expect(installedCliProblem(dir)).toContain("`pnpm install`");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("`pnpm install`");
     put("node_modules/@usegraft/cli/package.json", "{}");
     expect(installedCli(dir)).toBe("outdated");
-    expect(installedCliProblem(dir)).toContain("/docs/upgrading");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("/docs/upgrading");
     put("node_modules/@usegraft/cli/docs/index.md");
     expect(installedCli(dir)).toBe("ready");
-    expect(installedCliProblem(dir)).toBeUndefined();
+    expect(installedCliProblem(dir, { toInstall: false })).toBeUndefined();
     // A package inside the workspace uses the one above it.
     mkdirSync(join(dir, "apps", "web"), { recursive: true });
     expect(installedCli(join(dir, "apps", "web"))).toBe("ready");
@@ -158,6 +158,22 @@ describe("the installed CLI, which agents run and read", () => {
   it("says what Yarn Plug'n'Play needs, which has no node_modules", () => {
     put(".pnp.cjs");
     expect(installedCli(dir)).toBe("pnp");
-    expect(installedCliProblem(dir)).toContain("nodeLinker: node-modules");
+    expect(installedCliProblem(dir, { toInstall: false })).toContain("nodeLinker: node-modules");
+  });
+
+  it("leaves out only a missing CLI when the command to install it was just given", () => {
+    expect(installedCliProblem(dir, { toInstall: true })).toBeUndefined();
+    put(".pnp.cjs");
+    expect(installedCliProblem(dir, { toInstall: true })).toContain("nodeLinker");
+  });
+
+  it("is outdated while the framework's package has no docs", () => {
+    manifest({ dependencies: { next: "16.0.0" } });
+    put("node_modules/@usegraft/cli/package.json", "{}");
+    put("node_modules/@usegraft/cli/docs/index.md");
+    put("node_modules/@usegraft/sdk-next/package.json", "{}");
+    expect(installedCli(dir)).toBe("outdated");
+    put("node_modules/@usegraft/sdk-next/docs/index.md");
+    expect(installedCli(dir)).toBe("ready");
   });
 });
