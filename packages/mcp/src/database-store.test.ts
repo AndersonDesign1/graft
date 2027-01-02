@@ -107,9 +107,13 @@ describe("MCP over a database store", () => {
     try {
       mkdirSync(join(dir, "pages"));
       writeFileSync(join(dir, "pages", "home.mdx"), "---\ntitle: Home\n---\n");
-      await expect(
-        documentInStore({ read: async () => null }, dir, "pages", pages, "home", actor),
-      ).rejects.toMatchObject({ code: "DOCUMENT_NOT_FOUND" });
+      // A store that is the source, then one that saves to GitHub over a checkout.
+      const read = async () => null;
+      for (const store of [{ read, entries: async () => [] }, { read }]) {
+        await expect(
+          documentInStore(store, dir, "pages", pages, "home", actor),
+        ).rejects.toMatchObject({ code: "DOCUMENT_NOT_FOUND" });
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
