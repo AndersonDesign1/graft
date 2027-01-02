@@ -1775,8 +1775,9 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 
 /* ---- Changelog --------------------------------------------------------------
    One row per change: a title to scan, the packages it touched at the right
-   edge, and the detail behind it. Rows carry no rules or boxes, so the only
-   line on the page is the one that opens a release. */
+   edge, and the detail behind it. It is the disclosure above without its box,
+   because two hundred boxes would bury the titles. The only line on the page
+   is the one that opens a release. */
 #nd-page .prose:has(.change) h3 {
   margin-block: var(--space-8) var(--space-2);
 }
@@ -1789,40 +1790,40 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   color: var(--ink-faint);
 }
 
-.change[hidden] {
+#nd-page .prose .change-filter + h2 {
+  margin-block-start: var(--space-8);
+}
+
+.prose .change {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.prose .change[hidden] {
   display: none;
 }
 
-.change > summary {
+/* "Open all" opens every row at once, so a row opens without a transition. */
+.prose .change::details-content {
+  transition: none;
+}
+
+.prose .change > summary {
   display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) auto;
-  gap: 0 var(--space-2);
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
   align-items: baseline;
   margin-inline: calc(-1 * var(--space-2));
   padding: var(--space-2);
   border-radius: var(--radius);
-  cursor: pointer;
-  list-style: none;
-}
-
-.change > summary::-webkit-details-marker {
-  display: none;
 }
 
 @media (hover: hover) {
-  .change > summary:hover {
+  .prose .change > summary:hover {
     background: color-mix(in oklch, var(--ink) 5%, transparent);
   }
-}
-
-.change-chevron {
-  align-self: start;
-  margin-block-start: 0.3125rem;
-  color: var(--ink-faint);
-}
-
-.change[open] .change-chevron {
-  rotate: 90deg;
 }
 
 #nd-page .prose .change h4 {
@@ -1912,8 +1913,8 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 
 /* No room for two columns on a phone: the packages go under the title. */
 @media (max-width: 40rem) {
-  .change > summary {
-    grid-template-columns: 1rem minmax(0, 1fr);
+  .prose .change > summary {
+    grid-template-columns: 0.75rem minmax(0, 1fr);
   }
 
   .change-packages {

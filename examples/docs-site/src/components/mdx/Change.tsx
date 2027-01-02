@@ -8,7 +8,6 @@
  * heading in the body, not an attribute, so rehype-slug gives it an id, search
  * lists it, and the Markdown twin reads as a document.
  */
-import { ChevronRight } from "lucide-react";
 import { Children, isValidElement, type ReactNode } from "react";
 import { commitUrl } from "../../lib/llms";
 
@@ -37,7 +36,6 @@ export function Change({ packages, commit, children }: ChangeProps) {
   return (
     <details className="change" data-packages={all.join(" ")}>
       <summary>
-        <ChevronRight size={16} strokeWidth={1.75} className="change-chevron" aria-hidden />
         {title}
         <span className="change-packages">
           {all.slice(0, SHOWN).join(", ")}
