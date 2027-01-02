@@ -22,7 +22,8 @@ const MANIFEST_FILE = "registry.item.json";
  * `import.meta.url` via path.join rather than
  * `new URL("../registry", import.meta.url)` so bundlers (Turbopack in the Next
  * example) don't try to statically resolve the directory as a module asset; it
- * stays plain runtime code. The package is server-external where it runs bundled.
+ * stays plain runtime code. The MCP server never reads it once built: its
+ * catalogue is written in by tsup.config.ts.
  */
 export function registryRoot(): string {
   const start = dirname(fileURLToPath(import.meta.url));
