@@ -4,7 +4,7 @@
 
 **Show and search your content in a React app that runs in the browser.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/react) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -37,9 +37,9 @@ export const graft = createGraft({
 export const { useContent, useContentList, useContentSearch } = createGraftHooks(graft);
 ```
 
-The hooks are typed from your own schema, with no code generation. Keep your collections in `graft.collections.ts`, because `graft.config.ts` also holds your server functions.
+The hooks are typed from your own schema, with no code generation. Move your collections out of `graft.config.ts` into `graft.collections.ts`, and import them from there in both places. The config also holds your server functions, which must not reach the browser.
 
-If the API is on another domain, [allow your app's origin](https://graft.page/docs/content-api#read-it-from-a-browser) there.
+If the API is on another domain, [allow your app's origin](https://graft.page/docs/content-api#read-it-from-a-browser) there. Each endpoint serves one branch, so a preview needs an endpoint of its own.
 
 ## Add a search box
 
@@ -54,7 +54,12 @@ export function SearchBox() {
 
   return (
     <div>
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <input
+        type="search"
+        aria-label="Search posts"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       {loading && <p>Searching...</p>}
       {error && <p>Search failed. Try again.</p>}
       <ul>

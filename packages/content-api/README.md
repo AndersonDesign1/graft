@@ -4,7 +4,7 @@
 
 **Read your content over HTTP, from a browser app, a mobile app or another server.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/content-api) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -40,6 +40,10 @@ export const GET = createContentApiHandler({
 Anyone who can reach the URL can read the collections you list, so leave private ones out. A handler you mount yourself has no rate limit until you pass `rateLimit`.
 
 ## Read it
+
+```bash
+npm i @usegraft/content-api @usegraft/sdk-core
+```
 
 ```ts
 import { createContentApiReader } from "@usegraft/content-api";

@@ -4,7 +4,7 @@
 
 **Read your content from any JavaScript project, with full TypeScript types.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/sdk-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -64,8 +64,8 @@ The types come straight from your schema, so there is no code to generate. Full-
 
 The reads stay the same. Only the client changes:
 
-- **Postgres:** use `createDbClient({ db, collections })` from `@usegraft/sdk-core/db`.
-- **Another server:** pass `createContentApiReader({ endpoint })` from [`@usegraft/content-api`](https://www.npmjs.com/package/@usegraft/content-api) as `index`.
+- **Postgres:** make `db` with `createDb(process.env.DATABASE_URL!)` from `@usegraft/db`, then use `createDbClient({ db, collections })` from `@usegraft/sdk-core/db`.
+- **Another server:** install [`@usegraft/content-api`](https://www.npmjs.com/package/@usegraft/content-api), and pass its `createContentApiReader({ endpoint })` as `index`.
 
 ## Refresh only what changed
 
@@ -74,8 +74,13 @@ The reads stay the same. Only the client changes:
 ```ts
 import { tagsFor, tagsForChanges } from "@usegraft/sdk-core";
 
-tagsFor("main", "pages", "home"); // put these on the response
-tagsForChanges("main", { added: [], changed: ["pages/home"], removed: [], unchanged: 11 }); // clear these
+const pageTags = tagsFor("main", "pages", "home"); // set these when you cache the page
+const staleTags = tagsForChanges("main", {
+  added: [],
+  changed: ["pages/home"],
+  removed: [],
+  unchanged: 11,
+}); // clear these
 ```
 
 ## Where it fits

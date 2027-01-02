@@ -4,15 +4,15 @@
 
 **Give your pages images, videos and files, kept in your site's folder or in a bucket you own.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/assets) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
 ## What it can do
 
 - **Start with no setup.** Files go in your site's public folder until you add a bucket.
-- **Keep an old file safe.** An upload to a name that is taken is refused, unless you ask to replace it.
-- **Load fast.** A new file is stored with a one-year cache header, so browsers and CDNs keep their copy.
+- **Keep an old file safe.** An upload from the CLI, Studio or an agent never replaces a file, unless you ask it to.
+- **Load fast.** A new file in your bucket gets a one-year cache header, so browsers and CDNs keep their copy.
 - **Play video.** `.mp4`, `.m4v`, `.webm` and `.mov` files get the type Safari needs to play them.
 - **Take uploads from anyone you allow.** You can upload from the terminal, your team from Studio, and an agent over MCP.
 
@@ -21,21 +21,22 @@
 You don't need to install this package to begin. `graft asset put` saves a file in your site's public folder and prints the lines to paste into your content:
 
 ```bash
+npm i -D @usegraft/cli
 npx graft asset put hero.jpg
 ```
 
 ## Move to a bucket
 
-Any S3-compatible bucket works, including Cloudflare R2, Tigris and MinIO. Set these four variables, and uploads from the CLI, from agents and from Studio all go there:
+Any S3-compatible bucket works, including Cloudflare R2, Tigris and MinIO. Add these four variables to your `.env`, and uploads from the CLI, from agents and from Studio all go there:
 
-```bash
+```sh
 S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com
 S3_BUCKET=my-site-assets
 S3_ACCESS_KEY=...
 S3_SECRET_KEY=...
 ```
 
-Add `S3_PUBLIC_URL` if the bucket has a public address. On AWS S3, also set `S3_REGION`.
+Add `S3_PUBLIC_URL` if the bucket has a public address. On AWS S3, also set `S3_REGION`. Files you saved before stay in your public folder, so run `graft asset put` again for the ones you want in the bucket.
 
 ## Show an image
 
@@ -57,15 +58,18 @@ With `S3_PUBLIC_URL` set, `url` returns a public address that browsers and CDNs 
 
 ```ts
 import { readFile } from "node:fs/promises";
-import { contentTypeFor, createStorage, defaultKeyFor } from "@usegraft/assets";
+import { cacheControlFor, contentTypeFor, createStorage, defaultKeyFor } from "@usegraft/assets";
 
 const storage = createStorage();
 const key = defaultKeyFor("Team Photo.jpg"); // assets/team-photo.jpg
 
-await storage.put(key, await readFile("Team Photo.jpg"), contentTypeFor(key), { ifAbsent: true });
+await storage.put(key, await readFile("Team Photo.jpg"), contentTypeFor(key), {
+  ifAbsent: true,
+  cacheControl: cacheControlFor(),
+});
 ```
 
-`ifAbsent` asks the store not to replace a file that is already there. To let a browser upload straight to the bucket, use `storage.presignPut(key)`.
+Without `ifAbsent`, `put` replaces a file that has the same name. To let a browser upload straight to the bucket, call `storage.presignPut(key)`. Send the file to the `url` it returns with the `headers` it returns, and allow your site in the bucket's CORS rules.
 
 ## Where it fits
 

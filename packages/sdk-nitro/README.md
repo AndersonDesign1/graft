@@ -4,7 +4,7 @@
 
 **Read your content in Nitro server routes, with full TypeScript types.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/nitro) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -53,7 +53,20 @@ export default defineEventHandler(async (event) => {
 });
 ```
 
-That is a Nuxt route, where the helpers are imported for you. On Nitro 3 alone, import `defineEventHandler` and the others from `nitro/h3`.
+That is a Nuxt 4 route, where the helpers are imported for you. On Nitro 3 alone, turn on the `server/` folder and import them:
+
+```ts
+// nitro.config.ts
+import { defineConfig } from "nitro";
+
+export default defineConfig({ serverDir: "./server" });
+```
+
+```ts
+// at the top of server/api/pages/[slug].get.ts
+import { createError, defineEventHandler, getRouterParam } from "nitro/h3";
+import { useGraft } from "../../utils/graft";
+```
 
 `page.data` is typed from your schema, so a renamed field fails the type check.
 

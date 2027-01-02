@@ -4,7 +4,7 @@
 
 **The colors, type and spacing behind Graft Studio, as plain CSS variables.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -27,7 +27,7 @@ npm i @usegraft/tokens
 }
 ```
 
-Every color has a light and a dark value, and follows the visitor's system setting. To change one, set the same variable in your own stylesheet.
+The colors named for a job, like these two, have a light and a dark value and follow the visitor's system setting. To change one, set the same variable in your own stylesheet.
 
 ## Where it fits
 

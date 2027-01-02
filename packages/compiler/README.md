@@ -4,7 +4,7 @@
 
 **Checks every content file against your schema and builds the index your site reads.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/the-model) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -14,7 +14,7 @@ You probably want [`graft compile`](https://www.npmjs.com/package/@usegraft/cli)
 
 - **A bad page never ships.** A missing field, a wrong type, a duplicate slug or a broken reference stops the compile and names the file.
 - **Content can't run code.** It refuses `{expressions}`, `import` and `export` in a body, and lists every file that has one.
-- **Your files stay the source of truth.** The index is a copy, so you can delete it and build it again.
+- **Nothing lives only in the index.** It's a copy of your content, so you can delete it and build it again.
 
 ## Install
 
@@ -43,7 +43,7 @@ That writes one SQLite file and needs no database. For Postgres, use `compile` a
 
 ## Allow full MDX
 
-If everyone who can edit the content also has commit access, set `export const mdxTrust = "full"` in `graft.config.ts`. Read [MDX safety](https://graft.page/docs/mdx-safety) first.
+If everyone who can edit the content also has commit access, pass `mdxTrust: "full"` in the options. `graft compile` reads it from `export const mdxTrust = "full"` in `graft.config.ts` instead. Your pages need the same setting to render it, as [MDX safety](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust) shows.
 
 ## Where it fits
 

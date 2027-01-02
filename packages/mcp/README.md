@@ -4,13 +4,13 @@
 
 **Let Claude Code, Cursor or any MCP client run your site's content, within limits you set.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/mcp-tools) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
 ## Connect an agent
 
-You don't need to install this package for that. Add Graft to `.mcp.json` in your project, and the CLI serves it:
+You don't need to install this package for that. Add Graft to `.mcp.json` for Claude Code, or `.cursor/mcp.json` for Cursor, and the CLI serves it:
 
 ```json
 {
@@ -46,7 +46,7 @@ Then ask for what you want: "Add a pricing page", or "Update the tagline on ever
 
 ## Serve it from your own app
 
-Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This needs Postgres.
+Mount it in any route that takes a Web `Request`, so agents can work on a deployed site. This example uses Postgres. Without a database, pass `staticIndexPath` in place of `db`, and agents can still read and write content.
 
 ```bash
 npm i @usegraft/mcp @usegraft/auth @usegraft/db
@@ -66,6 +66,8 @@ export const POST = createGraftMcpHandler({
   actor,
 });
 ```
+
+If your app caches pages, also pass `onContentChange`, so a page refreshes when an agent edits it. Your [framework's guide](https://graft.page/docs/sdk-reference) shows how.
 
 `actor` says who is calling, and a caller without a valid token gets a 401. [Connecting agents](https://graft.page/docs/connecting-agents) shows how to set it up, and how to let people sign in through your own provider.
 

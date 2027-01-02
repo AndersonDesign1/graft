@@ -4,7 +4,7 @@
 
 **Change your schema, then update every content file to match with one script.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/migrations) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -42,7 +42,7 @@ export default defineContentMigration({
 });
 ```
 
-Spread `doc.data` to keep the fields a page already has. A field you leave out of `data` is removed from the file.
+Spread `doc.data` to keep the fields a page already has. A field you leave out of `data` is removed from the file, except `slug`, which Graft keeps.
 
 ## Run it
 

@@ -4,7 +4,7 @@
 
 **Add a CMS to your SvelteKit app and load its content with full TypeScript types.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/sveltekit) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -68,7 +68,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
 Run `npx graft dev -- vite dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-The body can use your own components, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content, so a writer or an agent can add a page without being able to run anything on your server.
+The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server.
 
 ## What it runs on
 

@@ -4,7 +4,7 @@
 
 **Add a CMS to your Next.js app and read its content with full TypeScript types.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/next) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -62,7 +62,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
 Run `npx graft dev -- next dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-The body can use your own components, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content, so a writer or an agent can add a page without being able to run anything on your server. If everyone who edits the content also has commit access, you can [turn that off](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust).
+The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server. If everyone who edits the content also has commit access, you can [turn that off](https://graft.page/docs/mdx-safety#allowing-full-mdx-for-content-you-trust).
 
 ## What it runs on
 

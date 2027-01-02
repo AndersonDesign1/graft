@@ -4,7 +4,7 @@
 
 **The error codes and types that every Graft package shares.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/errors) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -12,7 +12,7 @@ It comes with the other Graft packages, so you rarely install it yourself. Use i
 
 ## Errors that say what to do
 
-Every error has a `code`, a `message` that says what happened, and usually a `fix` that gives the next step. A person can follow it, and so can an agent.
+Every error has a `code`, a `message` that says what happened, and a `fix` that gives the next step. A person can follow it, and so can an agent.
 
 ```ts
 import { GraftError } from "@usegraft/contracts";
@@ -32,7 +32,7 @@ The [error reference](https://graft.page/docs/errors) explains every code.
 ## Install
 
 ```bash
-npm i @usegraft/contracts
+npm i @usegraft/contracts @usegraft/db   # db is only for the example above
 ```
 
 ## What else is in it

@@ -4,7 +4,7 @@
 
 **Show and search your content in a Vue app that runs in the browser.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/vue) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -37,9 +37,9 @@ export const graft = createGraft({
 export const { useContent, useContentList, useContentSearch } = createGraftComposables(graft);
 ```
 
-They are typed from your own schema, with no code generation. Keep your collections in `graft.collections.ts`, because `graft.config.ts` also holds your server functions.
+They are typed from your own schema, with no code generation. Move your collections out of `graft.config.ts` into `graft.collections.ts`, and import them from there in both places. The config also holds your server functions, which must not reach the browser.
 
-If the API is on another domain, [allow your app's origin](https://graft.page/docs/content-api#read-it-from-a-browser) there.
+If the API is on another domain, [allow your app's origin](https://graft.page/docs/content-api#read-it-from-a-browser) there. Each endpoint serves one branch, so a preview needs an endpoint of its own.
 
 ## Show a post and search the rest
 
@@ -57,7 +57,7 @@ const { data: hits } = useContentSearch("posts", query);
 </script>
 
 <template>
-  <input v-model="query" type="search" />
+  <input v-model="query" type="search" aria-label="Search posts" />
   <ul>
     <li v-for="hit in hits ?? []" :key="hit.slug">
       <RouterLink :to="`/posts/${hit.slug}`">{{ hit.data.title }}</RouterLink>
@@ -70,7 +70,7 @@ const { data: hits } = useContentSearch("posts", query);
 </template>
 ```
 
-Pass a getter or a ref, and the read follows it when the route or the search box changes.
+Pass a getter or a ref, and the read follows it when the route or the search box changes. Reads start once the component mounts, so a server-rendered page shows the loading text first.
 
 ## Render Markdown with your components
 

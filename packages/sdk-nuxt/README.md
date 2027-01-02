@@ -2,9 +2,9 @@
 
 # @usegraft/sdk-nuxt
 
-**Add a CMS to your Nuxt app with one line in your config.**
+**Add a CMS to your Nuxt app as a module, with typed content in every page.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/nuxt) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -21,8 +21,9 @@
 npm i @usegraft/sdk-nuxt @usegraft/core
 npm i -D @usegraft/cli
 npx graft init      # adds graft.config.ts and a sample page
-npx graft compile   # checks the content and builds the index
 ```
+
+Turn on the module:
 
 ```ts
 // nuxt.config.ts
@@ -31,6 +32,38 @@ export default defineNuxtConfig({
   graft: { contentApi: true },
 });
 ```
+
+Pages also read content in the browser, so your collections need a file of their own, away from your server functions:
+
+```ts
+// graft.collections.ts
+import { defineCollection, field } from "@usegraft/core";
+
+export const pages = defineCollection({
+  name: "pages",
+  fields: {
+    title: field.string(),
+    tagline: field.string({ optional: true }),
+  },
+});
+
+export const collections = { pages };
+```
+
+```ts
+// graft.config.ts
+import { mergePrimitives } from "@usegraft/core";
+import * as primitives from "./graft";
+import { collections as siteCollections } from "./graft.collections";
+
+export const index = "static";
+export const { collections, functions } = mergePrimitives([
+  { collections: siteCollections },
+  primitives,
+]);
+```
+
+Then run `npx graft compile`. It checks the content and builds the index.
 
 You need Nuxt 4.6 or newer, or Nuxt 5, and Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 

@@ -4,7 +4,7 @@
 
 **Add a CMS to your Astro site, and send visitors no extra JavaScript.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/astro) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -60,7 +60,7 @@ if (!page) return new Response("Not found", { status: 404 });
 
 Run `npx graft dev -- astro dev --ignore-lock` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there. The flag keeps Astro 7 running when an AI agent starts it.
 
-The body can use your own components, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content, so a writer or an agent can add a page without being able to run anything on your server.
+The body can use the components you pass in `components`, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content and removes unsafe link addresses, so a writer or an agent can add a page without being able to run anything on your server.
 
 ## Add forms and agents
 
@@ -68,7 +68,7 @@ When visitors need to send you data, or an agent needs to edit the live site, mo
 
 ## Start a new site instead
 
-One command makes a Astro site with sample content and Studio, the browser editor, already set up:
+One command makes an Astro site with sample content and Studio, the browser editor, already set up:
 
 ```bash
 npm create graft@latest my-site -- --framework astro

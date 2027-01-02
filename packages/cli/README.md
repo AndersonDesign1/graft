@@ -4,7 +4,7 @@
 
 **The `graft` command sets up your project, checks your content, opens the editor and connects your AI agent.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/cli-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -33,7 +33,7 @@ Install the CLI before you run `npx graft`. The bare name `graft` on npm belongs
 
 ## Connect an agent
 
-Add this to `.mcp.json` in your project, and Claude Code, Cursor or any other MCP client can read and edit your content:
+Add this to `.mcp.json` for Claude Code, or `.cursor/mcp.json` for Cursor, and the agent can read and edit your content:
 
 ```json
 {

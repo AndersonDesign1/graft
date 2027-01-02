@@ -4,7 +4,7 @@
 
 **Let other people and agents write MDX pages without letting them run code on your server.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, and checks all of it against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
 [Documentation](https://graft.page/docs/mdx-safety) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
@@ -45,7 +45,7 @@ MDX it can't parse is refused too.
 
 ## Render without running anything
 
-`prepareMdx` turns a body into plain data that a renderer can draw with your components. Nothing in it is ever run.
+`prepareMdx` turns a body into plain data that a renderer can draw with your components. Nothing in it is ever run, and unsafe link addresses such as `javascript:` are removed. Pass `trust: "full"` to keep them, only for content you trust.
 
 ```ts
 import { prepareMdx } from "@usegraft/mdx-safety/prepare";
