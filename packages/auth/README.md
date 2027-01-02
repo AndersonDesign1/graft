@@ -1,8 +1,18 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/auth
 
-> Graft verifies identity; it does not mint it. Turn a request into a scoped actor by verifying bearer JWTs against trusted issuers.
+**Use the sign-in you already have to decide who can change your content.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+
+[Documentation](https://graft.page/docs/auth) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## Why you'd want it
+
+- **Keep your login provider.** It works with any OpenID Connect provider, and with a [Better Auth](https://www.better-auth.com) instance in your own app.
+- **Signing in grants reading, and nothing more.** To write, a person or an agent needs a permission you gave them.
+- **A bad token is an error.** Graft refuses an expired or forged token, and never treats it as a signed-out visitor.
 
 ## Install
 
@@ -10,38 +20,46 @@ Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI 
 npm i @usegraft/auth
 ```
 
-## Resolve an actor
+## Find out who is calling
 
 ```ts
-import { createActorResolver, betterAuthIssuer } from "@usegraft/auth";
+// lib/actor.ts
+import { createActorResolver } from "@usegraft/auth";
 
-const resolveActor = createActorResolver({
-  issuers: [betterAuthIssuer("https://example.com")],
+export const actor = createActorResolver({
+  issuers: [
+    {
+      issuer: "https://your-tenant.auth0.com/",
+      audience: "https://api.example.com", // only tokens made for this app
+    },
+  ],
 });
 ```
 
-Hand that to `graft serve`, the MCP handler, or the functions handler. It verifies the bearer JWT against the issuer's JWKS via OIDC discovery and returns a `FunctionActor` carrying a stable id and the scopes from the standard `scope` claim. A token with no scope claim holds the read scopes only (`READ_SCOPES`); add a `scope` claim at the provider to grant more.
+Pass `actor` to `createFunctionsHandler` or `createGraftMcpHandler`. Permissions come from the token's `scope` claim. If your app runs Better Auth, use `betterAuthIssuer({ url: "https://example.com" })` as the issuer.
 
-Because it verifies rather than issues, an external IdP drops in unchanged. A Better Auth instance your app hosts and an enterprise IdP take the same path.
-
-## Require scopes
+## Protect a function
 
 ```ts
 import { requireScopes } from "@usegraft/auth";
+import { defineFunction, listRecords } from "@usegraft/core";
+import { submissions } from "./collections";
 
-export const listSubmissions = defineFunction({
-  name: "listSubmissions",
-  authorize: requireScopes("submissions:read"),
-  // …
+export const recentSubmissions = defineFunction({
+  name: "recentSubmissions",
+  kind: "query",
+  access: requireScopes("submissions:read"),
+  input: {},
+  handler: (ctx) => listRecords(ctx, submissions, { limit: 20 }),
 });
 ```
 
-Being signed in earns nothing. An account gets scopes because something granted them, which is the whole point: open sign-up plus implicit scopes means one free registration reads everything.
+If you run `graft serve`, you don't need this code. Set `GRAFT_TRUSTED_ISSUERS` and `GRAFT_TRUSTED_AUDIENCE`, as the [auth guide](https://graft.page/docs/auth#connect-your-identity-provider) shows.
 
-## Environment
+## Where it fits
 
-`GRAFT_TRUSTED_ISSUERS` for OIDC issuers, `GRAFT_DEV_TOKEN` and `GRAFT_DEV_SCOPES` for a static local identity. Anonymous MCP is refused unless `GRAFT_MCP_ALLOW_ANONYMOUS=1`, which nothing sets for you.
+Graft is split into small packages, so your app installs only the parts it uses. Add this one when your app takes form submissions or serves agents. A site that only shows content doesn't need it.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/auth/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/auth/CHANGELOG.md) · [Report a vulnerability](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)

@@ -1,45 +1,62 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/registry
 
-> The shadcn-style registry behind `graft add`. Primitives are copied into your repository, not imported from ours.
+**Add comments, a product catalog or SEO fields as code you own.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
-## The model
+[Documentation](https://graft.page/docs/owned-primitives) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
-`graft add faq` writes real files into `graft/` in your project and regenerates the barrel. You own them from that moment: edit them, delete them, or diverge entirely. There is no version of ours you are pinned to and no upgrade that overwrites your changes.
+## Add a feature
 
-That is the whole extensibility story. A plugin you cannot read is a plugin an agent cannot edit.
+You use this package through the CLI:
 
-## Install
+```bash
+npx graft add faq
+```
+
+That copies the source into your project. From then on it's yours: change it, or delete it. No update from us will overwrite your version.
+
+## What you can add
+
+| Name            | What you get                                                              |
+| --------------- | ------------------------------------------------------------------------- |
+| `comments`      | Comments that wait for your approval, with functions to post and moderate |
+| `commerce`      | A product catalog in files, and orders in Postgres                        |
+| `seo`           | Title, description and social image fields for any collection             |
+| `hero`          | A page opening with a large heading and a button                          |
+| `faq`           | A list of questions and answers                                           |
+| `callout`       | A box for a note, a warning or a tip                                      |
+| `picture`       | An image with a width and a caption                                       |
+| `button`        | A link that looks like a button                                           |
+| `scoped-access` | Permission names for your functions, kept in one place                    |
+
+`comments` and `commerce` store data from your visitors, so they need Postgres. The blocks are React components.
+
+## Use it from code
 
 ```bash
 npm i @usegraft/registry
 ```
 
-Most people use `graft add` rather than this package directly.
-
-## Browse
-
 ```ts
-import { listItems, describeItem, loadItem } from "@usegraft/registry";
+import { applyPlan, listItems, planAdd } from "@usegraft/registry";
 
-const items = listItems();
-const detail = describeItem("faq");
+console.log(listItems().map((item) => item.name));
+
+const plan = planAdd(["faq"], { targetDir: process.cwd() });
+console.log(plan.files.map((file) => file.relPath)); // what it would write
+
+applyPlan(plan);
 ```
 
-Agents reach the same surface over MCP as `list_registry` and `describe_item`.
+`applyPlan` stops if it would replace a file you changed, unless you pass `{ overwrite: true }`. Agents can browse the same list over MCP with `list_registry`.
 
-## Apply
+## Where it fits
 
-```ts
-import { loadItem, applyPlan } from "@usegraft/registry";
-
-const item = loadItem("faq");
-await applyPlan(plan);
-```
-
-`applyPlan` resolves transitive dependencies, writes the files, and regenerates the `graft/` barrel and the MDX component map.
+Graft is split into small packages, so your app installs only the parts it uses. This one comes with the CLI. The code it copies into your project doesn't depend on it.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/registry/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/registry/CHANGELOG.md)

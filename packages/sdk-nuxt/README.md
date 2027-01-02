@@ -1,11 +1,27 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-nuxt
 
-The Graft module for Nuxt 4.6 and newer, and Nuxt 5. Server-rendered content in
-pages, typed reads in server routes, MDX, and the content API, functions and
-MCP routes, from one line in `nuxt.config.ts`.
+**Add a CMS to your Nuxt app with one line in your config.**
 
-```sh
-npm i @usegraft/sdk-nuxt
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+
+[Documentation](https://graft.page/docs/nuxt) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## What you get
+
+- **Nothing to import.** `useGraftContent`, `useGraftList` and `useGraftSearch` work in any page.
+- **Content in the first paint.** Reads run on the server, then over HTTP when a visitor moves to another page.
+- **Types from your schema.** `page.data.title` is typed, so a renamed field fails the type check.
+- **Markdown with your Vue components**, through `<GraftMdx>`.
+
+## Set up
+
+```bash
+npm i @usegraft/sdk-nuxt @usegraft/core
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
 ```ts
@@ -16,67 +32,52 @@ export default defineNuxtConfig({
 });
 ```
 
-## In pages
+You need Nuxt 4.6 or newer, or Nuxt 5, and Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 
-`useGraftContent`, `useGraftList` and `useGraftSearch` are auto-imported. They
-read on the server for the first paint and over HTTP after it, and return
-Nuxt's `AsyncData`, typed from your `graft.config.ts`:
+## Show a page
 
 ```vue
+<!-- app/pages/[slug].vue -->
 <script setup lang="ts">
 const route = useRoute();
 const { data: page } = await useGraftContent("pages", () => String(route.params.slug));
+if (!page.value) throw createError({ statusCode: 404, statusMessage: "Page not found" });
 </script>
 
 <template>
-  <h1>{{ page?.data.title }}</h1>
+  <article v-if="page">
+    <h1>{{ page.data.title }}</h1>
+  </article>
 </template>
 ```
 
-They read through the content API, so turn on `contentApi`.
+Run `npx graft dev -- nuxt dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-## In server routes
-
-`useGraft()` is auto-imported into `server/`. It reads the engine
-`graft.config.ts` names: the static index (`index = "static"`), or Postgres at
-`NUXT_GRAFT_DATABASE_URL`, falling back to `DATABASE_URL`.
-
-```ts
-// server/api/title/[slug].get.ts
-import { defineEventHandler, getRouterParam } from "nuxt/server";
-
-export default defineEventHandler(async (event) => {
-  const graft = await useGraft();
-  const page = await graft.getDocument("pages", getRouterParam(event, "slug") ?? "");
-  return { title: page?.data.title ?? null };
-});
-```
-
-`prepareMdx` (in `server/`) and `<GraftMdx>` (in pages) render a document's MDX
-body with your own Vue components. `prepareMdx` returns a tree of plain data,
-and `<GraftMdx>` takes it as `:tree`.
+In a server route, `useGraft()` gives you the same typed reads. The guide shows how to [render the Markdown body](https://graft.page/docs/nuxt#render-mdx-with-vue-components).
 
 ## Options
 
-| Option       | Default             | What it does                                                                       |
-| ------------ | ------------------- | ---------------------------------------------------------------------------------- |
-| `config`     | `"graft.config.ts"` | Your Graft config, relative to the Nuxt root                                       |
-| `contentApi` | `false`             | Mounts `GET /api/content/v1/*`, which the page composables read                    |
-| `functions`  | `false`             | Mounts `POST /api/fn/:name`. Needs Postgres, `@usegraft/core` and `@usegraft/auth` |
-| `mcp`        | `false`             | Mounts `POST /api/mcp`. Needs Postgres, `@usegraft/auth` and `@usegraft/mcp`       |
+| Option       | Default             | What it turns on                                                 |
+| ------------ | ------------------- | ---------------------------------------------------------------- |
+| `contentApi` | `false`             | `GET /api/content/v1/*`, which the page composables read through |
+| `functions`  | `false`             | `POST /api/fn/:name`, for forms and other visitor data           |
+| `mcp`        | `false`             | `POST /api/mcp`, so agents can edit the live site                |
+| `config`     | `"graft.config.ts"` | Where your Graft config is                                       |
 
-The browser build reads your collections from `graft.collections.ts`, next to
-`graft.config.ts`, which imports them. It holds your own collections and the
-ones primitives from `graft add` define (through `graft/index.collections.ts`,
-which has no function code). The config also holds your functions, so the build
-fails if anything in the browser would include it.
+`functions` and `mcp` need Postgres, and [a few more packages](https://graft.page/docs/nuxt#serve-functions-and-mcp-from-your-app).
 
-Runtime settings take `NUXT_GRAFT_DATABASE_URL`, `NUXT_GRAFT_STATIC_INDEX`,
-`NUXT_GRAFT_DEV_TOKEN` (development only, with `NUXT_GRAFT_DEV_SCOPES`) and
-`NUXT_GRAFT_TRUSTED_ISSUERS`.
+## Start a new site instead
 
-The full guide is at [graft.page/docs/nuxt](https://graft.page/docs/nuxt).
+One command makes a Nuxt site with sample content and Studio, the browser editor, already set up:
+
+```bash
+npm create graft@latest my-site -- --framework nuxt
+```
+
+## Where it fits
+
+Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-nuxt/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-nuxt/CHANGELOG.md)

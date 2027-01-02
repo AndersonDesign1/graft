@@ -1,47 +1,37 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-astro
 
-> Astro adapter: typed content reads and endpoint mounts over the same handlers every other surface serves.
+**Add a CMS to your Astro site, and send visitors no extra JavaScript.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
-## Install
+[Documentation](https://graft.page/docs/astro) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## What you get
+
+- **Types from your schema.** `page.data.title` is typed in your page's frontmatter, with no generated code.
+- **HTML only.** `MdxContent` renders Markdown and your Astro components on the server.
+- **Nothing to host.** A prerendered site reads the content while it builds, so you deploy plain files.
+
+## Set up
 
 ```bash
-npm i @usegraft/sdk-astro
+npm i @usegraft/sdk-astro @usegraft/core @usegraft/db
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-## Read content
+You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content. Astro 7 itself needs Node.js 22.23.4 or newer.
 
-Build the handle once in a server-only module, then import it from frontmatter, endpoints, and middleware. Never from a client island: it holds a database handle.
+## Show a page
 
 ```ts
 // src/lib/graft.ts
-import { createDb } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/db";
 import { createGraft } from "@usegraft/sdk-astro";
 import { collections } from "../../graft.config";
-
-export const graft = createGraft({ db: createDb(process.env.DATABASE_URL!).db, collections });
-```
-
-```astro
----
-// src/pages/[slug].astro
-import { graft } from "../lib/graft";
-
-const page = await graft.getDocument("pages", Astro.params.slug!);
----
-```
-
-Return types come from your `defineCollection` schemas, so a renamed field is a build error rather than a runtime `undefined`.
-
-There is no request-level memo here, because `React.cache` has no Astro equivalent. Reads go straight to the index, which is the right default: prerendered pages read at build time, and an SSR page makes a handful of reads.
-
-## Read with no database
-
-Pass `index` instead of `db` and the same surface reads the SQLite artifact `graft compile` writes.
-
-```ts
-import { openStaticIndex } from "@usegraft/db";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
@@ -49,62 +39,45 @@ export const graft = createGraft({
 });
 ```
 
-## Mount the runtime
-
-`graftRoute` binds a Graft handler to an Astro endpoint, so typed functions and MCP are served from your own app rather than a separate process. It takes the handler, not a config object: Astro hands over an `APIContext`, and the handlers want its `request`.
-
-```ts
-// src/pages/api/fn/[name].ts
-import { createFunctionsHandler } from "@usegraft/core";
-import { graftRoute } from "@usegraft/sdk-astro";
-
-const handler = createFunctionsHandler({ db, collections, functions });
-
-export const POST = graftRoute(handler);
-export const GET = graftRoute(handler); // 405s with Allow and a fix
-```
-
-```ts
-// src/pages/api/mcp.ts
-import { createGraftMcpHandler } from "@usegraft/mcp";
-import { graftRoute } from "@usegraft/sdk-astro";
-
-export const POST = graftRoute(createGraftMcpHandler({ db, collections, functions, actor }));
-```
-
-The parameter is typed structurally as `{ request: Request }`, so this package needs no `astro` dependency and every `APIContext` satisfies it.
-
-## MDX
-
-Bodies come back as authored source. `MdxContent` renders one in a page, with your Astro components for the ones the body names:
-
 ```astro
 ---
+// src/pages/[slug].astro
 import { MdxContent } from "@usegraft/sdk-astro/mdx";
-import Callout from "../components/Callout.astro";
 import { graft } from "../lib/graft";
+
+export async function getStaticPaths() {
+  const pages = await graft.listContent("pages");
+  return pages.map((page) => ({ params: { slug: page.slug } }));
+}
 
 const page = await graft.getDocument("pages", Astro.params.slug!);
 if (!page) return new Response("Not found", { status: 404 });
 ---
 
-<MdxContent source={page.body} components={{ Callout }} />
+<h1>{page.data.title}</h1>
+<MdxContent source={page.body} />
 ```
 
-It parses the body in the page's frontmatter, on the server, and sends only HTML. A component gets its attributes as props and its content in the default `<slot />`. The body is never evaluated: `{expressions}`, `import`, `export` and spread attributes are refused under every trust level, along with `<script>`-like elements, `on…` handlers and `innerHTML`-style attributes, with a `GraftError` whose code is `INPUT_VALIDATION_FAILED`. Under restricted trust, a script URL is removed from any link or source, and a link keeps its text; pass `trust="full"` to keep every URL.
+Run `npx graft dev -- astro dev --ignore-lock` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there. The flag keeps Astro 7 running when an AI agent starts it.
 
-`graft create --framework astro` makes a site that renders every collection this way.
+The body can use your own components, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content, so a writer or an agent can add a page without being able to run anything on your server.
 
-## Cache invalidation
+## Add forms and agents
 
-Astro has no tag-based data cache, so the [`@usegraft/sdk-core`](https://www.npmjs.com/package/@usegraft/sdk-core) tag contract maps onto HTTP. Stamp `tagsFor(...)` into a CDN surrogate-key header on SSR responses, and purge `tagsForChanges(branch, changeSet)` from your compile webhook.
+When visitors need to send you data, or an agent needs to edit the live site, move to Postgres and serve both from the same app. The [guide](https://graft.page/docs/astro#serve-functions-and-mcp-from-your-app) has the routes.
 
-```astro
----
-Astro.response.headers.set("Cache-Tag", tagsFor(branch, "pages", slug).join(","));
----
+## Start a new site instead
+
+One command makes a Astro site with sample content and Studio, the browser editor, already set up:
+
+```bash
+npm create graft@latest my-site -- --framework astro
 ```
 
+## Where it fits
+
+Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
+
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-astro/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-astro/CHANGELOG.md)

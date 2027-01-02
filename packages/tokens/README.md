@@ -1,8 +1,14 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/tokens
 
-> The Graft design tokens as plain CSS custom properties.
+**The colors, type and spacing behind Graft Studio, as plain CSS variables.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+
+[Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+Use it to make your own tool look at home next to Studio. Your site doesn't need it: Graft never adds styles to your pages.
 
 ## Install
 
@@ -10,20 +16,23 @@ Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI 
 npm i @usegraft/tokens
 ```
 
-## Use
+## Use it
 
 ```css
 @import "@usegraft/tokens/tokens.css";
+
+.panel {
+  background: var(--card);
+  color: var(--foreground);
+}
 ```
 
-Or from JavaScript:
+Every color has a light and a dark value, and follows the visitor's system setting. To change one, set the same variable in your own stylesheet.
 
-```ts
-import "@usegraft/tokens/tokens.css";
-```
+## Where it fits
 
-Custom properties, not a framework. Override any of them in your own stylesheet and nothing in Graft fights you for it. The Studio uses these, so restyling the Studio is a matter of redefining the tokens rather than forking a component.
+Graft is split into small packages, so your app installs only the parts it uses. Nothing in your site needs this one, and it has no dependencies.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/tokens/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/tokens/CHANGELOG.md)

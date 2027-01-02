@@ -1,8 +1,20 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/compiler
 
-> Validate authored MDX against your collections and project it into the content index. The bridge that makes file-authored content queryable.
+**Checks every content file against your schema and builds the index your site reads.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+
+[Documentation](https://graft.page/docs/the-model) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+You probably want [`graft compile`](https://www.npmjs.com/package/@usegraft/cli), which runs this package for you. Install it on its own when you are writing a build tool.
+
+## What it does for you
+
+- **A bad page never ships.** A missing field, a wrong type, a duplicate slug or a broken reference stops the compile and names the file.
+- **Content can't run code.** It refuses `{expressions}`, `import` and `export` in a body, and lists every file that has one.
+- **Your files stay the source of truth.** The index is a copy, so you can delete it and build it again.
 
 ## Install
 
@@ -10,35 +22,33 @@ Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI 
 npm i @usegraft/compiler
 ```
 
-Most projects use `graft compile` from [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli) rather than calling this directly.
-
-## Compile
+## Build an index
 
 ```ts
-import { compile, compileStatic } from "@usegraft/compiler";
+import { compileStatic } from "@usegraft/compiler";
+import { collections } from "./graft.config";
 
-// into Postgres
-const result = await compile({ contentDir, collections, db, branchId: "main" });
+const { changes, gitSha } = await compileStatic({
+  contentDir: "content",
+  collections,
+  indexPath: ".graft/index.db",
+});
 
-// or into a SQLite artifact, with no database at all
-const result = await compileStatic({ contentDir, collections, indexPath: ".graft/index.db" });
+console.log(changes.added, changes.changed, changes.removed, gitSha);
 ```
 
-Both return a `ChangeSet`: what was added, changed and removed, plus the git SHA the tree was compiled from. Projection is a content-hash diff, not a delete-and-rebuild, so unchanged rows are untouched and removals are a soft delete.
+That writes one SQLite file and needs no database. For Postgres, use `compile` and pass `db` in place of `indexPath`.
 
-## What it refuses, and why
+`changes` says which documents were added, changed or removed, so you can refresh only the pages that need it.
 
-`readDocs` validates every authored file before anything reaches the index:
+## Allow full MDX
 
-- Frontmatter against the collection schema.
-- Slug uniqueness within a collection.
-- Files sitting outside a registered collection folder.
-- **Executable MDX.** `{…}` expressions, `import`, `export` and spread attributes are refused, because rendering evaluates them as JavaScript on the server.
+If everyone who can edit the content also has commit access, set `export const mdxTrust = "full"` in `graft.config.ts`. Read [MDX safety](https://graft.page/docs/mdx-safety) first.
 
-Every offending document is reported at once rather than the first found, because an author fixing them one at a time learns the rule slowly.
+## Where it fits
 
-Set `export const mdxTrust = "full"` in `graft.config.ts` to allow full MDX. That is correct only where every author of the repository has commit access, since code review then really is the control. It defaults to `"restricted"`, matching `MdxBody`, so a document that compiles is a document that renders.
+Graft is split into small packages, so your app installs only the parts it uses. This one comes with the CLI, Studio and the MCP server, so your pages don't need it.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/compiler/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/compiler/CHANGELOG.md)

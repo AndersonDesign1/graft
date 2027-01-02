@@ -1,8 +1,33 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/contracts
 
-> Shared error codes and introspection schemas. The vocabulary every other Graft package speaks.
+**The error codes and types that every Graft package shares.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
+
+[Documentation](https://graft.page/docs/errors) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+It comes with the other Graft packages, so you rarely install it yourself. Use it when you want to catch a Graft error in your own code.
+
+## Errors that say what to do
+
+Every error has a `code`, a `message` that says what happened, and usually a `fix` that gives the next step. A person can follow it, and so can an agent.
+
+```ts
+import { GraftError } from "@usegraft/contracts";
+import { openStaticIndex } from "@usegraft/db/static";
+
+try {
+  await openStaticIndex(".graft/index.db");
+} catch (error) {
+  if (!(error instanceof GraftError)) throw error;
+  console.error(`${error.code}: ${error.message}`);
+  console.error(`Fix: ${error.fix}`);
+}
+```
+
+The [error reference](https://graft.page/docs/errors) explains every code.
 
 ## Install
 
@@ -10,27 +35,16 @@ Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI 
 npm i @usegraft/contracts
 ```
 
-You rarely install this directly. It arrives as a dependency of the packages that throw.
+## What else is in it
 
-## Errors an agent can act on
+- **`ErrorCodes`**, the list of every code.
+- **`CollectionDescriptor`, `FieldDescriptor` and `FunctionDescriptor`**, the shapes an agent gets when it asks what your schema looks like.
+- **`ContentIndexReader`**, the interface to implement if you want to read content from somewhere new.
 
-```ts
-import { GraftError, ErrorCodes } from "@usegraft/contracts";
+## Where it fits
 
-throw new GraftError({
-  code: "INPUT_VALIDATION_FAILED",
-  message: 'Slug "My Page" is not URL-safe.',
-  fix: 'Slugs are kebab-case: lowercase letters, digits and single hyphens, e.g. "my-page".',
-  details: { slug: "My Page" },
-});
-```
-
-`fix` is not decoration. Every error carries the next action, because the primary reader is an agent deciding what to do rather than a human reading a stack trace. That is why `message` says what happened and `fix` says what to do about it.
-
-## Introspection
-
-`CollectionDescriptor`, `FieldDescriptor`, `FunctionDescriptor` and the registry descriptors are the shapes `describe_schema` and friends return over MCP. They are declared here so the CLI, the MCP server and the Studio cannot drift on what a collection looks like.
+Graft is split into small packages, so your app installs only the parts it uses. This is the one the others have in common, and the only library it needs is Zod.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/contracts/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/contracts/CHANGELOG.md)

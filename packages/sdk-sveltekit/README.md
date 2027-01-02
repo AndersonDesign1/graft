@@ -1,54 +1,37 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-sveltekit
 
-> SvelteKit adapter: typed content reads and endpoint mounts over the same handlers every other surface serves.
+**Add a CMS to your SvelteKit app and load its content with full TypeScript types.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository and checks every file against one TypeScript schema. Your team edits it in a browser, and AI agents edit it over MCP, where they can't delete a page without a person's approval.
 
-## Install
+[Documentation](https://graft.page/docs/sveltekit) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## What you get
+
+- **Types from your schema.** What you return from `load` is typed in the page, so a renamed field fails the type check.
+- **Markdown with your Svelte components.** The page renders on the server and hydrates without a Markdown parser in the browser.
+- **Server only.** The client lives in `src/lib/server/`, which SvelteKit never sends to the browser.
+
+## Set up
 
 ```bash
-npm i @usegraft/sdk-sveltekit
+npm i @usegraft/sdk-sveltekit @usegraft/core @usegraft/db
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-## Read content
+You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 
-Build the handle in `$lib/server/`, so SvelteKit's server-only enforcement guards it. This client holds a database handle and must never reach the browser.
-
-On SvelteKit 3, which removed `$lib`, map `"#lib/*": "./src/lib/*"` under `imports` in `package.json` and import `#lib/server/graft.ts` instead. SvelteKit 3 also replaced `$env/static/private`: declare `DATABASE_URL` in `src/env.ts` with `defineEnvVars` from `@sveltejs/kit/env` and import it from `$app/env/private`. The examples below are written for SvelteKit 2. The adapter supports SvelteKit 2 and 3 (which needs Node 22.17 or newer), and CI runs a real app on each.
+## Show a page
 
 ```ts
 // src/lib/server/graft.ts
-import { DATABASE_URL } from "$env/static/private";
-import { createDb } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/db";
 import { createGraft } from "@usegraft/sdk-sveltekit";
 import { collections } from "../../../graft.config";
-
-export const graft = createGraft({ db: createDb(DATABASE_URL).db, collections });
-```
-
-```ts
-// src/routes/[slug]/+page.server.ts
-import { error } from "@sveltejs/kit";
-import { graft } from "$lib/server/graft";
-import type { PageServerLoad } from "./$types";
-
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await graft.getDocument("pages", params.slug);
-  if (!page) error(404);
-  return { page };
-};
-```
-
-Return types come from your `defineCollection` schemas, so a renamed field is a build error rather than a runtime `undefined`.
-
-There is no request-level memo here, because `React.cache` has no SvelteKit equivalent. Reads go straight to the index from server `load` functions and `+server.ts` endpoints.
-
-## Read with no database
-
-Pass `index` instead of `db` and the same surface reads the SQLite artifact `graft compile` writes.
-
-```ts
-import { openStaticIndex } from "@usegraft/db";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),
@@ -56,71 +39,57 @@ export const graft = createGraft({
 });
 ```
 
-## Mount the runtime
-
-`graftRoute` binds a Graft handler to a `+server.ts` endpoint, so typed functions and MCP are served from your own app rather than a separate process. It takes the handler, not a config object: SvelteKit hands over a `RequestEvent`, and the handlers want its `request`.
-
-```ts
-// src/routes/api/fn/[name]/+server.ts
-import { createFunctionsHandler } from "@usegraft/core";
-import { graftRoute } from "@usegraft/sdk-sveltekit";
-
-const handler = createFunctionsHandler({ db, collections, functions });
-
-export const POST = graftRoute(handler);
-export const GET = graftRoute(handler); // 405s with Allow and a fix
-```
-
-```ts
-// src/routes/api/mcp/+server.ts
-import { createGraftMcpHandler } from "@usegraft/mcp";
-import { graftRoute } from "@usegraft/sdk-sveltekit";
-
-export const POST = graftRoute(createGraftMcpHandler({ db, collections, functions, actor }));
-```
-
-The parameter is typed structurally as `{ request: Request }`, so this package needs no `@sveltejs/kit` dependency and every `RequestEvent` satisfies it.
-
-## MDX
-
-Bodies come back as authored source. `prepareMdx` turns one into a tree in a server `load`, and `MdxContent` renders it with your Svelte components:
-
 ```ts
 // src/routes/[slug]/+page.server.ts
+import { error } from "@sveltejs/kit";
 import { prepareMdx } from "@usegraft/sdk-sveltekit/server";
-// …
-return { page, body: prepareMdx(page.body) };
+import { graft } from "../../lib/server/graft";
+import type { PageServerLoad } from "./$types";
+
+export const load: PageServerLoad = async ({ params }) => {
+  const page = await graft.getDocument("pages", params.slug);
+  if (!page) error(404);
+  return { page, body: prepareMdx(page.body) };
+};
 ```
 
 ```svelte
 <!-- src/routes/[slug]/+page.svelte -->
 <script lang="ts">
   import { MdxContent } from "@usegraft/sdk-sveltekit/mdx";
-  import Callout from "../../lib/Callout.svelte";
-  let { data } = $props();
+  import type { PageProps } from "./$types";
+
+  let { data }: PageProps = $props();
 </script>
 
-<MdxContent tree={data.body} components={{ Callout }} />
+<h1>{data.page.data.title}</h1>
+<MdxContent tree={data.body} />
 ```
 
-The body is never evaluated. Unlike `MdxBody` in `@usegraft/sdk-next`, `{expressions}`, `import`, `export` and spread attributes are refused under every trust level, along with `<script>`-like elements, `on…` handlers and `innerHTML`-style attributes. A refused body makes `prepareMdx` throw a `GraftError` with code `INPUT_VALIDATION_FAILED`, which a `load` turns into a 500 unless you catch it. `graft compile` refuses the same constructs unless the project sets `mdxTrust = "full"`, so a project that compiles clean only meets this with full trust.
+Run `npx graft dev -- vite dev` and open `/home`. Edit `content/pages/home.mdx`, refresh, and the change is there.
 
-## Cache invalidation
+The body can use your own components, and it can't run code. Graft refuses `{expressions}`, `import` and `export` in content, so a writer or an agent can add a page without being able to run anything on your server.
 
-SvelteKit has no tag-based data cache, so the [`@usegraft/sdk-core`](https://www.npmjs.com/package/@usegraft/sdk-core) tag contract maps onto HTTP. Stamp `tagsFor(...)` into a CDN surrogate-key header with `setHeaders` in `load`, and purge `tagsForChanges(branch, changeSet)` from your compile webhook.
+## What it runs on
 
-```ts
-export const load: PageServerLoad = async ({ params, setHeaders }) => {
-  const page = await graft.getDocument("pages", params.slug);
-  setHeaders({ "Cache-Tag": tagsFor("main", "pages", params.slug).join(",") });
-  return { page };
-};
+SvelteKit 2 and 3. SvelteKit 3 needs Node.js 22.17 or newer. Every change to Graft is tested against a real app on each one.
+
+## Add forms and agents
+
+When visitors need to send you data, or an agent needs to edit the live site, move to Postgres and serve both from the same app. The [guide](https://graft.page/docs/sveltekit#serve-functions-and-mcp-from-your-app) has the routes.
+
+## Start a new site instead
+
+One command makes a SvelteKit site with sample content and Studio, the browser editor, already set up:
+
+```bash
+npm create graft@latest my-site -- --framework sveltekit
 ```
 
-## Bundling
+## Where it fits
 
-`node:sqlite` backs the static index and must stay external to the client bundle. Keeping the handle in `$lib/server/` is what guarantees that.
+Graft is split into small packages, so your app installs only the parts it uses. Sign-in, file storage, MCP and the editor are separate, and the CLI stays a development dependency.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-sveltekit/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-sveltekit/CHANGELOG.md)
