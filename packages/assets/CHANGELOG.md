@@ -1,5 +1,11 @@
 # @usegraft/assets
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Minor Changes

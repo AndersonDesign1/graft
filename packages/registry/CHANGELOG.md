@@ -1,5 +1,29 @@
 # @usegraft/registry
 
+## 1.0.0-beta.14
+
+### Minor Changes
+
+- de84bd0: Run Graft as its own server on any host Nitro 3 builds for: AWS Lambda, AWS Amplify, Bun, Deno, Node.js, Vercel, Netlify, Azure Static Web Apps and Cloudflare. Add the module to `nitro.config.ts`, beside `graft.config.ts`:
+
+  ```ts
+  import { graft } from "@usegraft/cli/nitro";
+  import { defineConfig } from "nitro/config";
+
+  export default defineConfig({ modules: [graft({ studio: true })] });
+  ```
+
+  `nitro build --preset aws-lambda` then builds the routes of `graft serve`, and Studio when `studio` is on. Content must live in the database (`content = { source: "database" }`), and the build stops with a fix when the project or the host cannot be served. See [Deploy with Nitro](https://graft.page/docs/deploy-nitro).
+
+  `list_registry` and `describe_item` now work on a Cloudflare Worker made with `@usegraft/cli/cloudflare`. Before, `list_registry` was empty and `describe_item` found no item, because a bundled server has no registry folder to read.
+
+  `createDb` takes pool settings (`max`, `idle_timeout`) as a second argument, and `createGraftMcpHandler` takes `registryItems`, the registry's items read ahead of time.
+
+### Patch Changes
+
+- 69880a7: Error messages and fixes no longer use em dashes. They use a period, a colon or a comma, so the schema error now reads `Update the frontmatter to satisfy the "posts" schema: publishedAt: …`. Error codes are unchanged; code that matched the exact wording of a message or fix needs the new text.
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Minor Changes
