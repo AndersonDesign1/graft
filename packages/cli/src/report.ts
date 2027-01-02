@@ -25,7 +25,7 @@ export function changeLines(look: Look, changes: ChangeSet): string[] {
   const lines: string[] = [];
   const list = (sign: string, keys: readonly string[]): void => {
     for (const key of keys.slice(0, LISTED - lines.length)) {
-      lines.push(`${sign} ${look.path(terminalSafe(key))}`);
+      lines.push(`${sign} ${look.path(terminalSafe(key).replace(/\s+/g, " "))}`);
     }
   };
   list(look.added("+"), changes.added);
