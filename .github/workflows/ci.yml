@@ -97,6 +97,9 @@ jobs:
       # built at the end of this job on the newest Node 22.
       - run: pnpm exec turbo run typecheck --filter='!docs-site'
       - run: pnpm exec turbo run build --filter='!docs-site'
+      # A limit for each package, so a font format nobody loads or a bundled
+      # library cannot slip into what people install. Needs the build above.
+      - run: pnpm check:package-size
       # The error reference on the docs site is generated from ERROR_KNOWLEDGE
       # in @usegraft/mcp, which is already under test. Prose does not fail a
       # build, so a second hand-written copy would drift invisibly. Needs the
