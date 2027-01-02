@@ -1,5 +1,16 @@
 # @usegraft/auth
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- 69880a7: Error messages and fixes no longer use em dashes. They use a period, a colon or a comma, so the schema error now reads `Update the frontmatter to satisfy the "posts" schema: publishedAt: …`. Error codes are unchanged; code that matched the exact wording of a message or fix needs the new text.
+- Updated dependencies [69880a7]
+- Updated dependencies [2fe8a9d]
+- Updated dependencies [2fe8a9d]
+  - @usegraft/core@1.0.0-beta.14
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Patch Changes

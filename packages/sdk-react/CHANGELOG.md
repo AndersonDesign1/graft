@@ -1,5 +1,15 @@
 # @usegraft/sdk-react
 
+## 1.0.0-beta.14
+
+### Patch Changes
+
+- Updated dependencies [69880a7]
+  - @usegraft/content-api@1.0.0-beta.14
+  - @usegraft/mdx-safety@1.0.0-beta.14
+  - @usegraft/sdk-core@1.0.0-beta.14
+  - @usegraft/contracts@1.0.0-beta.14
+
 ## 1.0.0-beta.13
 
 ### Patch Changes
