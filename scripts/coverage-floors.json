@@ -1,12 +1,16 @@
 {
   "core": 99,
+  "core/assets": 88,
+  "core/auth": 96,
+  "core/client": 93,
+  "core/compiler": 93,
+  "core/content-api": 93,
+  "core/contracts": 100,
+  "core/db": 85,
+  "core/mdx": 96,
+  "core/migrations": 96,
   "mcp": 94,
-  "auth": 96,
-  "compiler": 93,
-  "db": 85,
-  "registry": 96,
+  "mcp/registry": 96,
   "studio": 88,
-  "cli": 63,
-  "mdx-safety": 96,
-  "content-api": 93
+  "cli": 63
 }
