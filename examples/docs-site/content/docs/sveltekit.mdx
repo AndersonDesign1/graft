@@ -90,7 +90,7 @@ export const graft = createGraft({ db, collections });
 Static index instead of Postgres:
 
 ```ts
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 
 export const graft = createGraft({
   index: await openStaticIndex(".graft/index.db"),

@@ -25,7 +25,7 @@ import {
   type GraftFunctionsHandler,
 } from "@usegraft/core";
 import type { BranchScope, ContentSearchHit, Database } from "@usegraft/core/db";
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { decodeJwt } from "jose/jwt/decode";
 import type { MdxScanCache } from "@usegraft/core/mdx";
 import { documentInStore, findDoc, requireCollection } from "./content-hints";

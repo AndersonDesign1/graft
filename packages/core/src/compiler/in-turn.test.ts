@@ -57,7 +57,7 @@ describe("writingContent", () => {
 
   /** Another program, such as `graft mcp`, in the middle of a write. It runs the built package, as one would. */
   async function otherProgram() {
-    const code = `import { tryFileLock } from "./dist/db/static.js";
+    const code = `import { tryFileLock } from "./dist/static.js";
       const release = tryFileLock(process.argv[1]);
       process.stdin.once("data", () => { release(); process.exit(0); });
       console.log(release ? "writing" : "refused");`;

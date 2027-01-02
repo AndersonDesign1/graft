@@ -121,7 +121,7 @@ async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
   // The Postgres side of @usegraft/core/db loads only with a database to talk to:
   // a static project's commands never pay for it.
   const [{ scopeWriteBranch }, pg] = await Promise.all([
-    import("@usegraft/core/db/static"),
+    import("@usegraft/core/static"),
     url !== undefined ? import("@usegraft/core/db") : undefined,
   ]);
 

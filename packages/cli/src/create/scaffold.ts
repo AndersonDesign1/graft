@@ -474,7 +474,7 @@ function readerModule(
   const imports = passMdxTrust ? "collections, mdxTrust" : "collections";
   const trust = passMdxTrust ? ", mdxTrust" : "";
   if (options.index === "static") {
-    return `import { openStaticIndex } from "@usegraft/core/db/static";
+    return `import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft } from "${sdk}";
 import { ${imports} } from "${configImport}";
 

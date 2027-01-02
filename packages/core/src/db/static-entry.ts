@@ -1,5 +1,5 @@
 /**
- * `@usegraft/core/db/static`: what the static engine needs, with no drizzle and no
+ * `@usegraft/core/static`: what the static engine needs, with no drizzle and no
  * Postgres driver behind it. The static index, the content diff, the search
  * query check and branch scopes. Loading the root entry costs a few hundred
  * milliseconds of Postgres code that a static project never runs, so the

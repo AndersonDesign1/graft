@@ -47,7 +47,7 @@ export interface GraftMcpOptions {
    * — what makes search_content overlay-aware: an overlay branch searches its full
    * ancestor chain, so content inherited from parents is found, branch overrides
    * win, and tombstones hide. When omitted, the server resolves the scope itself
-   * on first search (memoized per server instance, like sdk-core's per-client
+   * on first search (memoized per server instance, like core/client's per-client
    * memo), so a bare branchId still searches the branch's effective content.
    */
   scope?: BranchScope;

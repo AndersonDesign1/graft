@@ -62,7 +62,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
     query: string,
     options?: SearchOptions,
   ): Promise<SearchHit<TCollections[K]>[]>;
-  /** The underlying sdk-core client, for anything the helpers don't cover. */
+  /** The underlying `@usegraft/core/client`, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
   /**
    * Turn an MDX body into the tree `MdxContent` renders. Uses this instance's

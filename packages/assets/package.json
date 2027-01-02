@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/assets",
   "version": "1.0.0-beta.13",
-  "description": "Moved to @usegraft/core/assets. This package only forwards to it.",
+  "description": "Moved to @usegraft/core/assets.",
   "homepage": "https://graft.page/docs/assets",
   "license": "MIT",
   "repository": {
@@ -16,6 +16,13 @@
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
+  "typesVersions": {
+    "*": {
+      "local": [
+        "./local.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./index.d.ts",

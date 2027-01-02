@@ -2,11 +2,11 @@
  * Mutation testing for one package: change the code in small ways (flip a
  * condition, drop a list entry, empty a string) and see whether any test
  * fails. A change no test notices is behavior no test checks, whatever the
- * coverage figure says. `mdx-safety` had 94% line coverage while dropping
+ * coverage figure says. The MDX checks had 94% line coverage while dropping
  * `embed` from the list of elements it refuses failed nothing.
  *
  * Run: pnpm mutation <package> [file-glob] [--ignore-static]
- *   pnpm mutation mdx-safety
+ *   pnpm mutation core 'src/mdx/!(*.test).ts'
  *   pnpm mutation core src/functions-handler.ts
  *   pnpm mutation mcp --ignore-static
  *
@@ -22,7 +22,7 @@
  *   - `--ignore-static` skips code that runs at import (constants, tables).
  *     Each such mutant needs the whole suite, which was 89% of the time on
  *     `mcp`. It is off by default because those tables are often the point:
- *     the list of elements `mdx-safety` refuses is one.
+ *     the list of elements `core/mdx` refuses is one.
  *
  * Read the result with care. A test that "killed nothing" may only have been
  * beaten to it: Stryker stops at the first test that catches each mutant. To

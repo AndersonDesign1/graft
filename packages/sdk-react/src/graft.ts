@@ -77,7 +77,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
     query: string,
     options?: SearchOptions,
   ): Promise<SearchHit<TCollections[K]>[]>;
-  /** The underlying sdk-core client, for anything the helpers don't cover. */
+  /** The underlying `@usegraft/core/client`, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
 }
 
@@ -175,7 +175,7 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
     });
   }
 
-  // `graft.client` gets the same guard. sdk-core fills in "main" for a read
+  // `graft.client` gets the same guard. core/client fills in "main" for a read
   // with no branch, so the reader cannot tell an explicit `branch: "main"`
   // from none, and a preview endpoint would answer "main" with its own branch.
   const guarded: GraftClient<TCollections> = endpointPinned

@@ -2,7 +2,7 @@
  * @usegraft/sdk-astro
  * Astro adapter: typed reads (`createGraft`) + endpoint mounts (`graftRoute`)
  * over the same stateless handlers every other surface serves. Cache
- * invalidation is the sdk-core tag contract mapped onto CDN surrogate keys.
+ * invalidation is the core/client tag contract mapped onto CDN surrogate keys.
  * MDX bodies come back as authored source — render with Astro's own MDX
  * pipeline (a React `MdxBody` equivalent is deliberately not shipped here).
  */

@@ -1,4 +1,4 @@
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 

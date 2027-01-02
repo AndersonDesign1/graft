@@ -17,7 +17,7 @@ import {
 } from "@usegraft/core/compiler/static";
 import { GraftError } from "@usegraft/core/contracts";
 import type { AnyCollection } from "@usegraft/core";
-import { assertSearchQuery, scopeChain } from "@usegraft/core/db/static";
+import { assertSearchQuery, scopeChain } from "@usegraft/core/static";
 import { z } from "zod";
 import { documentInStore, documentNotFound, findDoc, requireCollection } from "../content-hints";
 import { assertSlugFree, invokeFunctionWithApproval } from "../tool-helpers";

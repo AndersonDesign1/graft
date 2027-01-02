@@ -2,7 +2,7 @@
  * @usegraft/sdk-react-router
  * React Router v7 (framework mode) adapter: typed reads (`createGraft`) +
  * loader/action mounts (`graftRoute`) over the same stateless handlers every
- * other surface serves. Cache invalidation is the sdk-core tag contract mapped
+ * other surface serves. Cache invalidation is the core/client tag contract mapped
  * onto CDN surrogate keys. MDX bodies come back as authored source — render
  * with your own pipeline (a React `MdxBody` equivalent is deliberately not
  * shipped here; @usegraft/sdk-next has one for React Server Components).

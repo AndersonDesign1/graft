@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openStaticIndex } from "@usegraft/core/db/static";
+import { openStaticIndex } from "@usegraft/core/static";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { terminalSafe } from "../output";
 import { announce, devCommand, studioLines } from "./dev";

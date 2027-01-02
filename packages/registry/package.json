@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/registry",
   "version": "1.0.0-beta.13",
-  "description": "Moved to @usegraft/mcp/registry. This package only forwards to it.",
+  "description": "Moved to @usegraft/mcp/registry.",
   "homepage": "https://graft.page/docs/owned-primitives",
   "license": "MIT",
   "repository": {

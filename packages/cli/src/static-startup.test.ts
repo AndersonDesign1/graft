@@ -4,7 +4,7 @@
  * drizzle-orm and its Postgres module take about 370 ms to load, which used to
  * be most of a static `graft content get`. The libraries now import them only
  * inside the functions that talk to Postgres, and the static engine imports
- * `@usegraft/core/db/static`. One top-level value import of `@usegraft/core/db` anywhere
+ * `@usegraft/core/static`. One top-level value import of `@usegraft/core/db` anywhere
  * in core, compiler or mcp would undo that silently, so this runs the built
  * CLI the way a person does, under a resolve hook that reports every load.
  */

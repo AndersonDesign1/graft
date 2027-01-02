@@ -99,7 +99,7 @@ Two later changes took most of what was left, measured the same way on
 - **Static commands never load the Postgres code.** drizzle-orm and its
   Postgres module took about 370 ms to load, and every package that touched
   `@usegraft/core/db` loaded them at import, static project or not. The static
-  engine now imports `@usegraft/core/db/static`, which has no drizzle behind it,
+  engine now imports `@usegraft/core/static`, which has no drizzle behind it,
   and core, the compiler and the MCP server load the root entry inside the
   functions that talk to Postgres. `graft content get` went from 951 ms to
   481 ms. `src/static-startup.test.ts` runs the built CLI under a resolve

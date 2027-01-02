@@ -18,12 +18,12 @@ try {
 }
 
 const runIntegration = process.env.RUN_INTEGRATION === "1" && Boolean(process.env.DATABASE_URL);
-const BRANCH = "sdk-core-it";
+const BRANCH = "core-client-it";
 const collections = {
   pages: defineCollection({ name: "pages", fields: { title: field.string() } }),
 };
 
-describe.skipIf(!runIntegration)("sdk-core reads back what the compiler wrote", () => {
+describe.skipIf(!runIntegration)("core/client reads back what the compiler wrote", () => {
   let handle: DbHandle;
   let dir: string;
 

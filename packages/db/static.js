@@ -1,1 +1,1 @@
-export * from "@usegraft/core/db/static";
+export * from "@usegraft/core/static";

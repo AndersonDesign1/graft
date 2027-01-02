@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/content-api",
   "version": "1.0.0-beta.13",
-  "description": "Moved to @usegraft/core/content-api. This package only forwards to it.",
+  "description": "Moved to @usegraft/core/content-api.",
   "homepage": "https://graft.page/docs/content-api",
   "license": "MIT",
   "repository": {

@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/contracts",
   "version": "1.0.0-beta.13",
-  "description": "Moved to @usegraft/core/contracts. This package only forwards to it.",
+  "description": "Moved to @usegraft/core/contracts.",
   "homepage": "https://graft.page/docs/errors",
   "license": "MIT",
   "repository": {

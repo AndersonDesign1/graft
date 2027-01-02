@@ -12,7 +12,7 @@
  * Caching + invalidation (Phase 4) is the cache-tag contract, not a wrapper:
  * Next 16's `'use cache'` is a compile-time directive an app authors, so this
  * package can't generate it. Instead it ships the tag helpers (re-exported from
- * sdk-core — `tagsFor`, `documentTag`, `collectionTag`) that an app drops into
+ * core/client — `tagsFor`, `documentTag`, `collectionTag`) that an app drops into
  * `cacheTag(...)` inside its own `'use cache'` functions (Next 16), or into
  * `unstable_cache(fn, keys, { tags })` (Next 15), plus the write side:
  * `revalidateContent` / `updateContent`, which turn a compile's `ChangeSet`
@@ -79,7 +79,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
     query: string,
     options?: SearchOptions,
   ): Promise<SearchHit<TCollections[K]>[]>;
-  /** The underlying sdk-core client, for anything the helpers don't cover. */
+  /** The underlying `@usegraft/core/client`, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
   /**
    * Turn an MDX body into the tree `MdxContent` renders. Uses this instance's

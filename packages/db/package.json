@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/db",
   "version": "1.0.0-beta.13",
-  "description": "Moved to @usegraft/core/db. This package only forwards to it.",
+  "description": "Moved to @usegraft/core/db and @usegraft/core/static.",
   "homepage": "https://graft.page/docs/tiers",
   "license": "MIT",
   "repository": {
@@ -16,6 +16,13 @@
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
+  "typesVersions": {
+    "*": {
+      "static": [
+        "./static.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./index.d.ts",

@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/mcp",
   "version": "1.0.0-beta.13",
-  "description": "The MCP server for Graft CMS: agents read and write your content, use its schema, run typed functions and add ready-made features, with errors they can act on.",
+  "description": "The MCP server of Graft CMS, so Claude Code, Cursor and other agents can read and edit your content. Includes the list of features behind graft add.",
   "keywords": [
     "agent",
     "agent-tools",
@@ -37,6 +37,9 @@
       ],
       "local": [
         "./dist/local.d.ts"
+      ],
+      "registry": [
+        "./dist/registry.d.ts"
       ]
     }
   },

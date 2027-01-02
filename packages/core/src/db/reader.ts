@@ -1,10 +1,10 @@
 /**
  * ContentIndexReader — the seam between "who serves content reads" and
- * "where the index lives". sdk-core (and everything above it) consumes this
+ * "where the index lives". core/client (and everything above it) consumes this
  * interface only; the two implementations are:
  *
  * - `createDbIndexReader` (here): the Postgres index, overlay-branch aware.
- *   Owns the per-branch scope memo that used to live in sdk-core — one
+ *   Owns the per-branch scope memo that used to live in core/client — one
  *   topology lookup per branch per reader, shared across concurrent reads.
  * - `openStaticIndex` (static.ts): the compiled SQLite artifact — no server,
  *   no env; the artifact IS the branch.

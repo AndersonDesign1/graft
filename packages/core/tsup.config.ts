@@ -1,8 +1,8 @@
 import { defineConfig } from "tsup";
 
 /**
- * One entry per import path, named after the path: `@usegraft/core/db/static`
- * is `dist/db/static.js`. Code that two entries share goes in a chunk both
+ * One entry per import path, named after the path: `@usegraft/core/static`
+ * is `dist/static.js`. Code that two entries share goes in a chunk both
  * load, so `GraftError` and the peer store exist once however they are
  * imported.
  *
@@ -19,7 +19,7 @@ export default defineConfig({
     "client/db": "src/client/db.ts",
     "content-api": "src/content-api/index.ts",
     db: "src/db/index.ts",
-    "db/static": "src/db/static-entry.ts",
+    static: "src/db/static-entry.ts",
     mdx: "src/mdx/index.ts",
     "mdx/frontmatter": "src/mdx/frontmatter.ts",
     "mdx/light": "src/mdx/light.ts",

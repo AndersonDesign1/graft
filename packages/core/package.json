@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/core",
   "version": "1.0.0-beta.13",
-  "description": "The core of Graft, the open-source CMS for agents and humans: the schema, typed functions, content reads, the database, sign-in, file storage and MDX checks, each on its own import path.",
+  "description": "The core of Graft CMS: describe your content in TypeScript, then read it, store it and protect it. Includes the index, the Postgres client, assets, auth and the content API.",
   "keywords": [
     "agent",
     "ai",
@@ -32,6 +32,70 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "formats": [
+        "./dist/formats.d.ts"
+      ],
+      "contracts": [
+        "./dist/contracts.d.ts"
+      ],
+      "db": [
+        "./dist/db.d.ts"
+      ],
+      "static": [
+        "./dist/static.d.ts"
+      ],
+      "client": [
+        "./dist/client.d.ts"
+      ],
+      "client/db": [
+        "./dist/client/db.d.ts"
+      ],
+      "content-api": [
+        "./dist/content-api.d.ts"
+      ],
+      "mdx": [
+        "./dist/mdx.d.ts"
+      ],
+      "mdx/frontmatter": [
+        "./dist/mdx/frontmatter.d.ts"
+      ],
+      "mdx/tree": [
+        "./dist/mdx/tree.d.ts"
+      ],
+      "mdx/prepare": [
+        "./dist/mdx/prepare.d.ts"
+      ],
+      "mdx/light": [
+        "./dist/mdx/light.d.ts"
+      ],
+      "compiler": [
+        "./dist/compiler.d.ts"
+      ],
+      "compiler/static": [
+        "./dist/compiler/static.d.ts"
+      ],
+      "compiler/testing": [
+        "./dist/compiler/testing.d.ts"
+      ],
+      "migrations": [
+        "./dist/migrations.d.ts"
+      ],
+      "assets": [
+        "./dist/assets.d.ts"
+      ],
+      "assets/local": [
+        "./dist/assets/local.d.ts"
+      ],
+      "auth": [
+        "./dist/auth.d.ts"
+      ],
+      "auth/scopes": [
+        "./dist/auth/scopes.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -49,9 +113,9 @@
       "types": "./dist/db.d.ts",
       "import": "./dist/db.js"
     },
-    "./db/static": {
-      "types": "./dist/db/static.d.ts",
-      "import": "./dist/db/static.js"
+    "./static": {
+      "types": "./dist/static.d.ts",
+      "import": "./dist/static.js"
     },
     "./client": {
       "types": "./dist/client.d.ts",
