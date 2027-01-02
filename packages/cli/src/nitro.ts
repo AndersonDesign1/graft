@@ -20,9 +20,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveGitSha } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig } from "./config";
-import { localGitSha } from "./git-sha";
 import { assertHostable } from "./hosted";
 import {
   BATCH_MIRROR,
@@ -232,7 +232,7 @@ function serverSource({ configPath, host, options, ui }: ServerSourceInput): str
     host,
     studio: options.studio === true,
     migrate: options.migrate !== false,
-    gitSha: localGitSha(dirname(configPath)),
+    gitSha: resolveGitSha(dirname(configPath)) ?? undefined,
   };
   const lines = [
     `import * as project from ${specifier(configPath)};`,

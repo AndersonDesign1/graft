@@ -26,9 +26,9 @@ import {
   GraftError,
   payloadTooLarge,
 } from "@usegraft/contracts";
+import { resolveGitSha } from "@usegraft/compiler";
 import { setRequestPeer } from "@usegraft/core";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
-import { localGitSha } from "../git-sha";
 import {
   createGraftRuntime,
   maxBodyBytesFrom,
@@ -283,7 +283,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
       studio: options.studio === true || process.env.GRAFT_STUDIO === "1",
       maxBodyBytes,
       trustedProxyHops,
-      gitSha: localGitSha(options.cwd),
+      gitSha: resolveGitSha(options.cwd) ?? undefined,
       mirrorSchedule: true,
     });
   } catch (error) {

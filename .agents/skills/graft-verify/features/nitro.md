@@ -45,7 +45,12 @@ cd $REPO/packages/cli/compat/nitro
 - **Development.** `$O --db "$(cat "$PG/url")" npx nitro dev` serves the same
   routes.
 
-Stop Postgres with `pg.sh down "$PG"`.
+Stop Postgres and remove its data:
+
+```sh
+$REPO/.agents/skills/graft-verify/scripts/pg.sh down "$PG"
+rm -rf "$(cat "$PG/datadir")" "$PG"
+```
 
 ## Gotchas
 
