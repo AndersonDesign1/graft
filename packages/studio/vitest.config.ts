@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     root: fileURLToPath(new URL(".", import.meta.url)),
-    include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
+    include: ["{src,scripts}/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     // `git commit` starts a detached `git maintenance run --auto`, which can
     // still be writing to .git/objects when a test deletes its repository
     // (ENOTEMPTY in afterEach). Every git a test or Studio runs reads this.

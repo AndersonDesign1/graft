@@ -64,6 +64,7 @@
   },
   "dependencies": {
     "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jose": "^6.2.10"
   },
   "devDependencies": {
@@ -88,6 +89,7 @@
     "cmdk": "^1.1.1",
     "jsdom": "^25.0.1",
     "lucide-react": "^1.37.0",
+    "postcss": "^8.5.31",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sonner": "^2.0.8",

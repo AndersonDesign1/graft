@@ -9,10 +9,9 @@
  * Everything listed here is an optional peer: a host embedding a panel brings
  * its own React and UI libraries, exactly as it already did for React.
  */
-import { defineConfig } from "tsup";
+import { defineConfig, type Options } from "tsup";
 
-export default defineConfig({
-  entry: ["src/index.ts", "src/panels-entry.ts"],
+const shared = {
   format: ["esm"],
   dts: true,
   /**
@@ -32,4 +31,11 @@ export default defineConfig({
     /^@codemirror\//,
     /^@lezer\//,
   ],
-});
+} satisfies Options;
+
+export default defineConfig([
+  // The server library: readable, because its stack traces end up in logs.
+  { ...shared, entry: ["src/index.ts"] },
+  // The panels carry the Markdown editor inside them, so they are minified.
+  { ...shared, entry: ["src/panels-entry.ts"], minify: true },
+]);
