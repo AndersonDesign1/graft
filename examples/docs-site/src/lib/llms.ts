@@ -134,6 +134,8 @@ export function componentsToMarkdown(body: string): string {
       );
     } else if (trimmed.startsWith("<ChangeFilter")) {
       // A control for the HTML page.
+    } else if (/^<\/?ChangeGroup\b/.test(trimmed)) {
+      // A fold on the HTML page: its heading and its changes are in place.
     } else if (trimmed.startsWith("<FieldTable")) {
       out.push(
         `(Field table for the \`${attr(trimmed, "collection")}\` collection: see the HTML page.)`,

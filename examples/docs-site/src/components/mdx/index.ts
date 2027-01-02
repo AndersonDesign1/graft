@@ -11,7 +11,7 @@
  */
 import { AgentPrompt } from "./AgentPrompt";
 import { Callout } from "./Callout";
-import { Change, ChangeFilter } from "./Change";
+import { Change, ChangeFilter, ChangeGroup } from "./Change";
 import { CodeBlock } from "./CodeBlock";
 import { DocCard, DocCards } from "./DocCards";
 import { FieldTable } from "./FieldTable";
@@ -27,6 +27,7 @@ export const mdxComponents = {
   Callout,
   Change,
   ChangeFilter,
+  ChangeGroup,
   CodeBlock,
   DocCard,
   DocCards,

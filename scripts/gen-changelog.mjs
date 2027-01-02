@@ -201,9 +201,9 @@ function group(kind, body) {
 }
 
 const GROUPS = [
-  ["breaking", "Breaking changes", "breaking change"],
-  ["features", "Features", "feature"],
-  ["fixes", "Fixes", "fix"],
+  ["breaking", "Breaking changes"],
+  ["features", "Features"],
+  ["fixes", "Fixes"],
 ];
 
 // Merge: one entry per changeset, with every package it touched.
@@ -313,28 +313,30 @@ function renderEntry(version, entry) {
   ].join("\n\n");
 }
 
-const count = (n, noun) => `${n} ${n === 1 ? noun : noun.replace(/x$/, "xe")}${n === 1 ? "" : "s"}`;
+/** The newest release shows what a reader came for. Everything else is one line until opened. */
+const opensAtStart = (version, id) => version === versions[0] && id !== "fixes";
 
+/** A release: its date, its summary, and one folded group for each kind of change. */
 function renderRelease(version) {
   const entries = [...releases.get(version).values()];
-  const groups = GROUPS.map(([id, heading, noun]) => ({
+  const groups = GROUPS.map(([id, heading]) => ({
     id,
     heading,
-    noun,
     entries: entries.filter((entry) => group(entry.kind, entry.body) === id),
   })).filter((g) => g.entries.length > 0);
-  const counts = groups.map((g) => count(g.entries.length, g.noun)).join(", ");
   const upgrading = upgradingLink(version);
   return [
     `## ${version}`,
-    `Released ${formatDate(dates[version])}: ${counts}.`,
+    `Released ${formatDate(dates[version])}.`,
     ...(summaries[version] ? [escapeMdx(summaries[version])] : []),
     ...groups.flatMap((g) => [
+      `<ChangeGroup count="${g.entries.length}"${opensAtStart(version, g.id) ? " open" : ""}>`,
       `### ${g.heading}`,
       ...(g.id === "breaking" && upgrading
         ? [`See [Upgrading](${upgrading}) for what to change in your project.`]
         : []),
       ...g.entries.map((entry) => renderEntry(version, entry)),
+      "</ChangeGroup>",
     ]),
   ].join("\n\n");
 }

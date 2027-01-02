@@ -262,6 +262,37 @@ describe("FieldTable", () => {
   });
 });
 
+describe("ChangeGroup", () => {
+  const group = (attributes: string) =>
+    [
+      `<ChangeGroup count="2"${attributes}>`,
+      "",
+      "### Fixes",
+      "",
+      '<Change packages="mcp">',
+      "",
+      "#### It works",
+      "",
+      "</Change>",
+      "",
+      "</ChangeGroup>",
+    ].join("\n");
+
+  it("folds its changes behind the heading and their count", async () => {
+    const html = await render(group(""));
+    const [summary, changes] = html.split("</summary>");
+
+    expect(summary).toContain('<h3 id="fixes">Fixes</h3>');
+    expect(summary).toContain(">2<");
+    expect(changes).toContain('<h4 id="it-works">');
+    expect(html).not.toContain("open");
+  });
+
+  it("starts open when asked", async () => {
+    expect(await render(group(" open"))).toMatch(/<details class="change-group" open/);
+  });
+});
+
 describe("Change", () => {
   const change = (packages: string) =>
     [
@@ -279,18 +310,18 @@ describe("Change", () => {
     const [summary, detail] = html.split("</summary>");
 
     expect(summary).toContain('<h4 id="put-returns-a-url">');
-    expect(summary).toContain(">assets, mcp<");
+    expect(summary).toContain(">assets +1<");
     expect(summary).not.toContain("Send it.");
     expect(detail).toContain("Send it.");
     expect(detail).toContain("https://github.com/AndersonDesign1/graft/commit/af56d82");
     expect(detail).toContain('href="#put-returns-a-url"');
   });
 
-  it("counts the packages that do not fit beside the title, and names them all in the detail", async () => {
+  it("names one package beside the title, counts the rest, and names them all in the detail", async () => {
     const html = await render(change("assets, auth, cli, mcp"));
     const [summary, detail] = html.split("</summary>");
 
-    expect(summary).toContain("assets, auth and 2 more");
+    expect(summary).toContain("assets +3");
     expect(detail).toContain("Packages: assets, auth, cli, mcp");
     expect(html).toContain('data-packages="assets auth cli mcp"');
   });
