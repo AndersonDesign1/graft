@@ -26,9 +26,10 @@ import {
   GraftError,
   payloadTooLarge,
 } from "@usegraft/contracts";
-import { resolveGitSha } from "@usegraft/compiler";
+import { resolveGitSha } from "@usegraft/compiler/static";
 import { setRequestPeer } from "@usegraft/core";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
+import { announceService, type Address } from "./service";
 import {
   createGraftRuntime,
   maxBodyBytesFrom,
@@ -335,37 +336,39 @@ export async function serveCommand(options: ServeCommandOptions): Promise<void> 
   const running = await startServe(options);
   const base = `http://${running.host}:${running.port}`;
   const studioOn = options.studio === true || process.env.GRAFT_STUDIO === "1";
-  console.log(
-    [
-      `graft serve — branch "${running.branch}"`,
-      `  functions  POST ${base}/api/fn/<name>`,
-      `  mcp        POST ${base}/api/mcp`,
-      `  documents  GET  ${base}/api/content/v1/documents`,
-      `  search     GET  ${base}/api/content/v1/search`,
-      `  health     GET  ${base}/healthz`,
-      ...(running.protectedResourceMetadataUrl
-        ? [`  sign-in    GET  ${running.protectedResourceMetadataUrl}`]
-        : []),
-      ...(studioOn
-        ? [
-            `  studio     GET  ${base}/studio`,
-            `  openapi    GET  ${base}/api/studio/v1/openapi.json`,
-          ]
-        : []),
-      ...(running.studioSetup
-        ? [
-            running.studioSetup.code
-              ? `  Studio has no accounts yet. Open /studio and create the owner with setup code ${running.studioSetup.code}.`
-              : "  Studio has no accounts yet. Open /studio to create the owner account.",
-          ]
-        : []),
-      ...(process.env.GRAFT_REVALIDATE_URL?.trim()
-        ? [
-            `  refresh    POST ${revalidateTarget(process.env.GRAFT_REVALIDATE_URL)} after each write`,
-          ]
-        : []),
-    ].join("\n"),
-  );
+  const lines: (Address | string)[] = [
+    { name: "functions", method: "POST", url: `${base}/api/fn/<name>` },
+    { name: "mcp", method: "POST", url: `${base}/api/mcp` },
+    { name: "documents", method: "GET", url: `${base}/api/content/v1/documents` },
+    { name: "search", method: "GET", url: `${base}/api/content/v1/search` },
+    { name: "health", method: "GET", url: `${base}/healthz` },
+  ];
+  if (running.protectedResourceMetadataUrl) {
+    lines.push({ name: "sign-in", method: "GET", url: running.protectedResourceMetadataUrl });
+  }
+  if (studioOn) {
+    lines.push(
+      { name: "studio", method: "GET", url: `${base}/studio` },
+      { name: "openapi", method: "GET", url: `${base}/api/studio/v1/openapi.json` },
+    );
+  }
+  if (running.studioSetup) {
+    lines.push(
+      running.studioSetup.code
+        ? `Studio has no accounts yet. Open /studio and create the owner with setup code ${running.studioSetup.code}.`
+        : "Studio has no accounts yet. Open /studio to create the owner account.",
+    );
+  }
+  const revalidate = process.env.GRAFT_REVALIDATE_URL?.trim();
+  if (revalidate) {
+    lines.push({
+      name: "refresh",
+      method: "POST",
+      url: revalidateTarget(revalidate),
+      note: "after each write",
+    });
+  }
+  announceService({ command: "graft serve", branch: running.branch, lines });
   await new Promise<void>((resolve) => {
     const stop = (): void => resolve();
     process.once("SIGINT", stop);

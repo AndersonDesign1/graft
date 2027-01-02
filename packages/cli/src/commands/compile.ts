@@ -14,7 +14,8 @@
 import type { CompileOptions, CompileResult, CompileStaticOptions } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
-import { formatCompileResult } from "../report";
+import { lookFor } from "../look";
+import { formatCompileResult, showCompile } from "../report";
 
 /** Static mode has no DB branches — the git checkout is the branch. */
 export function assertNoStaticBranch(branchId: string | undefined): void {
@@ -46,6 +47,12 @@ export interface CompiledBranch {
   result: CompileResult;
 }
 
+function printCompile(result: CompileResult): void {
+  const look = lookFor(process.stdout);
+  // From the process's start, so it is the time the person waited.
+  console.log(look.on ? showCompile(look, result, performance.now()) : formatCompileResult(result));
+}
+
 /** Compile once, and say which branch it was: what `graft compile --json` reports. */
 export async function compileBranch(options: CompileCommandOptions): Promise<CompiledBranch> {
   loadProjectEnv(options.cwd);
@@ -54,9 +61,11 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
   if (config.index.driver === "static") {
     assertNoStaticBranch(options.branchId);
     // No database, no env: validate the tree and rebuild the artifact.
-    const { compileStatic } = await import("@usegraft/compiler");
-    const { openMdxCache } = await import("../mdx-cache");
-    const mdxScanCache = await openMdxCache(config.contentDir);
+    const [{ compileStatic }, { openMdxCache }] = await Promise.all([
+      import("@usegraft/compiler/static"),
+      import("../mdx-cache"),
+    ]);
+    const mdxScanCache = openMdxCache(config.contentDir);
     const staticOptions: CompileStaticOptions = {
       contentDir: config.contentDir,
       collections: config.collections,
@@ -70,7 +79,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
     } finally {
       mdxScanCache?.save();
     }
-    if (!options.quiet) console.log(formatCompileResult(result));
+    if (!options.quiet) printCompile(result);
     return { branch: "main", result };
   }
 
@@ -91,7 +100,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
         console.log(`neon branch "${branch.name}" — compiling into its own database`);
       }
       const { openMdxCache } = await import("../mdx-cache");
-      const mdxScanCache = await openMdxCache(config.contentDir);
+      const mdxScanCache = openMdxCache(config.contentDir);
       const compileOptions: CompileOptions = {
         db: branch.db,
         contentDir: config.contentDir,
@@ -108,7 +117,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
       } finally {
         mdxScanCache?.save();
       }
-      if (!options.quiet) console.log(formatCompileResult(result));
+      if (!options.quiet) printCompile(result);
       return { branch: branch.name, result };
     } finally {
       await branch.close();

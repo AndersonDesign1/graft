@@ -5,9 +5,11 @@
  */
 import { existsSync } from "node:fs";
 import { relative } from "node:path";
-import type { ReadDocsOptions } from "@usegraft/compiler";
+import type { ReadDocsOptions } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig } from "../config";
+import { count, flow, took, type Look } from "../look";
+import { terminalSafe } from "../output";
 
 /** One problem with one file, shaped like the GraftError a compile would throw. */
 export interface CheckProblem {
@@ -28,22 +30,50 @@ export function formatProblem(problem: CheckProblem): string {
     : `${problem.code}: ${problem.message}`;
 }
 
+/**
+ * What a check found, for a person at a terminal: each file, what is wrong
+ * with it and what to do, then how many there are.
+ */
+export function showCheck(look: Look, result: CheckResult, ms: number): string {
+  const { documents, problems } = result;
+  if (problems.length === 0) {
+    const checked = `${count(documents, "document")} checked, no problems`;
+    return `\n  ${look.ok} ${look.strong(checked)} ${look.quiet(`in ${took(ms)}`)}\n`;
+  }
+  const lines: string[] = [""];
+  for (const { message: raw, fix, details } of problems) {
+    // A file name or a field can hold anything, escape sequences included.
+    const message = terminalSafe(raw);
+    const [file = "", ...rest] = message.split(" ");
+    const field = /^field "([^"]+)" (.+)$/s.exec(rest.join(" "));
+    // A problem in one place reads as that place, then what is wrong there.
+    if (field && typeof details?.sourcePath === "string") {
+      lines.push(`  ${look.bad} ${look.path(file)}`);
+      lines.push(flow(look, `${field[1]} ${field[2]}`, "    "));
+    } else lines.push(`  ${look.bad} ${flow(look, message, "    ", look.strong).trimStart()}`);
+    if (fix) lines.push(flow(look, terminalSafe(fix), "    ", look.quiet));
+    lines.push("");
+  }
+  const of = documents > 0 ? ` ${look.quiet(`in ${count(documents, "document")}`)}` : "";
+  lines.push(`  ${look.strong(count(problems.length, "problem"))}${of}`, "");
+  return lines.join("\n");
+}
+
 export async function checkCommand(options: { cwd: string }): Promise<CheckResult> {
   const config = await loadConfig(findConfig(options.cwd));
   if (!existsSync(config.contentDir)) {
     // A database-sourced checkout that was never pulled has nothing to check.
     return { documents: 0, problems: [] };
   }
-  const { findBrokenReferences, readSourceFiles, validateDocuments } =
-    await import("@usegraft/compiler");
-  const { openMdxCache } = await import("../mdx-cache");
-  const mdxScanCache = await openMdxCache(config.contentDir);
+  const [{ findBrokenReferences, readSourceFiles, validateTree }, { openMdxCache }] =
+    await Promise.all([import("@usegraft/compiler/static"), import("../mdx-cache")]);
+  const mdxScanCache = openMdxCache(config.contentDir);
   // References are left to findBrokenReferences below, which lists every one.
   const checks: ReadDocsOptions = { mdxTrust: config.mdxTrust };
   if (mdxScanCache) checks.mdxScanCache = mdxScanCache;
   let docs;
   try {
-    docs = validateDocuments(readSourceFiles(config.contentDir), config.collections, checks);
+    docs = await validateTree(readSourceFiles(config.contentDir), config.collections, checks);
   } catch (error) {
     if (!(error instanceof GraftError)) throw error;
     // readDocs stops at the first kind of problem; report it like the rest.

@@ -12,6 +12,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, watch, type FSWatcher } from "node:fs";
 import { basename, relative } from "node:path";
+import type { CompileResult } from "@usegraft/compiler";
 import { GraftError } from "@usegraft/contracts";
 import {
   CONFIG_FILENAMES,
@@ -21,8 +22,9 @@ import {
   requireDatabaseUrl,
   type ProjectConfig,
 } from "../config";
+import { lookFor, pad, took, type Look } from "../look";
 import { reportError, terminalSafe } from "../output";
-import { formatCompileResult } from "../report";
+import { changeLines, formatCompileResult, readyLine } from "../report";
 import { assertNoStaticBranch } from "./compile";
 import type { RunningStudio } from "./studio";
 
@@ -41,12 +43,28 @@ export interface DevCommandOptions {
   studioPort?: number;
 }
 
+/** `  14:02:11  ~ docs/cli  9 ms`: one save, for a person at a terminal. */
+export function showSave(look: Look, result: CompileResult, ms: number, at: Date): string {
+  const time = at.toTimeString().slice(0, 8);
+  const [first = look.quiet("no changes"), ...rest] = changeLines(look, result.changes);
+  return [
+    `  ${look.quiet(time)}  ${first}  ${look.quiet(took(ms))}`,
+    ...rest.map((line) => `  ${" ".repeat(time.length)}  ${line}`),
+  ].join("\n");
+}
+
 /**
  * Resolves when the watcher is stopped (SIGINT/SIGTERM), or when the command
  * it runs exits, with the exit code `graft dev` should end with.
  */
 export async function devCommand(options: DevCommandOptions): Promise<number> {
   loadProjectEnv(options.cwd);
+  // After .env, which can hold NO_COLOR.
+  const look = lookFor(process.stdout);
+  /** `  Studio     http://…`: what is running, lined up under the title. */
+  const about = (name: string, value: string): string => `  ${pad(name, 11, look.quiet)}${value}`;
+  /** Something that happened along the way, quieter than the result of a save. */
+  const note = (line: string): void => console.log(look.on ? `  ${look.quiet(line)}` : line);
   const configPath = findConfig(options.cwd);
   let config: ProjectConfig = await loadConfig(configPath);
 
@@ -63,20 +81,25 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   if (isStatic) assertNoStaticBranch(options.branchId);
 
   const url = isStatic ? undefined : requireDatabaseUrl();
-  // Heavy imports (compiler → database driver) only after the project checks out.
-  const [compiler, { createDb, resolveBranchHandle, scopeWriteBranch }] = await Promise.all([
-    import("@usegraft/compiler"),
-    import("@usegraft/db"),
+  // Heavy imports only after the project checks out, and the database driver
+  // only for a project that has a database.
+  const [{ compileStatic }, { openMdxCache }, postgres] = await Promise.all([
+    import("@usegraft/compiler/static"),
+    import("../mdx-cache"),
+    url === undefined
+      ? undefined
+      : Promise.all([import("@usegraft/compiler"), import("@usegraft/db")]),
   ]);
-  const { compile, compileStatic } = compiler;
+  const [compiler, db] = postgres ?? [];
   // Resolved once at startup: a neon branch gets its own connection; overlay
   // (registered or not) shares the control one. Static mode opens nothing.
-  const control = url !== undefined ? createDb(url) : undefined;
+  const control = url !== undefined ? db?.createDb(url) : undefined;
   const branch =
     control !== undefined && url !== undefined
-      ? await resolveBranchHandle(control.db, options.branchId ?? "main", { databaseUrl: url })
+      ? await db?.resolveBranchHandle(control.db, options.branchId ?? "main", { databaseUrl: url })
       : undefined;
-  const writeBranch = branch !== undefined ? scopeWriteBranch(branch.scope) : "main";
+  const writeBranch =
+    branch !== undefined && db !== undefined ? db.scopeWriteBranch(branch.scope) : "main";
   let timer: NodeJS.Timeout | undefined;
   /** Set once the watchers exist; recompiles are scheduled before that. */
   let rewatchContent: (() => void) | undefined;
@@ -85,6 +108,8 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   let configDirty = false;
   /** Whether a compile has succeeded: the dev server waits for one, so it never starts without an index. */
   let compiled = false;
+  /** Whether one has failed: the next that succeeds is a save, not the start. */
+  let failed = false;
   /** Starts the dev server once a compile has succeeded; set once the stop logic below exists. */
   let startServerIfReady: (() => void) | undefined;
   /** Restarts Studio on the config the last compile used; set once Studio can run. */
@@ -95,6 +120,33 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
    * fix first, the compile that succeeds is a later one.
    */
   let studioBehind = false;
+
+  const compileOnce = async (): Promise<CompileResult> => {
+    // A save changes one document. The rest keep the scan they already have.
+    const mdxScanCache = openMdxCache(config.contentDir);
+    const tree = {
+      contentDir: config.contentDir,
+      collections: config.collections,
+      mdxTrust: config.mdxTrust,
+      mdxScanCache,
+    };
+    try {
+      if (branch !== undefined && compiler !== undefined) {
+        return await compiler.compile({
+          ...tree,
+          db: branch.db,
+          branchId: writeBranch,
+          source: config.content.source,
+        });
+      }
+      return await compileStatic({
+        ...tree,
+        indexPath: (config.index as { driver: "static"; path: string }).path,
+      });
+    } finally {
+      mdxScanCache?.save();
+    }
+  };
 
   const runCompile = async (): Promise<void> => {
     if (compiling) {
@@ -108,7 +160,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
         studioBehind = true;
         const previous = config;
         config = await loadConfig(configPath);
-        console.log(`reloaded ${basename(configPath)}`);
+        note(`reloaded ${basename(configPath)}`);
         // Watchers were created once at startup against the ORIGINAL
         // contentDir, so a config edit that relocated it left compile reading
         // one directory while the watcher polled another: every later save was
@@ -122,23 +174,14 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
           rewatchContent?.();
         }
       }
-      const result =
-        branch !== undefined
-          ? await compile({
-              db: branch.db,
-              contentDir: config.contentDir,
-              collections: config.collections,
-              mdxTrust: config.mdxTrust,
-              branchId: writeBranch,
-              source: config.content.source,
-            })
-          : await compileStatic({
-              contentDir: config.contentDir,
-              collections: config.collections,
-              mdxTrust: config.mdxTrust,
-              indexPath: (config.index as { driver: "static"; path: string }).path,
-            });
-      console.log(formatCompileResult(result));
+      const started = performance.now();
+      const result = await compileOnce();
+      const ms = performance.now() - started;
+      if (!look.on) console.log(formatCompileResult(result));
+      else if (compiled) console.log(showSave(look, result, ms, new Date()));
+      // The first one says the site is ready; what it built is not news. Its
+      // time is the whole wait, from the process starting.
+      else console.log(`  ${readyLine(look, result, failed ? ms : performance.now())}`);
       compiled = true;
       // After the compile succeeds, so Studio never runs a config the index refused.
       if (studioBehind) {
@@ -148,6 +191,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       startServerIfReady?.();
     } catch (error) {
       // Keep watching: the next save is the retry.
+      failed = true;
       if (error instanceof GraftError) reportError(error, false);
       else console.error(error);
     } finally {
@@ -165,6 +209,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
     timer = setTimeout(() => void runCompile(), DEBOUNCE_MS);
   };
 
+  if (look.on) console.log(`\n  ${look.strong("graft dev")}\n`);
   await runCompile();
 
   // In a database-sourced project the files are a checkout: an edit to one
@@ -186,7 +231,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
   rewatchContent = (): void => {
     contentWatcher?.close();
     contentWatcher = watchContent();
-    console.log(
+    note(
       contentWatcher
         ? `now watching ${relative(options.cwd, config.contentDir) || "."}`
         : "content is in the database: edit it in Studio",
@@ -220,22 +265,31 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
               changes.filter((c) => c.publishedAt.getTime() === since.getTime()).map((c) => c.id),
             );
           }
-          for (const line of announce(fresh)) console.log(line);
+          for (const line of announce(fresh)) note(line);
         })
         .catch(() => {
           // A dropped connection is retried on the next tick.
         });
     }, ANNOUNCE_MS);
   }
-  console.log(
-    fromDatabase
-      ? `Content is in the database (branch: ${branchLabel}): edit it in Studio. Watching ${basename(configPath)}. Ctrl+C to stop.`
-      : `Watching ${watchedContent} + ${basename(configPath)} (branch: ${branchLabel}). Ctrl+C to stop.`,
-  );
-
   const command = options.command?.length ? options.command : undefined;
-  if (command && !compiled) {
+  if (look.on) {
+    const watched = fromDatabase ? [] : [watchedContent];
+    console.log("");
+    if (fromDatabase) console.log(about("Content", "in the database: edit it in Studio"));
+    if (branch !== undefined) console.log(about("Branch", branchLabel));
+    console.log(about("Watching", [...watched, basename(configPath)].join(", ")));
+    if (command) console.log(about("Running", command.join(" ")));
+    if (!options.studio) console.log("");
+  } else
     console.log(
+      fromDatabase
+        ? `Content is in the database (branch: ${branchLabel}): edit it in Studio. Watching ${basename(configPath)}. Ctrl+C to stop.`
+        : `Watching ${watchedContent} + ${basename(configPath)} (branch: ${branchLabel}). Ctrl+C to stop.`,
+    );
+
+  if (command && !compiled) {
+    note(
       `Fix the error above and save: ${command.join(" ")} starts after the first compile that succeeds.`,
     );
   }
@@ -278,8 +332,11 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
           (running) => {
             if (stopping) return void running.close();
             studio = running;
-            for (const line of studioLines(running.origin, command !== undefined)) {
-              console.log(line);
+            if (look.on) console.log(`${about("Studio", look.link(`${running.origin}/`))}\n`);
+            else {
+              for (const line of studioLines(running.origin, command !== undefined)) {
+                console.log(line);
+              }
             }
             if (studioStale) restartStudio?.();
             startServerIfReady?.();
@@ -299,7 +356,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
       started.once("exit", (code, signal) => {
         if (stopping) return stop(0);
         const how = signal === null ? `exited with ${code ?? 0}` : `was stopped by ${signal}`;
-        console.log(`${command.join(" ")} ${how}; stopping graft dev.`);
+        note(`${command.join(" ")} ${how}; stopping graft dev.`);
         stop(code ?? 1);
       });
       started.once("error", (error) => {
@@ -332,7 +389,7 @@ export async function devCommand(options: DevCommandOptions): Promise<number> {
           (restarted) => {
             if (stopping) return void restarted.close();
             studio = restarted;
-            console.log(`Studio restarted with the new ${basename(configPath)}`);
+            note(`Studio restarted with the new ${basename(configPath)}`);
             if (studioStale) restartStudio?.();
             // The dev server waits for the first Studio, and this may be it.
             startServerIfReady?.();
@@ -398,7 +455,7 @@ export function studioLines(origin: string, withSite: boolean): string[] {
  */
 function startServer(command: readonly string[], cwd: string): ChildProcess {
   const [file = "", ...args] = command;
-  console.log(`Starting ${command.join(" ")}`);
+  if (!lookFor(process.stdout).on) console.log(`Starting ${command.join(" ")}`);
   return spawn(file, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
 }
 

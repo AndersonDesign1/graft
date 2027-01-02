@@ -14,13 +14,12 @@ import {
   SLUG_RE,
   writingContent,
   FilesystemStore,
-} from "@usegraft/compiler";
+} from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import type { AnyCollection } from "@usegraft/core";
-import { assertSafeMdx } from "@usegraft/mdx-safety";
 import { assertSearchQuery, scopeChain } from "@usegraft/db/static";
 import { z } from "zod";
-import { documentNotFound, findDoc, findStoredPath, requireCollection } from "../content-hints";
+import { documentInStore, documentNotFound, findDoc, requireCollection } from "../content-hints";
 import { assertSlugFree, invokeFunctionWithApproval } from "../tool-helpers";
 import { documentLink } from "./resource-uri";
 import { guarded } from "../tool-result";
@@ -313,6 +312,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
           // Content arriving over the wire is not operator-authored, and MDX is
           // code: rendering evaluates `{…}` and `import` as JavaScript on the
           // server. Refuse it here, before it is stored.
+          const { assertSafeMdx } = await import("@usegraft/mdx-safety");
           assertSafeMdx(body ?? "", { label: `${name}/${slug}` });
 
           if (remoteStore) {
@@ -393,7 +393,7 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
       title: "Delete a document (human-gated)",
       annotations: DESTROYS,
       description:
-        "Delete an authored document: removes <contentDir>/<collection>/<slug>.mdx and compiles, so the index soft-deletes it. DESTRUCTIVE and always human-gated — the first call files an approval and fails with its id; a human decides with `graft approve <id>` (or deny); then retry the SAME collection+slug with `approval: <id>` (the MCP form of the x-graft-approval header). Approvals are one-shot and bound to that exact input. On a server that has opted into elicited approvals AND a client that supports elicitation, you may instead be asked to confirm in-band and the call completes in one step — the gate is identical, only the way the human is reached differs, so do not treat either outcome as unusual. Git is the version history: commit the deletion afterwards if you have the server's checkout; remote callers can't and needn't — the checkout's operator owns the commit.",
+        "Delete an authored document: removes <contentDir>/<collection>/<slug>.mdx and compiles, so the index soft-deletes it. DESTRUCTIVE and always human-gated — the first call files an approval and fails with its id; a human decides with `graft approve <id>` (or deny); then retry the SAME collection+slug with `approval: <id>` (the MCP form of the x-graft-approval header). Approvals are one-shot and bound to that exact input, and, when the content is not in a checkout, to the document as it was: if someone edits it after the approval, ask for a new one. On a server that has opted into elicited approvals AND a client that supports elicitation, you may instead be asked to confirm in-band and the call completes in one step — the gate is identical, only the way the human is reached differs, so do not treat either outcome as unusual. Git is the version history: commit the deletion afterwards if you have the server's checkout; remote callers can't and needn't — the checkout's operator owns the commit.",
       inputSchema: {
         collection: z.string().describe("Collection name"),
         slug: z.string().describe("Document slug to delete"),
@@ -422,21 +422,26 @@ export const registerContentWriteTools: RegisterTools = (server, deps) => {
         assertSlugShape(slug, name);
         // Fail fast on a missing document — never file an approval a human
         // would review for nothing.
-        if (deps.remoteStore?.entries) {
-          const path = await findStoredPath(
-            deps.remoteStore,
+        // In a store, the approval is for this version of it: once someone
+        // edits the document, the approval no longer matches and a person is
+        // asked again. In a checkout, git has the history.
+        let version: string | undefined;
+        if (remoteStore) {
+          const actor = deps.storeActor();
+          ({ version } = await documentInStore(
+            remoteStore,
+            contentDir,
             name,
             collection,
             slug,
-            deps.storeActor(),
-          );
-          if (!path) throw documentNotFound(name, slug);
+            actor,
+          ));
         } else findDoc(contentDir, name, collection, slug);
 
         const { data, correlationId } = await invokeFunctionWithApproval(
           getDeleteHandler(),
           "delete_content",
-          { collection: name, slug },
+          { collection: name, slug, ...(version ? { version } : {}) },
           { credential: options.defaultAuthorization, approval },
           elicitApproval,
         );

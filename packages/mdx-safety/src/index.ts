@@ -263,14 +263,8 @@ export function assertSafeMdx(source: string, options: AssertSafeMdxOptions = {}
   });
 }
 
-export {
-  mdxScanPackages,
-  mdxScanVersion,
-  scanMdx,
-  scanVersionOf,
-  type MdxScanCache,
-  type MdxScanResult,
-} from "./scan-cache";
+export { scanMdx, type MdxScanCache, type MdxScanResult } from "./scan-cache";
+export * from "./light";
 
 export { BLOCKED_ELEMENTS } from "./tree";
 

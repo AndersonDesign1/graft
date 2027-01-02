@@ -1,15 +1,15 @@
 /**
  * Project discovery: find and load a user's graft.config, and resolve the env.
  *
- * The config is user-owned TypeScript loaded at runtime (jiti), so the CLI works
- * against the same file agents and humans edit — no build step, no codegen. The
+ * The config is user-owned TypeScript loaded at runtime (by Node, or by jiti
+ * for a file Node can't take), so the CLI works against the same file agents
+ * and humans edit — no build step, no codegen. The
  * config contract: export `collections` (a record of defineCollection results)
  * and optionally `contentDir` (relative to the config file; defaults to "content").
  */
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { GraftError } from "@usegraft/contracts";
-import { createJiti } from "jiti";
 import { configFromModule, type ProjectConfig } from "./config-module";
 import { findProjectEnvFile } from "./env-file";
 
@@ -42,12 +42,9 @@ export function findConfig(cwd: string): string {
 }
 
 export async function loadConfig(configPath: string): Promise<ProjectConfig> {
-  // moduleCache off so `graft dev` reloads pick up config edits; the transform
-  // cache (fsCache) stays on — it is keyed by content, so edits still invalidate.
-  const jiti = createJiti(configPath, { moduleCache: false });
   let mod: Record<string, unknown>;
   try {
-    mod = (await jiti.import(configPath)) as Record<string, unknown>;
+    mod = await importModule(configPath);
   } catch (error) {
     throw new GraftError({
       code: "CONFIG_INVALID",
@@ -57,6 +54,31 @@ export async function loadConfig(configPath: string): Promise<ProjectConfig> {
   }
 
   return configFromModule(mod, configPath);
+}
+
+/** Node's loader, then jiti for what Node can't load. */
+async function importModule(configPath: string): Promise<Record<string, unknown>> {
+  try {
+    const { importConfig } = await import("./native-config");
+    return await importConfig(configPath);
+  } catch (error) {
+    if (isOwnFailure(error)) throw error;
+    const { createJiti } = await import("jiti");
+    // moduleCache off so `graft dev` reloads pick up config edits; the transform
+    // cache (fsCache) stays on — it is keyed by content, so edits still invalidate.
+    return createJiti(configPath, { moduleCache: false }).import(configPath);
+  }
+}
+
+/**
+ * Whether the config itself threw, such as for a variable that is not set.
+ * Running it again in jiti would only fail again, after doing twice whatever
+ * it did first. Anything that could be Node's loader, or code written for
+ * another one (a missing `require`, a default import that differs), is not.
+ */
+function isOwnFailure(error: unknown): boolean {
+  if (error instanceof GraftError) return true;
+  return error instanceof Error && error.constructor === Error && !("code" in error);
 }
 
 /**

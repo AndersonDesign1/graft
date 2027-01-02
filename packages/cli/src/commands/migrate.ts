@@ -25,6 +25,7 @@ import { runDataMigration, type AnyDataMigration, type DataMigrationReport } fro
 import { createJiti } from "jiti";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { assertGitSourced } from "../content-source";
+import { say } from "../output";
 
 export type AnyMigration = AnyContentMigration | AnyDataMigration;
 
@@ -133,7 +134,7 @@ export async function migrateCommand(
 
   const migrations = await discoverMigrations(config.migrationsDir);
   if (migrations.length === 0) {
-    console.log(
+    say(
       `No migrations found in ${config.migrationsDir}.\n` +
         `Author one as migrations/0001-<name>.ts default-exporting defineContentMigration or defineDataMigration.`,
     );
@@ -169,7 +170,7 @@ export async function migrateCommand(
     const pending = migrations.filter((m) => !appliedIds.has(m.id));
 
     if (applied.length > 0) {
-      console.log(`Already applied on "${branchId}": ${applied.join(", ")}`);
+      say(`Already applied on "${branchId}": ${applied.join(", ")}`);
     }
     if (options.apply && config.content.source !== "database") {
       // Applied before markers existed, or by a run that could not leave one.
@@ -181,13 +182,13 @@ export async function migrateCommand(
           writeMarker(file),
       );
       if (marked.length > 0) {
-        console.log(
+        say(
           `Marked as already in the files: ${marked.map((m) => m.id).join(", ")}. Commit the new .applied files, so another database doesn't change the content again.`,
         );
       }
     }
     if (pending.length === 0) {
-      console.log("Nothing pending — the branch is up to date.");
+      say("Nothing pending — the branch is up to date.");
       return { applied, pending: [], didApply: false };
     }
 
@@ -263,11 +264,11 @@ export async function migrateCommand(
             docCount: report.changed,
             gitSha,
           });
-          console.log(
+          say(
             `applied ${label}\n  ${inFiles ? "already in the files" : `${report.changed} file(s) rewritten, ${report.unchanged} unchanged`}; compiled: +${compiled.changes.added.length} ~${compiled.changes.changed.length} -${compiled.changes.removed.length}`,
           );
         } else {
-          console.log(
+          say(
             `pending ${label}\n  ${inFiles ? "already in the files; would compile and record it" : `would rewrite ${report.changed} file(s) (${report.unchanged} unchanged)`}`,
           );
         }
@@ -290,7 +291,7 @@ export async function migrateCommand(
           apply: options.apply,
           earlier: changedRows,
         });
-        console.log(
+        say(
           options.apply
             ? `applied ${label}\n  ${report.changed} row(s) updated, ${report.unchanged} unchanged`
             : `pending ${label}\n  would update ${report.changed} of ${report.rows} row(s)`,
@@ -306,9 +307,9 @@ export async function migrateCommand(
     }
 
     if (!options.apply) {
-      console.log(`\nDry run — nothing was written. Run \`graft migrate --apply\` to execute.`);
+      say(`\nDry run — nothing was written. Run \`graft migrate --apply\` to execute.`);
     } else {
-      console.log(
+      say(
         `\n${outcomes.length} migration(s) applied. Commit the changes, with any new migrations/*.applied file — git is the version history.`,
       );
     }
@@ -323,9 +324,7 @@ export async function migrateCommand(
       return await withMigrationLock(branch.db, writeBranch, run, {
         onWait: () =>
           // A merge into this branch holds the same lock, so name both.
-          console.log(
-            `A migration or merge is running on "${branchId}"; waiting for it to finish…`,
-          ),
+          say(`A migration or merge is running on "${branchId}"; waiting for it to finish…`),
       });
     } finally {
       // After the lock is released: a slow revalidate route must not hold up

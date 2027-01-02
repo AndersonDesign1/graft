@@ -14,10 +14,11 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { CLAIMABLE_DATABASE_FILE } from "@usegraft/compiler";
+import { CLAIMABLE_DATABASE_FILE } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { createClaimableDatabase, type NewDatabase } from "../create/neon";
 import { scaffoldFiles } from "../create/scaffold";
+import { lookFor, prose, type Look } from "../look";
 import {
   DEFAULT_FRAMEWORK,
   FRAMEWORK_NAMES,
@@ -168,8 +169,18 @@ const SHORT_NAMES = ` Short names work too: ${SITE_FRAMEWORKS.map(
   (framework) => `${framework.aliases.join(", ")} (${framework.name})`,
 ).join("; ")}.`;
 
+/** One line of what `graft create` is doing, for a person at a terminal. */
+function showStep(look: Look, line: string): string {
+  if (!look.on || line === "") return line;
+  if (line.startsWith("✓ ")) return `  ${look.ok} ${prose(look, line.slice(2))}`;
+  // The commands to run next, one to a line.
+  if (line.startsWith("  ")) return `    ${look.strong(line.trim())}`;
+  return `  ${prose(look, line)}`;
+}
+
 export async function createCommand(options: CreateOptions): Promise<CreateResult> {
-  const log = options.log ?? ((line: string) => console.log(line));
+  const look = lookFor(process.stdout);
+  const log = options.log ?? ((line: string) => console.log(showStep(look, line)));
   const projectDir = resolve(options.dir);
   if (existsSync(projectDir) && readdirSync(projectDir).some((name) => name !== ".git")) {
     throw new GraftError({

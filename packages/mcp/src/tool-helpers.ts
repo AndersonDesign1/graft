@@ -7,7 +7,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { parseDocument } from "@usegraft/compiler";
+import { parseDocument } from "@usegraft/compiler/static";
 import {
   GraftError,
   type ErrorCode,

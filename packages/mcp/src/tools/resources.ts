@@ -20,12 +20,12 @@
  */
 import { readFileSync } from "node:fs";
 import { GraftError, type SchemaDescription } from "@usegraft/contracts";
-import { readCollectionDocs, resolveContained } from "@usegraft/compiler";
+import { readCollectionDocs, resolveContained } from "@usegraft/compiler/static";
 import { ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { requireCollection } from "../content-hints";
 import { teachFieldFormats } from "../tool-helpers";
 import { guardedResource } from "../tool-result";
-import type { RegisterTools } from "./deps";
+import type { RegisterSurface } from "./deps";
 import { documentUri, documentUriTemplate, schemaUri } from "./resource-uri";
 
 /** Authored documents live in files; db-authoritative rows have none to serve. */
@@ -39,7 +39,7 @@ const asString = (value: unknown): string | undefined =>
  * Documents as resources. The public documentation mount registers this and
  * not the schema resource below, which carries the function surface.
  */
-export const registerDocumentResources: RegisterTools = (server, deps) => {
+export const registerDocumentResources: RegisterSurface = (server, deps) => {
   const { branchId, collections, contentDir, requireRead } = deps;
 
   const fileCollections = (): string[] =>
@@ -166,7 +166,7 @@ export const registerDocumentResources: RegisterTools = (server, deps) => {
  * and forgotten, and it is the same payload describe_schema returns — which is
  * also why it stays off the public mount.
  */
-export const registerSchemaResource: RegisterTools = (server, deps) => {
+export const registerSchemaResource: RegisterSurface = (server, deps) => {
   const { branchId, collections, functionsByName } = deps;
 
   server.registerResource(

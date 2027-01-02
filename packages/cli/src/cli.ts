@@ -11,10 +11,10 @@
 import { parseCommand, resolveCommand, UsageError } from "./args";
 import type { CommandContext } from "./handlers";
 import { commandHelp, rootHelp } from "./help";
+import { lookFor } from "./look";
 import { formatJson, reportError, withStdoutReserved } from "./output";
 import { commandId, type CommandSpec } from "./registry";
-import { promptsDisabled, useColor } from "./term";
-import { checkForUpdate, formatUpdateNotice, updateCheckDisabled } from "./update-notice";
+import { promptsDisabled } from "./term";
 import { VERSION } from "./version";
 
 function isHelpFlag(arg: string): boolean {
@@ -24,17 +24,18 @@ function isHelpFlag(arg: string): boolean {
 export interface RunOptions {
   cwd?: string;
   /**
-   * The newer-version notice to print, if any. Defaults to asking npm (at most
-   * once a day); off under CI, VITEST and GRAFT_NO_UPDATE_CHECK. Tests pass
-   * their own so nothing reaches the network.
+   * The newer-version notice to print, if any. Defaults to what npm last said
+   * (asked at most once a day, in the background); off under CI, VITEST and
+   * GRAFT_NO_UPDATE_CHECK. Tests pass their own so nothing reaches the network.
    */
   updateNotice?: () => Promise<string | undefined>;
 }
 
 async function defaultUpdateNotice(cwd: string): Promise<string | undefined> {
+  const { formatUpdateNotice, knownUpdate, updateCheckDisabled } = await import("./update-notice");
   if (updateCheckDisabled(process.env, cwd)) return undefined;
-  const notice = await checkForUpdate({ current: VERSION, env: process.env });
-  return notice && formatUpdateNotice(notice, useColor(process.env, process.stderr.isTTY));
+  const notice = knownUpdate({ current: VERSION, env: process.env });
+  return notice && formatUpdateNotice(notice, lookFor(process.stderr).on);
 }
 
 export async function run(argv: string[], options: RunOptions = {}): Promise<number> {
@@ -44,8 +45,15 @@ export async function run(argv: string[], options: RunOptions = {}): Promise<num
     console.log(VERSION);
     return 0;
   }
+  const look = lookFor(process.stdout);
+  // Forced color in a pipe is still a pipe, and gets the whole list.
+  if (first === undefined && look.on && process.stdout.isTTY) {
+    const { home } = await import("./home");
+    console.log(home(look, VERSION));
+    return 0;
+  }
   if (first === undefined || isHelpFlag(first)) {
-    console.log(rootHelp());
+    console.log(rootHelp(look));
     return 0;
   }
 
@@ -57,7 +65,7 @@ export async function run(argv: string[], options: RunOptions = {}): Promise<num
   if (beforeValues.some(isHelpFlag)) {
     const words = leadingWords(beforeValues);
     for (let length = words.length; length > 0; length--) {
-      const help = commandHelp(words.slice(0, length));
+      const help = commandHelp(words.slice(0, length), look);
       if (help !== undefined) {
         console.log(help);
         return 0;
@@ -76,9 +84,7 @@ export async function run(argv: string[], options: RunOptions = {}): Promise<num
     return reportFailure(error, json);
   }
 
-  // The notice is for a person: never on a protocol stream, never in JSON
-  // mode, and started alongside the command so the registry round trip
-  // overlaps its work.
+  // The notice is for a person: never on a protocol stream, never in JSON mode.
   if (spec.updateCheck === false || json) return dispatch(spec, rest, cwd, json);
   const check = options.updateNotice ?? (() => defaultUpdateNotice(cwd));
   const pending = check().catch(() => undefined);

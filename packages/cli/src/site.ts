@@ -4,7 +4,7 @@
  * (`graft studio invite`, `graft login`), so they agree on what is safe.
  */
 import { GraftError } from "@usegraft/contracts";
-import { isLoopbackHost } from "@usegraft/compiler";
+import { isLoopbackHost } from "@usegraft/compiler/static";
 
 export interface SiteOriginUse {
   /** What travels to the site, for the plain-http refusal: "sign-in token". */

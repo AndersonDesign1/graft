@@ -28,6 +28,7 @@ import type { ChangeSet, MigrationAppliedRow } from "@usegraft/db";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { assertGitSourced } from "../content-source";
 import { discoverMigrations } from "./migrate";
+import { say } from "../output";
 
 export interface MergeCommandOptions {
   cwd: string;
@@ -215,13 +216,13 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       });
       const either = report.unclear ?? [];
       for (const id of either) unclear.add(id);
-      console.log(
+      say(
         options.apply
           ? `ran ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} updated, ${report.unchanged} unchanged`
           : `would run ${row.migrationId} on "${options.branch}" before moving its rows — ${report.changed} of ${report.rows} row(s)`,
       );
       if (either.length > 0 && !unclearRows) {
-        console.log(
+        say(
           `  ${either.length} of them may already have the new shape: ${either.join(", ")}\n  --apply stops there until you add --unclear-rows migrate or --unclear-rows keep`,
         );
       }
@@ -246,7 +247,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
           apply: options.apply,
           earlier: targetRows,
         });
-        console.log(
+        say(
           options.apply
             ? `replayed ${label} — ${report.changed} row(s) updated on "${into}", ${report.unchanged} unchanged`
             : `would replay ${label} — ${report.changed} of ${report.rows} row(s) on "${into}"`,
@@ -263,13 +264,13 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
           docCount: row.docCount,
           gitSha,
         });
-        console.log(`recorded ${label} — content arrived via the git merge`);
+        say(`recorded ${label} — content arrived via the git merge`);
       } else {
-        console.log(`would record ${label} — content arrives via the git merge`);
+        say(`would record ${label} — content arrives via the git merge`);
       }
       replayed.push(row.migrationId);
     }
-    if (pending.length === 0) console.log(`Ledger: nothing to replay on "${into}".`);
+    if (pending.length === 0) say(`Ledger: nothing to replay on "${into}".`);
 
     // Data deltas. Same database (overlay → overlay): move the rows by
     // rewriting branch_id. Different databases (a neon end): additively copy
@@ -285,11 +286,11 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
             fromBranch: srcWrite,
             intoBranch: targetWrite,
           });
-      console.log(
+      say(
         `${verb === "move" ? "moved" : "copied"} ${dataMoved} data_records row(s) from "${options.branch}" onto "${into}"`,
       );
     } else {
-      console.log(
+      say(
         counts.data > 0
           ? `would ${verb} ${counts.data} data_records row(s) from "${options.branch}" onto "${into}"`
           : `Data: "${options.branch}" owns no data_records rows.`,
@@ -308,16 +309,16 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
         gitSha,
       });
       compiled = result.changes;
-      console.log(
+      say(
         `recompiled "${into}": +${compiled.added.length} ~${compiled.changed.length} -${compiled.removed.length} (${compiled.unchanged} unchanged)`,
       );
       mergedChange = { branch: targetWrite, gitSha: result.gitSha, changes: compiled };
-      console.log(
+      say(
         `\nMerge complete. Drop the branch when you're done with it: graft branch drop ${options.branch}`,
       );
     } else {
-      console.log(`would recompile the working tree into "${into}"`);
-      console.log(
+      say(`would recompile the working tree into "${into}"`);
+      say(
         `\nDry run — nothing was written. git-merge the branch's commits first if you haven't, then run \`graft merge ${options.branch} --apply\`.`,
       );
     }
@@ -346,7 +347,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       { db: target.db, branch: targetWrite, name: into },
     ].sort((a, b) => a.name.localeCompare(b.name));
     const waitFor = (name: string) => () =>
-      console.log(`A migration or merge is running on "${name}"; waiting for it to finish…`);
+      say(`A migration or merge is running on "${name}"; waiting for it to finish…`);
     try {
       return await withMigrationLock(
         first.db,
@@ -361,7 +362,7 @@ export async function mergeCommand(options: MergeCommandOptions): Promise<MergeC
       // notifyContentChange never throws, so that error still propagates.
       if (mergedChange) {
         const refresh = await notifyContentChange(onContentChange, mergedChange);
-        if (refresh?.ok) console.log(`told the app to refresh "${into}"`);
+        if (refresh?.ok) say(`told the app to refresh "${into}"`);
       }
     }
   } finally {

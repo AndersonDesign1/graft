@@ -855,7 +855,7 @@ async function setProblems(
     } else owner.set(key, doc.to);
     return { collection: doc.collection, slug, data: doc.frontmatter, sourcePath: doc.to };
   });
-  const { findBrokenReferences } = await import("@usegraft/compiler");
+  const { findBrokenReferences } = await import("@usegraft/compiler/static");
   for (const broken of findBrokenReferences(docs, collections)) {
     problems.push({
       file: broken.sourcePath,

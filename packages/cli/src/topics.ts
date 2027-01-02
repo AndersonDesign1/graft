@@ -75,7 +75,8 @@ export const ENVIRONMENT: readonly EnvVarSpec[] = [
   { name: "TERM", summary: "`dumb` turns color off" },
   {
     name: "XDG_CACHE_HOME",
-    summary: "Where the update check caches its answer, under `graft/` (default: `~/.cache`)",
+    summary:
+      "Where Graft keeps what it can work out again, under `graft/` (default: `~/.cache`): safety scans, the config without its types, and npm's newest version",
   },
   { name: "npm_config_registry", summary: "The npm registry the update check asks" },
 ];

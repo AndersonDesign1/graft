@@ -16,6 +16,8 @@ import type { ToolTarget } from "./tool-runner";
 import type { ToolClient } from "@usegraft/mcp";
 import { UsageError } from "./args";
 import { commandHelp, commandList, describeCli, rootHelp, topicHelp } from "./help";
+import { frame, lookFor, pad } from "./look";
+import { say } from "./output";
 import { VERSION } from "./version";
 
 export interface CommandContext {
@@ -38,6 +40,11 @@ export interface CommandOutcome {
 export type Handler = (ctx: CommandContext) => Promise<CommandOutcome | void>;
 
 const branchOf = (ctx: CommandContext): string | undefined => ctx.flags.string("branch");
+
+/** A list for a person, or nothing when there is nothing to list. */
+function printLines(lines: readonly string[]): void {
+  if (lines.length > 0) console.log(frame(lookFor(process.stdout), lines));
+}
 
 const handlers = {
   /* ---- set up a project ------------------------------------------------- */
@@ -91,7 +98,7 @@ const handlers = {
     }
     for (const warning of result.warnings) console.log(`  note: ${warning}`);
     if (result.problems.length > 0) {
-      console.log("\nFix these before `graft compile` will pass:");
+      say("\nFix these before `graft compile` will pass:");
       for (const p of result.problems) console.log(`  ${p.file}: ${p.message}`);
     }
     console.log(
@@ -119,16 +126,17 @@ const handlers = {
         : undefined;
     const result = initCommand({ targetDir: ctx.args[0] ?? ctx.cwd, driver });
     if (ctx.json) return { data: result };
+    const look = lookFor(process.stdout);
     console.log(
-      `Initialized a Graft project in ${result.projectDir} (${result.driver} index, ${result.created.length} file(s)):`,
+      `Initialized a Graft project in ${look.path(result.projectDir)} (${result.driver} index, ${result.created.length} file(s)):`,
     );
-    for (const file of result.created) console.log(`  created ${file}`);
+    for (const file of result.created) console.log(`  ${look.added("created")} ${file}`);
     if (result.updated.includes(".gitignore"))
       console.log("  updated .gitignore (ignores .graft/)");
     if (result.updated.includes("package.json")) {
-      console.log("  updated package.json (build runs `graft compile` first)");
+      say("  updated package.json (build runs `graft compile` first)");
     }
-    console.log(
+    say(
       result.driver === "static"
         ? [
             "",
@@ -156,8 +164,14 @@ const handlers = {
     const { doctorCommand } = await import("./commands/doctor");
     const status = await doctorCommand({ cwd: ctx.cwd });
     if (!ctx.json) {
-      const { formatSetupStatus } = await import("@usegraft/compiler");
-      console.log(formatSetupStatus(status));
+      const look = lookFor(process.stdout);
+      if (look.on) {
+        const { showDoctor } = await import("./commands/doctor");
+        console.log(showDoctor(look, status));
+      } else {
+        const { formatSetupStatus } = await import("@usegraft/compiler/static");
+        console.log(formatSetupStatus(status));
+      }
     }
     return { data: status, exitCode: status.ready ? 0 : 1 };
   },
@@ -167,9 +181,13 @@ const handlers = {
       const { listItems } = await import("@usegraft/registry");
       const items = listItems().map(({ name, type, description }) => ({ name, type, description }));
       if (!ctx.json) {
-        for (const item of items)
-          console.log(`${item.name.padEnd(20)} ${item.type.padEnd(10)} ${item.description}`);
-        console.log("\nAdd one with `graft add <item>`; --dry-run shows what it writes.");
+        const look = lookFor(process.stdout);
+        for (const item of items) {
+          console.log(
+            `${pad(item.name, 20, look.command)} ${pad(item.type, 10, look.quiet)} ${item.description}`,
+          );
+        }
+        say("\nAdd one with `graft add <item>`; --dry-run shows what it writes.");
       }
       return { data: { items } };
     }
@@ -210,8 +228,14 @@ const handlers = {
   },
 
   async check(ctx) {
-    const { checkCommand, formatProblem } = await import("./commands/check");
+    const { checkCommand, formatProblem, showCheck } = await import("./commands/check");
     const result = await checkCommand({ cwd: ctx.cwd });
+    const look = lookFor(result.problems.length === 0 ? process.stdout : process.stderr);
+    if (look.on && !ctx.json) {
+      const print = result.problems.length === 0 ? console.log : console.error;
+      print(showCheck(look, result, performance.now()));
+      return { data: result, exitCode: result.problems.length === 0 ? 0 : 1 };
+    }
     if (result.problems.length === 0) {
       console.log(`Checked ${result.documents} document(s): no problems.`);
       return { data: result };
@@ -246,7 +270,8 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("search_content", input), "search_content"),
     );
-    if (!ctx.json) for (const line of formatSearch(answer)) console.log(line);
+    if (!ctx.json)
+      for (const line of formatSearch(answer, lookFor(process.stdout))) console.log(line);
     return { data: answer };
   },
 
@@ -264,7 +289,8 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("write_content", { ...id, ...input }), "write_content"),
     );
-    if (!ctx.json) for (const line of formatWrite(answer)) console.log(line);
+    if (!ctx.json)
+      for (const line of formatWrite(answer, lookFor(process.stdout))) console.log(line);
     return { data: answer };
   },
 
@@ -283,7 +309,7 @@ const handlers = {
     const result = await runTools(ctx, (tools) =>
       setField(tools, collection ?? "", slugs, field, parseJsonValue(value)),
     );
-    if (!ctx.json) for (const line of formatSet(result)) console.log(line);
+    if (!ctx.json) for (const line of formatSet(result, lookFor(process.stdout))) console.log(line);
     return { data: result, exitCode: result.failed.length > 0 ? 1 : 0 };
   },
 
@@ -388,7 +414,7 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("describe_schema"), "describe_schema"),
     );
-    if (!ctx.json) for (const line of formatSchema(answer, only)) console.log(line);
+    if (!ctx.json) printLines(formatSchema(answer, only, lookFor(process.stdout)));
     return { data: schemaFor(answer, only) };
   },
 
@@ -397,7 +423,7 @@ const handlers = {
     const answer = await runTools(ctx, async (tools) =>
       asObject(await tools.call("list_functions"), "list_functions"),
     );
-    if (!ctx.json) for (const line of formatFunctions(answer)) console.log(line);
+    if (!ctx.json) printLines(formatFunctions(answer, lookFor(process.stdout)));
     return { data: answer };
   },
 
@@ -445,7 +471,7 @@ const handlers = {
 
   async explain(ctx) {
     const [{ ERROR_KNOWLEDGE, explainCode }, { closest }] = await Promise.all([
-      import("@usegraft/mcp"),
+      import("@usegraft/mcp/explain"),
       import("./suggest"),
     ]);
     const code = required(ctx, 0).toUpperCase();
@@ -459,6 +485,12 @@ const handlers = {
       );
     }
     if (!ctx.json) {
+      const look = lookFor(process.stdout);
+      if (look.on) {
+        const { showExplanation } = await import("./commands/explain");
+        console.log(showExplanation(look, explanation));
+        return { data: explanation };
+      }
       console.log(
         [
           `${explanation.code}: ${explanation.meaning}`,
@@ -477,7 +509,7 @@ const handlers = {
   async "mcp tools"(ctx) {
     const { formatTools } = await import("./commands/tools");
     const tools = await runTools(ctx, (client) => client.tools());
-    if (!ctx.json) for (const line of formatTools(tools)) console.log(line);
+    if (!ctx.json) printLines(formatTools(tools, lookFor(process.stdout)));
     return { data: { tools } };
   },
 
@@ -659,7 +691,7 @@ const handlers = {
     }
     console.log(`${pending.length} pending approval(s):\n`);
     for (const row of pending) console.log(`${formatApproval(row)}\n`);
-    console.log("Decide with `graft approve <id>` or `graft deny <id>`.");
+    say("Decide with `graft approve <id>` or `graft deny <id>`.");
     return { data };
   },
 
@@ -690,7 +722,7 @@ const handlers = {
       backend: ctx.flags.string("backend"),
     });
     if (ctx.json) return { data: meta };
-    console.log(
+    say(
       meta.backend === "neon"
         ? [
             `Created neon branch "${meta.name}" from "${meta.parent}" — a physical fork at ${meta.endpointHost}.`,
@@ -836,11 +868,12 @@ const handlers = {
   /* ---- learn the CLI ----------------------------------------------------- */
 
   async help(ctx) {
+    const look = lookFor(process.stdout);
     if (ctx.args.length === 0) {
-      console.log(rootHelp());
+      console.log(rootHelp(look));
       return;
     }
-    const text = topicHelp(ctx.args.join(" ")) ?? commandHelp(ctx.args);
+    const text = topicHelp(ctx.args.join(" "), look) ?? commandHelp(ctx.args, look);
     if (text === undefined) {
       throw new UsageError(
         `no command or help topic called "${ctx.args.join(" ")}".`,
@@ -853,7 +886,7 @@ const handlers = {
 
   async commands(ctx) {
     const data = describeCli(VERSION);
-    if (!ctx.json) console.log(commandList());
+    if (!ctx.json) console.log(commandList(lookFor(process.stdout)));
     return { data };
   },
 } satisfies Record<string, Handler>;
@@ -930,7 +963,8 @@ async function listDocuments(
 ): Promise<CommandOutcome> {
   const { formatContentListing, listContent } = await import("./commands/tools");
   const listing = await runTools(ctx, (tools) => listContent(tools, collection));
-  if (!ctx.json) for (const line of formatContentListing(listing)) console.log(line);
+  if (!ctx.json)
+    for (const line of formatContentListing(listing, lookFor(process.stdout))) console.log(line);
   return { data: listing };
 }
 

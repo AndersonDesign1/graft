@@ -4,13 +4,15 @@
  * Beta releases carry security fixes (beta.8 closed `---js` frontmatter code
  * execution), and a beta tester who never upgrades keeps the hole. So the CLI
  * asks the registry for the dist-tags at most once a day, compares the tag for
- * the channel this CLI came from, and prints one notice on stderr. Every
- * failure (offline, slow registry, unwritable cache) means no notice, never an
- * error: the command the person ran is what matters.
+ * the channel this CLI came from, and prints one notice on stderr. The command
+ * the person ran never waits for the answer: a process of its own asks, and
+ * the next command prints what it learned. Every failure (offline, slow
+ * registry, unwritable cache) means no notice, never an error.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { findProjectEnvFile } from "./env-file";
 
@@ -165,12 +167,14 @@ function readCache(file: string): CacheEntry | undefined {
   }
 }
 
-function writeCache(file: string, entry: CacheEntry): void {
+/** Save an answer; false when it can't be, so nobody asks again only to lose it too. */
+function writeCache(file: string, entry: CacheEntry): boolean {
   try {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(entry));
+    return true;
   } catch {
-    // An unwritable cache only means the next run asks the registry again.
+    return false;
   }
 }
 
@@ -197,38 +201,88 @@ export async function fetchDistTags(env: NodeJS.ProcessEnv): Promise<DistTags> {
   return tags;
 }
 
-export interface CheckOptions {
+export interface KnownUpdateOptions {
   current: string;
   env: NodeJS.ProcessEnv;
   cacheFile?: string;
-  fetchTags?: (env: NodeJS.ProcessEnv) => Promise<DistTags>;
   now?: number;
+  /** Starts the process that asks the registry. */
+  ask?: (env: NodeJS.ProcessEnv) => void;
 }
 
 /**
- * The notice to print, if any. Reads the cache when it is less than a day
- * old; otherwise asks the registry and caches the answer. A failed request is
- * cached too, so an offline machine waits a day before trying again.
+ * The notice the registry's last answer calls for, without waiting for a new
+ * one. An answer more than a day old still counts, and a new one is asked for
+ * on the side.
  */
-export async function checkForUpdate(options: CheckOptions): Promise<UpdateNotice | undefined> {
+export function knownUpdate(options: KnownUpdateOptions): UpdateNotice | undefined {
   if (!channelOf(options.current)) return undefined;
   const now = options.now ?? Date.now();
   const cacheFile = options.cacheFile ?? defaultCacheFile(options.env);
   const registry = registryOf(options.env);
   const cached = readCache(cacheFile);
-  let tags: DistTags;
-  const fresh = cached && now - cached.checkedAt >= 0 && now - cached.checkedAt < DAY_MS;
-  if (cached && fresh && cached.registry === registry) {
-    tags = cached.tags;
-  } else {
-    try {
-      tags = await (options.fetchTags ?? fetchDistTags)(options.env);
-    } catch {
-      tags = {};
-    }
-    writeCache(cacheFile, { checkedAt: now, registry, tags });
+  const known = cached?.registry === registry ? cached : undefined;
+  const tags = known?.tags ?? {};
+  const age = known ? now - known.checkedAt : Number.POSITIVE_INFINITY;
+  if ((age < 0 || age >= DAY_MS) && claim(cacheFile, { checkedAt: now, registry, tags })) {
+    (options.ask ?? askInBackground)(options.env);
   }
   return newerVersion(options.current, tags);
+}
+
+/**
+ * Mark the registry as asked, for one of the commands that found the answer
+ * old at the same moment. The one that makes the lock file writes the mark,
+ * and the rest see it or the lock. False too when the mark can't be kept.
+ */
+function claim(file: string, entry: CacheEntry): boolean {
+  const lock = `${file}.lock`;
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    // Held for one write, so an old one was left by a process that was killed.
+    const held = statSync(lock, { throwIfNoEntry: false });
+    if (held && Date.now() - held.mtimeMs > 60_000) rmSync(lock, { force: true });
+    writeFileSync(lock, "", { flag: "wx" });
+  } catch {
+    return false;
+  }
+  try {
+    const current = readCache(file);
+    if (current?.registry === entry.registry && current.checkedAt === entry.checkedAt) return false;
+    return writeCache(file, entry);
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+/** The built update-check.js, in a process that outlives this one. Not there from source. */
+function askInBackground(env: NodeJS.ProcessEnv): void {
+  const file = fileURLToPath(new URL("update-check.js", import.meta.url));
+  if (!existsSync(file)) return;
+  try {
+    // Loaded here, once a day: importing it above would cost every command.
+    const { spawn } = process.getBuiltinModule("node:child_process");
+    spawn(process.execPath, [file], { detached: true, env, stdio: "ignore", windowsHide: true })
+      .on("error", () => {})
+      .unref();
+  } catch {
+    // No process to spare: the notice waits a day.
+  }
+}
+
+/** Ask the registry and save its answer: all update-check.js does. A failure keeps the last one. */
+export async function refreshKnownUpdate(
+  options: Pick<KnownUpdateOptions, "env" | "cacheFile" | "now"> & {
+    fetchTags?: (env: NodeJS.ProcessEnv) => Promise<DistTags>;
+  },
+): Promise<void> {
+  const tags = await (options.fetchTags ?? fetchDistTags)(options.env).catch(() => undefined);
+  if (tags === undefined) return;
+  writeCache(options.cacheFile ?? defaultCacheFile(options.env), {
+    checkedAt: options.now ?? Date.now(),
+    registry: registryOf(options.env),
+    tags,
+  });
 }
 
 const RESET = "\u001b[0m";
@@ -246,9 +300,10 @@ export function formatUpdateNotice(notice: UpdateNotice, color: boolean): string
   const tint = COLOR[notice.level];
   return [
     "",
-    `${tint}${BOLD}${headline}${RESET}`,
-    `${tint}${advice}${RESET}`,
-    `  ${UPGRADE_URL}`,
-    `\u001b[2m${hide}${RESET}`,
+    `  ${tint}${BOLD}${headline}${RESET}`,
+    `  ${advice}`,
+    `  \u001b[36m${UPGRADE_URL}${RESET}`,
+    `  \u001b[2m${hide}${RESET}`,
+    "",
   ].join("\n");
 }

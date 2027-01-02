@@ -1,16 +1,17 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
 import {
   channelOf,
-  checkForUpdate,
   compareVersions,
   defaultCacheFile,
   fetchDistTags,
   formatUpdateNotice,
+  knownUpdate,
   newerVersion,
+  refreshKnownUpdate,
   updateCheckDisabled,
 } from "./update-notice";
 
@@ -106,10 +107,12 @@ describe("updateCheckDisabled", () => {
   });
 });
 
-describe("checkForUpdate", () => {
+describe("knownUpdate", () => {
   let dir: string;
   let cacheFile: string;
   const now = Date.parse("2026-10-24T12:00:00Z");
+  const day = 24 * 60 * 60 * 1000;
+  const current = "1.0.0-beta.8";
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "graft-update-"));
@@ -120,61 +123,100 @@ describe("checkForUpdate", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("asks the registry, then answers from the cache for a day", async () => {
-    const fetchTags = vi.fn(async () => ({ beta: "1.0.0-beta.9" }));
-    const options = { current: "1.0.0-beta.8", env: {}, cacheFile, fetchTags };
+  /** What update-check.js does once the registry has answered. */
+  const answered = (at: number, beta = "1.0.0-beta.9", env: NodeJS.ProcessEnv = {}) =>
+    refreshKnownUpdate({ env, cacheFile, now: at, fetchTags: async () => ({ beta }) });
 
-    expect((await checkForUpdate({ ...options, now }))?.latest).toBe("1.0.0-beta.9");
+  it("asks on the side the first time, then prints the answer for a day", async () => {
+    const ask = vi.fn();
+    const options = { current, env: {}, cacheFile, ask };
+    expect(knownUpdate({ ...options, now })).toBeUndefined();
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    await answered(now + 500);
     expect(JSON.parse(readFileSync(cacheFile, "utf8"))).toEqual({
-      checkedAt: now,
+      checkedAt: now + 500,
       registry: "https://registry.npmjs.org",
       tags: { beta: "1.0.0-beta.9" },
     });
-    expect((await checkForUpdate({ ...options, now: now + 60_000 }))?.latest).toBe("1.0.0-beta.9");
-    expect(fetchTags).toHaveBeenCalledTimes(1);
-
-    await checkForUpdate({ ...options, now: now + 25 * 60 * 60 * 1000 });
-    expect(fetchTags).toHaveBeenCalledTimes(2);
+    expect(knownUpdate({ ...options, now: now + 60_000 })?.latest).toBe("1.0.0-beta.9");
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it("caches a failed request, so an offline machine is not slowed every run", async () => {
-    const fetchTags = vi.fn(async () => {
-      throw new Error("offline");
+  it("prints an old answer while it asks for a new one", async () => {
+    await answered(now);
+    const ask = vi.fn();
+    const later = { current, env: {}, cacheFile, ask, now: now + day + 1 };
+    expect(knownUpdate(later)?.latest).toBe("1.0.0-beta.9");
+    expect(ask).toHaveBeenCalledTimes(1);
+    // A command run at the same moment does not ask too.
+    expect(knownUpdate({ ...later, now: later.now + 5 })?.latest).toBe("1.0.0-beta.9");
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last answer when the registry fails, and waits a day to ask again", async () => {
+    await answered(now);
+    const ask = vi.fn();
+    const options = { current, env: {}, cacheFile, ask };
+    knownUpdate({ ...options, now: now + day });
+    await refreshKnownUpdate({
+      env: {},
+      cacheFile,
+      fetchTags: async () => {
+        throw new Error("offline");
+      },
     });
-    const options = { current: "1.0.0-beta.8", env: {}, cacheFile, fetchTags };
-    expect(await checkForUpdate({ ...options, now })).toBeUndefined();
-    expect(await checkForUpdate({ ...options, now: now + 1000 })).toBeUndefined();
-    expect(fetchTags).toHaveBeenCalledTimes(1);
+    expect(knownUpdate({ ...options, now: now + day + 1000 })?.latest).toBe("1.0.0-beta.9");
+    expect(ask).toHaveBeenCalledTimes(1);
+    knownUpdate({ ...options, now: now + 2 * day });
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
-  it("ignores a corrupt cache file", async () => {
+  it("asks again after a corrupt cache file", () => {
     const file = join(dir, "update-check.json");
     writeFileSync(file, "{not json");
-    const fetchTags = vi.fn(async () => ({ beta: "1.0.0-beta.9" }));
-    const notice = await checkForUpdate({
-      current: "1.0.0-beta.8",
-      env: {},
-      cacheFile: file,
-      fetchTags,
-      now,
-    });
-    expect(notice?.latest).toBe("1.0.0-beta.9");
+    const ask = vi.fn();
+    expect(knownUpdate({ current, env: {}, cacheFile: file, ask, now })).toBeUndefined();
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it("asks again when npm_config_registry points somewhere else", async () => {
-    const fetchTags = vi.fn(async () => ({ beta: "1.0.0-beta.9" }));
-    const options = { current: "1.0.0-beta.8", cacheFile, fetchTags, now };
-    await checkForUpdate({ ...options, env: {} });
-    await checkForUpdate({ ...options, env: { npm_config_registry: "https://npm.example.com/" } });
-    expect(fetchTags).toHaveBeenCalledTimes(2);
-    await checkForUpdate({ ...options, env: { npm_config_registry: "https://npm.example.com" } });
-    expect(fetchTags).toHaveBeenCalledTimes(2);
+  it("leaves it to the command that is already asking", () => {
+    mkdirSync(join(dir, "nested"));
+    writeFileSync(`${cacheFile}.lock`, "");
+    const ask = vi.fn();
+    knownUpdate({ current, env: {}, cacheFile, ask, now });
+    expect(ask).not.toHaveBeenCalled();
+
+    // Unless that one was killed a while ago.
+    const old = new Date(Date.now() - 120_000);
+    utimesSync(`${cacheFile}.lock`, old, old);
+    knownUpdate({ current, env: {}, cacheFile, ask, now });
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it("never asks the registry for a canary", async () => {
-    const fetchTags = vi.fn(async () => ({ latest: "1.0.0" }));
-    await checkForUpdate({ current: "0.0.0-canary-1", env: {}, cacheFile, fetchTags, now });
-    expect(fetchTags).not.toHaveBeenCalled();
+  it("does not ask when the answer could not be kept", () => {
+    writeFileSync(join(dir, "nested"), "a file where the folder should be");
+    const ask = vi.fn();
+    knownUpdate({ current, env: {}, cacheFile, ask, now });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("does not use another registry's answer", async () => {
+    await answered(now);
+    const ask = vi.fn();
+    const env = { npm_config_registry: "https://npm.example.com/" };
+    expect(knownUpdate({ current, env, cacheFile, ask, now })).toBeUndefined();
+    expect(ask).toHaveBeenCalledWith(env);
+    await answered(now, "1.0.0-beta.10", env);
+    const same = { npm_config_registry: "https://npm.example.com" };
+    expect(knownUpdate({ current, env: same, cacheFile, ask, now })?.latest).toBe("1.0.0-beta.10");
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("never asks the registry for a canary", () => {
+    const ask = vi.fn();
+    knownUpdate({ current: "0.0.0-canary-1", env: {}, cacheFile, ask, now });
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it("keeps the cache under XDG_CACHE_HOME when it is set", () => {
@@ -201,7 +243,7 @@ describe("fetchDistTags", () => {
     expect(tags).toEqual({ beta: "1.0.0-beta.9", latest: "1.0.0-beta.8" });
   });
 
-  it("throws on a registry error, which checkForUpdate turns into no notice", async () => {
+  it("throws on a registry error, which refreshKnownUpdate leaves the last answer for", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("", { status: 503 })),

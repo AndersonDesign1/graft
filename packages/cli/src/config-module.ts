@@ -8,12 +8,8 @@
 import { dirname, resolve } from "node:path";
 import { GraftError, STATIC_INDEX_DEFAULT_PATH } from "@usegraft/contracts";
 import type { AnyCollection, AnyGraftFunction } from "@usegraft/core";
-import {
-  DEFAULT_REVIEW_RULE,
-  type ContentSource,
-  type MirrorConfig,
-  type ReviewRule,
-} from "@usegraft/compiler";
+import type { ContentSource, MirrorConfig, ReviewRule } from "@usegraft/compiler";
+import { DEFAULT_REVIEW_RULE } from "@usegraft/compiler/static";
 import type { MdxTrust } from "@usegraft/mdx-safety";
 
 /** Where the content index lives: Postgres (DATABASE_URL) or a SQLite artifact. */

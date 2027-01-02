@@ -29,6 +29,11 @@ interface Run {
 }
 
 function graft(...args: string[]): Run {
+  return graftForbidding("", ...args);
+}
+
+/** Also report any load of these packages, separated by commas. */
+function graftForbidding(packages: string, ...args: string[]): Run {
   const result = spawnSync(process.execPath, ["--import", hook, bin, ...args], {
     cwd: project,
     encoding: "utf8",
@@ -37,6 +42,7 @@ function graft(...args: string[]): Run {
       // Unreachable on purpose: any attempt to connect would fail the command.
       DATABASE_URL: "postgres://static:nope@127.0.0.1:1/none",
       GRAFT_NO_UPDATE_CHECK: "1",
+      FORBID: packages,
     },
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
@@ -83,6 +89,37 @@ describe("a static project", () => {
     expect(run.stderr.split("\n").filter((line) => line.startsWith(MARKER))).toEqual([]);
     expect(run.status).toBe(0);
   }, 30_000);
+});
+
+/**
+ * What a run with nothing new to parse has no use for: the MDX parser, the MCP
+ * protocol, the token library, the config transpiler and Node's HTTP stack.
+ * Together they were two thirds of the time such a command took.
+ */
+const HEAVY = "unified,remark-parse,remark-mdx,@modelcontextprotocol/sdk,jiti,node:http,http";
+
+describe("a command with nothing new to parse", () => {
+  it.each([
+    [["check"]],
+    [["compile"]],
+    [["doctor"]],
+    [["content", "list", "pages"]],
+    [["content", "get", "pages/home"]],
+    [["content", "search", "fixture"]],
+    [["schema"]],
+    [["mcp", "tools"]],
+    [["explain", "CONFIG_NOT_FOUND"]],
+  ])(
+    "runs graft %j without loading what it does not use",
+    (args) => {
+      // The first run scans the content; the one a person repeats does not.
+      graft("check");
+      const run = graftForbidding(HEAVY, ...args);
+      expect(run.stderr.split("\n").filter((line) => line.startsWith(MARKER))).toEqual([]);
+      expect(run.status).toBe(0);
+    },
+    30_000,
+  );
 });
 
 describe("the guard", () => {

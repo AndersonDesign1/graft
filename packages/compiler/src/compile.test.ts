@@ -4,7 +4,8 @@ import { dirname, join } from "node:path";
 import { GraftError } from "@usegraft/contracts";
 import { defineCollection, field } from "@usegraft/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { compile, compileStatic, readDocs } from "./compile";
+import { compile, readDocs } from "./compile";
+import { compileStatic } from "./compile-static";
 
 const collections = {
   pages: defineCollection({ name: "pages", fields: { title: field.string() } }),
