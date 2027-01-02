@@ -2,9 +2,9 @@
 
 # @usegraft/mdx-safety
 
-**Checks MDX pages written by guests, teammates or AI agents, so a page can't run code on your server.**
+**Checks MDX pages written by guests, teammates or AI agents, so code hidden in a page is caught before it runs on your server.**
 
-MDX is Markdown that can hold components, and it can hold code too. [Graft CMS](https://graft.page), an open-source CMS, uses this package to refuse that code whenever content is saved or shown. You can also use it on its own, in any project that renders MDX.
+MDX is Markdown that can hold components, and it can hold code too. [Graft CMS](https://graft.page), an open-source CMS, uses this package to refuse that code whenever content is saved or shown, unless you turn on full MDX for content you trust. You can also use it on its own, in any project that renders MDX.
 
 [Documentation](https://graft.page/docs/mdx-safety) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

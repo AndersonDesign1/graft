@@ -4,7 +4,7 @@
 
 **One command gives you a finished website and an editor your whole team can use.**
 
-Answer four short questions, and it sets up [Graft CMS](https://graft.page) with a blog, docs, shop or portfolio in the framework you pick, such as Next.js, Nuxt or Astro. Your content is plain Markdown in your own project, or rows in your own Postgres database. You can change it in the browser, in your code editor, or by asking an AI agent.
+Answer four short questions, and it sets up [Graft CMS](https://graft.page) with a blog, docs, shop or portfolio in the framework you pick, such as Next.js, Nuxt or Astro. Your content is Markdown (MDX) files in your own project, or rows in your own Postgres database. You can change it in the browser, in your code editor, or by asking an AI agent.
 
 [Documentation](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

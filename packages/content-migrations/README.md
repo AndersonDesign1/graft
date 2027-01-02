@@ -4,7 +4,7 @@
 
 **Updates every page at once when you change what your content looks like, such as adding a required description to 200 posts.**
 
-[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as files in your own project, so when your schema changes, the old files have to catch up. You write one short script, Graft runs it on every file, and you review the result in Git like any other change.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your content as files in your own project, so when your schema changes, the old files have to catch up. You write one short script, Graft runs it on every file in the collection you name, and you review the result in Git like any other change.
 
 [Documentation](https://graft.page/docs/migrations) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 

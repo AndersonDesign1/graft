@@ -4,7 +4,7 @@
 
 **The editor your team opens in a browser to write pages, add images and publish, without touching code.**
 
-Studio is the editing side of [Graft CMS](https://graft.page), an open-source CMS that lives in your own project. It builds a form for each kind of content you have, so a writer can fill in a title, a price or a cover image, check what changed, and publish. Everything they save goes to your own files or your own database.
+Studio is the editing side of [Graft CMS](https://graft.page), an open-source CMS that lives in your own project. It builds a form for each kind of content you have, so a writer can fill in a title, a price or a cover image, check what changed, and publish. Pages are saved to your own files, GitHub repository or database, and images go to your own folder or storage bucket.
 
 [Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
