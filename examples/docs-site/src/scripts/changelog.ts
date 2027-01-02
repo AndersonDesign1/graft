@@ -54,6 +54,7 @@ function setUp(signal: AbortSignal): void {
   };
 
   function filter(name: string): void {
+    prose!.toggleAttribute("data-package", name !== "");
     let changeCount = 0;
     for (const { element, changes, count, startsOpen } of groups) {
       for (const change of changes) {

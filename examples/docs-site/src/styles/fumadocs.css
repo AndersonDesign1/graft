@@ -330,8 +330,15 @@ kbd {
 }
 
 /* A link to a section lands under the sticky header, not behind it. */
-#nd-page .prose :is(h2, h3) {
-  scroll-margin-block-start: 4rem;
+#nd-page .prose :is(h2, h3, h4) {
+  scroll-margin-block-start: 5rem;
+}
+
+/* Below the contents rail's width, the contents bar sticks under the header. */
+@media (max-width: 1279px) {
+  #nd-page .prose :is(h2, h3, h4) {
+    scroll-margin-block-start: 7rem;
+  }
 }
 
 /* A body that opens on a section heading already has the header's rule. */
@@ -1820,6 +1827,8 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   max-height: 18.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
   padding: var(--space-1);
   border-radius: var(--radius-outer);
   background: var(--elevated);
@@ -1898,6 +1907,10 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   --change-columns: minmax(0, 1fr) 9.5rem 1rem;
 }
 
+#nd-page .prose:has(.change-group) .change-filter + h2 {
+  margin-block-start: var(--space-12);
+}
+
 #nd-page .prose:has(.change-group) h2 {
   margin-block: var(--space-16) 0;
   padding-block-start: 0;
@@ -1909,14 +1922,14 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 
 /* When a release shipped: metadata, under its version. */
 #nd-page .prose:has(.change-group) h2 + p {
-  margin-block: var(--space-1) 0;
+  margin-block: var(--space-1) var(--space-4);
   font-size: var(--type-meta);
   line-height: var(--leading-meta);
   color: var(--ink-faint);
 }
 
 #nd-page .prose:has(.change-group) h2 + p + p {
-  margin-block: var(--space-4) 0;
+  margin-block: 0 var(--space-4);
   font-size: 1rem;
   line-height: 1.65;
 }
@@ -1977,6 +1990,11 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   transition: none;
 }
 
+/* A row's hover wash and focus ring reach past the text's edges. */
+.prose :is(.change-group, .change)[open]::details-content {
+  overflow: visible;
+}
+
 .prose :is(.change-group, .change) > summary::before {
   content: none;
 }
@@ -2009,10 +2027,6 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 }
 
 /* A group: what kind of change, and how many. */
-.prose :is(h2 + p, h2 + p + p) + .change-group {
-  margin-block-start: var(--space-4);
-}
-
 .prose .change-group > summary {
   grid-template-columns: auto minmax(0, 1fr) 1rem;
   column-gap: var(--space-2);
@@ -2054,7 +2068,6 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   line-height: 1.6;
   color: var(--ink-muted);
   text-wrap: pretty;
-  scroll-margin-block-start: 6rem;
 }
 
 #nd-page .prose .change[open] h4 {
@@ -2067,10 +2080,22 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   }
 }
 
-/* Two dozen titles in the terminal's colors would be the loudest thing here. */
-.prose .change h4 :is(code, code *) {
+/* Two dozen chips in the terminal's colors would be the loudest thing here, so
+   code in a title or a summary is only set in mono. */
+#nd-page .prose:has(.change-group) :is(h2 + p + p, h4) :is(code, code *) {
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
   font-weight: 400;
+}
+
+#nd-page .prose:has(.change-group) :is(h4 strong, a) {
+  font-weight: 400;
+}
+
+#nd-page .prose:has(.change-group) h4 strong {
+  color: inherit;
 }
 
 .change-packages {
@@ -2080,6 +2105,15 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   color: var(--ink-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* While one package is chosen, its name on every row says nothing. */
+#nd-page .prose:has(.change-group)[data-package] {
+  --change-columns: minmax(0, 1fr) 1rem;
+}
+
+[data-package] .change-packages {
+  display: none;
 }
 
 .change .change-chevron {
