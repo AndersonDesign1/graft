@@ -1,0 +1,11 @@
+node_modules/
+.env
+.nitro/
+.output/
+.vercel/
+.netlify/
+.amplify-hosting/
+dist/
+.wrangler/
+.apphosting/
+staticwebapp.config.json

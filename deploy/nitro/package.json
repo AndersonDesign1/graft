@@ -1,0 +1,23 @@
+{
+  "name": "graft-nitro",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Graft Studio, the content API and MCP as a Nitro server, for any host Nitro builds for.",
+  "type": "module",
+  "scripts": {
+    "dev": "nitro dev",
+    "build": "nitro build",
+    "start": "node .output/server/index.mjs",
+    "graft": "graft"
+  },
+  "dependencies": {
+    "@usegraft/cli": "^1.0.0-beta.14",
+    "@usegraft/core": "^1.0.0-beta.14"
+  },
+  "devDependencies": {
+    "nitro": "^3.0.26122300"
+  },
+  "engines": {
+    "node": ">=22.22"
+  }
+}

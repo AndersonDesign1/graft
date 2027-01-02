@@ -7,7 +7,7 @@
 import { RegistryFileRole, RegistryItemDescriptor, RegistryItemType } from "@usegraft/contracts";
 import { describe, expect, it } from "vitest";
 import { FILE_ROLES, ITEM_TYPES } from "./manifest";
-import { describeItem, listItems, loadItem } from "./registry";
+import { describeItem, findItem, listItems, loadItem } from "./registry";
 
 describe("registry browse", () => {
   it("lists every bundled item as a valid descriptor, sorted by name", () => {
@@ -54,5 +54,18 @@ describe("vocabulary stays in lockstep with @usegraft/contracts", () => {
 
   it("FILE_ROLES matches RegistryFileRole", () => {
     expect([...FILE_ROLES].sort()).toEqual([...RegistryFileRole.options].sort());
+  });
+});
+
+describe("findItem", () => {
+  it("answers like loadItem from a catalogue read ahead of time", () => {
+    const items = listItems();
+    expect(findItem("comments", items)).toEqual(describeItem(loadItem("comments")));
+    expect(() => findItem("nope", items)).toThrow(
+      expect.objectContaining({ code: "REGISTRY_ITEM_NOT_FOUND" }),
+    );
+    expect(() => findItem("../comments", items)).toThrow(
+      expect.objectContaining({ code: "REGISTRY_ITEM_INVALID" }),
+    );
   });
 });

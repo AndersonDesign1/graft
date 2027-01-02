@@ -6,6 +6,8 @@ packages:
   - "packages/sdk-nuxt/compat/*"
   # Real SvelteKit 2 and 3 apps that run @usegraft/sdk-sveltekit (see its compat/).
   - "packages/sdk-sveltekit/compat/*"
+  # A real Nitro 3 app that runs @usegraft/cli/nitro (see its compat/).
+  - "packages/cli/compat/*"
   - "examples/*"
   - "deploy/docker/project"
 
@@ -80,6 +82,18 @@ overrides:
   # 1.4.4 patches the advisories 1.4.2 and 1.4.3 carried. It reaches us through
   # listhen's dev-server certificates under Nuxt; the lockfile otherwise kept 1.4.2.
   node-forge: 1.4.4
+  # The pinned Nuxt 5 nightly asks for ^3.0.260903-beta, which the newer Nitro in
+  # packages/cli/compat/nitro satisfies. Its dev server crashes on that one, so
+  # it keeps the Nitro it was released with. Drop this, and the nuxt-nightly row
+  # in packageExtensions, when the nightly moves.
+  "@nuxt/nitro-server-nightly>nitro": 3.0.260903-beta
+
+# nuxt-nightly imports nitro/h3 without declaring nitro, so it took whichever
+# version pnpm hoisted: the newest one, not the one its server runs.
+packageExtensions:
+  nuxt-nightly:
+    dependencies:
+      nitro: 3.0.260903-beta
 
 # better-auth lists vitest as an optional peer (^2 || ^3 || ^4) for its test
 # helpers. The root's vitest 5 is outside that range, so pnpm installed a
@@ -96,6 +110,8 @@ peerDependencyRules:
 allowBuilds:
   esbuild: true
   sharp: true
+  # Only swaps a shim for the binary its package already ships; wrangler finds it without.
+  workerd: false
 
 # Supply-chain guard: dependency versions must be at least 3 days old (4320 minutes).
 # A handful of trusted, frequently-released dev tools are exempted below.

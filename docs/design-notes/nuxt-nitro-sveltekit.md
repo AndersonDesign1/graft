@@ -4,7 +4,8 @@
 `@usegraft/sdk-nuxt`, the SvelteKit 2 and 3 compat apps, `graft create
 --framework nuxt|sveltekit`, and the Svelte MDX renderer. So are
 `--framework astro|react-router|tanstack-start`, after the plan. The Nitro
-`graft serve` module waits for Nitro 3 to leave RC.** This note records where each
+`graft serve` module is built too, as `@usegraft/cli/nitro`, now that Nitro 3
+releases without a beta or rc tag.** This note records where each
 framework stands today, what a spike proved, and the order to build in.
 
 Each claim is labeled: **verified** (run in the spike below), **registry**
@@ -117,7 +118,8 @@ Decisions:
   `@usegraft/sdk-react` stands to sdk-next.
 - Nuxt 4 and Nuxt 5 are both supported.
 - Vue renders MDX the way sdk-next does. Svelte gets an AST renderer.
-- The Nitro module for headless deploys waits until Nitro 3 is stable.
+- The Nitro module for headless deploys waited until Nitro 3 dropped its
+  beta and rc tags. It is `@usegraft/cli/nitro`.
 - One PR per unit, in the order below. Each one is verified on its own.
 
 ### 1. `@usegraft/sdk-nitro`: typed reads and one mount

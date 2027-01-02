@@ -4077,22 +4077,21 @@ html.motion .lab [data-tabs] [data-panel]:not([hidden]) {
   }
 }
 
-html.motion .lab .belt-track {
-  animation: belt 52s linear infinite;
-}
+/* The belts need no script, so they ask the visitor's setting and not the
+   motion class: that class comes off when the page's script is slow to
+   start, and on a phone the belts then stood as long stacked lists. */
+@media (prefers-reduced-motion: no-preference) {
+  .lab .belt-track {
+    animation: belt var(--belt-time, 52s) linear infinite;
+  }
 
-/* The hosts belt has six vendors to a track, half what it had: half the
-   time keeps it at the same speed. */
-html.motion .lab .tiers-belt .belt-track {
-  animation-duration: 26s;
-}
-
-html.motion .lab .belt[data-dir="back"] .belt-track {
-  animation-direction: reverse;
+  .lab .belt[data-dir="back"] .belt-track {
+    animation-direction: reverse;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html.motion .lab .belt:hover .belt-track {
+  .lab .belt:hover .belt-track {
     animation-play-state: paused;
   }
 }
@@ -4245,20 +4244,35 @@ html.motion .lab .composer-wants > span {
   }
 }
 
-/* Without motion the belts rest as wrapped rows, each mark shown once. */
-html:not(.motion) .lab .belt {
-  -webkit-mask-image: none;
-  mask-image: none;
+/* With reduced motion each mark shows once: in wrapped rows, or on a phone in
+   one row to swipe, where wrapped rows would fill the screen. */
+@media (prefers-reduced-motion: reduce) {
+  .lab .belt {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .lab .belt-track {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .lab .belt-track[aria-hidden] {
+    display: none;
+  }
 }
 
-html:not(.motion) .lab .belt-track {
-  flex: 1;
-  flex-wrap: wrap;
-  justify-content: center;
-}
+@media (prefers-reduced-motion: reduce) and (max-width: 39.99rem) {
+  .lab .belt {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 
-html:not(.motion) .lab .belt-track[aria-hidden] {
-  display: none;
+  .lab .belt-track {
+    flex: none;
+    flex-wrap: nowrap;
+  }
 }
 
 /* Terminals play once their tray is in view, not on load, so the visitor

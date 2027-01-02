@@ -1,0 +1,12 @@
+.output/
+.nitro/
+.netlify/
+.vercel/
+.amplify-hosting/
+.edgeone/
+.stormkit/
+.zeabur/
+dist/
+.wrangler/
+.apphosting/
+staticwebapp.config.json

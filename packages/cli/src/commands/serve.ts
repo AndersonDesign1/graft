@@ -19,7 +19,6 @@
  * a Cloudflare Worker builds too; this file is the Node half: the listener,
  * the Host allowlist and the server's lifetime.
  */
-import { execFileSync } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   bodyLimit,
@@ -27,6 +26,7 @@ import {
   GraftError,
   payloadTooLarge,
 } from "@usegraft/contracts";
+import { resolveGitSha } from "@usegraft/compiler";
 import { setRequestPeer } from "@usegraft/core";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import {
@@ -222,18 +222,6 @@ export function createNodeListener(handler: FetchHandler, options: NodeListenerO
   };
 }
 
-function localGitSha(cwd: string): string | undefined {
-  try {
-    return execFileSync("git", ["rev-parse", "HEAD"], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return undefined;
-  }
-}
-
 export interface ServeCommandOptions {
   cwd: string;
   branchId?: string;
@@ -295,7 +283,7 @@ export async function startServe(options: ServeCommandOptions): Promise<RunningG
       studio: options.studio === true || process.env.GRAFT_STUDIO === "1",
       maxBodyBytes,
       trustedProxyHops,
-      gitSha: localGitSha(options.cwd),
+      gitSha: resolveGitSha(options.cwd) ?? undefined,
       mirrorSchedule: true,
     });
   } catch (error) {

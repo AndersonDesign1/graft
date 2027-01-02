@@ -59,6 +59,11 @@ The build command builds the workspace packages first (the CLI that runs
 `DEPLOY_TARGET` is passed inline because turbo's strict env mode would drop it
 if the site were built through turbo.
 
+`wrangler` is a dev dependency of this site, so `npx wrangler` runs the version
+in the lockfile. Keep it there: another workspace package installs wrangler too,
+and without this entry `npx` takes that copy as installed, finds no command for
+it here and fails the deploy with `wrangler: not found`.
+
 **Build variables:** `NODE_VERSION` = `22` (the newest Node 22: Astro 7.5
 needs 22.23.4 or later, above the packages' 22.16 floor) and `PNPM_VERSION` =
 `12.4.2`.

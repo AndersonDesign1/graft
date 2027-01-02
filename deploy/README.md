@@ -2,8 +2,8 @@
 
 Two topologies, decided in
 [`docs/design-notes/packaging.md`](../docs/design-notes/packaging.md), plus a
-Worker that builds the container's routes per isolate — pick by where your
-compute runs:
+Worker and a Nitro server that serve the container's routes without one. Pick
+by where your compute runs:
 
 | Adapter                              | Topology  | Runs                                                                                                    |
 | ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------- |
@@ -13,9 +13,10 @@ compute runs:
 | [VPS](./vps.md)                      | container | the split compose (`db`/`storage`/`graft`) behind a reverse proxy                                       |
 | [Vercel](./vercel.md)                | embedded  | your Next app mounts the handlers (no container — Vercel compute is request-scoped)                     |
 | [Cloudflare](./cloudflare/README.md) | worker    | `@usegraft/cli/cloudflare` on a Worker, your Postgres through Hyperdrive; a Deploy to Cloudflare button |
+| [Nitro](./nitro/README.md)           | by host   | `@usegraft/cli/nitro` on AWS Lambda, Bun, Deno, Netlify, Azure and the other hosts Nitro builds for     |
 
-All three serve identical bytes: `graft serve`, an app route and the Worker
-mount the same stateless `Request → Response` handlers.
+They all serve identical bytes: `graft serve`, an app route, the Worker and
+the Nitro server mount the same stateless `Request → Response` handlers.
 
 ## One-click Studio
 

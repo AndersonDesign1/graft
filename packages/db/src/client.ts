@@ -32,9 +32,17 @@ export function pgOptions(url: string) {
   };
 }
 
+/** Pool settings a host may tighten. Left out, postgres-js opens up to ten connections, as queries need them, and keeps them. */
+export interface PoolOptions {
+  /** The most connections this client opens. */
+  max?: number;
+  /** Close a connection nobody has used for this many seconds. */
+  idle_timeout?: number;
+}
+
 /** Create a Drizzle client (and the underlying postgres-js connection) for a URL. */
-export function createDb(url: string): DbHandle {
-  const sql = postgres(url, pgOptions(url));
+export function createDb(url: string, pool: PoolOptions = {}): DbHandle {
+  const sql = postgres(url, { ...pgOptions(url), ...pool });
   const db = drizzle(sql, { schema });
   return { db, sql, close: () => sql.end() };
 }

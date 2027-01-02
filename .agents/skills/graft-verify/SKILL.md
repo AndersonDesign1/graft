@@ -70,6 +70,7 @@ recipe. Prefix every command with `$O` unless the recipe says otherwise. Cover e
 | The MCP server and its tools | [features/mcp.md](features/mcp.md) |
 | The docs site (`examples/docs-site`) | [features/docs-site.md](features/docs-site.md) |
 | Studio | [features/studio.md](features/studio.md) |
+| `@usegraft/cli/nitro`, on every host it builds for | [features/nitro.md](features/nitro.md) |
 
 ### Integration tests
 

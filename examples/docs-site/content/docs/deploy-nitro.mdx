@@ -1,0 +1,254 @@
+---
+title: Deploy with Nitro
+description: "Run Graft as its own server on AWS Lambda, Bun, Deno, Vercel, Netlify, Azure, Cloudflare and the other hosts Nitro builds for."
+section: Deploy & operate
+order: 8
+---
+
+<p className="kicker">Run Graft as its own server on any host Nitro builds for.</p>
+
+`@usegraft/cli/nitro` is a module for [Nitro 3](https://nitro.build), a server
+toolkit that builds one project for many hosts. It serves what `graft serve`
+serves: typed functions, the agent endpoint, the Content API, the health check
+and, if you want it, Studio. You choose the host with one flag when you build.
+
+Use it when your host runs functions and not containers, such as AWS Lambda,
+or when you want the server on Bun or Deno. If your host runs containers,
+[the container](/docs/deploy#run-the-container) brings its own database.
+
+To read content in the routes of a Nitro app you already have, see
+[Nitro](/docs/nitro). You can use both in one app.
+
+**Before you start**, you need Node.js 22.22 or newer, a Postgres database
+your host can reach, and a project that
+[keeps its content in the database](/docs/content-in-the-database). The server
+it builds has no checkout, so it cannot read content from files.
+
+<AgentPrompt>
+  Deploy Graft as its own server on AWS Lambda following
+  https://graft.page/docs/deploy-nitro.md. Ask me for the Postgres connection
+  string.
+</AgentPrompt>
+
+## Build the server
+
+<Steps>
+
+<Step title="Install Nitro and Graft">
+
+```sh
+npm i @usegraft/cli @usegraft/core
+npm i -D nitro
+```
+
+</Step>
+
+<Step title="Keep content in the database">
+
+Export these from `graft.config.ts`, beside your collections.
+
+<CodeBlock title="graft.config.ts">
+
+```ts
+export const index = "postgres";
+export const content = { source: "database" };
+```
+
+</CodeBlock>
+
+</Step>
+
+<Step title="Add the module">
+
+Put `nitro.config.ts` in the same folder as `graft.config.ts`.
+
+<CodeBlock title="nitro.config.ts">
+
+```ts
+import { graft } from "@usegraft/cli/nitro";
+import { defineConfig } from "nitro/config";
+
+export default defineConfig({
+  compatibilityDate: "2026-12-01",
+  modules: [graft({ studio: true })],
+});
+```
+
+</CodeBlock>
+
+</Step>
+
+<Step title="Build for your host">
+
+Use the preset for your host from the table below. This one builds for AWS
+Lambda:
+
+```sh
+npx nitro build --preset aws-lambda
+```
+
+Graft checks `graft.config.ts` during the build. A project or a host it cannot
+serve stops the build with the reason and the fix.
+
+</Step>
+
+<Step title="Set the environment variables">
+
+Set these on the host, not in the build:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Your Postgres connection string. Cloudflare uses a [Hyperdrive binding](#cloudflare) instead |
+| `GRAFT_STUDIO_SECRET` | For Studio. The output of `openssl rand -hex 32` |
+
+[Configuration](/docs/configuration) lists the rest, such as the `S3_*`
+variables that uploads need. They work as they do under `graft serve`.
+
+</Step>
+
+<Step title="Check that it runs">
+
+Open `/healthz` on your deployment. You should see `"ok": true` and the number
+of collections in your config. A server creates Graft's tables when it starts. A
+function or a Worker creates them on its first request.
+
+</Step>
+
+</Steps>
+
+With Studio on, the server logs a setup code until someone owns it. Open
+`/studio` and use the code to
+[create the owner account](/docs/one-click-deploy#create-the-owner-account).
+
+## Choose a preset
+
+Every change to Graft is checked on these, against a real Postgres: health, functions, agent writes, creating the Studio owner, publishing, and
+reading the result back.
+
+| Host | Preset | How it is checked |
+| --- | --- | --- |
+| Node.js on any server | `node-server` | On Node.js |
+| Node.js on every CPU core | `node-cluster` | On Node.js |
+| Bun | `bun` | On Bun |
+| Deno | `deno-server` | On Deno |
+| AWS Lambda | `aws-lambda` | The handler, called with API Gateway events |
+| AWS Amplify Hosting | `aws-amplify` | On Node.js |
+| Azure Static Web Apps | `azure-swa` | The handler, called with Azure Functions requests |
+| Vercel | `vercel` | The handler, called with web requests |
+| Netlify | `netlify` | The handler, called with web requests |
+| Cloudflare Workers | `cloudflare-module` | In Cloudflare's runtime, through `wrangler dev` |
+| Any host that calls a web `fetch` handler | `standard` | The handler, called with web requests |
+
+Vercel, Netlify, Cloudflare, AWS Amplify and Azure Static Web Apps are
+detected when they run the build, so you can leave the flag out there.
+
+These presets build the same Node.js server, or the same kind of handler, and
+Graft is not run on them separately: `heroku`, `render-com`, `koyeb`,
+`digital-ocean`, `flight-control`, `cleavr`, `alwaysdata`, `upsun`, `zerops`,
+`zeabur`, `genezio`, `firebase-app-hosting`, `edgeone-pages`, `iis-handler`,
+`iis-node`, `cloudflare-pages` and `cloudflare-durable`.
+
+Graft stops the build on presets that cannot run it:
+
+| Preset | Why |
+| --- | --- |
+| `static`, `github-pages` and the other presets that build files only | There is no server to run Graft |
+| `netlify-edge` | Edge functions cannot hold a Postgres connection. Use `netlify` |
+| `stormkit` | Nitro's preset drops response headers, and Studio needs them to sign in |
+
+## What changes from host to host
+
+### Functions: AWS Lambda, Vercel, Netlify, Azure
+
+These hosts run many copies of your server and pause each one between
+requests. Each copy opens up to five database connections, and replaces them
+after 20 idle seconds, because a database can drop a connection while the copy
+is paused. Use your database's connection pooler if you expect many copies.
+
+Nothing runs between requests, so a git mirror with `mode: "batch"` stops the
+build. Use `mode: "each"`, which commits after every publish.
+
+The host limits how big a request can be, before Graft sees it. AWS Lambda
+allows 6 MB. Upload larger files from a machine that runs `graft`.
+
+### AWS Lambda
+
+Create a Node.js function, upload the contents of `.output/server`, and set the handler to
+`index.handler`. Give it a function URL, or an API Gateway HTTP API. Raise the
+timeout from its default of 3 seconds: the first request connects to Postgres
+and creates Graft's tables.
+
+If your database is Amazon RDS, add `?sslmode=require` to `DATABASE_URL`.
+
+### Azure Static Web Apps
+
+Install `@azure/functions`, which Nitro's preset needs.
+
+<Callout label="Check that agents can sign in before you rely on it" type="warning">
+  Agents send their token in the `Authorization` header. People have reported
+  that Azure Static Web Apps replaces that header before your server sees it.
+  Graft's checks call the handler directly, so they cannot catch this.
+</Callout>
+
+### Cloudflare
+
+A Worker reaches Postgres through Hyperdrive, Cloudflare's connection pool.
+Create a configuration, with caching off so a publish is visible at once:
+
+```sh
+npx wrangler hyperdrive create graft --caching-disabled --connection-string="postgres://user:password@host:5432/db"
+```
+
+Then add the id it prints next to your `nitro.config.ts`:
+
+<CodeBlock title="wrangler.jsonc">
+
+```jsonc
+{
+  "name": "my-graft",
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<the id it printed>" }],
+}
+```
+
+</CodeBlock>
+
+Studio needs the Workers Paid plan, because its password check takes more CPU
+time than the free plan allows. A git mirror with `mode: "batch"` runs only from
+a Cron Trigger, so add `"triggers": { "crons": ["0 * * * *"] }` to
+`wrangler.jsonc` if you use one. To skip Nitro and deploy with a button, see
+[Deploy on Cloudflare](/docs/one-click-deploy#deploy-on-cloudflare).
+
+### Servers behind a proxy
+
+Rate limits count callers by address. Behind your own load balancer every caller
+has the balancer's address, so they all share one limit. To count them apart, set `GRAFT_TRUSTED_PROXY_HOPS` to how many proxies you run. See
+[Rate limits](/docs/rate-limits).
+
+## Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `studio` | `false` | Serve [Studio](/docs/studio) at `/studio` |
+| `migrate` | `true` | Create and update Graft's tables when the server starts. Turn it off when the server uses a [hardened](/docs/hardening) database role, which cannot create tables |
+| `config` | Found by walking up from `nitro.config.ts` | Path to `graft.config.ts` |
+
+Your own Nitro routes keep working beside Graft's. Paths that nothing answers
+get Graft's 404, which lists its routes, unless your app has a catch-all route
+or pages of its own.
+
+## If the build or the server stops
+
+| Error code | What it means | What to do |
+| --- | --- | --- |
+| `FRAMEWORK_VERSION_UNSUPPORTED` | The module ran in Nitro 2 or Nuxt | Install `nitro@^3`, or use [`@usegraft/sdk-nuxt`](/docs/nuxt) in a Nuxt app |
+| `CONFIG_INVALID` | `graft.config.ts` or the preset cannot be served | Follow the `fix` line, which names the setting |
+| `CONFIG_NOT_FOUND` | No `graft.config.ts` was found | Put `nitro.config.ts` beside it, or set the `config` option |
+| `ENV_VAR_MISSING` | `DATABASE_URL` or the `HYPERDRIVE` binding is not set on the host | Set it, then send another request |
+
+## Next steps
+
+- [Connecting agents](/docs/connecting-agents) points an agent at your server.
+- [Hardening](/docs/hardening) gives the server a database login that cannot
+  approve deletes.
+- [Host Studio for your team](/docs/studio-hosting) covers invitations and
+  sign-in.

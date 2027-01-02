@@ -1,0 +1,8 @@
+{
+  // What a project on Cloudflare adds: Nitro merges this into the config it writes.
+  "name": "graft-compat",
+  "hyperdrive": [
+    // smoke.mjs gives the database in WRANGLER_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+    { "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" },
+  ],
+}
