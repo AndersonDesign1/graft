@@ -1,0 +1,360 @@
+/*
+ * The /design page. Every value is a token from @usegraft/tokens, the same
+ * file the page documents. Scoped under .lab and ds- classes so it can never
+ * restyle another page.
+ */
+
+.lab .ds-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.lab .theme-switch.ds-switch button {
+  width: auto;
+  padding-inline: var(--space-3);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lab .theme-switch.ds-switch button[aria-checked="true"] {
+  color: var(--foreground);
+}
+
+.lab .ds-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-toc a {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.lab .ds-toc a:hover {
+  color: var(--foreground);
+}
+
+.lab .ds-section {
+  scroll-margin-top: var(--space-16);
+}
+
+.lab .ds-lead {
+  max-inline-size: 48rem;
+  margin-top: var(--space-3);
+}
+
+.lab .ds-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-12);
+}
+
+.lab .ds-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.lab .ds-principles,
+.lab .ds-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-8) var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-principles p,
+.lab .ds-parts p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted-foreground);
+}
+
+/* ---- mark ---- */
+
+.lab .ds-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.lab .ds-mark-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-inline-size: 12rem;
+  margin: 0;
+  padding: var(--space-8);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+}
+
+.lab .ds-mark-tile svg {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+
+.lab .ds-mark-tile figcaption {
+  color: var(--muted-foreground);
+  font-size: var(--type-meta);
+}
+
+.lab .ds-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  font-size: 2.5rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wordmark);
+}
+
+.lab .ds-lockup svg {
+  inline-size: 0.93em;
+  block-size: 0.93em;
+}
+
+.lab .ds-downloads {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+/* ---- colour ---- */
+
+.lab .ds-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.lab .ds-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--faint-foreground);
+  font-weight: var(--weight-medium);
+  text-align: start;
+}
+
+.lab .ds-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.lab .ds-table td:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lab .ds-table code,
+.lab .ds-ramp code,
+.lab .ds-space code,
+.lab .ds-shapes code,
+.lab .ds-motion code,
+.lab .ds-type-meta code {
+  font-family: var(--font-mono);
+  font-size: var(--type-meta);
+}
+
+.lab .ds-contrast {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lab .ds-swatch,
+.lab .ds-chip {
+  flex-shrink: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+}
+
+.lab .ds-ramp {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-ramp li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- type ---- */
+
+.lab .ds-type {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-type-sample {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.lab .ds-type-meta {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  color: var(--faint-foreground);
+  font-size: var(--type-meta);
+}
+
+/* ---- space and shape ---- */
+
+.lab .ds-space,
+.lab .ds-motion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-space li,
+.lab .ds-motion li {
+  display: grid;
+  grid-template-columns: 7rem 10rem 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.lab .ds-motion li {
+  grid-template-columns: 10rem 1fr;
+}
+
+.lab .ds-space-bar {
+  block-size: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--primary);
+}
+
+.lab .ds-value {
+  color: var(--muted-foreground);
+  font-size: var(--type-meta);
+}
+
+.lab .ds-shapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .ds-shapes li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lab .ds-shape {
+  block-size: 5rem;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+}
+
+.lab .ds-shape-lift {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--elevated);
+}
+
+/* ---- motion ---- */
+
+.lab .ds-play {
+  margin-top: var(--space-6);
+}
+
+.lab .ds-motion-stage {
+  display: flex;
+  margin-top: var(--space-4);
+}
+
+.lab .ds-motion-dot {
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+}
+
+/* ---- frames ---- */
+
+.lab .ds-frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 60rem;
+  margin-top: var(--space-8);
+  border: 0;
+  color-scheme: normal;
+}
+
+/* ---- agents ---- */
+
+.lab .ds-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-outer);
+  background: var(--muted);
+}
+
+.lab .ds-prompt p {
+  flex: 1 1 24rem;
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .lab .ds-space li {
+    grid-template-columns: 4rem 1fr;
+  }
+
+  .lab .ds-space .ds-value {
+    display: none;
+  }
+
+  .lab .ds-table th:nth-child(2),
+  .lab .ds-table td:nth-child(2),
+  .lab .ds-table th:nth-child(3),
+  .lab .ds-table td:nth-child(3) {
+    display: none;
+  }
+}

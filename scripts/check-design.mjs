@@ -34,7 +34,10 @@ import { fileURLToPath } from "node:url";
 const root = resolve(import.meta.dirname, "..");
 const site = join(root, "examples", "docs-site");
 
-const DOCS_CSS = [join(site, "src", "styles", "fumadocs.css")];
+const DOCS_CSS = [
+  join(site, "src", "styles", "fumadocs.css"),
+  join(site, "src", "styles", "design.css"),
+];
 const STUDIO_STYLES = join(root, "packages", "studio", "src", "ui", "styles");
 /** Studio's sheets, checked together: a role defined in one is read in another. */
 const STUDIO_CSS = [

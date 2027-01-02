@@ -1,0 +1,368 @@
+---
+/**
+ * /design: Graft's design system, in public. Foundations are read from
+ * `@usegraft/tokens` at build time and the components are the real ones,
+ * shown in frames that load the docs' own stylesheet, so nothing here can
+ * drift from what ships. The theme switch at the top retints the page and
+ * every frame together.
+ */
+import { Copy } from "lucide-react";
+import Marketing from "../layouts/Marketing.astro";
+import { MARK_PATH_LARGE } from "../lib/brand-mark";
+import { readTokens, schemeValues, tokensNamed } from "../lib/design-tokens";
+import "../styles/design.css";
+
+const tokens = readTokens();
+
+const colorGroups = [
+  { title: "Surfaces", note: "The page and what rises from it. In dark, a raised surface is lighter.", names: ["--background", "--muted", "--card", "--elevated"] },
+  { title: "Text", note: "Three steps of one ink. Faint is for metadata, never for a sentence.", names: ["--foreground", "--muted-foreground", "--faint-foreground"] },
+  { title: "Bright", note: "Graft has no accent hue. The primary is the brightest thing on the screen.", names: ["--primary", "--primary-foreground", "--primary-tint", "--focus-ring"] },
+  { title: "Lines", note: "A line separates two things. It is never decoration.", names: ["--border", "--border-strong"] },
+  { title: "State", note: "Red means broken or destructive, amber means a person is needed. Success is bright, not green.", names: ["--danger", "--callout-warning", "--callout-note", "--success"] },
+  { title: "Code", note: "Code is where colour lives, in the palettes developers expect.", names: ["--code-string", "--code-type", "--code-key", "--code-prompt", "--code-keyword", "--code-comment"] },
+].map((group) => ({
+  ...group,
+  tokens: group.names.flatMap((name) => tokens.filter((token) => token.name === name)),
+}));
+
+const ramp = tokensNamed(tokens, "--n-", "--paper-", "--ink-").filter(
+  (token) => token.layer === "palette" && !token.name.endsWith("-hover"),
+);
+
+const typeRoles = [
+  { name: "Title", size: "--type-title", leading: "--leading-title", tracking: "--tracking-title", weight: 600, sample: "Compile your content" },
+  { name: "Section", size: "--type-section", leading: "--leading-section", tracking: "--tracking-section", weight: 600, sample: "Branches and previews" },
+  { name: "Subsection", size: "--type-subsection", leading: "--leading-subsection", tracking: "--tracking-subsection", weight: 600, sample: "Approve a delete" },
+  { name: "Lede", size: "--type-lede", leading: "--leading-lede", tracking: "", weight: 400, sample: "Graft checks every write against one schema." },
+  { name: "Body", size: "--text-base", leading: "--leading-body", tracking: "", weight: 400, sample: "Your content is files in your repo. Change one and your site updates." },
+  { name: "Compact", size: "--text-sm", leading: "--leading-snug", tracking: "", weight: 500, sample: "Pages, Posts, Authors" },
+  { name: "Meta", size: "--type-meta", leading: "--leading-meta", tracking: "", weight: 400, sample: "Updated 2 hours ago" },
+];
+
+const space = tokensNamed(tokens, "--space-");
+const radii = tokensNamed(tokens, "--radius");
+const shadows = tokensNamed(tokens, "--shadow-");
+const motion = tokensNamed(tokens, "--duration-", "--ease-");
+
+const designMd = "https://github.com/AndersonDesign1/graft/blob/main/DESIGN.md";
+const tokensCss = "https://github.com/AndersonDesign1/graft/blob/main/packages/tokens/tokens.css";
+
+const agentPrompt =
+  "Before you design or build anything for Graft, read DESIGN.md and packages/tokens/tokens.css in the Graft repo, and the graft-writing skill for the words. Use the tokens and components they name, never a literal value.";
+
+const studioParts = [
+  { name: "Button", note: "Runs an action. A disabled one says why." },
+  { name: "Field", note: "Text, number and switch, with a label and help." },
+  { name: "Menu", note: "A list of actions, or one choice of several." },
+  { name: "Popover", note: "A picker with its own search box." },
+  { name: "Dialog", note: "Create, publish and the command palette." },
+  { name: "Confirm", note: "Asks before anything destructive." },
+  { name: "Tabs", note: "Segmented controls and the inspector's tabs." },
+  { name: "Tooltip", note: "Names an icon button and shows its shortcut." },
+  { name: "Skeletons", note: "The shape of a list, a table or a page while it loads." },
+];
+
+const sections = [
+  ["principles", "Principles"],
+  ["mark", "Mark"],
+  ["colour", "Colour"],
+  ["type", "Type"],
+  ["space", "Space and shape"],
+  ["motion", "Motion"],
+  ["docs-components", "Docs components"],
+  ["studio-components", "Studio components"],
+  ["patterns", "Patterns"],
+  ["agents", "For agents"],
+];
+---
+
+<Marketing
+  title="Graft design system: tokens, components and the rules"
+  description="Every colour, type size, space and component Graft uses, read live from the code that ships it, in light and dark."
+  variant="page"
+>
+  <section class="screen screen-short hero ds-hero" data-enter>
+    <div class="wrap page-top">
+      <h1 class="h1 w-h1">Graft design system</h1>
+      <p class="lead">
+        Every colour, type size, space and component Graft uses, read from the code that ships
+        it. Switch the scheme to check both.
+      </p>
+      <div class="ds-hero-row">
+        <div class="actions">
+          <a class="btn btn-primary" href={designMd}>Read DESIGN.md</a>
+          <a class="btn btn-ghost" href={tokensCss}>See tokens.css</a>
+        </div>
+        <div class="theme-switch ds-switch" role="radiogroup" aria-label="Color scheme">
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="system">System</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="light">Light</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="dark">Dark</button>
+        </div>
+      </div>
+      <nav class="ds-toc" aria-label="On this page">
+        <ul>{sections.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="principles">
+    <div class="wrap">
+      <h2 class="h2">Principles</h2>
+      <ol class="ds-principles">
+        <li><h3 class="h3">Monochrome chrome, colourful content</h3><p>Surfaces, text and controls share one warm neutral. Colour comes only from what the page is about.</p></li>
+        <li><h3 class="h3">Elevation is lightness</h3><p>On the dark stage a surface rises by getting lighter. Shadows are kept for things that float.</p></li>
+        <li><h3 class="h3">One source</h3><p>Every value lives in one package that the docs and Studio both read. This page reads it too.</p></li>
+        <li><h3 class="h3">Readable by agents</h3><p>The rules are plain text in the repo. An agent follows the same file a designer does.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="mark">
+    <div class="wrap">
+      <h2 class="h2">The seamed period</h2>
+      <p class="lead ds-lead">The full stop from graft., cut once and joined again, the way a graft joins two stems. One colour, always.</p>
+      <div class="ds-marks">
+        <figure class="ds-mark-tile">
+          <svg viewBox="0 0 64 64" role="img" aria-label="The Graft mark"><path fill="currentColor" d={MARK_PATH_LARGE} /></svg>
+          <figcaption>Mark</figcaption>
+        </figure>
+        <figure class="ds-mark-tile ds-mark-lockup">
+          <span class="ds-lockup"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d={MARK_PATH_LARGE} /></svg>graft.</span>
+          <figcaption>Lockup</figcaption>
+        </figure>
+        <ul class="ds-downloads">
+          <li><a href="/brand/graft-mark-ink.svg" download>Mark, ink</a></li>
+          <li><a href="/brand/graft-mark-bright.svg" download>Mark, bright</a></li>
+          <li><a href="/brand/graft-lockup-ink.svg" download>Lockup, ink</a></li>
+          <li><a href="/brand/graft-lockup-bright.svg" download>Lockup, bright</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="colour">
+    <div class="wrap">
+      <h2 class="h2">Colour</h2>
+      <p class="lead ds-lead">Use the meaning, never the raw value. Each token below is shown in the scheme you picked, with its contrast on the page.</p>
+      {colorGroups.map((group) => (
+        <div class="ds-group">
+          <h3 class="h3">{group.title}</h3>
+          <p class="ds-note">{group.note}</p>
+          <table class="ds-table">
+            <thead><tr><th scope="col">Token</th><th scope="col">Light</th><th scope="col">Dark</th><th scope="col">On the page</th></tr></thead>
+            <tbody>
+              {group.tokens.map((token) => {
+                const { light, dark } = schemeValues(token.value);
+                const show = (value: string) => value.replace(/^var\((--[a-z0-9-]+)\)$/, "$1");
+                return (
+                  <tr>
+                    <td><span class="ds-swatch" style={`background: var(${token.name})`} aria-hidden="true" /><code>{token.name}</code></td>
+                    <td><code>{show(light)}</code></td>
+                    <td><code>{show(dark)}</code></td>
+                    <td class="ds-contrast" data-contrast={token.name}>…</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <div class="ds-group">
+        <h3 class="h3">The ramp</h3>
+        <p class="ds-note">The raw values behind the names. Components never read these directly.</p>
+        <ul class="ds-ramp">
+          {ramp.map((token) => (
+            <li><span class="ds-chip" style={`background: var(${token.name})`} aria-hidden="true" /><code>{token.name}</code></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="type">
+    <div class="wrap">
+      <h2 class="h2">Type</h2>
+      <p class="lead ds-lead">IBM Plex Sans for reading, IBM Plex Mono only for code, commands and paths. Weights 400, 500 and 600.</p>
+      <ul class="ds-type">
+        {typeRoles.map((role) => (
+          <li>
+            <p class="ds-type-sample" style={`font-size: var(${role.size}); line-height: var(${role.leading}); font-weight: ${role.weight};${role.tracking ? ` letter-spacing: var(${role.tracking});` : ""}`}>{role.sample}</p>
+            <p class="ds-type-meta">{role.name} <code>{role.size}</code> <span data-size={role.size} /></p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="space">
+    <div class="wrap">
+      <h2 class="h2">Space and shape</h2>
+      <p class="lead ds-lead">A 4px grid, three radii that nest, and two shadows for things that float.</p>
+      <div class="ds-group">
+        <h3 class="h3">Space</h3>
+        <ul class="ds-space">
+          {space.map((token) => (
+            <li><span class="ds-space-bar" style={`inline-size: var(${token.name})`} aria-hidden="true" /><code>{token.name}</code><span class="ds-value">{token.value}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div class="ds-group">
+        <h3 class="h3">Radius and elevation</h3>
+        <ul class="ds-shapes">
+          {radii.map((token) => (
+            <li><span class="ds-shape" style={`border-radius: var(${token.name})`} aria-hidden="true" /><code>{token.name}</code><span class="ds-value">{token.value}</span><span class="ds-note">{token.note}</span></li>
+          ))}
+          {shadows.map((token) => (
+            <li><span class="ds-shape ds-shape-lift" style={`box-shadow: var(${token.name})`} aria-hidden="true" /><code>{token.name}</code></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="motion">
+    <div class="wrap">
+      <h2 class="h2">Motion</h2>
+      <p class="lead ds-lead">Still by default. Things that answer a person start fast and settle, and nothing moves when reduced motion is on.</p>
+      <ul class="ds-motion">
+        {motion.map((token) => (
+          <li><code>{token.name}</code><span class="ds-value">{token.value}</span></li>
+        ))}
+      </ul>
+      <button type="button" class="btn btn-ghost btn-small ds-play" data-motion-play>Play the press</button>
+      <div class="ds-motion-stage"><span class="ds-motion-dot" data-motion-dot aria-hidden="true" /></div>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="docs-components">
+    <div class="wrap">
+      <h2 class="h2">Docs components</h2>
+      <p class="lead ds-lead">The parts a docs page is written with. This frame loads the docs' own stylesheet, so what you see is what ships.</p>
+      <iframe class="ds-frame" title="Docs components" src="/design/specimens/docs" loading="lazy" data-specimen></iframe>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="studio-components">
+    <div class="wrap">
+      <h2 class="h2">Studio components</h2>
+      <p class="lead ds-lead">The parts every Studio screen is built from, each with its states. They will run here from Studio's own code.</p>
+      <ul class="ds-parts">
+        {studioParts.map((part) => <li><h3 class="h3">{part.name}</h3><p>{part.note}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="patterns">
+    <div class="wrap">
+      <h2 class="h2">Patterns</h2>
+      <ul class="ds-parts">
+        <li><h3 class="h3">Waits for a person</h3><p>A destructive step files a request and stops. The screen shows who asked and what would go.</p></li>
+        <li><h3 class="h3">Errors that carry the fix</h3><p>Every error says what failed and the next step, so a person or an agent can act on it.</p></li>
+        <li><h3 class="h3">Empty and loading</h3><p>An empty view says what belongs there and how to add it. Loading shows the shape of what is coming.</p></li>
+        <li><h3 class="h3">Guides</h3><p>The guides front page and a single guide. Their layout lands here with the guides.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="screen screen-short ds-section" id="agents">
+    <div class="wrap">
+      <h2 class="h2">For agents</h2>
+      <p class="lead ds-lead">Give this to your agent before it designs anything for Graft.</p>
+      <div class="ds-prompt">
+        <p>{agentPrompt}</p>
+        <button type="button" class="btn btn-ghost btn-small" data-copy={agentPrompt}><Copy aria-hidden="true" size={16} /> Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { onPage } from "../scripts/page";
+
+    onPage((signal) => {
+      if (!document.querySelector(".ds-hero")) return;
+      const root = document.documentElement;
+      const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+
+      // A computed colour as sRGB, whatever space the token is written in.
+      const rgb = (color: string): [number, number, number, number] => {
+        if (!probe) return [0, 0, 0, 1];
+        probe.clearRect(0, 0, 1, 1);
+        probe.fillStyle = color;
+        probe.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+        return [r!, g!, b!, a! / 255];
+      };
+      const luminance = ([r, g, b]: number[]) => {
+        const [R, G, B] = [r!, g!, b!].map((v) => {
+          const c = v / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * R! + 0.7152 * G! + 0.0722 * B!;
+      };
+      // A custom property comes back as written, light-dark() and all; an
+      // element's own color comes back resolved for the current scheme.
+      const swatch = document.createElement("span");
+      swatch.hidden = true;
+      document.body.append(swatch);
+      signal.addEventListener("abort", () => swatch.remove());
+      const resolve = (name: string) => {
+        swatch.style.color = `var(${name})`;
+        return getComputedStyle(swatch).color;
+      };
+      const measure = () => {
+        const page = rgb(resolve("--background"));
+        for (const cell of document.querySelectorAll<HTMLElement>("[data-contrast]")) {
+          const [r, g, b, a] = rgb(resolve(cell.dataset.contrast!));
+          // A see-through colour is read as it lands on the page.
+          const mixed = [r, g, b].map((v, i) => v * a + page[i]! * (1 - a));
+          const [l1, l2] = [luminance(mixed), luminance(page)].sort((x, y) => y - x);
+          cell.textContent = `${((l1! + 0.05) / (l2! + 0.05)).toFixed(1)} : 1`;
+        }
+        for (const node of document.querySelectorAll<HTMLElement>("[data-size]")) {
+          const sample = node.closest("li")?.querySelector(".ds-type-sample");
+          if (sample) node.textContent = `${Math.round(parseFloat(getComputedStyle(sample).fontSize))}px`;
+        }
+      };
+      measure();
+      document.addEventListener("graft:theme", () => requestAnimationFrame(measure), { signal });
+
+      // Frames follow the page's scheme and tell it how tall they are.
+      const frames = [...document.querySelectorAll<HTMLIFrameElement>("[data-specimen]")];
+      const tell = (frame: HTMLIFrameElement) =>
+        frame.contentWindow?.postMessage({ graftTheme: root.dataset.theme }, location.origin);
+      for (const frame of frames) frame.addEventListener("load", () => tell(frame), { signal });
+      document.addEventListener("graft:theme", () => frames.forEach(tell), { signal });
+      addEventListener(
+        "message",
+        (event) => {
+          if (event.origin !== location.origin || typeof event.data?.graftSpecimenHeight !== "number") return;
+          const frame = frames.find((f) => f.contentWindow === event.source);
+          if (frame) frame.style.blockSize = `${event.data.graftSpecimenHeight}px`;
+        },
+        { signal },
+      );
+
+      document.querySelector("[data-motion-play]")?.addEventListener(
+        "click",
+        () => {
+          const dot = document.querySelector<HTMLElement>("[data-motion-dot]");
+          if (!dot || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          dot.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(var(--press-scale))" }, { transform: "scale(1)" }],
+            { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+          );
+        },
+        { signal },
+      );
+
+      for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+        button.addEventListener(
+          "click",
+          () => void navigator.clipboard?.writeText(button.dataset.copy ?? "").catch(() => undefined),
+          { signal },
+        );
+      }
+    });
+  </script>
+</Marketing>
