@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-astro",
   "version": "1.0.0-beta.13",
-  "description": "Astro adapter: typed content reads and endpoint mounts over Graft's stateless handlers.",
+  "description": "Astro SDK for Graft, the open-source CMS for agents and humans: typed content reads, MDX rendering and endpoint mounts.",
   "keywords": [
     "agent",
     "ai",
@@ -11,10 +11,11 @@
     "graft",
     "headless-cms",
     "mcp",
+    "mdx",
     "ssr",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/astro",
   "license": "MIT",
   "repository": {
     "type": "git",

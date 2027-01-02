@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/db",
   "version": "1.0.0-beta.13",
-  "description": "Postgres client, schema, copy-on-write content branches, and the privilege split behind Graft's approval gate.",
+  "description": "The database layer of Graft CMS: the static SQLite index, the Postgres client and migrations, content branches, and the roles behind the approval gate.",
   "keywords": [
     "agent",
     "ai",
@@ -13,9 +13,10 @@
     "least-privilege",
     "mcp",
     "postgres",
+    "sqlite",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/tiers",
   "license": "MIT",
   "repository": {
     "type": "git",

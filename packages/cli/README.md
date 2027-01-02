@@ -1,37 +1,76 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/cli
 
-> The `graft` command. Scaffold a project, compile authored content, serve the runtime, split your database credentials.
+**The command line for Graft CMS. Use it to add a CMS to your website, check your content, open the editor and connect an AI agent.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page) is an open-source CMS that keeps your website's content as Markdown in your own project, or in your own Postgres database. Run `graft init` once to set it up. After that, `graft dev` runs while you build, `graft studio` opens the editor for anyone who'd rather not touch code, and `graft check` finds mistakes before you publish.
 
-## Install
+[Documentation](https://graft.page/docs/cli-reference) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## Add Graft to your project
 
 ```bash
+npm i @usegraft/core
 npm i -D @usegraft/cli
-# or run it without installing
-npx @usegraft/cli@latest init
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-Once installed, the command is `graft`. Run it without installing under the
-full package name: the bare name `graft` on npm belongs to an unrelated
-package, so `npx graft` fetches the wrong thing.
+You need Node.js 22.16 or newer, and no database. To make a new site instead, run `npm create graft@latest my-site`.
 
-## Quickstart, with no database
+Install the CLI before you run `npx graft`. The bare name `graft` on npm belongs to another project, so without the install, `npx graft` downloads the wrong package.
 
-A content project needs no services at all. `graft compile` writes the index to a SQLite artifact your app reads embedded.
+## The commands you'll use most
 
-```bash
-npx @usegraft/cli@latest init      # scaffolds graft.config.ts, content/, llms.txt
-npx @usegraft/cli@latest compile   # → .graft/index.db
+| Command                 | What it does                                                       |
+| ----------------------- | ------------------------------------------------------------------ |
+| `graft dev -- next dev` | Runs your dev server and checks your content again on every change |
+| `graft studio`          | Opens Studio, the editor, in your browser                          |
+| `graft check`           | Checks your content, and says which file to fix and how            |
+| `graft add faq`         | Copies a ready-made block into your project as code you own        |
+| `graft doctor`          | Checks your setup and prints the one thing to do next              |
+
+## Connect an agent
+
+Add this to `.mcp.json` for Claude Code, or `.cursor/mcp.json` for Cursor, and the agent can read and edit your content:
+
+```json
+{
+  "mcpServers": {
+    "graft": {
+      "command": "npx",
+      "args": ["-y", "@usegraft/cli@latest", "mcp"]
+    }
+  }
+}
 ```
 
-Move to Postgres by setting `DATABASE_URL` and changing one line in `graft.config.ts`:
+The agent works under your schema, so a page that breaks it is refused with a message that says how to fix it.
+
+## Use it in scripts
+
+Commands that print data take `--json`, and every error carries a `fix`. Exit codes say what kind of failure it was, so a script or an agent knows [what to do next](https://graft.page/docs/cli#act-on-the-exit-code).
+
+## Add a database when you need one
+
+Form submissions, comments, orders and preview branches need Postgres. Set `DATABASE_URL`, change one line in `graft.config.ts`, and run two commands:
 
 ```ts
 export const index = "postgres";
 ```
 
-## Commands
+```bash
+npx graft db migrate
+npx graft compile
+```
+
+Before you deploy, [`graft harden`](https://graft.page/docs/hardening) gives your app a database login that can ask for an approval and can never grant one.
+
+## Every command
+
+<details>
+<summary>Show the full list</summary>
 
 <!-- graft:commands:start -->
 
@@ -97,20 +136,14 @@ export const index = "postgres";
 
 <!-- graft:commands:end -->
 
-Run `graft <command> --help` for a command's flags, or `graft commands --json` for
-all of them as data. The [CLI reference](https://graft.page/docs/cli-reference) has
-the same table with every flag.
+</details>
 
-## Two credentials
+Run `graft <command> --help` for a command's flags, or read the [CLI reference](https://graft.page/docs/cli-reference).
 
-`graft harden` splits the operator credential from the runtime one. The runtime can serve, project content, and request approvals. It can never decide one, and Postgres enforces that rather than the application.
+## Where it fits
 
-```bash
-graft harden graft_runtime
-# deploy with the runtime role's URL as DATABASE_URL
-# keep the operator URL for compile, migrate, merge and approve
-```
+Graft is split into small packages, so your app installs only the parts it uses. The CLI is the exception: it brings the compiler, the editor and the MCP server with it. Keep it as a development dependency, and none of that goes into your built site.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/cli/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/cli/CHANGELOG.md) · [Report a vulnerability](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)

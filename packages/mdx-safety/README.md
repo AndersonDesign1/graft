@@ -1,14 +1,18 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/mdx-safety
 
-> Refuse executable MDX before it is stored or rendered.
+**Checks MDX pages written by guests, teammates or AI agents, so code hidden in a page is caught before it runs on your server.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+MDX is Markdown that can hold components, and it can hold code too. [Graft CMS](https://graft.page), an open-source CMS, uses this package to refuse that code whenever content is saved or shown, unless you turn on full MDX for content you trust. You can also use it on its own, in any project that renders MDX.
 
-## Why
+[Documentation](https://graft.page/docs/mdx-safety) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
-MDX is code. `{expr}` evaluates JavaScript, `import` pulls modules in, and `@mdx-js/mdx`'s `run()` evaluates the compiled body with `new Function` in the host runtime, with full `process`, `fetch` and dynamic `import()`.
+## Why it matters
 
-For content an operator wrote and reviewed in git, that is the feature. It stops being the feature the moment someone else can author a page: on shared infrastructure, one author's body reaches every other tenant.
+MDX is code. A page can hold `{process.env.SECRET}`, and a normal MDX renderer runs it on your server. That's fine when you wrote the page, and a hole when a guest writer or an agent did.
+
+Graft already uses this package when it compiles, saves and renders content. Install it on its own to protect MDX anywhere else. You don't need the rest of Graft.
 
 ## Install
 
@@ -16,38 +20,49 @@ For content an operator wrote and reviewed in git, that is the feature. It stops
 npm i @usegraft/mdx-safety
 ```
 
-## Use
+## Check a page
 
 ```ts
-import { assertSafeMdx, findExecutableMdx, type MdxTrust } from "@usegraft/mdx-safety";
+import { assertSafeMdx, findExecutableMdx } from "@usegraft/mdx-safety";
 
-// throw, with every offender named at once
-assertSafeMdx(body, { label: "pages/home" });
+const body = "Hello {process.env.SECRET}";
 
-// or collect them yourself
-const found = findExecutableMdx(body);
+// Get a list of what is wrong...
+console.log(findExecutableMdx(body));
+// [{ kind: "expression", line: 1, snippet: "process.env.SECRET" }]
+
+// ...or throw an error that names up to five problems.
+assertSafeMdx(body, { label: "posts/hello" });
 ```
 
-Prose, GFM and components with literal attributes pass. Expressions, `import`, `export`, expression-valued attributes and `{...spread}` attributes are refused. So are elements that load or run code (`<script>`, `<iframe>` and the like), inline event handlers such as `onerror="…"`, and the raw-HTML attributes `innerHTML`, `outerHTML` and `dangerouslySetInnerHTML` in any case, even with a literal value: Vue renders `innerHTML="…"` as markup.
+| Allowed                                     | Refused                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| Markdown, tables and footnotes              | `{expressions}`, `import` and `export`                            |
+| Your components, with plain text attributes | Attributes with `{...}` values, and spread attributes             |
+| Ordinary HTML elements                      | `<script>`, `<iframe>`, `onclick="..."`, `innerHTML` and the like |
 
-Source the checker cannot parse throws `UncheckableMdxError` rather than passing. That is deliberate: the renderer's parser is not this one, and the gap between two independently configured parsers is exactly where executable source would hide.
+MDX it can't parse is refused too.
 
-## Prepare a body for rendering
+## Render without running anything
 
-`prepareMdx`, from `@usegraft/mdx-safety/prepare`, parses a body into a tree of text, HTML elements and components that every adapter's `MdxContent` renders, except the App Router's `MdxBody`, which compiles the source itself on the server. Nothing in it is evaluated, so it refuses expressions, `import`, `export` and spread attributes under every trust level, and drops script URLs unless `trust` is `"full"`.
+`prepareMdx` turns a body into plain data that a renderer can draw with your components. Nothing in it is ever run, and unsafe link addresses such as `javascript:` are removed. Pass `trust: "full"` to keep them, only for content you trust.
 
 ```ts
 import { prepareMdx } from "@usegraft/mdx-safety/prepare";
 
-const tree = prepareMdx(body, { label: "pages/home" });
+const tree = prepareMdx("Hello **world**");
 ```
 
-The tree's types, and the guard a renderer applies to a tree that did not come from `prepareMdx`, are in `@usegraft/mdx-safety/tree`, which has no dependencies and is safe in the browser. In an app, use the adapter's entries instead: `prepareMdx` from `@usegraft/sdk-next`, `@usegraft/sdk-vue/server`, `@usegraft/sdk-sveltekit/server`, `@usegraft/sdk-react-router/server` or `@usegraft/sdk-tanstack-start/server`, and `MdxContent` from `@usegraft/sdk-next/mdx`, `@usegraft/sdk-vue` or the same adapter's `/mdx`. Astro's `MdxContent`, from `@usegraft/sdk-astro/mdx`, takes the source and prepares it itself.
+Each [framework package](https://graft.page/docs/sdk-reference) comes with a component that renders it.
 
-## Not a sanitiser
+## What it doesn't do
 
-This refuses _executable_ constructs. It is not a general HTML sanitiser. If you render content from people you do not trust at all, put a sanitiser in front of it as well.
+It looks for code. It is not a general HTML sanitizer, so if complete strangers write your content, put a sanitizer in front of it as well.
+
+## Where it fits
+
+Graft is split into small packages, so your app installs only the parts it uses. This one comes with every package that renders or saves MDX. Most of what it installs is the Markdown parser.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/mdx-safety/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/mdx-safety/CHANGELOG.md) · [Report a vulnerability](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
