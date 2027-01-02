@@ -115,8 +115,51 @@ function hasContentFiles(dir: string): boolean {
 function hasAgentRules(projectDir: string): boolean {
   return ["AGENTS.md", "CLAUDE.md"].some((name) => {
     const path = join(projectDir, name);
-    return existsSync(path) && readFileSync(path, "utf8").includes("BEGIN:graft-agent-rules");
+    return (
+      existsSync(path) &&
+      /<!-- BEGIN:graft-agent-rules -->[^]*<!-- END:graft-agent-rules -->/.test(
+        readFileSync(path, "utf8"),
+      )
+    );
   });
+}
+
+/** Each agent's MCP config in a project, and what it looks like with a server named graft. */
+const MCP_CONFIGS: ReadonlyArray<readonly [path: string, server: RegExp]> = [
+  [".mcp.json", /"graft"\s*:/],
+  [".cursor/mcp.json", /"graft"\s*:/],
+  [".vscode/mcp.json", /"graft"\s*:/],
+  [".codex/config.toml", /\bmcp_servers\b[^]*\bgraft\b/],
+];
+
+/** The configs that start Graft's MCP server. One is enough: most people use one agent. */
+function mcpConfigs(projectDir: string): string[] {
+  return MCP_CONFIGS.filter(([name, server]) => {
+    try {
+      return server.test(readFileSync(join(projectDir, name), "utf8"));
+    } catch {
+      return false;
+    }
+  }).map(([name]) => name);
+}
+
+function agentsCheck(projectDir: string): SetupCheck {
+  const check = { id: "agents", title: "Coding agents" };
+  const rules = hasAgentRules(projectDir);
+  const configs = mcpConfigs(projectDir);
+  if (rules && configs.length > 0) {
+    return {
+      ...check,
+      state: "pass",
+      detail: `The MCP server is in ${configs.join(", ")}, and the installed docs are in AGENTS.md.`,
+    };
+  }
+  const detail = rules
+    ? "They know where the installed docs are, but no config in this project starts the MCP server."
+    : configs.length > 0
+      ? `The MCP server is in ${configs.join(", ")}, but AGENTS.md doesn't point at the installed docs.`
+      : "Not set up. If you use one, `graft agents` connects the MCP server and points it at the installed docs.";
+  return { ...check, state: "warn", detail, fix: "Run `graft agents`." };
 }
 
 export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus> {
@@ -358,23 +401,7 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
   }
 
   // ---- coding agents --------------------------------------------------------
-  add(
-    hasAgentRules(input.projectDir)
-      ? {
-          id: "agents",
-          state: "pass",
-          title: "Coding agents",
-          detail: "AGENTS.md points them at the installed docs.",
-        }
-      : {
-          id: "agents",
-          state: "warn",
-          title: "Coding agents",
-          detail:
-            "Not set up. If you use one, `graft agents` connects the MCP server and points it at the installed docs.",
-          fix: "Run `graft agents`.",
-        },
-  );
+  add(agentsCheck(input.projectDir));
 
   return {
     ready: !checks.some((check) => check.state === "fail"),

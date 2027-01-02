@@ -3,8 +3,9 @@
  * packages it still needs, and adding them.
  *
  * It runs the project's own package manager (`pnpm add`, `npm install`)
- * rather than editing package.json, so a failed install leaves the manifest
- * and the lockfile as they were.
+ * rather than editing package.json, so the manifest and the lockfile always
+ * agree. Dependencies and dev dependencies are a command each: when the second
+ * fails, what the first added stays, and the error names only what is left.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -134,7 +135,7 @@ export function addPackages(
     throw new GraftError({
       code: "COMMIT_FAILED",
       message: `\`${command.join(" ")}\` failed in ${projectDir}. Graft's files are written, but its packages are not all installed.`,
-      fix: `Run ${left.join(", then ")} in that folder to see why, then \`npx graft doctor\` for the rest of the setup.`,
+      fix: `Run ${left.join(", then ")} in that folder to see why, then \`npx @usegraft/cli doctor\` for the rest of the setup.`,
       details: { command },
     });
   }

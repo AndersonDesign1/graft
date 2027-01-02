@@ -4,7 +4,7 @@
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { readJournal, type Database } from "@usegraft/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -177,12 +177,40 @@ describe("setupStatus, coding agents", () => {
     expect(formatSetupStatus(status)).toContain("Everything is set up.");
   });
 
-  it("passes once AGENTS.md or CLAUDE.md has the block", async () => {
-    for (const name of ["AGENTS.md", "CLAUDE.md"]) {
-      const dir = project({ content: true, index: true });
-      writeFileSync(join(dir, name), "# Mine\n\n<!-- BEGIN:graft-agent-rules -->\n");
-      const status = await run(dir);
-      expect(status.checks.find((c) => c.id === "agents")?.state).toBe("pass");
+  const BLOCK =
+    "<!-- BEGIN:graft-agent-rules -->\nRead the docs.\n<!-- END:graft-agent-rules -->\n";
+  const SERVER = '{ "mcpServers": { "graft": { "command": "npx" } } }';
+  const agents = async (files: Record<string, string>) => {
+    const dir = project({ content: true, index: true });
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), text);
+    }
+    return (await run(dir)).checks.find((check) => check.id === "agents");
+  };
+
+  it("passes with the block in either file and the server in any one config", async () => {
+    const setups: Array<Record<string, string>> = [
+      { "AGENTS.md": `# Mine\n\n${BLOCK}`, ".mcp.json": SERVER },
+      { "CLAUDE.md": BLOCK, ".cursor/mcp.json": SERVER },
+      { "AGENTS.md": BLOCK, ".vscode/mcp.json": '{\n  // ours\n  "servers": { "graft": {} }\n}' },
+      { "AGENTS.md": BLOCK, ".codex/config.toml": '[mcp_servers.graft]\ncommand = "npx"\n' },
+    ];
+    for (const files of setups) {
+      expect(await agents(files), Object.keys(files).join()).toMatchObject({ state: "pass" });
+    }
+  });
+
+  it("warns while half of it is missing, and says which half", async () => {
+    expect(await agents({ "AGENTS.md": BLOCK, ".mcp.json": '{"mcpServers":{}}' })).toMatchObject({
+      state: "warn",
+      detail: expect.stringContaining("no config in this project starts the MCP server"),
+    });
+    for (const half of ["", "<!-- BEGIN:graft-agent-rules -->\n"]) {
+      expect(await agents({ "AGENTS.md": half, ".mcp.json": SERVER })).toMatchObject({
+        state: "warn",
+        detail: expect.stringContaining("doesn't point at the installed docs"),
+      });
     }
   });
 });

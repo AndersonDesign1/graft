@@ -115,7 +115,7 @@ function defaultInstall(dir: string, pm: string): void {
     throw new GraftError({
       code: "COMMIT_FAILED",
       message: `${pm} install failed in ${dir}.`,
-      fix: `Run \`${pm} install\` in that folder to see why, then \`npx graft doctor\` for the rest of the setup.`,
+      fix: `Run \`${pm} install\` in that folder to see why, then \`npx @usegraft/cli doctor\` for the rest of the setup.`,
     });
   }
 }

@@ -42,21 +42,16 @@ export type Handler = (ctx: CommandContext) => Promise<CommandOutcome | void>;
 
 /**
  * Add the packages a project is missing, or say how to: with --no-install, or
- * with no package.json to add them to. Returns what was added and what is left.
+ * with no package.json to add them to, where `byHand` names them. Returns what
+ * was added and what is left.
  */
 async function addMissing(
   ctx: CommandContext,
   projectDir: string,
   missing: MissingPackages | undefined,
+  byHand: string,
 ): Promise<{ added: string[]; toRun: string[] }> {
-  if (!missing) {
-    return {
-      added: [],
-      toRun: [
-        "Run `npm init -y`, then add @usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
-      ],
-    };
-  }
+  if (!missing) return { added: [], toRun: [`Run \`npm init -y\`, then add ${byHand}`] };
   const names = [...missing.dependencies, ...missing.devDependencies];
   if (names.length === 0) return { added: [], toRun: [] };
   const { addCommands, addPackages } = await import("./packages");
@@ -175,6 +170,7 @@ const handlers = {
       ctx,
       result.projectDir,
       missingPackages(result.projectDir, { runtime: true }),
+      "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
     );
     const steps = [
       ...packages.toRun,
@@ -217,14 +213,19 @@ const handlers = {
         : `Coding agents are already set up in ${where}.`,
     );
     for (const line of lines) console.log(line);
-    const packages = await addMissing(ctx, result.projectDir, result.missing);
+    const packages = await addMissing(
+      ctx,
+      result.projectDir,
+      result.missing,
+      "@usegraft/cli as a dev dependency",
+    );
     for (const step of packages.toRun) say(step);
     if (result.outdated) {
       say(
         `${look.warn} The Graft packages installed here don't have their docs yet. Upgrade them together, then your agent can read them: https://graft.page/docs/upgrading`,
       );
     }
-    if (lines.length > 0) {
+    if (lines.length > 0 || packages.added.length > 0) {
       console.log("Restart your agent in that folder, and allow the graft MCP server if it asks.");
     }
     return {

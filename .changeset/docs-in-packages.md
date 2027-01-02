@@ -24,6 +24,6 @@
 "@usegraft/studio": minor
 ---
 
-Each package now brings its own docs, as Markdown in its `docs/` folder. They are the pages for the version you installed, so you and your coding agent read what matches your project, offline.
+The docs now come with the packages, as Markdown. They are the pages for the version you installed, so you and your coding agent read what matches your project, offline.
 
-`node_modules/@usegraft/cli/docs/index.md` lists every page. A framework's guide is in that framework's package, such as `node_modules/@usegraft/sdk-next/docs/next.md`. The full set is in the CLI, a dev dependency, so a production install barely grows.
+`node_modules/@usegraft/cli/docs/index.md` lists every page. A framework's guide is in that framework's package, such as `node_modules/@usegraft/sdk-next/docs/next.md`, and most other packages have a short index that links to the pages about them. Each page ships once. The CLI, a dev dependency, carries all but the framework guides, so a production install barely grows.

@@ -27,8 +27,10 @@ command:
 npx @usegraft/cli@latest agents
 ```
 
-It adds to the files you have and never replaces what is in them. Run it twice
-and the second run changes nothing. It leaves these in your project's folder:
+What you wrote in these files stays, and so does a `graft` server you set up
+yourself. Only the block between Graft's own markers in `AGENTS.md` is ever
+rewritten, when a newer version has a newer one. Run it twice and the second run
+changes nothing. It leaves these in your project's folder:
 
 | File | What it does |
 | --- | --- |
@@ -93,13 +95,15 @@ named `graft`. If the agent can't connect, run `npm install` first.
 
 ### Docs that match your version
 
-Every Graft package brings its own docs, so an agent reads the pages for the
-version in your project, offline:
+The docs come with the packages, so an agent reads the pages for the version in
+your project, offline:
 
-- `node_modules/@usegraft/cli/docs/index.md` lists every page.
-- `node_modules/@usegraft/<package>/docs/` holds the pages about one package.
-  Your framework's guide is in its package, such as
+- `node_modules/@usegraft/cli/docs/index.md` lists every page. Most of them are
+  beside it.
+- Your framework's guide is in that framework's package, such as
   `node_modules/@usegraft/sdk-next/docs/next.md`.
+- Most other Graft packages have a short `docs/index.md` that links to the pages
+  about them.
 
 The block in `AGENTS.md` sends agents there first. Upgrading the packages
 upgrades the docs with them, so the block never needs to change for that.

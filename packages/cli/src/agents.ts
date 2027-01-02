@@ -26,12 +26,12 @@ export const AGENT_RULES = `${BEGIN}
 
 This project's content is managed by Graft. Read the docs installed with it before you write Graft code: they match this project's version, and what you remember or find online may not.
 
-- \`node_modules/@usegraft/cli/docs/index.md\` lists every page. Each package has its own in \`node_modules/@usegraft/<package>/docs/\`, such as a framework's guide. The paths start from this file's folder; in a workspace, \`node_modules\` can be in a folder above it.
-- The \`graft\` MCP server reads and writes the content. Call \`describe_schema\` before you write any. Without it, \`npx graft content\` and \`npx graft schema\` do the same from a terminal.
-- \`npx graft check\` checks every content file, and \`npx graft doctor\` says what is set up and what to do next.
+- \`node_modules/@usegraft/cli/docs/index.md\` lists every page. It links to your framework's guide, which comes with that framework's package. The paths start from this file's folder; in a workspace, \`node_modules\` can be in a folder above it.
+- The \`graft\` MCP server reads and writes the content. Call \`describe_schema\` before you write any. Without it, \`npx --no graft content\` and \`npx --no graft schema\` do the same from a terminal.
+- \`npx --no graft check\` checks every content file, and \`npx --no graft doctor\` says what is set up and what to do next. \`--no\` runs the CLI installed here, or stops: if it does, install this project's packages first.
 - Every Graft error has a \`fix\`. Do what it says, then try again.
 
-\`npx graft agents\` writes this block again. Keep your own notes outside the markers.
+\`npx --no graft agents\` writes this block again. Keep your own notes outside the markers.
 
 ${END}`;
 
@@ -134,12 +134,31 @@ function withServer(current: string, path: keyof typeof JSON_CONFIGS): Edit {
   return { text: `${text}\n`.replaceAll("\n", eol) };
 }
 
+/**
+ * Whether a TOML file defines `mcp_servers` without a table of its own for each
+ * server: `mcp_servers = { … }` or `mcp_servers.graft.command = …` above every
+ * table, or `graft = { … }` under `[mcp_servers]`. TOML refuses to define the
+ * same server again. A `graft` key anywhere else is the person's own.
+ */
+function definesServersInline(toml: string): boolean {
+  let table = "";
+  return toml.split("\n").some((line) => {
+    const header = /^\s*\[+\s*([^\]]+?)\s*\]/.exec(line)?.[1];
+    if (header !== undefined) {
+      table = header.replaceAll(/["'\s]/g, "");
+      return false;
+    }
+    const key = /^\s*["']?([\w-]+)["']?\s*[.=]/.exec(line)?.[1];
+    return table === "" ? key === "mcp_servers" : table === "mcp_servers" && key === "graft";
+  });
+}
+
 /** Add Graft's table to Codex's config. A new table at the end of a TOML file is its own. */
 function withCodexServer(current: string): Edit {
-  if (/^\s*\[\s*mcp_servers\s*\.\s*["']?graft["']?\s*\]/m.test(current)) return "unchanged";
-  // `mcp_servers = { … }`, `mcp_servers.graft.command = …` and `graft = { … }`
-  // define the same table another way, and TOML refuses a second definition.
-  if (/^\s*(mcp_servers\s*[.=]|["']?graft["']?\s*[.=])/m.test(current)) {
+  if (/^\s*\[\s*["']?mcp_servers["']?\s*\.\s*["']?graft["']?\s*\]/m.test(current)) {
+    return "unchanged";
+  }
+  if (definesServersInline(current)) {
     return {
       note: `It defines mcp_servers inline, so it was left alone. If graft isn't there, add it by hand: command "npx", args ["--no", "graft", "mcp"].`,
     };
@@ -170,6 +189,15 @@ function leavesProject(projectDir: string, path: string): boolean {
   return false;
 }
 
+/** What can stand in the way of one file, and never stops the others from being written. */
+const BLOCKED: Record<string, string> = {
+  EISDIR: "There is a folder with that name, so it was left alone.",
+  ENOTDIR: "There is a file where its folder would go, so it was left alone.",
+  EACCES: "This account isn't allowed to change it, so it was left alone.",
+  EPERM: "This account isn't allowed to change it, so it was left alone.",
+  EROFS: "It is on a read-only disk, so it was left alone.",
+};
+
 function readText(path: string): string | undefined {
   try {
     return readFileSync(path, "utf8");
@@ -196,7 +224,7 @@ export function setUpAgents(targetDir: string): AgentFile[] {
     [".vscode/mcp.json", (current) => withServer(current, ".vscode/mcp.json")],
     [CODEX_CONFIG, withCodexServer],
   ];
-  return edits.map(([path, edit]): AgentFile => {
+  const setUp = ([path, edit]: (typeof edits)[number]): AgentFile => {
     if (leavesProject(projectDir, path)) {
       return {
         path,
@@ -216,6 +244,16 @@ export function setUpAgents(targetDir: string): AgentFile[] {
     if ("note" in result) return { path, state: "skipped", note: result.note };
     writeFileSync(target, result.text, "utf8");
     return { path, state: "updated" };
+  };
+  return edits.map((each): AgentFile => {
+    try {
+      return setUp(each);
+    } catch (error) {
+      // SAFETY: a file system failure is a Node system error; anything else has no `code`.
+      const note = BLOCKED[(error as NodeJS.ErrnoException).code ?? ""];
+      if (!note) throw error;
+      return { path: each[0], state: "skipped", note };
+    }
   });
 }
 

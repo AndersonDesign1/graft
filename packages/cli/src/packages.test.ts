@@ -62,6 +62,14 @@ describe("missingPackages", () => {
     });
   });
 
+  it("asks for the CLI alone when only the agent setup needs it", () => {
+    manifest({ dependencies: { next: "16.0.0" } });
+    expect(missingPackages(dir, { runtime: false })).toEqual({
+      dependencies: [],
+      devDependencies: ["@usegraft/cli"],
+    });
+  });
+
   it("is undefined with no package.json to add to", () => {
     expect(missingPackages(dir, { runtime: true })).toBeUndefined();
   });
@@ -119,5 +127,7 @@ describe("adding packages", () => {
     const { fix } = error as GraftError;
     expect(fix).toContain(`npm install @usegraft/core@${VERSION}`);
     expect(fix).toContain(`npm install -D @usegraft/cli@${VERSION}`);
+    // A bare `npx graft` can be an unrelated package while ours is not installed.
+    expect(fix).toContain("npx @usegraft/cli doctor");
   });
 });

@@ -164,6 +164,13 @@ describe("MCP configs that are already there", () => {
     expect(stateOf(".codex/config.toml")?.state).toBe("unchanged");
   });
 
+  it("adds it beside a graft key that is about something else", () => {
+    const own = 'graft = "mine"\n\n[tools]\ngraft = true\n';
+    write(".codex/config.toml", own);
+    expect(stateOf(".codex/config.toml")?.state).toBe("updated");
+    expect(read(".codex/config.toml").startsWith(own)).toBe(true);
+  });
+
   it.each([
     'mcp_servers = { other = { command = "y" } }\n',
     'mcp_servers.graft.command = "y"\n',
@@ -193,6 +200,30 @@ describe("links out of the project", () => {
     expect(readFileSync(join(shared, "AGENTS.md"), "utf8")).toBe("# Everyone's\n");
     expect(existsSync(join(shared, "mcp.json"))).toBe(false);
     expect(existsSync(join(shared, "missing.json"))).toBe(false);
+  });
+});
+
+describe("something else where a file would go", () => {
+  it("skips that file and still writes the others", () => {
+    write(".cursor", "a file, not a folder\n");
+    mkdirSync(join(dir, ".mcp.json"));
+    const files = setUpAgents(dir);
+    const states = Object.fromEntries(files.map((file) => [file.path, file.state]));
+    expect(states).toMatchObject({
+      "AGENTS.md": "created",
+      ".cursor/mcp.json": "skipped",
+      ".mcp.json": "skipped",
+      ".vscode/mcp.json": "created",
+      ".codex/config.toml": "created",
+    });
+    for (const file of files)
+      if (file.state === "skipped") expect(file.note).toContain("left alone");
+  });
+});
+
+describe("the block's commands", () => {
+  it("never let npx fetch another package named graft", () => {
+    expect(AGENT_RULES).not.toMatch(/npx graft/);
   });
 });
 

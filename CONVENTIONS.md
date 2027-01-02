@@ -200,8 +200,10 @@ the canary tag. Run it locally with `pnpm check:canary-snapshot`.
 
 1. Create `packages/<name>/` with `package.json` (`@usegraft/<name>`), `tsconfig.json`, `src/index.ts`.
 2. Copy the build/test/typecheck/lint scripts from an existing package.
-3. Give it its docs pages in `scripts/package-docs.mjs`, with `"docs"` in `files` and the
-   `prepack` script every package has. `pnpm check:package-docs` says what is missing.
+3. List the docs pages about it in `scripts/package-docs.mjs`, and copy `"docs"` in `files` and
+   the `prepack` script from an existing package. If nobody will read it from `node_modules`,
+   list it in `NO_DOCS` there instead, with the reason. `pnpm check:package-docs` says what is
+   missing.
 4. `pnpm install` to register it in the workspace.
 5. **Publish it once by hand, before CI ever tries.** OIDC trusted publishing
    needs the package to already exist on npm — there is nothing to hold the

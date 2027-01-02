@@ -65,7 +65,7 @@ Preconditions: `REPO` and `O` from the skill's Launch step, a sandbox from `scri
 - **The reference matches the CLI.** After a registry change, `pnpm build`
   then `pnpm check:cli-docs`; `pnpm docs:cli` rewrites the page and the README
   table.
-- **Agent setup adds, never replaces.** In a sandbox, put a server of your own in
+- **Agent setup keeps what you wrote.** In a sandbox, put a server of your own in
   `.mcp.json` and a line in `AGENTS.md`, run `$O $G agents`, and check both are
   still there beside Graft's. A second run prints "already set up" and changes
   nothing. Start the server from the config it wrote, as an agent does, with

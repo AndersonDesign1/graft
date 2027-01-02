@@ -10,12 +10,13 @@
  *   node ../../scripts/package-docs.mjs   # from a package folder: write docs/
  *   node scripts/package-docs.mjs --check # from the root: CI checks the plan
  *
- * Where a page goes:
+ * Every page ships once:
  * - A framework's guide goes in that framework's package.
  * - Every other page goes in @usegraft/cli. Every project installs it by name,
  *   so pnpm links it where an agent can find it, and it is a dev dependency,
  *   so a production install stays as small as it was.
- * - The pages about one package also go in that package (OWN_PAGES).
+ * - Any other package gets an index of about a kilobyte, which links to the
+ *   pages about it (ABOUT). When packages merge, merge their lists.
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -28,8 +29,11 @@ const SITE = "https://graft.page";
 /** The package that carries every page but the frameworks' guides. */
 const MAIN = "cli";
 
-/** Pages that stay on the site: the changelog is longer than all the others together. */
-const SITE_ONLY = new Set(["changelog"]);
+/**
+ * Pages that stay on the site, because nobody needs them to write code: every
+ * past release, a badge, and a recorded session to read before trying Graft.
+ */
+const SITE_ONLY = new Set(["changelog", "powered-by-graft", "what-an-agent-sees"]);
 
 /** The framework guides, by package folder. These pages are not in @usegraft/cli. */
 const FRAMEWORK_PAGES = {
@@ -44,8 +48,8 @@ const FRAMEWORK_PAGES = {
   "sdk-vue": ["vue"],
 };
 
-/** The pages about one package, by package folder: a second copy of pages @usegraft/cli has. */
-const OWN_PAGES = {
+/** The pages about each other package, by package folder. Its index links to them. */
+const ABOUT = {
   assets: ["assets"],
   auth: ["auth"],
   compiler: ["the-model"],
@@ -58,7 +62,7 @@ const OWN_PAGES = {
   "mdx-safety": ["mdx-safety"],
   registry: ["owned-primitives"],
   "sdk-core": ["reading-content", "sdk-reference"],
-  studio: ["studio", "studio-hosting"],
+  studio: ["studio", "studio-hosting", "studio-api"],
 };
 
 /** Packages with no docs/: nobody reads them from node_modules. */
@@ -114,7 +118,7 @@ const inMain = (slug) => !SITE_ONLY.has(slug) && !frameworkPackageOf(slug);
 /** The slugs a package carries, or undefined when it has no docs/. */
 function slugsFor(folder, pages) {
   if (folder === MAIN) return [...pages.keys()].filter(inMain);
-  return FRAMEWORK_PAGES[folder] ?? OWN_PAGES[folder];
+  return FRAMEWORK_PAGES[folder] ?? (ABOUT[folder] ? [] : undefined);
 }
 
 /**
@@ -157,7 +161,12 @@ function indexPage(folder, manifest, here, pages) {
   if (folder !== MAIN) {
     return [
       ...head,
-      ...here.map((slug) => entry(pages.get(slug), `./${slug}.md`)),
+      ...(ABOUT[folder] ?? here).map((slug) => {
+        const page = pages.get(slug);
+        if (!page)
+          throw new Error(`packages/${folder} lists the docs page "${slug}", which is gone.`);
+        return entry(page, linkTarget(`/docs/${slug}`, folder, here));
+      }),
       "",
       `Every other page is in the Graft CLI's package: [all of the docs](../../${MAIN}/docs/index.md). Without it, they are at ${SITE}/llms.txt.`,
       "",
@@ -249,7 +258,7 @@ export function problems() {
     if (!files) {
       if (!NO_DOCS[folder]) {
         found.push(
-          `packages/${folder} ships no docs. Give it its pages in scripts/package-docs.mjs (FRAMEWORK_PAGES or OWN_PAGES), or a reason in NO_DOCS.`,
+          `packages/${folder} ships no docs. Give it its pages in scripts/package-docs.mjs (FRAMEWORK_PAGES or ABOUT), or a reason in NO_DOCS.`,
         );
       }
       continue;
