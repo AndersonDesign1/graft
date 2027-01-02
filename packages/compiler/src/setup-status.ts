@@ -80,6 +80,13 @@ export interface SetupStatusInput {
  */
 const FOR_LATER = new Set(["studio-secret"]);
 
+/**
+ * Checks for something a project can do without, such as coding agents. A
+ * warning shows how to set it up, and is never `next` or a reason to say the
+ * site is not ready to go online.
+ */
+const OPTIONAL = new Set(["agents"]);
+
 const MIN_POSTGRES = 130000;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -102,6 +109,57 @@ function hasContentFiles(dir: string): boolean {
     if (entry.isFile() && /\.mdx?$/.test(entry.name)) return true;
   }
   return false;
+}
+
+/** Whether AGENTS.md or CLAUDE.md has the block `graft agents` writes. */
+function hasAgentRules(projectDir: string): boolean {
+  return ["AGENTS.md", "CLAUDE.md"].some((name) => {
+    const path = join(projectDir, name);
+    return (
+      existsSync(path) &&
+      /<!-- BEGIN:graft-agent-rules -->[^]*<!-- END:graft-agent-rules -->/.test(
+        readFileSync(path, "utf8"),
+      )
+    );
+  });
+}
+
+/** Each agent's MCP config in a project, and what it looks like with a server named graft. */
+const MCP_CONFIGS: ReadonlyArray<readonly [path: string, server: RegExp]> = [
+  [".mcp.json", /"graft"\s*:/],
+  [".cursor/mcp.json", /"graft"\s*:/],
+  [".vscode/mcp.json", /"graft"\s*:/],
+  [".codex/config.toml", /\bmcp_servers\b[^]*\bgraft\b/],
+];
+
+/** The configs that start Graft's MCP server. One is enough: most people use one agent. */
+function mcpConfigs(projectDir: string): string[] {
+  return MCP_CONFIGS.filter(([name, server]) => {
+    try {
+      return server.test(readFileSync(join(projectDir, name), "utf8"));
+    } catch {
+      return false;
+    }
+  }).map(([name]) => name);
+}
+
+function agentsCheck(projectDir: string): SetupCheck {
+  const check = { id: "agents", title: "Coding agents" };
+  const rules = hasAgentRules(projectDir);
+  const configs = mcpConfigs(projectDir);
+  if (rules && configs.length > 0) {
+    return {
+      ...check,
+      state: "pass",
+      detail: `The MCP server is in ${configs.join(", ")}, and the installed docs are in AGENTS.md.`,
+    };
+  }
+  const detail = rules
+    ? "They know where the installed docs are, but no config in this project starts the MCP server."
+    : configs.length > 0
+      ? `The MCP server is in ${configs.join(", ")}, but AGENTS.md doesn't point at the installed docs.`
+      : "Not set up. If you use one, `graft agents` connects the MCP server and points it at the installed docs.";
+  return { ...check, state: "warn", detail, fix: "Run `graft agents`." };
 }
 
 export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus> {
@@ -342,6 +400,9 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
     }
   }
 
+  // ---- coding agents --------------------------------------------------------
+  add(agentsCheck(input.projectDir));
+
   return {
     ready: !checks.some((check) => check.state === "fail"),
     checks,
@@ -351,12 +412,20 @@ export async function setupStatus(input: SetupStatusInput): Promise<SetupStatus>
 
 /**
  * The one thing to do now: the first failure's fix, else the first warning's.
- * A check about putting the site online is not the next thing to do here.
+ * A check about putting the site online, or about something optional, is not
+ * the next thing to do here.
  */
 export function nextStep(checks: readonly SetupCheck[]): string | null {
   const failing = checks.find((check) => check.state === "fail");
-  const warning = checks.find((check) => check.state === "warn" && !FOR_LATER.has(check.id));
+  const warning = checks.find(
+    (check) => check.state === "warn" && !FOR_LATER.has(check.id) && !OPTIONAL.has(check.id),
+  );
   return failing?.fix ?? warning?.fix ?? null;
+}
+
+/** Whether a warning is about putting the site online, which is when it starts to matter. */
+export function warnsForLater(status: SetupStatus): boolean {
+  return status.checks.some((check) => check.state === "warn" && !OPTIONAL.has(check.id));
 }
 
 /** The checklist as lines for a terminal. */
@@ -366,7 +435,7 @@ export function formatSetupStatus(status: SetupStatus): string {
     (check) => `${mark[check.state]} ${check.title}: ${check.detail}`,
   );
   lines.push("");
-  const later = status.checks.some((check) => check.state === "warn");
+  const later = warnsForLater(status);
   lines.push(
     status.next
       ? `Next: ${status.next}`

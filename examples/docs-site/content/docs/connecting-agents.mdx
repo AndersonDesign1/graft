@@ -18,34 +18,40 @@ same tools:
 
 ## Connect an agent on your machine
 
-<Steps>
+A new site is set up for agents already: `npm create graft` and `graft init`
+both do it. In a project that had Graft before,
+[upgrade its packages](/docs/upgrading#upgrade-your-packages), then run one
+command:
 
-<Step title="Register Graft with your agent">
-
-Most clients read an `mcpServers` map. Add Graft to it:
-
-<CodeBlock title=".mcp.json (Claude Code) or .cursor/mcp.json (Cursor)">
-
-```json
-{
-  "mcpServers": {
-    "graft": {
-      "command": "npx",
-      "args": ["graft", "mcp"]
-    }
-  }
-}
+```sh
+npx @usegraft/cli@latest agents
 ```
 
-</CodeBlock>
+What you wrote in these files stays, and so does a `graft` server you set up
+yourself. Only the block between Graft's own markers in `AGENTS.md` is ever
+rewritten, when a newer version has a newer one. Run it twice and the second run
+changes nothing. It leaves these in your project's folder:
 
-Put the file in your project's root folder. Graft looks for `graft.config.ts`
-and `.env` starting from the folder it runs in, so the client must start it in
-your project.
+| File | What it does |
+| --- | --- |
+| `.mcp.json` | Starts the MCP server in Claude Code |
+| `.cursor/mcp.json` | Starts it in Cursor |
+| `.vscode/mcp.json` | Starts it in VS Code |
+| `.codex/config.toml` | Starts it in Codex, once you trust the project |
+| `AGENTS.md` | Tells any agent where the installed docs are, and how to check its work |
+| `CLAUDE.md` | Imports `AGENTS.md` for Claude Code. If you have one that doesn't import it, the same block goes there |
 
-The project needs the CLI installed (`npm i -D @usegraft/cli`; Getting started
-does this). Without it, `npx graft` fetches an unrelated npm package named
-`graft` and the agent fails to connect.
+It also adds `@usegraft/cli` as a dev dependency if it is missing. A file it
+can't add to safely, such as JSON with comments, is left alone, and the command
+prints what to add by hand.
+
+<Steps>
+
+<Step title="Open your project's folder in your agent">
+
+Graft looks for `graft.config.ts` and `.env` starting from the folder it runs
+in, so open the folder that holds them. Your agent asks before it starts a
+server from a project file. Allow `graft`.
 
 </Step>
 
@@ -64,8 +70,81 @@ content, and `explain_error` turns any failure into a next step.
 
 </Steps>
 
+### Set it up by hand
+
+Most other clients read an `mcpServers` map, as Claude Code and Cursor do. Add
+Graft to it:
+
+<CodeBlock title="Your client's MCP config">
+
+```json
+{
+  "mcpServers": {
+    "graft": {
+      "command": "npx",
+      "args": ["--no", "graft", "mcp"]
+    }
+  }
+}
+```
+
+</CodeBlock>
+
+VS Code calls the map `servers`:
+
+<CodeBlock title=".vscode/mcp.json">
+
+```json
+{
+  "servers": {
+    "graft": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--no", "graft", "mcp"]
+    }
+  }
+}
+```
+
+</CodeBlock>
+
+Codex reads TOML:
+
+<CodeBlock title=".codex/config.toml">
+
+```toml
+[mcp_servers.graft]
+command = "npx"
+args = ["--no", "graft", "mcp"]
+```
+
+</CodeBlock>
+
+`--no` tells `npx` to run the CLI installed in your project, or stop. Without
+it, a project that has not been installed yet fetches an unrelated npm package
+named `graft`. If the agent can't connect, run `npm install` first. Yarn
+Plug'n'Play has no `node_modules` folder for `npx` or the docs, so set
+`nodeLinker: node-modules` in `.yarnrc.yml` there and run `yarn install` again.
+
+### Docs that match your version
+
+The docs come with the packages, so an agent reads the pages for the version in
+your project, offline:
+
+- `node_modules/@usegraft/cli/docs/index.md` lists every page. Most of them are
+  beside it.
+- Your framework's guide is in that framework's package, such as
+  `node_modules/@usegraft/sdk-next/docs/next.md`.
+- Most other Graft packages have a short `docs/index.md` that links to the pages
+  about them.
+
+The block in `AGENTS.md` sends agents there first. Upgrading the packages
+upgrades the docs with them, so the block never needs to change for that.
+
+### Extra options
+
 To work on a [preview branch](/docs/branching-previews), add `--branch` to the
-arguments: `["graft", "mcp", "--branch", "preview"]`.
+arguments: `["--no", "graft", "mcp", "--branch", "preview"]`.
 
 If you wrap `graft mcp` in a script, never print anything from the script.
 The client reads standard output as the protocol, and stray text breaks it.

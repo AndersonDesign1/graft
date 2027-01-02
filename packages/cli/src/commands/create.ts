@@ -33,6 +33,7 @@ import {
   templateFor,
   type TemplateName,
 } from "../create/templates";
+import { callingPackageManager } from "../packages";
 import { VERSION } from "../version";
 
 export type EditMode = "online" | "code";
@@ -104,13 +105,6 @@ function isPostgresUrl(value: string): boolean {
   return /^postgres(ql)?:\/\//.test(value);
 }
 
-/** The package manager that ran us (`npm create`, `pnpm create`, …), else npm. */
-function packageManager(): string {
-  const agent = process.env.npm_config_user_agent ?? "";
-  for (const pm of ["pnpm", "yarn", "bun"]) if (agent.startsWith(pm)) return pm;
-  return "npm";
-}
-
 function defaultInstall(dir: string, pm: string): void {
   const result = spawnSync(pm, ["install"], {
     cwd: dir,
@@ -121,7 +115,7 @@ function defaultInstall(dir: string, pm: string): void {
     throw new GraftError({
       code: "COMMIT_FAILED",
       message: `${pm} install failed in ${dir}.`,
-      fix: `Run \`${pm} install\` in that folder to see why, then \`npx graft doctor\` for the rest of the setup.`,
+      fix: `Run \`${pm} install\` in that folder to see why, then \`npx @usegraft/cli doctor\` for the rest of the setup.`,
     });
   }
 }
@@ -311,7 +305,7 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
   }
 
   // ---- install, then the steps that load the project's own schema ---------
-  const pm = packageManager();
+  const pm = callingPackageManager();
   const next: string[] = [];
   const install = options.install ?? true;
   if (install) {

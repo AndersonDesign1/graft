@@ -22,7 +22,8 @@
     "directory": "packages/contracts"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -38,6 +39,7 @@
     "access": "public"
   },
   "scripts": {
+    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
     "build": "tsup src/index.ts --format esm --dts --clean",
     "dev": "tsup src/index.ts --format esm --watch",
     "typecheck": "tsc --noEmit",

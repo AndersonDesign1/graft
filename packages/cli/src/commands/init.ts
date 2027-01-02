@@ -1,6 +1,8 @@
 /**
  * graft init — scaffold a Graft project: schema as owned code, content as files,
- * and an llms.txt so the next agent that opens the directory knows the loop.
+ * an llms.txt so the next agent that opens the directory knows the loop, and
+ * the MCP config and AGENTS.md block agents.ts writes. The handler then adds the
+ * packages the project is missing (packages.ts).
  *
  * The default is the **static index**: `graft compile` writes a SQLite artifact
  * and the project runs with no database and no environment variables at all.
@@ -11,6 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { GraftError } from "@usegraft/contracts";
+import { setUpAgents, type AgentFile } from "../agents";
 import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
 import { CONFIG_FILENAMES } from "../config";
 
@@ -123,6 +126,8 @@ export interface InitResult {
    * `package.json` (`graft compile` before the build), static index only.
    */
   updated: string[];
+  /** The agent files, and what happened to each. Empty with --no-agents. */
+  agents: AgentFile[];
 }
 
 /** Whether a .gitignore already ignores the index directory. */
@@ -173,7 +178,12 @@ function compileBeforeBuild(path: string): boolean {
   return true;
 }
 
-export function initCommand(options: { targetDir: string; driver?: InitDriver }): InitResult {
+export function initCommand(options: {
+  targetDir: string;
+  driver?: InitDriver;
+  /** False leaves AGENTS.md, CLAUDE.md and the MCP configs out (--no-agents). */
+  agents?: boolean;
+}): InitResult {
   const projectDir = resolve(options.targetDir);
   const driver = options.driver ?? "static";
 
@@ -182,7 +192,7 @@ export function initCommand(options: { targetDir: string; driver?: InitDriver })
       throw new GraftError({
         code: "ALREADY_INITIALIZED",
         message: `${name} already exists in ${projectDir}.`,
-        fix: "This is already a Graft project. Evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory.",
+        fix: "This is already a Graft project. Evolve it by editing the existing graft.config.ts, or run `graft init <dir>` against an empty directory. To set up the MCP server and AGENTS.md, run `npx @usegraft/cli agents` in that folder.",
       });
     }
   }
@@ -211,5 +221,7 @@ export function initCommand(options: { targetDir: string; driver?: InitDriver })
     if (existsSync(pkgPath) && compileBeforeBuild(pkgPath)) updated.push("package.json");
   }
 
-  return { projectDir, driver, created, updated };
+  const agents = options.agents === false ? [] : setUpAgents(projectDir);
+
+  return { projectDir, driver, created, updated, agents };
 }

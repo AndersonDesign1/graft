@@ -15,22 +15,24 @@ operations you use from the command line, as **tools**.
 
 Agents reach those tools through the **Model Context Protocol (MCP)**, the
 open standard that Claude Code, Cursor, and most other agents use to call
-tools. You run one command, register it with your agent, and the agent can
-start working.
+tools. Setup connects your agent for you, and it can start working.
 
 ## Connect an agent in one step
 
-For an agent running on your machine, such as Claude Code or Cursor, serve the
-project over MCP:
+A new site is connected from the start. In a project that had Graft before,
+[upgrade its packages](/docs/upgrading#upgrade-your-packages), then run this
+once:
 
 ```sh
-graft mcp
+npx @usegraft/cli@latest agents
 ```
 
-Then register it with your agent, usually in an `.mcp.json` file. For an agent
-running elsewhere, Graft also serves MCP over HTTP at `POST /api/mcp`.
-[Connecting agents](/docs/connecting-agents) covers both, with the exact
-configuration for each client.
+It adds the MCP server to the config Claude Code, Cursor, VS Code and Codex
+read, and points `AGENTS.md` at the docs installed with your packages. Restart
+your agent after it, and allow the `graft` server if it asks. From then on the
+agent starts the server by itself. For an agent running elsewhere, Graft also
+serves MCP over HTTP at `POST /api/mcp`.
+[Connecting agents](/docs/connecting-agents) covers both.
 
 ## What an agent can do
 

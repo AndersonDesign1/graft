@@ -12,6 +12,7 @@
 import type { Flags } from "./args";
 import type { ApiOptions } from "./commands/api";
 import type { SyncCommandOptions } from "./commands/sync";
+import type { MissingPackages } from "./packages";
 import type { ToolTarget } from "./tool-runner";
 import type { ToolClient } from "@usegraft/mcp";
 import { UsageError } from "./args";
@@ -38,6 +39,30 @@ export interface CommandOutcome {
 }
 
 export type Handler = (ctx: CommandContext) => Promise<CommandOutcome | void>;
+
+/**
+ * Add the packages a project is missing, or say how to: with --no-install, or
+ * with no package.json to add them to, where `byHand` names them. Returns what
+ * was added and what is left.
+ */
+async function addMissing(
+  ctx: CommandContext,
+  projectDir: string,
+  missing: MissingPackages | undefined,
+  byHand: string,
+): Promise<{ added: string[]; toRun: string[] }> {
+  if (!missing) return { added: [], toRun: [`Run \`npm init -y\`, then add ${byHand}`] };
+  const names = [...missing.dependencies, ...missing.devDependencies];
+  if (names.length === 0) return { added: [], toRun: [] };
+  const { addCommands, addPackages } = await import("./packages");
+  if (ctx.flags.bool("no-install")) {
+    const commands = addCommands(projectDir, missing);
+    return { added: [], toRun: commands.map((command) => `Run \`${command.join(" ")}\``) };
+  }
+  console.log(`Installing ${names.join(", ")}…`);
+  addPackages(projectDir, missing);
+  return { added: names, toRun: [] };
+}
 
 const branchOf = (ctx: CommandContext): string | undefined => ctx.flags.string("branch");
 
@@ -111,21 +136,28 @@ const handlers = {
         "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
         "  2. Run `graft compile`, then read content with your framework's Graft SDK",
         "  3. Once your pages read from Graft, delete .v0-cms/ and v0-cms.config.ts",
+        "  4. If you use a coding agent, run `graft agents` to connect it",
       ].join("\n"),
     );
     return { data: result, exitCode };
   },
 
   async init(ctx) {
-    const { initCommand } = await import("./commands/init");
+    const [{ initCommand }, { agentLines }] = await Promise.all([
+      import("./commands/init"),
+      import("./agents"),
+    ]);
     const { flags } = ctx;
     const driver = flags.bool("postgres")
       ? "postgres"
       : flags.bool("static")
         ? "static"
         : undefined;
-    const result = initCommand({ targetDir: ctx.args[0] ?? ctx.cwd, driver });
-    if (ctx.json) return { data: result };
+    const result = initCommand({
+      targetDir: ctx.args[0] ?? ctx.cwd,
+      driver,
+      agents: !flags.bool("no-agents"),
+    });
     const look = lookFor(process.stdout);
     console.log(
       `Initialized a Graft project in ${look.path(result.projectDir)} (${result.driver} index, ${result.created.length} file(s)):`,
@@ -136,28 +168,84 @@ const handlers = {
     if (result.updated.includes("package.json")) {
       say("  updated package.json (build runs `graft compile` first)");
     }
-    say(
-      result.driver === "static"
-        ? [
-            "",
-            "Next steps — no database, no environment variables:",
-            "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
-            "  2. Run `graft compile` once, or keep `graft dev` running while you edit",
-            "",
-            "The index compiles to .graft/index.db (git-ignored — it is derived from your",
-            "files). Run `graft compile` before your app builds so it ships with the deploy.",
-            "Need operational data, typed functions, or DB branching? Switch `index` to",
-            '"postgres" in graft.config.ts and set DATABASE_URL.',
-          ].join("\n")
-        : [
-            "",
-            "Next steps:",
-            "  1. Install the runtime: add @usegraft/core (plus @usegraft/cli as a dev dep)",
-            "  2. Put DATABASE_URL=postgres://… in .env",
-            "  3. Run `graft compile` once, or keep `graft dev` running while you edit",
-          ].join("\n"),
+    for (const line of agentLines(result.agents, look)) console.log(line);
+
+    const { installedCliProblem, missingPackages } = await import("./packages");
+    const packages = await addMissing(
+      ctx,
+      result.projectDir,
+      missingPackages(result.projectDir, { runtime: true }),
+      "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
     );
-    return { data: result };
+    if (!flags.bool("no-agents")) {
+      const toInstall = packages.toRun.length > 0;
+      const problem = installedCliProblem(result.projectDir, { toInstall });
+      if (problem) say(`${look.warn} ${problem}`);
+    }
+    const steps = [
+      ...packages.toRun,
+      ...(result.driver === "static" ? [] : ["Put DATABASE_URL=postgres://… in .env"]),
+      "Run `npx graft compile` once, or keep `npx graft dev` running while you edit",
+    ];
+    console.log("");
+    console.log(
+      result.driver === "static"
+        ? "Next steps — no database, no environment variables:"
+        : "Next steps:",
+    );
+    for (const [i, step] of steps.entries()) say(`  ${i + 1}. ${step}`);
+    if (result.driver === "static") {
+      say(
+        [
+          "",
+          "The index compiles to .graft/index.db (git-ignored — it is derived from your",
+          "files). Run `graft compile` before your app builds so it ships with the deploy.",
+          "Need operational data, typed functions, or DB branching? Switch `index` to",
+          '"postgres" in graft.config.ts and set DATABASE_URL.',
+        ].join("\n"),
+      );
+    }
+    return { data: { ...result, packages: packages.added } };
+  },
+
+  async agents(ctx) {
+    const [{ agentsCommand }, { agentLines }] = await Promise.all([
+      import("./commands/agents"),
+      import("./agents"),
+    ]);
+    const result = agentsCommand({ cwd: ctx.cwd });
+    const look = lookFor(process.stdout);
+    const lines = agentLines(result.files, look);
+    const where = look.path(result.projectDir);
+    console.log(
+      lines.length > 0
+        ? `Set up coding agents in ${where}:`
+        : `Coding agents are already set up in ${where}.`,
+    );
+    for (const line of lines) console.log(line);
+    const packages = await addMissing(
+      ctx,
+      result.projectDir,
+      result.missing,
+      "@usegraft/cli as a dev dependency",
+    );
+    for (const step of packages.toRun) say(step);
+    const { installedCli, installedCliProblem } = await import("./packages");
+    const problem = installedCliProblem(result.projectDir, {
+      toInstall: packages.toRun.length > 0,
+    });
+    if (problem) say(`${look.warn} ${problem}`);
+    if (lines.length > 0 || packages.added.length > 0) {
+      console.log("Restart your agent in that folder, and allow the graft MCP server if it asks.");
+    }
+    return {
+      data: {
+        projectDir: result.projectDir,
+        files: result.files,
+        packages: packages.added,
+        cli: installedCli(result.projectDir),
+      },
+    };
   },
 
   async doctor(ctx) {

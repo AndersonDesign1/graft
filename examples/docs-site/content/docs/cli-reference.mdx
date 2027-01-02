@@ -3,7 +3,7 @@
 # Source: packages/cli/src/registry.ts and topics.ts, read through `graft commands --json`
 # Regenerate: pnpm docs:cli
 title: CLI reference
-description: "Every graft command, its arguments and flags, grouped by task. 57 commands."
+description: "Every graft command, its arguments and flags, grouped by task. 58 commands."
 section: Reference
 order: 0
 ---
@@ -46,16 +46,33 @@ graft create my-site --template docs --edit code --database none --yes
 
 ### `graft init`
 
-Scaffold a Graft project in dir (default: here). The static engine is the default: no database and no environment variables.
+Add Graft to the project in dir (default: here). It writes the schema and a sample page, installs the Graft packages that package.json doesn't list yet, and sets up coding agents as `graft agents` does. With no package.json, it prints how to add the packages. The static engine is the default: no database and no environment variables.
 
 ```text
-graft init [dir] [--static] [--postgres] [--json]
+graft init [dir] [--static] [--postgres] [--no-install] [--no-agents] [--json]
 ```
 
 | Flag | What it does |
 | --- | --- |
 | `--static` | Static engine: no database, no env (the default). |
 | `--postgres` | Postgres engine: operational data, typed functions, database branching. |
+| `--no-install` | Write the files and print the install commands instead of running them. |
+| `--no-agents` | Leave out AGENTS.md, CLAUDE.md and the MCP configs. |
+| `--json` | Print one JSON object on stdout; messages go to stderr. |
+
+Needs no database. Prints its answer as JSON with `--json`.
+
+### `graft agents`
+
+Set up this project for coding agents, as a new site already is: the CLI as a dev dependency, its MCP server for Claude Code, Cursor, VS Code and Codex, and a block in AGENTS.md that points at the docs installed with the packages. What you wrote in those files stays. Run it again after an upgrade to bring the block up to date.
+
+```text
+graft agents [--no-install] [--json]
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--no-install` | Write the files and print the install commands instead of running them. |
 | `--json` | Print one JSON object on stdout; messages go to stderr. |
 
 Needs no database. Prints its answer as JSON with `--json`.
@@ -1089,4 +1106,4 @@ Graft reads `.env` from the current folder or any folder above it.
 - **Always need `DATABASE_URL`:** `graft compilations`, `graft drafts`, `graft drafts publish`, `graft drafts discard`, `graft serve`, `graft content import`, `graft pull`, `graft push`, `graft mirror`, `graft db migrate`, `graft migrate`, `graft harden`, `graft approvals`, `graft approve`, `graft deny`, `graft branch`, `graft branch create`, `graft branch drop`, `graft merge`.
 - **Need it on the Postgres engine only:** `graft compile`, `graft dev`, `graft content`, `graft content list`, `graft content get`, `graft content search`, `graft content write`, `graft content set`, `graft content delete`, `graft schema`, `graft fn`, `graft fn describe`, `graft fn run`, `graft mcp tools`, `graft mcp call`, `graft mcp`.
 - **Use it when it is set:** `graft doctor`, `graft studio`.
-- **Never need it:** `graft create`, `graft init`, `graft import v0-cms`, `graft add`, `graft check`, `graft asset put`, `graft explain`, `graft studio invite`, `graft studio setup-code`, `graft db claim`, `graft ci changes`, `graft ci skip-build`, `graft ci init`, `graft login`, `graft logout`, `graft auth status`, `graft auth token`, `graft api`, `graft help`, `graft commands`.
+- **Never need it:** `graft create`, `graft init`, `graft agents`, `graft import v0-cms`, `graft add`, `graft check`, `graft asset put`, `graft explain`, `graft studio invite`, `graft studio setup-code`, `graft db claim`, `graft ci changes`, `graft ci skip-build`, `graft ci init`, `graft login`, `graft logout`, `graft auth status`, `graft auth token`, `graft api`, `graft help`, `graft commands`.

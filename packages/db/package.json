@@ -24,6 +24,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "drizzle"
   ],
   "type": "module",
@@ -44,6 +45,7 @@
     "access": "public"
   },
   "scripts": {
+    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
     "build": "tsup src/index.ts src/static-entry.ts --format esm --dts --clean",
     "dev": "tsup src/index.ts src/static-entry.ts --format esm --watch",
     "typecheck": "tsc --noEmit",

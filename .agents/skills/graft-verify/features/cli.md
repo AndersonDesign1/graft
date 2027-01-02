@@ -6,7 +6,11 @@ a fix when a file is wrong.
 ## Sub-features
 
 - `cli.init`: `graft init [dir]` writes `graft.config.ts`, `graft/index.ts`,
-  `content/pages/home.mdx`, `llms.txt`, `.gitignore`.
+  `content/pages/home.mdx`, `llms.txt`, `.gitignore` and the agent files, then
+  installs the Graft packages `package.json` is missing (none without one).
+- `cli.agents`: `graft agents` writes the agent files (`AGENTS.md`, `CLAUDE.md`,
+  `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`) into
+  a project that already has Graft, adding to the ones it has.
 - `cli.compile`: `graft compile` validates every file and writes the index.
 - `cli.compile-error`: a bad frontmatter field stops the compile with
   `SCHEMA_VALIDATION_FAILED` and a `fix` line.
@@ -61,6 +65,14 @@ Preconditions: `REPO` and `O` from the skill's Launch step, a sandbox from `scri
 - **The reference matches the CLI.** After a registry change, `pnpm build`
   then `pnpm check:cli-docs`; `pnpm docs:cli` rewrites the page and the README
   table.
+- **Agent setup keeps what you wrote.** In a sandbox, put a server of your own in
+  `.mcp.json` and a line in `AGENTS.md`, run `$O $G agents`, and check both are
+  still there beside Graft's. A second run prints "already set up" and changes
+  nothing. Start the server from the config it wrote, as an agent does, with
+  `command` and `args` from `.mcp.json`.
+- **Packages carry their docs.** `pnpm check:package-docs` checks the plan. For
+  one package, `cd packages/sdk-next && pnpm pack` and list the tarball:
+  `docs/index.md` names the version in its `package.json`.
 - **Content list** (either sandbox): `$O $G content` prints
   `pages/home  (Hello, Graft)  pages/home.mdx`.
 - **Content round trip.** `$O $G content get pages/home > home.mdx`, edit the

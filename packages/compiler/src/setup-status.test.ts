@@ -4,7 +4,7 @@
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { readJournal, type Database } from "@usegraft/db";
 import { describe, expect, it } from "vitest";
 import {
@@ -148,6 +148,7 @@ describe("setupStatus, static index", () => {
       ["database", "pass"],
       ["content", "warn"],
       ["index", "fail"],
+      ["agents", "warn"],
     ]);
     expect(status).toMatchObject({ ready: false, next: "Run `graft compile`." });
   });
@@ -159,7 +160,58 @@ describe("setupStatus, static index", () => {
       ["database", "pass"],
       ["content", "pass"],
       ["index", "pass"],
+      ["agents", "warn"],
     ]);
+  });
+});
+
+describe("setupStatus, coding agents", () => {
+  it("says how to set them up without making it the next step", async () => {
+    const status = await run(project({ content: true, index: true }));
+    expect(status.checks.find((c) => c.id === "agents")).toMatchObject({
+      state: "warn",
+      fix: "Run `graft agents`.",
+    });
+    expect(status.next).toBeNull();
+    // The line about going online is for other warnings.
+    expect(formatSetupStatus(status)).toContain("Everything is set up.");
+  });
+
+  const BLOCK =
+    "<!-- BEGIN:graft-agent-rules -->\nRead the docs.\n<!-- END:graft-agent-rules -->\n";
+  const SERVER = '{ "mcpServers": { "graft": { "command": "npx" } } }';
+  const agents = async (files: Record<string, string>) => {
+    const dir = project({ content: true, index: true });
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), text);
+    }
+    return (await run(dir)).checks.find((check) => check.id === "agents");
+  };
+
+  it("passes with the block in either file and the server in any one config", async () => {
+    const setups: Array<Record<string, string>> = [
+      { "AGENTS.md": `# Mine\n\n${BLOCK}`, ".mcp.json": SERVER },
+      { "CLAUDE.md": BLOCK, ".cursor/mcp.json": SERVER },
+      { "AGENTS.md": BLOCK, ".vscode/mcp.json": '{\n  // ours\n  "servers": { "graft": {} }\n}' },
+      { "AGENTS.md": BLOCK, ".codex/config.toml": '[mcp_servers.graft]\ncommand = "npx"\n' },
+    ];
+    for (const files of setups) {
+      expect(await agents(files), Object.keys(files).join()).toMatchObject({ state: "pass" });
+    }
+  });
+
+  it("warns while half of it is missing, and says which half", async () => {
+    expect(await agents({ "AGENTS.md": BLOCK, ".mcp.json": '{"mcpServers":{}}' })).toMatchObject({
+      state: "warn",
+      detail: expect.stringContaining("no config in this project starts the MCP server"),
+    });
+    for (const half of ["", "<!-- BEGIN:graft-agent-rules -->\n"]) {
+      expect(await agents({ "AGENTS.md": half, ".mcp.json": SERVER })).toMatchObject({
+        state: "warn",
+        detail: expect.stringContaining("doesn't point at the installed docs"),
+      });
+    }
   });
 });
 
@@ -216,6 +268,7 @@ describe("setupStatus, Postgres index", () => {
       ["database", "fail"],
       ["content", "pass"],
       ["studio-secret", "warn"],
+      ["agents", "warn"],
     ]);
     expect(status.next).toContain("DATABASE_URL");
   });
@@ -231,9 +284,12 @@ describe("setupStatus, Postgres index", () => {
       ["content", "pass"],
       ["index", "pass"],
       ["studio", "pass"],
+      ["agents", "warn"],
     ]);
     expect(status.checks[0]?.detail).toBe("Connected to Postgres 16.");
-    expect(status.checks.at(-1)?.detail).toBe("2 people have a Studio account.");
+    expect(status.checks.find((c) => c.id === "studio")?.detail).toBe(
+      "2 people have a Studio account.",
+    );
   });
 
   it("makes the owner account the next step once the secret is set", async () => {

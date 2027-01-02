@@ -141,6 +141,25 @@ describe("initCommand", () => {
     }
   });
 
+  it("sets up coding agents, unless told not to", () => {
+    const dir = mkdtempSync(join(tmpdir(), "graft-init-"));
+    const without = mkdtempSync(join(tmpdir(), "graft-init-"));
+    try {
+      writeFileSync(join(dir, "AGENTS.md"), "# My app\n", "utf8");
+      const states = initCommand({ targetDir: dir }).agents.map(({ path, state }) => [path, state]);
+      expect(states).toContainEqual(["AGENTS.md", "updated"]);
+      expect(states).toContainEqual([".mcp.json", "created"]);
+      expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toMatch(/^# My app\n/);
+
+      expect(initCommand({ targetDir: without, agents: false }).agents).toEqual([]);
+      expect(existsSync(join(without, "AGENTS.md"))).toBe(false);
+      expect(existsSync(join(without, ".mcp.json"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(without, { recursive: true, force: true });
+    }
+  });
+
   it("refuses to run twice", () => {
     const dir = mkdtempSync(join(tmpdir(), "graft-init-"));
     try {
