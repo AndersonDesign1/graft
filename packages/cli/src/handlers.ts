@@ -177,10 +177,11 @@ const handlers = {
       missingPackages(result.projectDir, { runtime: true }),
       "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
     );
-    const problem = installedCliProblem(result.projectDir, {
-      toInstall: packages.toRun.length > 0,
-    });
-    if (problem) say(`${look.warn} ${problem}`);
+    if (!flags.bool("no-agents")) {
+      const toInstall = packages.toRun.length > 0;
+      const problem = installedCliProblem(result.projectDir, { toInstall });
+      if (problem) say(`${look.warn} ${problem}`);
+    }
     const steps = [
       ...packages.toRun,
       ...(result.driver === "static" ? [] : ["Put DATABASE_URL=postgres://… in .env"]),
