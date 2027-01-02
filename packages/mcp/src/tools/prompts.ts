@@ -20,17 +20,17 @@
  */
 import { z } from "zod";
 import { completable } from "@modelcontextprotocol/sdk/server/completable.js";
-import { readCollectionDocs } from "@usegraft/compiler";
+import { readCollectionDocs } from "@usegraft/compiler/static";
 import { ERROR_KNOWLEDGE, explainCode } from "../explain";
 import { documentUri } from "./resource-uri";
-import type { RegisterTools } from "./deps";
+import type { RegisterSurface } from "./deps";
 
 /** One user message; every prompt here is a single instruction block. */
 const say = (text: string) => ({
   messages: [{ role: "user" as const, content: { type: "text" as const, text } }],
 });
 
-export const registerContentPrompts: RegisterTools = (server, deps) => {
+export const registerContentPrompts: RegisterSurface = (server, deps) => {
   const { branchId, collections, contentDir } = deps;
 
   const fileCollections = (): string[] =>

@@ -4,7 +4,7 @@
  * someone set up a site calls it to know what to do, and what to say.
  * Registered on a server that has the project folder (local stdio).
  */
-import { setupStatus } from "@usegraft/compiler";
+import { setupStatus } from "@usegraft/compiler/static";
 import { z } from "zod";
 import { READS } from "./annotations";
 import type { RegisterTools } from "./deps";

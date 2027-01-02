@@ -10,6 +10,7 @@
 import { dirname } from "node:path";
 import { type AddPlan, applyPlan, planAdd } from "@usegraft/registry";
 import { findConfig } from "../config";
+import { say } from "../output";
 
 export interface AddCommandOptions {
   cwd: string;
@@ -46,17 +47,17 @@ export async function addCommand(options: AddCommandOptions): Promise<AddResult>
     dryRun: Boolean(options.dryRun),
   };
 
-  console.log(
+  say(
     `${options.dryRun ? "Would add" : "Adding"} ${plan.items.map((i) => `${i.name} (${i.type})`).join(", ")}:`,
   );
-  for (const file of summary.files) console.log(`  ${file.state.padEnd(9)} ${file.path}`);
-  console.log(`  regenerate ${plan.barrel.relPath}`);
-  console.log(`  regenerate ${plan.collectionsBarrel.relPath}`);
-  if (plan.mdxMap) console.log(`  regenerate ${plan.mdxMap.relPath}`);
+  for (const file of summary.files) say(`  ${file.state.padEnd(9)} ${file.path}`);
+  say(`  regenerate ${plan.barrel.relPath}`);
+  say(`  regenerate ${plan.collectionsBarrel.relPath}`);
+  if (plan.mdxMap) say(`  regenerate ${plan.mdxMap.relPath}`);
 
   if (options.dryRun) {
     if (plan.conflicts.length > 0) {
-      console.log(
+      say(
         `\n${plan.conflicts.length} existing file(s) differ — re-run without --dry-run and with --overwrite to replace: ${plan.conflicts.join(", ")}`,
       );
     }
@@ -70,11 +71,11 @@ export async function addCommand(options: AddCommandOptions): Promise<AddResult>
   const regen = [plan.barrel.relPath, plan.collectionsBarrel.relPath, result.mdxMapPath]
     .filter(Boolean)
     .join(" + ");
-  console.log(
+  say(
     `\nAdded ${plan.items.map((i) => i.name).join(", ")} (${parts.join(", ")}); ${regen} regenerated.`,
   );
   printFollowups(plan);
-  console.log(
+  say(
     "It's live on your next `graft compile` — no graft.config.ts edit needed (the graft/ barrel wires modules; the MDX map wires blocks).",
   );
   return { ...summary, written: result.written };
@@ -83,7 +84,7 @@ export async function addCommand(options: AddCommandOptions): Promise<AddResult>
 function printFollowups(plan: AddPlan): void {
   const deps = Object.entries(plan.npmDependencies);
   if (deps.length > 0) {
-    console.log("\nEnsure these packages are installed:");
-    for (const [pkg, spec] of deps) console.log(`  ${pkg}@${spec}`);
+    say("\nEnsure these packages are installed:");
+    for (const [pkg, spec] of deps) say(`  ${pkg}@${spec}`);
   }
 }

@@ -6,12 +6,13 @@ import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { userInfo } from "node:os";
 import { secretsMatch } from "@usegraft/auth";
-import { revalidateWebhookFromEnv } from "@usegraft/compiler";
+import { revalidateWebhookFromEnv } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { parseSiteOrigin } from "../site";
 import { databaseStoreFor } from "../content-source";
 import { assertNoStaticBranch } from "./compile";
+import { announceService } from "./service";
 import { byLocality } from "../runtime";
 import { allowedHostsFor, createNodeListener } from "./serve";
 
@@ -128,14 +129,18 @@ export async function studioCommand(options: StudioCommandOptions): Promise<void
   const studio = await startStudio(options);
   const branchName = options.branchId ?? "main";
   try {
-    console.log(
-      [
-        `graft studio — branch "${branchName}" (opt-in)`,
-        `  ui         GET  ${studio.origin}/`,
-        `  openapi    GET  ${studio.origin}/api/studio/v1/openapi.json`,
-        studio.note ?? `  Edit content, approve/deny — same ops as MCP/CLI.`,
-      ].join("\n"),
-    );
+    announceService({
+      command: "graft studio",
+      branch: branchName,
+      aside: "(opt-in)",
+      addresses: [
+        { name: "ui", method: "GET", url: `${studio.origin}/` },
+        { name: "openapi", method: "GET", url: `${studio.origin}/api/studio/v1/openapi.json` },
+      ],
+      notes: [
+        studio.note?.trim() ?? "Edit content, approve or deny: the same as over MCP and the CLI.",
+      ],
+    });
     const { hostname, port } = new URL(studio.origin);
     if (hostname === "127.0.0.1") openBrowser(studioPreviewUrl(Number(port), branchName));
     await new Promise<void>((resolve) => {

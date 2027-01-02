@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mdxScanVersion } from "@usegraft/mdx-safety";
+import { mdxScanVersion, readScanVersion } from "@usegraft/mdx-safety";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
 import { mdxCacheFile, openMdxCache } from "./mdx-cache";
@@ -34,16 +34,16 @@ afterEach(() => {
 
 describe("openMdxCache", () => {
   it("keeps results between runs, for the bodies the last run used", async () => {
-    const first = await openMdxCache("/site/content", env);
+    const first = openMdxCache("/site/content", env);
     first?.set("Kept.", []);
     first?.set("Dropped.", []);
     first?.save();
 
-    const second = await openMdxCache("/site/content", env);
+    const second = openMdxCache("/site/content", env);
     expect(second?.get("Kept.")).toEqual([]);
     second?.save();
 
-    const third = await openMdxCache("/site/content", env);
+    const third = openMdxCache("/site/content", env);
     expect(third?.get("Kept.")).toEqual([]);
     expect(third?.get("Dropped.")).toBeUndefined();
   });
@@ -55,28 +55,56 @@ describe("openMdxCache", () => {
   });
 
   it("drops every entry when the scanner or a parser changes version", async () => {
-    const cache = await openMdxCache("/site/content", env);
+    const cache = openMdxCache("/site/content", env);
     cache?.set("Body.", []);
     cache?.save();
     const file = mdxCacheFile("/site/content", env);
     const saved = JSON.parse(readFileSync(file, "utf8"));
     expect(saved.version).toBe(mdxScanVersion());
-    writeFileSync(file, JSON.stringify({ ...saved, version: "remark-mdx@0.0.0" }));
-    expect((await openMdxCache("/site/content", env))?.get("Body.")).toBeUndefined();
+    // What a run finds after an install: the files it read the version from
+    // have changed, and so has the version.
+    const stamps = Object.fromEntries(Object.keys(saved.stamps).map((path) => [path, "1:1"]));
+    writeFileSync(file, JSON.stringify({ ...saved, stamps, version: "remark-mdx@0.0.0" }));
+    expect(openMdxCache("/site/content", env)?.get("Body.")).toBeUndefined();
+  });
+
+  it("keeps its entries through an install that left the scanner as it was", () => {
+    const cache = openMdxCache("/site/content", env);
+    cache?.set("Body.", []);
+    cache?.save();
+    const file = mdxCacheFile("/site/content", env);
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    const stamps = Object.fromEntries(Object.keys(saved.stamps).map((path) => [path, "1:1"]));
+    writeFileSync(file, JSON.stringify({ ...saved, stamps }));
+    expect(openMdxCache("/site/content", env)?.get("Body.")).toEqual([]);
+  });
+
+  it("answers for a body scanned earlier in the same run", () => {
+    const cache = openMdxCache("/site/content", env);
+    cache?.set("New.", []);
+    expect(cache?.get("New.")).toEqual([]);
+  });
+
+  it("leaves the file alone when the run scanned nothing", () => {
+    const cache = openMdxCache("/site/content", env);
+    cache?.set("Body.", []);
+    cache?.save();
+    openMdxCache("/site/content", env)?.save();
+    expect(openMdxCache("/site/content", env)?.get("Body.")).toEqual([]);
   });
 
   it("treats a corrupt file, or a malformed entry, as nothing cached", async () => {
     const file = mdxCacheFile("/site/content", env);
-    const cache = await openMdxCache("/site/content", env);
+    const cache = openMdxCache("/site/content", env);
     cache?.set("Body.", []);
     cache?.save();
     writeFileSync(file, "{ not json");
-    expect((await openMdxCache("/site/content", env))?.get("Body.")).toBeUndefined();
+    expect(openMdxCache("/site/content", env)?.get("Body.")).toBeUndefined();
     writeFileSync(
       file,
-      JSON.stringify({ version: mdxScanVersion(), results: { x: [{ kind: 1 }], y: "nope" } }),
+      JSON.stringify({ ...readScanVersion(), results: { x: [{ kind: 1 }], y: "nope" } }),
     );
-    const read = await openMdxCache("/site/content", env);
+    const read = openMdxCache("/site/content", env);
     expect(read?.get("x")).toBeUndefined();
   });
 });
@@ -91,7 +119,8 @@ describe("graft check with the cache", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await run(["check", "--json"], { cwd: project })).toBe(1);
     const saved = JSON.parse(readFileSync(mdxCacheFile(join(project, "content"), env), "utf8"));
-    expect(Object.keys(saved.results)).toHaveLength(2);
+    // Only the body a scan was needed for: the fixture's own is plain prose.
+    expect(Object.keys(saved.results)).toHaveLength(1);
 
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     expect(await run(["check", "--json"], { cwd: project })).toBe(1);

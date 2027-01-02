@@ -9,7 +9,7 @@ const hosted = { GRAFT_REGISTRY_ITEMS: JSON.stringify(listItems()) };
 
 export default defineConfig([
   {
-    entry: ["src/index.ts"],
+    entry: ["src/index.ts", "src/update-check.ts"],
     format: ["esm"],
     // Everything but the library entries, which the builds below own and may
     // already have written: they all run at once.

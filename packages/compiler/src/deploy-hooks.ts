@@ -8,8 +8,6 @@
  * way, and the record says what went wrong.
  */
 import { lookup as dnsLookup } from "node:dns/promises";
-import http from "node:http";
-import https from "node:https";
 import { isIP } from "node:net";
 import { Readable } from "node:stream";
 import { GraftError } from "@usegraft/contracts";
@@ -327,9 +325,18 @@ async function call(
  * header and the TLS server name stay the hook's own. A redirect is not
  * followed: the 3xx is the hook's answer, so its secret goes nowhere else.
  */
-function pinnedRequest({ url, address, headers, body, signal }: PinnedRequest): Promise<Response> {
+async function pinnedRequest({
+  url,
+  address,
+  headers,
+  body,
+  signal,
+}: PinnedRequest): Promise<Response> {
+  // Loaded to call a hook, not with the module: importing node:http loads
+  // Node's whole fetch stack, 30 ms of every command that compiles.
+  const { default: transport } =
+    url.protocol === "https:" ? await import("node:https") : await import("node:http");
   return new Promise((resolve, reject) => {
-    const transport = url.protocol === "https:" ? https : http;
     const request = transport.request(
       url,
       {

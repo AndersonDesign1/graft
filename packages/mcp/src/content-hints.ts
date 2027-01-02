@@ -13,7 +13,7 @@ import {
   requireCollection as requireCollectionIn,
   type ContentStore,
   type StoreActor,
-} from "@usegraft/compiler";
+} from "@usegraft/compiler/static";
 import type { AnyCollection } from "@usegraft/core";
 
 /**

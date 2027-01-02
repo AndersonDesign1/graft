@@ -4,7 +4,6 @@
  * only on a server that has the checkout (local stdio), so a coding agent can
  * ask before it edits files that may be behind.
  */
-import { syncStatus } from "@usegraft/compiler";
 import { z } from "zod";
 import { READS } from "./annotations";
 import type { RegisterTools } from "./deps";
@@ -35,6 +34,7 @@ export const registerSyncTools: RegisterTools = (server, deps) => {
     () =>
       guarded(async () => {
         deps.requireRead("sync_status");
+        const { syncStatus } = await import("@usegraft/compiler");
         const entries = await syncStatus({
           db: deps.requireDb("sync_status", "Run graft pull in the project instead."),
           contentDir: deps.contentDir,

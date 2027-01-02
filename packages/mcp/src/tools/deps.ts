@@ -19,7 +19,9 @@ import type {
 import type { AnyCollection, AnyGraftFunction, GraftFunctionsHandler } from "@usegraft/core";
 import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
 import type { Storage } from "@usegraft/assets";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { AnySchema, ZodRawShapeCompat } from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import type { GraftMcpOptions } from "../options";
 import type { ApprovalElicitor } from "../approval-elicitation";
 
@@ -86,5 +88,27 @@ export interface ToolDeps {
  */
 export type ProjectedContent = CompileResult & { refresh?: ContentChangeNotice };
 
-/** Registers one cohesive group of tools onto a server. */
-export type RegisterTools = (server: McpServer, deps: ToolDeps) => void;
+/** Where a group of tools registers: a server, or the list a local caller keeps. */
+export interface ToolTarget {
+  /** McpServer's own registerTool, without the handle it returns, which no group uses. */
+  registerTool<
+    Output extends ZodRawShapeCompat | AnySchema,
+    Input extends undefined | ZodRawShapeCompat | AnySchema = undefined,
+  >(
+    name: string,
+    config: {
+      title?: string;
+      description?: string;
+      inputSchema?: Input;
+      outputSchema?: Output;
+      annotations?: ToolAnnotations;
+    },
+    handler: ToolCallback<Input>,
+  ): void;
+}
+
+/** Registers one cohesive group of tools. */
+export type RegisterTools = (server: ToolTarget, deps: ToolDeps) => void;
+
+/** Registers what only a server has too: resources and prompts. */
+export type RegisterSurface = (server: McpServer, deps: ToolDeps) => void;

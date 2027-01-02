@@ -62,7 +62,29 @@ Only `create` and `db claim` ask questions, and only on a terminal.
 says which flag answers the question instead. Color follows `NO_COLOR`,
 `FORCE_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE` and `TERM=dumb`.
 
+## Two outputs, one switch
+
+At a terminal that shows color, a command prints for a person: `look.ts` gives
+each kind of word one color (`graft` blue, a command green, a flag cyan, a
+document or file magenta), quiet text is dim, and red means something failed.
+The docs color a command line the same way. Anywhere else (a pipe, a file, CI,
+an agent, `NO_COLOR`, `TERM=dumb`) the command prints the plain text it always
+has, byte for byte, because scripts read it. `lookFor(stream)` is the one place
+that decides, and a formatter asks `look.on` once.
+
+- `graft` alone lists the dozen commands a day's work uses (`home.ts`).
+  Piped, and as `graft --help`, it is the whole list.
+- An error says what happened, what to do, and the `graft explain` line for
+  its code. The `details` are for programs: `--json` has them.
+- A time next to a result is how long the person waited, from the process
+  starting.
+- Everything a site, a document or a publisher wrote goes through
+  `terminalSafe` before it is colored, never after.
+
 ## Speed
+
+Node itself takes about 30 ms to start on the machine these were measured on,
+so that is the floor for every command.
 
 `--help`, `--version` and a usage error load the registry, the help renderer
 and nothing else. `src/index.ts` turns on Node's compile cache before loading
@@ -88,17 +110,74 @@ Two later changes took most of what was left, measured the same way on
   the body and on the version of every package the scanner runs, down its
   whole dependency tree. The
   cache lives outside the project, so it is never committed. Studio saves and
-  MCP writes never use it, and `MdxBody` still refuses executable bodies at
+  MCP writes never use it, `graft content write` uses it only for the documents
+  it is not writing, and `MdxBody` still refuses executable bodies at
   render. A repeat `graft check` went from 1656 ms to 302 ms; one with an empty
   cache takes about 1260 ms.
+
+Then most of a command was loading code it did not use. Measured the same way,
+medians on a 4-core cloud machine with Node 22.24:
+
+| On `examples/docs-site` (58 documents) | Before  | After   |
+| -------------------------------------- | ------- | ------- |
+| `graft --version`                      | 43 ms   | 37 ms   |
+| `graft --help`                         | 43 ms   | 40 ms   |
+| `graft check`, nothing new to parse    | 345 ms  | 168 ms  |
+| `graft compile`, nothing new to parse  | 389 ms  | 212 ms  |
+| `graft check`, first run               | 1887 ms | 1779 ms |
+| `graft doctor`                         | 272 ms  | 125 ms  |
+| `graft content get`                    | 507 ms  | 178 ms  |
+| `graft content list`                   | 504 ms  | 179 ms  |
+| `graft content search`                 | 480 ms  | 162 ms  |
+| `graft schema`                         | 468 ms  | 147 ms  |
+| `graft explain`                        | 338 ms  | 92 ms   |
+| `graft content write`, one document    | 1605 ms | 410 ms  |
+| `graft content set`, ten documents     | 12 s    | 2 s     |
+| `graft dev`, until the site is ready   | 2327 ms | 242 ms  |
+| `graft dev`, one save                  | 1252 ms | 98 ms   |
+
+A first run is nearly all parsing, which nothing here makes cheaper.
+
+- **A light entry for each package a command reaches.** `@usegraft/compiler/static`
+  has no MDX parser and no network code, and `validateTree` loads the parser
+  for the first body that needs it: one with no cached scan and something in it
+  MDX could read as syntax (`isPlainMarkdown`). `@usegraft/mdx-safety/light`
+  says whether a cached scan still counts with a `stat` per package instead of
+  resolving seventy of them.
+- **The config loads in Node.** `native-config.ts` strips the types with Node's
+  own stripper, keeps the result on disk, and resolves `./graft` the way a
+  bundler does. What Node can't run (an enum, a JSON import, CommonJS, a
+  default export) goes to jiti, as every config did before.
+- **Content commands call the tools directly.** `@usegraft/mcp/local` registers
+  the same tools with a list instead of a server, so no protocol, no second
+  validator and no schema conversion sits between a command and a function in
+  the same process. `local.test.ts` runs each kind of call both ways and
+  compares the answers and the refusals.
+- **`graft dev` uses the scan cache**, and a static project's loads no
+  Postgres code.
+- **Nobody waits for npm.** The daily update check runs in a process of its
+  own, and the next command prints what it learned.
+
+`static-startup.test.ts` fails if a command with nothing new to parse loads the
+MDX parser, the MCP SDK, jiti or `node:http` again.
+
+Tried and left out:
+
+- Scanning on several threads. The first scan of the docs site took as long on
+  four threads as on one: each has to warm the parser up for itself.
+- Bundling zod and gray-matter into Graft's packages, which saves about 30 ms.
+  A project could then no longer take a security fix in either without a Graft
+  release.
+- Skipping the work when nothing changed since the last run. It would only
+  speed up the runs nobody waits for.
 
 ## Content commands are the MCP tools
 
 `graft content`, `graft schema`, `graft drafts`, `graft fn` and `graft mcp call`
 run the project's MCP tools by name, through `ToolClient` from
 `@usegraft/mcp`, rather than calling the compiler themselves. In this folder
-the server runs in the CLI's own process (`project-mcp.ts`, which `graft mcp`
-also uses); with `--remote` it is the hosted site's `/api/mcp`. Either way
+the tools run in the CLI's own process (`project-mcp.ts` sets them up, for
+`graft mcp` too); with `--remote` it is the hosted site's `/api/mcp`. Either way
 the command and the agent's tool cannot disagree: same validation, scopes,
 compile and approval gate, and `--json` is the tool's answer verbatim.
 

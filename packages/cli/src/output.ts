@@ -5,6 +5,7 @@
  * a failure is one JSON line on stderr. Without it, people get text. Either
  * way the exit code says what kind of outcome it was (topics.ts EXIT_CODES).
  */
+import { commandLine, flow, lookFor, prose, type Look } from "./look";
 import { EXIT_FOR_ERROR } from "./topics";
 
 /** An error that crossed into the CLI with a code and a fix: GraftError or UsageError. */
@@ -51,6 +52,35 @@ export function exitCodeFor(code: string): number {
   return EXIT_FOR_ERROR.get(code) ?? 1;
 }
 
+/** A line for a person: its `commands` in color at a terminal, as written anywhere else. */
+export function say(line: string): void {
+  console.log(prose(lookFor(process.stdout), line));
+}
+
+/**
+ * An error as a person reads it: what happened, what to do, then the code to
+ * look up. The details are for programs, which read them with --json.
+ */
+export function formatError(look: Look, error: ReportableError): string {
+  const safe = (text: string): string => terminalSafe(redact(text));
+  // Usage errors start in lower case, to follow "graft: ".
+  const message = error.message.replace(/^(?!graft\b)[a-z](?=[a-z]* )/, (letter) =>
+    letter.toUpperCase(),
+  );
+  // An approval is a step for a person to take, not something that broke.
+  const sign = exitCodeFor(error.code) === 3 ? look.warn : look.bad;
+  const lines = ["", `  ${sign} ${flow(look, safe(message), "    ", look.strong).trimStart()}`];
+  if (error.fix) lines.push(flow(look, safe(error.fix), "    "));
+  if (error.code !== "USAGE_INVALID") {
+    const more =
+      error.code === "INTERNAL_ERROR"
+        ? look.quiet(error.code)
+        : commandLine(look, `graft explain ${error.code}`);
+    lines.push("", `    ${more}`);
+  }
+  return [...lines, ""].join("\n");
+}
+
 /** Print an error the way the caller asked for output, and return the exit code. */
 export function reportError(error: ReportableError, json: boolean): number {
   if (json) {
@@ -62,6 +92,8 @@ export function reportError(error: ReportableError, json: boolean): number {
       details: error.details,
     };
     console.error(terminalSafe(redact(JSON.stringify(line))));
+  } else if (lookFor(process.stderr).on) {
+    console.error(formatError(lookFor(process.stderr), error));
   } else if (error.code === "USAGE_INVALID") {
     console.error(terminalSafe(redact(`graft: ${error.message}`)));
     if (error.fix) console.error(terminalSafe(redact(error.fix)));

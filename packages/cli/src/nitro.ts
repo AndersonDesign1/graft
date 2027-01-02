@@ -20,7 +20,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveGitSha } from "@usegraft/compiler";
+import { resolveGitSha } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { findConfig, loadConfig } from "./config";
 import { assertHostable } from "./hosted";

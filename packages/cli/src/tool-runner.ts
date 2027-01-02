@@ -26,17 +26,11 @@ export async function withTools<T>(
       await tools.close();
     }
   }
-  const [{ openProjectMcp }, { connectInProcess }] = await Promise.all([
-    import("./project-mcp"),
-    import("@usegraft/mcp"),
-  ]);
-  const project = await openProjectMcp(target);
-  let tools: ToolClient | undefined;
+  const { openProjectTools } = await import("./project-mcp");
+  const tools = await openProjectTools(target);
   try {
-    tools = await connectInProcess(project.server);
     return await fn(tools);
   } finally {
-    await tools?.close();
-    await project.close();
+    await tools.close();
   }
 }

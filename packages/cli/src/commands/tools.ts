@@ -9,6 +9,7 @@ import { GraftError } from "@usegraft/contracts";
 import type { ToolClient, ToolObject, ToolValue } from "@usegraft/mcp";
 import { readFrontmatter, writeFrontmatter } from "@usegraft/mdx-safety/frontmatter";
 import { UsageError } from "../args";
+import { PLAIN, count as counted, flow, pad, type Look } from "../look";
 import { terminalSafe } from "../output";
 import { shellQuote } from "../shell-quote";
 
@@ -164,7 +165,8 @@ export async function listContent(
   return result;
 }
 
-export function formatContentListing(listing: ContentListing): string[] {
+export function formatContentListing(listing: ContentListing, look: Look = PLAIN): string[] {
+  if (look.on) return showContentListing(listing, look);
   const lines: string[] = [];
   for (const { collection, documents } of listing.collections) {
     for (const doc of documents) {
@@ -178,6 +180,31 @@ export function formatContentListing(listing: ContentListing): string[] {
   return [`${count} document(s):`, "", ...lines].map(terminalSafe);
 }
 
+/** The widest a column grows before its longest entries run past it. */
+const COLUMN = 36;
+
+function columnFor(names: readonly string[]): number {
+  return Math.min(COLUMN, Math.max(0, ...names.map((name) => name.length))) + 2;
+}
+
+function showContentListing(listing: ContentListing, look: Look): string[] {
+  const docs = listing.collections.flatMap(({ collection, documents }) =>
+    documents.map((doc) => ({
+      id: terminalSafe(`${collection}/${String(doc.slug)}`),
+      title: terminalSafe(titleOf(doc.data) ?? ""),
+    })),
+  );
+  if (docs.length === 0) return ["", "  No documents.", ""];
+  const width = columnFor(docs.map((doc) => doc.id));
+  return [
+    "",
+    ...docs.map(({ id, title }) => `  ${pad(id, width, look.path)}${title}`.trimEnd()),
+    "",
+    `  ${look.strong(counted(docs.length, "document"))}`,
+    "",
+  ];
+}
+
 /** A document as the file it is: frontmatter, then the body. */
 export function formatDocument(doc: ToolObject): string {
   const data = isObject(doc.data) ? doc.data : {};
@@ -186,7 +213,8 @@ export function formatDocument(doc: ToolObject): string {
   return terminalSafe(writeFrontmatter(`\n${text(doc.body) ?? ""}`, data).trimEnd());
 }
 
-export function formatSearch(answer: ToolObject): string[] {
+export function formatSearch(answer: ToolObject, look: Look = PLAIN): string[] {
+  if (look.on) return showSearch(answer, look);
   const hits = objects(answer.hits);
   if (hits.length === 0) return [`Nothing matches "${String(answer.query)}".`];
   const lines = [`${hits.length} match(es) for "${String(answer.query)}":`, ""];
@@ -203,6 +231,30 @@ export function formatSearch(answer: ToolObject): string[] {
     if (snippet) lines.push(`    ${snippet}`);
   }
   return lines.map(terminalSafe);
+}
+
+function showSearch(answer: ToolObject, look: Look): string[] {
+  const hits = objects(answer.hits);
+  const query = terminalSafe(String(answer.query));
+  if (hits.length === 0) return ["", `  Nothing matches "${query}".`, ""];
+  const lines = [""];
+  for (const hit of hits) {
+    const id = terminalSafe(`${String(hit.collection)}/${String(hit.slug)}`);
+    lines.push(
+      `  ${look.path(id)}  ${look.strong(terminalSafe(titleOf(hit.data) ?? ""))}`.trimEnd(),
+    );
+    // The index marks the words that matched; here they stand out of a quiet line.
+    const snippet = terminalSafe(text(hit.snippet)?.replace(/\s+/g, " ").trim() ?? "");
+    const parts = snippet.split(/<b>(.*?)<\/b>/);
+    const shown = parts.map((part, at) => (at % 2 === 1 ? part : look.quiet(part))).join("");
+    if (snippet) lines.push(`    ${shown}`);
+    lines.push("");
+  }
+  lines.push(
+    `  ${look.strong(counted(hits.length, "match", "matches"))} ${look.quiet(`for "${query}"`)}`,
+    "",
+  );
+  return lines;
 }
 
 export interface WriteInput {
@@ -244,8 +296,17 @@ export function writeInput(options: WriteSource, command: string): WriteInput {
   return input;
 }
 
-export function formatWrite(answer: ToolObject): string[] {
+export function formatWrite(answer: ToolObject, look: Look = PLAIN): string[] {
   const changes = isObject(answer.changes) ? answer.changes : {};
+  if (look.on) {
+    const branch = answer.branch === "main" ? "" : ` on ${terminalSafe(String(answer.branch))}`;
+    return [
+      "",
+      `  ${look.ok} ${look.strong("Wrote")} ${look.path(terminalSafe(String(answer.written)))}${branch}`,
+      ...formatRefresh(answer.refresh).map((line) => `    ${terminalSafe(line)}`),
+      "",
+    ];
+  }
   const count = (key: string): number => list(changes[key]).length;
   const draft =
     answer.gitSha === null && count("added") + count("changed") + count("removed") === 0;
@@ -315,7 +376,8 @@ export async function setField(
   return result;
 }
 
-export function formatSet(result: SetResult): string[] {
+export function formatSet(result: SetResult, look: Look = PLAIN): string[] {
+  if (look.on) return showSet(result, look);
   const lines = [
     `Set ${result.field} on ${result.saved.length} of ${result.saved.length + result.failed.length} document(s) in ${result.collection}.`,
   ];
@@ -331,20 +393,50 @@ export function formatSet(result: SetResult): string[] {
   return lines.map(terminalSafe);
 }
 
+function showSet(result: SetResult, look: Look): string[] {
+  const { collection, field, saved, failed } = result;
+  const of = failed.length > 0 ? ` of ${saved.length + failed.length}` : "";
+  const docs = counted(saved.length + failed.length, "document").replace(/^\d+ /, "");
+  const lines = [
+    "",
+    `  ${failed.length > 0 ? look.warn : look.ok} ${look.strong(terminalSafe(`Set ${field} on ${saved.length}${of} ${docs}`))}`,
+  ];
+  for (const doc of saved) {
+    for (const line of formatRefresh(doc.refresh)) lines.push(`    ${terminalSafe(line)}`);
+  }
+  for (const failure of failed) {
+    lines.push("", `  ${look.bad} ${look.path(terminalSafe(`${collection}/${failure.slug}`))}`);
+    lines.push(flow(look, terminalSafe(failure.message), "    "));
+    if (failure.fix) lines.push(flow(look, terminalSafe(failure.fix), "    ", look.quiet));
+  }
+  return [...lines, ""];
+}
+
 /* ---- schema, drafts, functions, tools ----------------------------------- */
 
-export function formatSchema(answer: ToolObject, only: string | undefined): string[] {
+export function formatSchema(
+  answer: ToolObject,
+  only: string | undefined,
+  look: Look = PLAIN,
+): string[] {
   const lines: string[] = [];
   for (const collection of objects(answer.collections)) {
     if (only !== undefined && collection.name !== only) continue;
     if (lines.length > 0) lines.push("");
     const authority = text(collection.authority);
-    lines.push(`${String(collection.name)}${authority ? `  (${authority})` : ""}`);
-    if (text(collection.description)) lines.push(`  ${String(collection.description)}`);
+    lines.push(
+      look.strong(terminalSafe(String(collection.name))) +
+        (authority ? look.quiet(terminalSafe(`  (${authority})`)) : ""),
+    );
+    const description = text(collection.description);
+    if (description) lines.push(`  ${look.quiet(terminalSafe(description))}`);
     for (const field of objects(collection.fields)) {
       const name = `${String(field.name)}${field.optional === true ? "?" : ""}`;
       const about = text(field.description);
-      lines.push(`  ${name.padEnd(20)} ${String(field.type)}${about ? `  ${about}` : ""}`);
+      const type = pad(terminalSafe(String(field.type)), look.on ? 9 : 0, look.flag);
+      lines.push(
+        `  ${pad(terminalSafe(name), 20, look.command)} ${type}${about ? `  ${terminalSafe(about)}` : ""}`,
+      );
     }
   }
   if (only !== undefined && lines.length === 0) {
@@ -355,7 +447,7 @@ export function formatSchema(answer: ToolObject, only: string | undefined): stri
       details: { collection: only },
     });
   }
-  return lines.map(terminalSafe);
+  return lines;
 }
 
 /** The schema answer narrowed to one collection, for `graft schema <collection> --json`. */
@@ -387,23 +479,25 @@ export function formatDrafts(answer: ToolObject): string[] {
   return lines.map(terminalSafe);
 }
 
-export function formatFunctions(answer: ToolObject): string[] {
+export function formatFunctions(answer: ToolObject, look: Look = PLAIN): string[] {
   const fns = objects(answer.functions);
   if (fns.length === 0) return ["No functions. Export them from graft.config.ts."];
-  return fns
-    .map((fn) => {
-      const flags = [
-        fn.public === true ? "public" : "",
-        fn.destructive === true ? "destructive" : "",
-      ]
-        .filter(Boolean)
-        .join(", ");
-      const about = text(fn.description);
-      return `${String(fn.name).padEnd(24)} ${String(fn.kind).padEnd(9)}${flags ? ` [${flags}]` : ""}${about ? `  ${about}` : ""}`;
-    })
-    .map(terminalSafe);
+  return fns.map((fn) => {
+    const flags = [fn.public === true ? "public" : "", fn.destructive === true ? "destructive" : ""]
+      .filter(Boolean)
+      .join(", ");
+    const about = text(fn.description);
+    const name = pad(terminalSafe(String(fn.name)), 24, look.command);
+    const kind = pad(terminalSafe(String(fn.kind)), 9, look.quiet);
+    return `${name} ${kind}${flags ? ` [${flags}]` : ""}${about ? `  ${terminalSafe(about)}` : ""}`;
+  });
 }
 
-export function formatTools(tools: readonly { name: string; title?: string }[]): string[] {
-  return tools.map((tool) => terminalSafe(`${tool.name.padEnd(20)} ${tool.title ?? ""}`.trimEnd()));
+export function formatTools(
+  tools: readonly { name: string; title?: string }[],
+  look: Look = PLAIN,
+): string[] {
+  return tools.map((tool) =>
+    `${pad(terminalSafe(tool.name), 20, look.command)} ${terminalSafe(tool.title ?? "")}`.trimEnd(),
+  );
 }

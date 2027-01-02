@@ -11,7 +11,7 @@ import {
   resolveUploadType,
 } from "@usegraft/assets";
 import { AssetRef } from "@usegraft/core";
-import { resolveContained } from "@usegraft/compiler";
+import { resolveContained } from "@usegraft/compiler/static";
 import { GraftError } from "@usegraft/contracts";
 import { z } from "zod";
 import { guarded } from "../tool-result";

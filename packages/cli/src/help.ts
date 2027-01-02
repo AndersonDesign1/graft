@@ -18,42 +18,64 @@ import {
   type FlagSpec,
   type Group,
 } from "./registry";
+import { PLAIN, commandLine, flow, frame, pad, prose, type Look } from "./look";
 import { ENVIRONMENT, EXIT_CODES, TOPICS, type EnvVarSpec, type TopicSpec } from "./topics";
 
 const COLUMN = 22;
 
-function row(left: string, right: string): string {
+function row(look: Look, left: string, right: string, paint: (text: string) => string): string {
+  const under = " ".repeat(COLUMN);
+  // Plain help keeps each entry on one line, for whoever searches it.
+  const text = look.on ? flow(look, right, `${under}  `).trimStart() : right;
   return left.length >= COLUMN - 2
-    ? `  ${left}\n${" ".repeat(COLUMN)}${right}`
-    : `  ${left.padEnd(COLUMN - 2)}${right}`;
+    ? `  ${paint(left)}\n${under}${text}`
+    : `  ${pad(left, COLUMN - 2, paint)}${text}`;
 }
 
-export function rootHelp(): string {
-  const lines = ["graft — the agent-native CMS", "", "Usage: graft <command> [options]"];
-  for (const [group, title] of Object.entries(GROUPS)) {
-    lines.push("", `${title}:`);
+/** `-b, --branch <id>`, with the value quieter than the flag. */
+const paintFlag =
+  (look: Look) =>
+  (text: string): string =>
+    text.replace(/^(-.*?)( [^-\s].*)?$/, (_all, names: string, value: string | undefined) =>
+      [look.flag(names), look.quiet(value ?? "")].join(""),
+    );
+
+export function rootHelp(look: Look = PLAIN): string {
+  const title = (text: string): string => (look.on ? look.strong(text) : `${text}:`);
+  const lines = look.on
+    ? [
+        `${look.mark} ${look.strong("graft")}`,
+        look.quiet("The agent-native CMS"),
+        "",
+        commandLine(look, "graft <command> [options]"),
+      ]
+    : ["graft — the agent-native CMS", "", "Usage: graft <command> [options]"];
+  for (const [group, name] of Object.entries(GROUPS)) {
+    lines.push("", title(name));
     for (const spec of COMMANDS.filter((candidate) => candidate.group === group)) {
-      lines.push(row(commandId(spec), spec.summary));
+      lines.push(row(look, commandId(spec), spec.summary, look.command));
     }
   }
   lines.push(
     "",
-    "Options:",
-    row("-h, --help", "Show help; `graft <command> --help` for one command"),
-    row("-v, --version", "Show the version"),
+    title("Options"),
+    row(look, "-h, --help", "Show help; `graft <command> --help` for one command", paintFlag(look)),
+    row(look, "-v, --version", "Show the version", paintFlag(look)),
     "",
-    "Help topics: " + TOPICS.map((topic) => topic.name).join(", ") + " (graft help <topic>)",
-    "Scripts and agents: add --json to a command that prints data; see graft help json.",
+    "Help topics: " +
+      TOPICS.map((topic) => topic.name).join(", ") +
+      ` (${commandLine(look, "graft help <topic>")})`,
+    `Scripts and agents: add ${look.flag("--json")} to a command that prints data; see ${commandLine(look, "graft help json")}.`,
   );
-  return lines.join("\n");
+  return frame(look, lines);
 }
 
-function flagLine(flag: FlagSpec): string {
+function flagLine(look: Look, flag: FlagSpec): string {
   const names = `${flag.short ? `-${flag.short}, ` : ""}--${flag.name}`;
   const value = flag.type === "boolean" ? "" : ` ${flag.value ?? "<value>"}`;
   const env = flag.env ? ` (or ${flag.env})` : "";
   const many = flag.multiple ? " Repeat it for more." : "";
-  return row(`${names}${value}`, `${flag.summary}${env}.${many}`);
+  return row(look, `${names}${value}`, `${flag.summary}${env}.${many}`, paintFlag(look));
 }
 
 const WIDTH = 92;
@@ -72,7 +94,7 @@ function wrapUsage(usage: string): string[] {
 }
 
 /** Help for one command, or for every command under a family like `graft db`. */
-export function commandHelp(words: readonly string[]): string | undefined {
+export function commandHelp(words: readonly string[], look: Look = PLAIN): string | undefined {
   const exact = COMMANDS.find(
     (spec) => spec.path.length === words.length && spec.path.every((w, i) => w === words[i]),
   );
@@ -82,11 +104,16 @@ export function commandHelp(words: readonly string[]): string | undefined {
   if (specs.length === 0) return undefined;
 
   const usages = specs.flatMap((spec) => wrapUsage(usageOf(spec)));
-  const lines = [`Usage: ${usages[0]}`, ...usages.slice(1).map((usage) => `       ${usage}`)];
+  const title = (text: string): string => (look.on ? look.strong(text) : `${text}:`);
+  const lines = look.on
+    ? usages.map((usage) => paintUsage(look, usage))
+    : [`Usage: ${usages[0]}`, ...usages.slice(1).map((usage) => `       ${usage}`)];
   for (const spec of specs) {
     lines.push("");
-    if (specs.length > 1) lines.push(`graft ${commandId(spec)}: ${spec.summary}.`);
-    if (spec.description) lines.push(...spec.description);
+    if (specs.length > 1) {
+      lines.push(`${commandLine(look, `graft ${commandId(spec)}`)}: ${spec.summary}.`);
+    }
+    if (spec.description) lines.push(...spec.description.map((line) => prose(look, line)));
     else if (specs.length === 1) lines.push(`${spec.summary}.`);
   }
 
@@ -98,26 +125,55 @@ export function commandHelp(words: readonly string[]): string | undefined {
   for (const flag of [...own, ...shared.filter((flag) => flag !== HELP_FLAG), HELP_FLAG]) {
     if (!flags.some((seen) => seen.name === flag.name)) flags.push(flag);
   }
-  lines.push("", "Options:", ...flags.map(flagLine));
+  lines.push("", title("Options"), ...flags.map((flag) => flagLine(look, flag)));
 
   const exits = specs.flatMap((spec) => spec.exitCodes ?? []);
   if (exits.length > 0) {
-    lines.push("", "Exit codes:", ...exits.map((exit) => `  ${exit.code}  ${exit.meaning}`));
+    lines.push(
+      "",
+      title("Exit codes"),
+      ...exits.map((exit) => `  ${look.strong(String(exit.code))}  ${prose(look, exit.meaning)}`),
+    );
   }
   const examples = specs.flatMap((spec) => spec.examples ?? []);
-  if (examples.length > 0)
-    lines.push("", "Examples:", ...examples.map((example) => `  ${example}`));
-  return lines.join("\n");
+  if (examples.length > 0) {
+    lines.push(
+      "",
+      title("Examples"),
+      ...examples.map((example) => `  ${commandLine(look, example)}`),
+    );
+  }
+  return frame(look, lines);
 }
 
-export function topicHelp(name: string): string | undefined {
+/** A usage line, or one broken off it, which starts with a flag. */
+function paintUsage(look: Look, usage: string): string {
+  const line = usage.trimStart();
+  const indent = usage.slice(0, usage.length - line.length);
+  const painted = line.startsWith("graft")
+    ? commandLine(look, line)
+    : line
+        .split(" ")
+        .map((word) => (/^\[?-/.test(word) ? look.flag(word) : look.quiet(word)))
+        .join(" ");
+  return indent + painted;
+}
+
+export function topicHelp(name: string, look: Look = PLAIN): string | undefined {
   const topic: TopicSpec | undefined = TOPICS.find((candidate) => candidate.name === name);
-  return topic && [`${topic.summary}.`, "", ...topic.body].join("\n");
+  return (
+    topic &&
+    frame(look, [
+      look.strong(`${topic.summary}.`),
+      "",
+      ...topic.body.map((line) => prose(look, line)),
+    ])
+  );
 }
 
 /** `graft commands`: one line per command. */
-export function commandList(): string {
-  return COMMANDS.map((spec) => row(commandId(spec), spec.summary)).join("\n");
+export function commandList(look: Look = PLAIN): string {
+  return COMMANDS.map((spec) => row(look, commandId(spec), spec.summary, look.command)).join("\n");
 }
 
 /** One command, as `graft commands --json` describes it. */

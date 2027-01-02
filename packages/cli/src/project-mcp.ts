@@ -1,9 +1,9 @@
 /**
- * The project's MCP server, as `graft mcp` serves it and as the CLI's content
- * commands call it in-process.
+ * The project's MCP tools: as a server for `graft mcp`, and called directly by
+ * the CLI's content commands.
  *
  * Loads graft.config.ts (collections + optional functions), connects
- * DATABASE_URL on the Postgres engine, and builds createGraftMcp.
+ * DATABASE_URL on the Postgres engine, and sets up the same tools either way.
  *
  * Auth for run_function: optional GRAFT_DEV_TOKEN (+ GRAFT_DEV_SCOPES, comma/space
  * separated). The token doubles as the server's default identity — the local
@@ -14,14 +14,15 @@
  * static dev tokens). See docs/design-notes/agent-mcp.md.
  */
 import { join } from "node:path";
-import { createActorResolver, OPERATOR_SCOPES } from "@usegraft/auth";
-import { revalidateWebhookFromEnv } from "@usegraft/compiler";
+import { OPERATOR_SCOPES } from "@usegraft/auth/scopes";
+import { revalidateWebhookFromEnv } from "@usegraft/compiler/static";
 import type { FunctionActor } from "@usegraft/core";
-import type { createGraftMcp as CreateGraftMcp } from "@usegraft/mcp";
+import type { createGraftMcp as CreateGraftMcp, GraftMcpOptions, ToolClient } from "@usegraft/mcp";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "./config";
 import { databaseStoreFor } from "./content-source";
 import { operatorName } from "./commands/approvals";
 import { assertNoStaticBranch } from "./commands/compile";
+import type { FileScanCache } from "./mdx-cache";
 
 export interface ProjectMcpOptions {
   cwd: string;
@@ -43,7 +44,64 @@ export interface ProjectMcp {
   close(): Promise<void>;
 }
 
+/** The project's tools as `graft mcp` serves them. */
 export async function openProjectMcp(options: ProjectMcpOptions): Promise<ProjectMcp> {
+  const [project, { createGraftMcp }] = await Promise.all([
+    openProject(options),
+    import("@usegraft/mcp"),
+  ]);
+  return closingOnFailure(project.close, () => ({
+    server: createGraftMcp(project.options),
+    close: project.close,
+  }));
+}
+
+/** The project's tools, called in this process with no server between. */
+export async function openProjectTools(options: ProjectMcpOptions): Promise<ToolClient> {
+  const [project, { openLocalTools }, { openMdxCache }] = await Promise.all([
+    openProject(options),
+    import("@usegraft/mcp/local"),
+    import("./mdx-cache"),
+  ]);
+  return closingOnFailure(project.close, () => {
+    // Opened by the first write that compiles: reading content needs no scan.
+    let cache: FileScanCache | undefined;
+    const open = (): FileScanCache | undefined =>
+      (cache ??= openMdxCache(project.options.contentDir));
+    const tools = openLocalTools({
+      ...project.options,
+      mdxScanCache: {
+        get: (body) => open()?.get(body),
+        set: (body, result) => open()?.set(body, result),
+      },
+    });
+    return {
+      call: tools.call,
+      tools: tools.tools,
+      async close() {
+        cache?.save();
+        await project.close();
+      },
+    };
+  });
+}
+
+async function closingOnFailure<T>(close: () => Promise<void>, open: () => T): Promise<T> {
+  try {
+    return open();
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+interface OpenProject {
+  options: GraftMcpOptions;
+  /** Close the database connections the tools hold. */
+  close(): Promise<void>;
+}
+
+async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
   loadProjectEnv(options.cwd);
   const config = await loadConfig(findConfig(options.cwd));
   // Static projects get the same agent surface for authored content — the
@@ -58,8 +116,7 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
 
   // The Postgres side of @usegraft/db loads only with a database to talk to:
   // a static project's commands never pay for it.
-  const [{ createGraftMcp }, { scopeWriteBranch }, pg] = await Promise.all([
-    import("@usegraft/mcp"),
+  const [{ scopeWriteBranch }, pg] = await Promise.all([
     import("@usegraft/db/static"),
     url !== undefined ? import("@usegraft/db") : undefined,
   ]);
@@ -93,10 +150,12 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
       id: "graft-cli",
       scopes: [...new Set([...OPERATOR_SCOPES.filter((s) => s !== "approvals:decide"), ...scopes])],
     } as const;
-    const resolveActor = createActorResolver({
-      issuers: [],
-      devTokens: devToken ? { [devToken]: cliActor } : undefined,
-    });
+    const resolveActor = devToken
+      ? (await import("@usegraft/auth")).createActorResolver({
+          issuers: [],
+          devTokens: { [devToken]: cliActor },
+        })
+      : undefined;
 
     // stdio is a local process the developer started, so there is no untrusted
     // caller to authenticate — it is the CLI acting as an agent. Giving it a
@@ -105,8 +164,8 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
     // two different identities, so separation of duties holds locally too.
     // A dev token adds scopes on top; it is not what confers identity.
     const resolveStdioActor = async (request: Request): Promise<FunctionActor> => {
-      const resolved = await resolveActor(request);
-      return resolved.kind === "anonymous" ? cliActor : resolved;
+      const resolved = await resolveActor?.(request);
+      return resolved === undefined || resolved.kind === "anonymous" ? cliActor : resolved;
     };
 
     // The decider is the OS user, which is exactly who `graft approve` records
@@ -121,7 +180,7 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
       branch !== undefined
         ? await databaseStoreFor(config, branch.db, scopeWriteBranch(branch.scope), branch.db, true)
         : undefined;
-    const server = createGraftMcp({
+    const mcpOptions: GraftMcpOptions = {
       name: "graft",
       ...(store
         ? {
@@ -152,8 +211,8 @@ export async function openProjectMcp(options: ProjectMcpOptions): Promise<Projec
       defaultAuthorization: devToken,
       approvalElicitation,
       onContentChange,
-    });
-    return { server, close };
+    };
+    return { options: mcpOptions, close };
   } catch (error) {
     await close();
     throw error;
