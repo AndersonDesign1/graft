@@ -2,7 +2,7 @@
 /**
  * What Graft works with: the agents people use, the frameworks, and where
  * it runs. Three belts of real marks drift past each other and stop under the
- * pointer; with reduced motion they rest as three wrapped rows.
+ * pointer; with reduced motion they rest (see Belt.astro).
  */
 import { PostgresqlIcon, SqliteIcon } from "../icons/FrameworkIcons";
 import Belt from "./Belt.astro";
@@ -31,7 +31,7 @@ const places: BeltItem[] = [
 const belts = [
   { label: "Agents", items: agents.map((agent) => ({ name: agent.name, mark: agent.mark })) },
   { label: "Frameworks", items: frameworks },
-  { label: "Hosting, runtimes, data and formats", items: places },
+  { label: "Hosting, runtimes, data and formats", items: places, seconds: 75 },
 ];
 ---
 
@@ -47,7 +47,7 @@ const belts = [
     </div>
     {
       belts.map((belt, b) => (
-        <Belt label={belt.label} items={belt.items} dir={b % 2 ? "back" : "forth"} />
+        <Belt label={belt.label} items={belt.items} dir={b % 2 ? "back" : "forth"} seconds={belt.seconds} />
       ))
     }
   </div>

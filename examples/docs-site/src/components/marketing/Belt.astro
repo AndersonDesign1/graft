@@ -1,9 +1,10 @@
 ---
 /**
- * A belt of real marks (a name with no mark shows as text) that drifts and stops under the pointer; with reduced
- * motion it rests as one wrapped row. Each item is named once per track: the
- * copies after the first exist only for the loop, so screen readers hear the
- * names once.
+ * A belt of real marks (a name with no mark shows as text) that drifts and
+ * stops under the pointer. With reduced motion it rests as wrapped rows, or on
+ * a phone as one row to swipe. Each item is named once per track: the copies
+ * after the first exist only for the loop, so screen readers hear the names
+ * once.
  */
 import type { BeltItem } from "./belt-items";
 import Mark from "./Mark.astro";
@@ -16,11 +17,20 @@ interface Props {
   size?: number;
   /** Tracks in the loop; a short list needs more to fill a wide screen. */
   copies?: number;
+  /** How long one track takes to pass; a longer list needs more to keep the same speed. */
+  seconds?: number;
 }
-const { label, items, dir = "forth", size = 22, copies = 3 } = Astro.props;
+const { label, items, dir = "forth", size = 22, copies = 3, seconds = 52 } = Astro.props;
 ---
 
-<div class="belt" data-belt data-dir={dir} role="group" aria-label={label}>
+<div
+  class="belt"
+  data-belt
+  data-dir={dir}
+  role="group"
+  aria-label={label}
+  style={`--belt-time: ${seconds}s`}
+>
   {
     Array.from({ length: copies }, (_, copy) => (
       <ul class="belt-track" aria-hidden={copy > 0 ? "true" : undefined}>
