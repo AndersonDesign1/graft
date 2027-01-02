@@ -47,7 +47,9 @@ export function ChangeGroup({ count, open = false, children }: ChangeGroupProps)
         </span>
         {chevron}
       </summary>
-      <div className="change-list">{changes}</div>
+      <div className="change-fold">
+        <div className="change-list">{changes}</div>
+      </div>
     </details>
   );
 }
@@ -76,21 +78,23 @@ export function Change({ packages, commit, children }: ChangeProps) {
         </span>
         {chevron}
       </summary>
-      <div className="change-detail">
-        {detail}
-        <p className="change-source">
-          {all.length === 1 ? "Package" : "Packages"}: {all.join(", ")}
-          {commit && (
-            <>
-              . Commit: <a href={commitUrl(commit)}>{commit}</a>
-            </>
-          )}
-          {id && (
-            <>
-              . <a href={`#${id}`}>Link to this change</a>
-            </>
-          )}
-        </p>
+      <div className="change-fold">
+        <div className="change-detail">
+          {detail}
+          <p className="change-source">
+            {all.length === 1 ? "Package" : "Packages"}: {all.join(", ")}
+            {commit && (
+              <>
+                . Commit: <a href={commitUrl(commit)}>{commit}</a>
+              </>
+            )}
+            {id && (
+              <>
+                . <a href={`#${id}`}>Link to this change</a>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </details>
   );

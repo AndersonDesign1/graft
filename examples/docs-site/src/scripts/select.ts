@@ -1,3 +1,5 @@
+import { fold } from "./fold";
+
 /**
  * Runs the markup `Select` renders (components/select.tsx): the list opens
  * under its button, and answers the pointer and the keys a native select does.
@@ -17,16 +19,18 @@ export function setUpSelect(
   { signal, onChange }: { signal: AbortSignal; onChange: (value: string) => void },
 ): SelectControl | undefined {
   const button = root.querySelector<HTMLButtonElement>("[role=combobox]");
+  const menu = root.querySelector<HTMLElement>("[data-select-menu]");
   const list = root.querySelector<HTMLElement>("[role=listbox]");
   const label = root.querySelector<HTMLElement>("[data-select-value]");
   const options = [...root.querySelectorAll<HTMLElement>("[role=option]")];
-  if (!button || !list || !label || options.length === 0) return undefined;
+  if (!button || !menu || !list || !label || options.length === 0) return undefined;
 
   let active = 0;
   let typed = "";
   let typedAt = 0;
 
-  const isOpen = () => !list.hidden;
+  // The menu is still on screen while it folds up, so the button says it.
+  const isOpen = () => button.getAttribute("aria-expanded") === "true";
   const chosen = () =>
     Math.max(
       0,
@@ -47,14 +51,32 @@ export function setUpSelect(
     }
   }
 
+  function toggle(open: boolean): void {
+    fold(
+      {
+        body: menu!,
+        content: list!,
+        shown: !menu!.hidden,
+        show: () => {
+          menu!.hidden = false;
+        },
+        hide: () => {
+          menu!.hidden = true;
+        },
+      },
+      open,
+    );
+  }
+
   function open(): void {
-    list!.hidden = false;
+    toggle(true);
     button!.setAttribute("aria-expanded", "true");
     moveTo(chosen());
   }
 
   function close(): void {
-    list!.hidden = true;
+    if (!isOpen()) return;
+    toggle(false);
     button!.setAttribute("aria-expanded", "false");
     button!.removeAttribute("aria-activedescendant");
   }
@@ -124,8 +146,10 @@ export function setUpSelect(
   // Keep focus on the button while the pointer is in the list, so it stays open.
   list.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
   options.forEach((option, index) => {
-    option.addEventListener("click", () => pick(index), { signal });
-    option.addEventListener("pointermove", () => index !== active && moveTo(index), { signal });
+    option.addEventListener("click", () => isOpen() && pick(index), { signal });
+    option.addEventListener("pointermove", () => isOpen() && index !== active && moveTo(index), {
+      signal,
+    });
   });
 
   return {

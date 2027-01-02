@@ -33,20 +33,22 @@ export function Select({ id, label, options }: SelectProps) {
         <span data-select-value>{options[0]?.label}</span>
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
-      <div className="select-list" role="listbox" id={listId} aria-label={label} hidden>
-        {options.map((option, index) => (
-          <div
-            key={option.value}
-            className="select-option"
-            role="option"
-            id={`${id}-option-${index}`}
-            aria-selected={index === 0}
-            data-value={option.value}
-          >
-            {option.label}
-            <Check size={16} strokeWidth={1.75} aria-hidden="true" />
-          </div>
-        ))}
+      <div className="select-menu" data-select-menu hidden>
+        <div className="select-list" role="listbox" id={listId} aria-label={label}>
+          {options.map((option, index) => (
+            <div
+              key={option.value}
+              className="select-option"
+              role="option"
+              id={`${id}-option-${index}`}
+              aria-selected={index === 0}
+              data-value={option.value}
+            >
+              {option.label}
+              <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1818,34 +1818,29 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   color: var(--ink-faint);
 }
 
-.select-list {
+.select-menu {
   position: absolute;
   z-index: 10;
   inset-block-start: calc(100% + var(--space-1));
   inset-inline-start: 0;
   min-width: 100%;
+  overflow: clip;
+  border-radius: var(--radius-outer);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+}
+
+.select-menu[hidden] {
+  display: none;
+}
+
+.select-list {
   max-height: 18.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--hairline-strong) transparent;
   padding: var(--space-1);
-  border-radius: var(--radius-outer);
-  background: var(--elevated);
-  box-shadow: var(--shadow-floating);
-  transform-origin: top;
-  animation: select-open 160ms var(--ease-out);
-}
-
-.select-list[hidden] {
-  display: none;
-}
-
-@keyframes select-open {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
 }
 
 .select-option {
@@ -1889,12 +1884,6 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   .select-button,
   .select-option {
     min-height: 2.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .select-list {
-    animation: none;
   }
 }
 
@@ -1973,8 +1962,8 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   }
 }
 
-/* Both folds undo the boxed disclosure above, its chevron and its transition:
-   "Open all" opens every group at once. */
+/* Both folds undo the boxed disclosure above, its chevron and its transition.
+   scripts/fold.ts moves them, as it does the landing page's questions. */
 .prose :is(.change-group, .change) {
   margin-block: 0;
   padding: 0;
@@ -1988,6 +1977,11 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
 
 .prose :is(.change-group, .change)::details-content {
   transition: none;
+}
+
+/* Clips a fold as it moves, but only its height: a row's wash is wider. */
+.change-fold {
+  overflow: visible clip;
 }
 
 /* A row's hover wash and focus ring reach past the text's edges. */
@@ -2019,11 +2013,17 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   align-self: start;
   margin-block-start: 0.3rem;
   color: var(--ink-faint);
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform 360ms var(--ease-out);
 }
 
-.prose :is(.change-group, .change)[open] > summary > .change-chevron {
+.prose :is(.change-group, .change)[open]:not([data-closing]) > summary > .change-chevron {
   transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-chevron {
+    transition: none;
+  }
 }
 
 /* A group: what kind of change, and how many. */
