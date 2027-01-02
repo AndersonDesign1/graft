@@ -5,7 +5,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
 import { compileCommand } from "./commands/compile";

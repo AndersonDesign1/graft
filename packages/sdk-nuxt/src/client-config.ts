@@ -11,7 +11,7 @@
  */
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 
 /** The alias the runtime files import the project's collections through. */
 export const CONFIG_ALIAS = "#graft/config";

@@ -58,9 +58,9 @@ happens when the index was built from files that no longer match the schema.
 ## The names outside a framework
 
 The framework packages call these reads `getDocument`, `listContent`, and
-`searchContent`. Underneath, they all use `@usegraft/sdk-core`, whose methods
+`searchContent`. Underneath, they all use `@usegraft/core/client`, whose methods
 are named `getDocument`, `listDocuments`, and `searchDocuments`. They take
-the same arguments and return the same types. Use the `sdk-core` names only
+the same arguments and return the same types. Use the client's own names only
 when you call it directly, in a script or a tool with no framework.
 
 ## Read from a preview branch
@@ -83,7 +83,7 @@ client at a [Content API](/docs/content-api) served by `graft serve`. Your
 reads stay exactly the same:
 
 ```ts
-import { createContentApiReader } from "@usegraft/content-api";
+import { createContentApiReader } from "@usegraft/core/content-api";
 import { createGraft } from "@usegraft/sdk-astro";
 import { collections } from "../../graft.config";
 

@@ -27,8 +27,8 @@ app, create the handler with the index reader you already have:
 <CodeBlock title="app/api/content/v1/[...path]/route.ts">
 
 ```ts
-import { createContentApiHandler } from "@usegraft/content-api";
-import { createDbIndexReader } from "@usegraft/db";
+import { createContentApiHandler } from "@usegraft/core/content-api";
+import { createDbIndexReader } from "@usegraft/core/db";
 
 const handler = createContentApiHandler({
   collections: ["docs", "pages"], // only these are served
@@ -55,7 +55,7 @@ the `index`:
 <CodeBlock title="src/lib/graft.ts">
 
 ```ts
-import { createContentApiReader } from "@usegraft/content-api";
+import { createContentApiReader } from "@usegraft/core/content-api";
 import { createGraft } from "@usegraft/sdk-astro";
 import { collections } from "../../graft.config";
 

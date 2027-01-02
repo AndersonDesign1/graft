@@ -24,8 +24,8 @@ export async function hardenCommand(options: HardenCommandOptions): Promise<Hard
   loadProjectEnv(options.cwd);
   const url = requireDatabaseUrl();
   const [{ createDb, hardenRuntimeRole }, { GraftError }] = await Promise.all([
-    import("@usegraft/db"),
-    import("@usegraft/contracts"),
+    import("@usegraft/core/db"),
+    import("@usegraft/core/contracts"),
   ]);
   const handle = createDb(url);
   try {

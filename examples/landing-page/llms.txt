@@ -166,7 +166,7 @@ Destructive functions never run directly. The workflow:
 ## Authentication (who is calling a function)
 
 Callers are identified by `Authorization: Bearer <token>`, resolved by
-`@usegraft/auth` (`app/api/fn/[name]/route.ts`). Two kinds of tokens work:
+`@usegraft/core/auth` (`app/api/fn/[name]/route.ts`). Two kinds of tokens work:
 
 - **JWTs from this app's Better Auth instance** (`lib/auth.ts`, mounted at
   `/api/auth`). Sign in (`POST /api/auth/sign-in/email`), then mint a JWT at
@@ -217,7 +217,7 @@ filename order. The filename is the migration's identity in the
 
 - **Content migration** (file-authoritative collections):
   `export default defineContentMigration({ collection, description,
-  transform })` from `@usegraft/content-migrations`. The transform gets each
+  transform })` from `@usegraft/core/migrations`. The transform gets each
   document's OLD `{ slug, data, body }` and returns the NEW `{ data, body? }`;
   output is validated against the current schema, files are rewritten in
   place, and the run compiles — the whole migration is a reviewable git
@@ -320,7 +320,7 @@ a preview never busts main's cache.
   `content:moderate` scope may run it (anonymous/unscoped → 401 UNAUTHORIZED).
 - Edit the `SCOPES` map to match what your token issuer emits, then reuse the
   rules on any function's `access:`.
-- Requires `@usegraft/auth` in the project (mint/verify tokens there).
+- Requires `@usegraft/core/auth` in the project (mint/verify tokens there).
 
 ## comments (primitive)
 

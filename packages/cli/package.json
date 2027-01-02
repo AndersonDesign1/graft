@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/cli",
   "version": "1.0.0-beta.13",
-  "description": "The graft CLI: scaffold, compile authored content, serve the runtime, and split your database credentials.",
+  "description": "The graft command for Graft, the open-source CMS for agents and humans: scaffold a project, compile content, run Studio and MCP, and serve the runtime.",
   "keywords": [
     "agent",
     "ai",
@@ -16,7 +16,7 @@
     "static-site",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/cli",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -54,23 +54,13 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/auth": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/content-api": "workspace:*",
-    "@usegraft/content-migrations": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
     "@usegraft/mcp": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/registry": "workspace:*",
     "@usegraft/studio": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jiti": "^2.7.0"
   },
-  "devDependencies": {
-    "@usegraft/sdk-core": "workspace:*"
-  },
+  "devDependencies": {},
   "engines": {
     "node": ">=22.16"
   }

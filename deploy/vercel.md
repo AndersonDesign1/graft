@@ -13,8 +13,8 @@ reference. There is no Graft server to operate; the app is the runtime.
 | `app/api/mcp/route.ts`        | `createGraftMcpHandler` (remote agents over Streamable HTTP)                 |
 | `app/api/revalidate/route.ts` | ChangeSet → cache-tag invalidation webhook (optional)                        |
 
-Plus `withGraft()` in `next.config.ts` (ships the registry server-external so
-`list_registry`/`describe_item` work in the deployed app).
+Plus `withGraft()` in `next.config.ts`, which warns when the installed Next.js is
+unsupported or has known security advisories.
 
 ## Data
 

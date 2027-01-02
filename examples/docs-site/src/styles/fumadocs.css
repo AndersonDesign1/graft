@@ -329,6 +329,18 @@ kbd {
   border-block-start: 1px solid var(--hairline);
 }
 
+/* A link to a section lands under the sticky header, not behind it. */
+#nd-page .prose :is(h2, h3, h4) {
+  scroll-margin-block-start: 5rem;
+}
+
+/* Below the contents rail's width, the contents bar sticks under the header. */
+@media (max-width: 1279px) {
+  #nd-page .prose :is(h2, h3, h4) {
+    scroll-margin-block-start: 7rem;
+  }
+}
+
 /* A body that opens on a section heading already has the header's rule. */
 #nd-page .prose > h2:first-child {
   margin-block-start: var(--space-4);
@@ -1770,5 +1782,369 @@ html[data-theme="dark"] .powered-by-graft-on-ink {
   .prose details::details-content,
   .prose details > summary::before {
     transition: none;
+  }
+}
+
+/* ---- Select -----------------------------------------------------------------
+   components/select.tsx: a button that opens Graft's own menu. */
+.select {
+  position: relative;
+  font-size: var(--text-sm);
+}
+
+.select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 12rem;
+  min-height: 2.25rem;
+  padding-inline: var(--space-3) var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.select-button[aria-expanded="true"] {
+  border-color: var(--hairline-strong);
+}
+
+.select svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.select-menu {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  min-width: 100%;
+  overflow: clip;
+  border-radius: var(--radius-outer);
+  background: var(--elevated);
+  box-shadow: var(--shadow-floating);
+}
+
+.select-menu[hidden] {
+  display: none;
+}
+
+.select-list {
+  max-height: 18.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+  padding: var(--space-1);
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--ink-muted);
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.select-option[data-active] {
+  background: color-mix(in oklch, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.select-option[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.select-option svg {
+  visibility: hidden;
+}
+
+.select-option[aria-selected="true"] svg {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .select-button:hover {
+    border-color: var(--hairline-strong);
+  }
+}
+
+@media (pointer: coarse) {
+  .select-button,
+  .select-option {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---- Changelog --------------------------------------------------------------
+   Three weights of line and no others: a version, a group, a change. Every
+   line starts on the column's left edge, and what sits beside it (a package,
+   a chevron) keeps to its own column on the right. Room does the separating,
+   so the page has no rules and no boxes. */
+#nd-page .prose:has(.change-group) {
+  --change-columns: minmax(0, 1fr) 9.5rem 1rem;
+}
+
+#nd-page .prose:has(.change-group) .change-filter + h2 {
+  margin-block-start: var(--space-12);
+}
+
+#nd-page .prose:has(.change-group) h2 {
+  margin-block: var(--space-16) 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+  font-size: var(--text-h3);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* When a release shipped: metadata, under its version. */
+#nd-page .prose:has(.change-group) h2 + p {
+  margin-block: var(--space-1) var(--space-4);
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+#nd-page .prose:has(.change-group) h2 + p + p {
+  margin-block: 0 var(--space-4);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.change-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-6) 0;
+  font-size: var(--text-sm);
+}
+
+.change-filter[hidden] {
+  display: none;
+}
+
+.change-filter-status {
+  color: var(--ink-faint);
+  font-size: var(--type-meta);
+}
+
+/* Ends on the same edge as the chevrons below it. */
+.change-filter > button {
+  min-height: 2.25rem;
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .change-filter > button:hover {
+    color: var(--ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .change-filter > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Both folds undo the boxed disclosure above, its chevron and its transition.
+   scripts/fold.ts moves them, as it does the landing page's questions. */
+.prose :is(.change-group, .change) {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.prose :is(.change-group, .change)[hidden] {
+  display: none;
+}
+
+.prose :is(.change-group, .change)::details-content {
+  transition: none;
+}
+
+/* Clips a fold as it moves, but only its height: a row's wash is wider. */
+.change-fold {
+  overflow: visible clip;
+}
+
+/* A row's hover wash and focus ring reach past the text's edges. */
+.prose :is(.change-group, .change)[open]::details-content {
+  overflow: visible;
+}
+
+.prose :is(.change-group, .change) > summary::before {
+  content: none;
+}
+
+.prose :is(.change-group, .change) > summary {
+  display: grid;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .prose :is(.change-group, .change) > summary:hover {
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
+  }
+}
+
+.change-chevron {
+  align-self: start;
+  margin-block-start: 0.3rem;
+  color: var(--ink-faint);
+  transition: transform 360ms var(--ease-out);
+}
+
+.prose :is(.change-group, .change)[open]:not([data-closing]) > summary > .change-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-chevron {
+    transition: none;
+  }
+}
+
+/* A group: what kind of change, and how many. */
+.prose .change-group > summary {
+  grid-template-columns: auto minmax(0, 1fr) 1rem;
+  column-gap: var(--space-2);
+}
+
+#nd-page .prose .change-group h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.change-count {
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.change-list {
+  padding-block: var(--space-1) var(--space-6);
+}
+
+#nd-page .prose .change-list > p {
+  margin-block: 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* A change: plain reading ink until it is the one being read. */
+.prose .change > summary {
+  grid-template-columns: var(--change-columns);
+}
+
+#nd-page .prose .change h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+#nd-page .prose .change[open] h4 {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  #nd-page .prose .change > summary:hover h4 {
+    color: var(--ink);
+  }
+}
+
+/* Two dozen chips in the terminal's colors would be the loudest thing here, so
+   code in a title or a summary is only set in mono. */
+#nd-page .prose:has(.change-group) :is(h2 + p + p, h4) :is(code, code *) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+}
+
+#nd-page .prose:has(.change-group) :is(h4 strong, a) {
+  font-weight: 400;
+}
+
+#nd-page .prose:has(.change-group) h4 strong {
+  color: inherit;
+}
+
+.change-packages {
+  overflow: hidden;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* While one package is chosen, its name on every row says nothing. */
+#nd-page .prose:has(.change-group)[data-package] {
+  --change-columns: minmax(0, 1fr) 1rem;
+}
+
+[data-package] .change-packages {
+  display: none;
+}
+
+.change .change-chevron {
+  opacity: 0.6;
+}
+
+/* The detail keeps to the title's column, clear of the packages. */
+.change-detail {
+  padding-block: var(--space-1) var(--space-8);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.change-detail > :first-child {
+  margin-block-start: 0;
+}
+
+#nd-page .prose .change-source {
+  margin-block: var(--space-4) 0;
+  font-size: var(--type-meta);
+  line-height: var(--leading-meta);
+  color: var(--ink-faint);
+}
+
+/* No room for a packages column on a phone: they go under the title. */
+@media (max-width: 40rem) {
+  #nd-page .prose:has(.change-group) {
+    --change-columns: minmax(0, 1fr) 1rem;
+  }
+
+  .change-packages {
+    grid-row: 2;
   }
 }

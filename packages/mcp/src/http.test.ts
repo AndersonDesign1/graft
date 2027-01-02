@@ -7,10 +7,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createActorResolver, trustedIssuersFrom, type TrustedIssuer } from "@usegraft/auth";
-import { GraftError } from "@usegraft/contracts";
+import { createActorResolver, trustedIssuersFrom, type TrustedIssuer } from "@usegraft/core/auth";
+import { GraftError } from "@usegraft/core/contracts";
 import { defineCollection, defineFunction, field } from "@usegraft/core";
-import type { Database } from "@usegraft/db";
+import type { Database } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from "jose";
@@ -91,7 +91,7 @@ describe("transport shape", () => {
 });
 
 describe("actor gate", () => {
-  /** The @usegraft/auth resolver shape, faked: dev-token semantics + TOKEN_INVALID throw. */
+  /** The @usegraft/core/auth resolver shape, faked: dev-token semantics + TOKEN_INVALID throw. */
   const resolver = (request: Request) => {
     const header = request.headers.get("authorization");
     if (!header) return { kind: "anonymous", scopes: [] } as const;

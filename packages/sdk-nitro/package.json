@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-nitro",
   "version": "1.0.0-beta.13",
-  "description": "Nitro and Nuxt adapter: typed content reads and event-handler mounts over Graft's stateless handlers, on h3 1 and h3 2.",
+  "description": "Nitro SDK for Graft, the open-source CMS for agents and humans: typed content reads and event-handler mounts for Nitro 3 and Nuxt, on h3 1 and h3 2.",
   "keywords": [
     "agent",
     "ai",
@@ -14,7 +14,7 @@
     "nuxt",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/nitro",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -46,12 +46,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
+    "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
-    "@usegraft/core": "workspace:*",
     "h3-v1": "npm:h3@1.15.11",
     "h3-v2": "npm:h3@2.0.8"
   },

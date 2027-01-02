@@ -108,7 +108,7 @@ the foundations the rest builds on, not things to replace.
 
 ### The store
 
-`ContentStore` lives in `@usegraft/compiler`, next to `writeDocumentFile` and
+`ContentStore` lives in `@usegraft/core/compiler`, next to `writeDocumentFile` and
 `composeDocument`, because that package already owns the authored-content
 tree and is the one both Studio and MCP depend on. No new package (a new
 `@usegraft/*` needs a manual first publish, see CONVENTIONS).
@@ -405,7 +405,7 @@ Measured on `node scripts/seed.mjs --count 2000`, local Studio:
 
 Lists are fast because `DiskCatalog` caches parsed entries by mtime and size
 and the query runs on the server. A local save was slow because it recompiled
-the whole tree: `projectBranchContent` in `@usegraft/db` diffs the full branch
+the whole tree: `projectBranchContent` in `@usegraft/core/db` diffs the full branch
 and soft-deletes rows it was not given. A save now calls `compileDocuments`,
 which validates the files it wrote and projects them with `projectDocuments`,
 the same function a database-sourced publish uses. Hosted saves do not

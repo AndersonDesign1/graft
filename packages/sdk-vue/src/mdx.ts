@@ -4,7 +4,7 @@
  *
  * Vue renders a page on the server and again in the browser to hydrate it, so
  * this component cannot be async and cannot carry the MDX compiler. The body
- * travels as a tree of plain JSON (see `@usegraft/mdx-safety/tree`), in a
+ * travels as a tree of plain JSON (see `@usegraft/core/mdx/tree`), in a
  * server route's response or Nuxt's `useAsyncData` payload, and this turns it
  * back into Vue nodes on both sides with nothing but Vue itself.
  *
@@ -19,7 +19,7 @@ import {
   type MdxNode,
   type MdxPropValue,
   type MdxTree,
-} from "@usegraft/mdx-safety/tree";
+} from "@usegraft/core/mdx/tree";
 import {
   createVNode,
   defineComponent,

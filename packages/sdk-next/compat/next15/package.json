@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
     "@usegraft/sdk-next": "workspace:*",
     "next": "15.5.29",
     "react": "19.2.8",

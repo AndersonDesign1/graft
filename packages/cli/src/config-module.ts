@@ -6,11 +6,11 @@
  * gets the same checks without a loader or a filesystem.
  */
 import { dirname, resolve } from "node:path";
-import { GraftError, STATIC_INDEX_DEFAULT_PATH } from "@usegraft/contracts";
+import { GraftError, STATIC_INDEX_DEFAULT_PATH } from "@usegraft/core/contracts";
 import type { AnyCollection, AnyGraftFunction } from "@usegraft/core";
-import type { ContentSource, MirrorConfig, ReviewRule } from "@usegraft/compiler";
-import { DEFAULT_REVIEW_RULE } from "@usegraft/compiler/static";
-import type { MdxTrust } from "@usegraft/mdx-safety";
+import type { ContentSource, MirrorConfig, ReviewRule } from "@usegraft/core/compiler";
+import { DEFAULT_REVIEW_RULE } from "@usegraft/core/compiler/static";
+import type { MdxTrust } from "@usegraft/core/mdx";
 
 /** Where the content index lives: Postgres (DATABASE_URL) or a SQLite artifact. */
 export type IndexConfig =

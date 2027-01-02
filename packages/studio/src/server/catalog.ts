@@ -15,8 +15,8 @@
 import { existsSync, statSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { walkContentFiles, type DraftChange, type StoredFile } from "@usegraft/compiler";
-import { readFrontmatter } from "@usegraft/mdx-safety/frontmatter";
+import { walkContentFiles, type DraftChange, type StoredFile } from "@usegraft/core/compiler";
+import { readFrontmatter } from "@usegraft/core/mdx/frontmatter";
 import type { CellValue, EntryList, EntryStatus, EntrySummary, Facet } from "../editor-types";
 import type { SchemaFieldDto } from "../types";
 

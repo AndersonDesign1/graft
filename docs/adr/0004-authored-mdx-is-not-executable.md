@@ -26,7 +26,7 @@ not being a security boundary, and a worker thread cannot return React elements
 without breaking component identity under RSC — so containment was not available
 even in principle.
 
-`@usegraft/mdx-safety` refuses `{…}` expressions, `import`, `export`,
+`@usegraft/core/mdx` refuses `{…}` expressions, `import`, `export`,
 expression-valued attributes and `{...spread}` attributes. Prose, GFM and
 components with literal attributes are unaffected.
 

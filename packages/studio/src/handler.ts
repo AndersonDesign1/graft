@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { createStudioApiHandler, type StudioApiOptions, type StudioFetchHandler } from "./api";
 import { createEditorAuth, type EditorAuthOptions } from "./editor-auth";
 

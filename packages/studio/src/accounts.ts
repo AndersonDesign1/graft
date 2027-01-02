@@ -7,7 +7,7 @@
  * SHA-256 reaches the database.
  */
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 
 /** scrypt's work factor: about 50ms a hash on a laptop, and 32MB of memory. */
 const COST = { N: 2 ** 15, r: 8, p: 1 } as const;

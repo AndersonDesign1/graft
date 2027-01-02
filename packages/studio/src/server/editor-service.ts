@@ -23,12 +23,12 @@ import {
   type DraftWorkflow,
   type StoreActor,
   writingContent,
-} from "@usegraft/compiler";
-import { GraftError, type ChangeSet } from "@usegraft/contracts";
+} from "@usegraft/core/compiler";
+import { GraftError, type ChangeSet } from "@usegraft/core/contracts";
 import type { AnyCollection } from "@usegraft/core";
-import type { Database } from "@usegraft/db";
-import { assertSafeMdx, type MdxTrust } from "@usegraft/mdx-safety";
-import { readFrontmatter } from "@usegraft/mdx-safety/frontmatter";
+import type { Database } from "@usegraft/core/db";
+import { assertSafeMdx, type MdxTrust } from "@usegraft/core/mdx";
+import { readFrontmatter } from "@usegraft/core/mdx/frontmatter";
 import type {
   ActivityDocumentDto,
   AssetUseDto,

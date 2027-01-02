@@ -2,7 +2,7 @@
  * @usegraft/sdk-nitro
  * Nitro adapter, for Nuxt and standalone Nitro: typed reads (`createGraft`) + event-handler mounts
  * (`graftHandler`) over the same stateless handlers every other surface serves.
- * Cache invalidation is the sdk-core tag contract mapped onto CDN surrogate
+ * Cache invalidation is the core/client tag contract mapped onto CDN surrogate
  * keys. MDX bodies come back as authored source: render them with your own
  * pipeline.
  */
@@ -26,4 +26,4 @@ export {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";

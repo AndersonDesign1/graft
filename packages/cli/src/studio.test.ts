@@ -2,7 +2,7 @@
  * Unit: the Studio preview URL — git-valid branch ids, including `@`, become
  * a loopback query; git-illegal refs stay out of execFile argv.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { describe, expect, it } from "vitest";
 import { studioPreviewUrl } from "./commands/studio";
 

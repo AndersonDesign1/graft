@@ -9,8 +9,8 @@
  * Wired via the graft/ barrel — live on the next `graft compile`.
  * See graft/commerce.llms.txt for the agent flow.
  */
-import { requireScopes } from "@usegraft/auth";
-import { GraftError } from "@usegraft/contracts";
+import { requireScopes } from "@usegraft/core/auth";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   defineFunction,
   deleteRecord,

@@ -1,20 +1,8 @@
 {
   "name": "@usegraft/contracts",
   "version": "1.0.0-beta.13",
-  "description": "Shared error codes and introspection schemas: the vocabulary every Graft package speaks.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "errors",
-    "graft",
-    "headless-cms",
-    "introspection",
-    "mcp",
-    "schemas",
-    "typescript"
-  ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "description": "Moved to @usegraft/core/contracts.",
+  "homepage": "https://graft.page/docs/errors",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -22,33 +10,28 @@
     "directory": "packages/contracts"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
-  },
   "dependencies": {
-    "zod": "^4.6.7"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/contracts"
   }
 }

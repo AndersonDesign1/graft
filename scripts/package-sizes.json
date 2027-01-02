@@ -1,0 +1,17 @@
+{
+  "@usegraft/cli": 560,
+  "@usegraft/core": 836,
+  "create-graft": 11,
+  "@usegraft/mcp": 292,
+  "@usegraft/sdk-astro": 21,
+  "@usegraft/sdk-next": 29,
+  "@usegraft/sdk-nitro": 26,
+  "@usegraft/sdk-nuxt": 60,
+  "@usegraft/sdk-react": 31,
+  "@usegraft/sdk-react-router": 20,
+  "@usegraft/sdk-sveltekit": 23,
+  "@usegraft/sdk-tanstack-start": 20,
+  "@usegraft/sdk-vue": 30,
+  "@usegraft/studio": 7411,
+  "@usegraft/tokens": 21
+}

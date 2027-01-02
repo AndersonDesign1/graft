@@ -7,7 +7,7 @@
  * Dry-run with `graft migrate`; execute with `graft migrate --apply`.
  */
 import type { DocumentData } from "@usegraft/core";
-import { defineContentMigration } from "@usegraft/content-migrations";
+import { defineContentMigration } from "@usegraft/core/migrations";
 import { pages } from "../graft.config";
 
 export default defineContentMigration({

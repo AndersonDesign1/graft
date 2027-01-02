@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-vue",
   "version": "1.0.0-beta.13",
-  "description": "Vue client: typed reads over the content API, composables that run them, and MDX rendering for Vue.",
+  "description": "Vue composables for Graft, the open-source CMS for agents and humans: typed content reads over the content API, and MDX rendering with your own components.",
   "keywords": [
     "agent",
     "ai",
@@ -16,7 +16,7 @@
     "typescript",
     "vue"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/vue",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -59,13 +59,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/content-api": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
+    "@usegraft/core": "workspace:*"
   },
   "devDependencies": {
-    "@usegraft/core": "workspace:*",
     "jsdom": "^25.0.1",
     "vue": "^3.5.44"
   },

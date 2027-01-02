@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { FieldDescriptor } from "@usegraft/contracts";
+import { FieldDescriptor } from "./contracts";
 import { defineField, field, toFieldDescriptor } from "./field";
 import type { z } from "zod";
 

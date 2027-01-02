@@ -5,8 +5,8 @@
  */
 import { existsSync } from "node:fs";
 import { relative } from "node:path";
-import type { ReadDocsOptions } from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+import type { ReadDocsOptions } from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig } from "../config";
 import { count, flow, took, type Look } from "../look";
 import { terminalSafe } from "../output";
@@ -66,7 +66,7 @@ export async function checkCommand(options: { cwd: string }): Promise<CheckResul
     return { documents: 0, problems: [] };
   }
   const [{ findBrokenReferences, readSourceFiles, validateTree }, { openMdxCache }] =
-    await Promise.all([import("@usegraft/compiler/static"), import("../mdx-cache")]);
+    await Promise.all([import("@usegraft/core/compiler/static"), import("../mdx-cache")]);
   const mdxScanCache = openMdxCache(config.contentDir);
   // References are left to findBrokenReferences below, which lists every one.
   const checks: ReadDocsOptions = { mdxTrust: config.mdxTrust };

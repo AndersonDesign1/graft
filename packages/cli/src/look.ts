@@ -34,8 +34,6 @@ export interface Look {
   readonly ok: string;
   readonly warn: string;
   readonly bad: string;
-  /** Graft's mark, in two characters. */
-  readonly mark: string;
 }
 
 function makeLook(on: boolean): Look {
@@ -59,7 +57,6 @@ function makeLook(on: boolean): Look {
     ok: paint("1;32")("✓"),
     warn: paint("1;33")("!"),
     bad: paint("1;31")("✗"),
-    mark: paint("1;34")("▛▟"),
   };
 }
 

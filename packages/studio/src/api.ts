@@ -11,9 +11,9 @@ import {
   type ContentChangeListener,
   type ContentStore,
   type ContentSource,
-} from "@usegraft/compiler";
+} from "@usegraft/core/compiler";
 import type { AnyCollection } from "@usegraft/core";
-import type { MdxTrust } from "@usegraft/mdx-safety";
+import type { MdxTrust } from "@usegraft/core/mdx";
 import {
   canDecideApprovals,
   decideApproval,
@@ -26,14 +26,14 @@ import {
   resolveBranchScope,
   type ContentRow,
   type Database,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import {
   bodyLimit,
   DEFAULT_MAX_BODY_BYTES,
   EditorComponentSpec,
   GraftError,
   type EditorComponentList,
-} from "@usegraft/contracts";
+} from "@usegraft/core/contracts";
 import { readJson } from "./body";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -562,7 +562,7 @@ function toSchemaField(field: SchemaFieldDto): SchemaFieldDto {
 /**
  * The project's own component declarations, from `graft/editor/*.json`.
  *
- * Read from the project, never from `@usegraft/registry`. That is the whole
+ * Read from the project, never from `@usegraft/mcp/registry`. That is the whole
  * point of the owned-primitive model: `graft add callout` copies the
  * declaration in alongside the component, and from then on it is the
  * operator's file — rename a prop, retone it, delete it. A Studio that read

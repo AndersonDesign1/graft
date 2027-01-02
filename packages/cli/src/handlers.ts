@@ -175,7 +175,7 @@ const handlers = {
       ctx,
       result.projectDir,
       missingPackages(result.projectDir, { runtime: true }),
-      "@usegraft/core and @usegraft/db, and @usegraft/cli as a dev dependency",
+      "@usegraft/core, and @usegraft/cli as a dev dependency",
     );
     if (!flags.bool("no-agents")) {
       const toInstall = packages.toRun.length > 0;
@@ -257,7 +257,7 @@ const handlers = {
         const { showDoctor } = await import("./commands/doctor");
         console.log(showDoctor(look, status));
       } else {
-        const { formatSetupStatus } = await import("@usegraft/compiler/static");
+        const { formatSetupStatus } = await import("@usegraft/core/compiler/static");
         console.log(formatSetupStatus(status));
       }
     }
@@ -266,7 +266,7 @@ const handlers = {
 
   async add(ctx) {
     if (ctx.args.length === 0) {
-      const { listItems } = await import("@usegraft/registry");
+      const { listItems } = await import("@usegraft/mcp/registry");
       const items = listItems().map(({ name, type, description }) => ({ name, type, description }));
       if (!ctx.json) {
         const look = lookFor(process.stdout);

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { EditorComponentList } from "@usegraft/contracts";
+import { EditorComponentList } from "@usegraft/core/contracts";
 import { describe, expect, it } from "vitest";
 
 // The landing page's live Studio replays these recorded responses. Studio's

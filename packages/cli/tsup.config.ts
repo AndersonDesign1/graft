@@ -1,11 +1,4 @@
-import { listItems } from "@usegraft/registry";
 import { defineConfig } from "tsup";
-
-/**
- * A server bundled by Wrangler or Nitro has no registry directory to read, so
- * the catalogue `list_registry` answers from is written into hosted.ts here.
- */
-const hosted = { GRAFT_REGISTRY_ITEMS: JSON.stringify(listItems()) };
 
 export default defineConfig([
   {
@@ -32,7 +25,6 @@ export default defineConfig([
     splitting: false,
     // Wrangler resolves `node:` built-ins under nodejs_compat; keep the prefix.
     removeNodeProtocol: false,
-    define: hosted,
   },
   {
     // `@usegraft/cli/nitro`: the module nitro.config imports, and the file the
@@ -45,6 +37,5 @@ export default defineConfig([
     dts: { entry: { nitro: "src/nitro.ts" } },
     splitting: false,
     removeNodeProtocol: false,
-    define: hosted,
   },
 ]);

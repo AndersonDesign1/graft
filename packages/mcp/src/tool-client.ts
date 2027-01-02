@@ -3,7 +3,7 @@
  * becomes an answer or the GraftError the tool threw. Apart from client.ts so
  * tools that run in this process (local.ts) need none of the MCP SDK.
  */
-import { ErrorCodes, GraftError, type ErrorCode } from "@usegraft/contracts";
+import { ErrorCodes, GraftError, type ErrorCode } from "@usegraft/core/contracts";
 
 /** What a tool answers with: the JSON its result carries. */
 export type ToolValue =

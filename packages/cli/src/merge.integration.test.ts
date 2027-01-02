@@ -19,7 +19,7 @@ import {
   dataRecords,
   migrationsApplied,
   type DbHandle,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mergeCommand } from "./commands/merge";
 
@@ -58,7 +58,7 @@ export const collections = { pages, submissions };
 `;
 
 const CONTENT_MIGRATION = `
-import { defineContentMigration } from "@usegraft/content-migrations";
+import { defineContentMigration } from "@usegraft/core/migrations";
 import { pages } from "../graft.config";
 
 export default defineContentMigration({
@@ -101,7 +101,7 @@ describe.skipIf(!runIntegration)("graft merge end to end", () => {
 
     // Topology: TARGET is its own root; SRC forked from it.
     await handle.db
-      .insert((await import("@usegraft/db")).branches)
+      .insert((await import("@usegraft/core/db")).branches)
       .values({ name: TARGET, parent: null, backend: "overlay" });
     await createBranch(handle.db, { name: SRC, from: TARGET });
 

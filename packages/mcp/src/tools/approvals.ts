@@ -3,7 +3,7 @@
  *
  * A decision is attributed to the identity the connection authenticated as; there is deliberately no way to name a different decider.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { z } from "zod";
 import { guarded } from "../tool-result";
 import { DESTROYS, READS } from "./annotations";
@@ -36,7 +36,7 @@ export const registerApprovalTools: RegisterTools = (server, deps) => {
         return {
           approvals: (
             await (
-              await import("@usegraft/db")
+              await import("@usegraft/core/db")
             ).listPendingApprovals(
               requireDb(
                 "list_approvals",
@@ -74,7 +74,7 @@ export const registerApprovalTools: RegisterTools = (server, deps) => {
       guarded(async () => {
         requireScope("decide_approval", "approvals:decide");
         const row = await (
-          await import("@usegraft/db")
+          await import("@usegraft/core/db")
         ).decideApproval(
           requireDb(
             "decide_approval",

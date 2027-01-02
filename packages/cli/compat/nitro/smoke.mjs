@@ -16,7 +16,7 @@ import { once } from "node:events";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 
 const app = fileURLToPath(new URL(".", import.meta.url));
 const node = process.execPath;

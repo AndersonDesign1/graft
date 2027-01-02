@@ -165,8 +165,8 @@ export function DocsShell({
   section: string;
   /** The page's kicker as HTML, lifted out of the body to sit under the title. */
   lede?: string;
-  /** Estimated reading time, in whole minutes. */
-  minutes: number;
+  /** Estimated reading time, in whole minutes. Left out on a page nobody reads through. */
+  minutes?: number;
   /** ISO date the page's content last changed, from the compiled index. */
   updated?: string;
   children: ReactNode;
@@ -243,10 +243,12 @@ export function DocsShell({
             <DocActions slug={slug} />
             <p className="doc-page-meta">
               <span>{section}</span>
-              <span>
-                <Clock {...ICON} />
-                {minutes} min read
-              </span>
+              {minutes !== undefined && (
+                <span>
+                  <Clock {...ICON} />
+                  {minutes} min read
+                </span>
+              )}
             </p>
           </header>
           <DocsBody>{children}</DocsBody>

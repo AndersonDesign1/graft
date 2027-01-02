@@ -5,7 +5,16 @@
  * from the changesets each PR adds. The packages release together (one fixed
  * group), so a single change appears in every CHANGELOG it touched, word for
  * word. This merges the 21 files into one page: one section per release, each
- * change listed once with the packages it touched and a link to its commit.
+ * change listed once, as a title that opens to the detail, the packages it
+ * touched and a link to its commit.
+ *
+ * A change's title is its changeset's opening sentence (see
+ * scripts/changelog/entry.mjs). Two files hold the words a changeset cannot:
+ * - scripts/changelog/titles.json: titles for changes released before openings
+ *   had to be short. Nothing new belongs there.
+ * - scripts/changelog/summaries.json: one or two sentences on what a release is
+ *   about, by version. Add the next version before it ships. A release with
+ *   none shows its changes without one.
  *
  * Release dates are the npm publish dates, kept in scripts/changelog-dates.json
  * so the check needs no git history or network. Writing the page reads the
@@ -15,15 +24,22 @@
  * then. Offline, the stored dates are used as they are.
  *
  *   node scripts/gen-changelog.mjs           # write the page (and any new date)
- *   node scripts/gen-changelog.mjs --check   # fail if the page is stale
+ *   node scripts/gen-changelog.mjs --check   # fail if the page is stale, or a
+ *                                            # pending changeset opens too long
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { longOpenings, MAX_TITLE, splitEntry, titleAndDetail } from "./changelog/entry.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const OUT = resolve(root, "examples/docs-site/content/docs/changelog.mdx");
 const DATES = resolve(root, "scripts/changelog-dates.json");
-const REPO = "https://github.com/AndersonDesign1/graft";
+const TITLES = resolve(root, "scripts/changelog/titles.json");
+const SUMMARIES = resolve(root, "scripts/changelog/summaries.json");
+const UPGRADING = resolve(root, "examples/docs-site/content/docs/upgrading.mdx");
+const CHANGESETS = resolve(root, ".changeset");
+
+const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 const check = process.argv.includes("--check");
 
@@ -61,9 +77,11 @@ function parseChangelog(text) {
   const flush = () => {
     if (!item) return;
     // Early releases nested the bumps under a real change instead
-    // (`  - @usegraft/assets@0.1.1`), so drop those lines from inside a body too.
+    // (`  - @usegraft/core/assets@0.1.1`), so drop those lines from inside a body too.
     const body = item.lines
       .filter((line) => !/^\s+- @usegraft\/[\w-]+@\S+$/.test(line))
+      // changesets indents every line after the first under its list item.
+      .map((line, index) => (index === 0 ? line : line.replace(/^ {2}/, "")))
       .join("\n")
       .replace(/\s+$/, "");
     // A bare `- @usegraft/core@1.0.0-beta.2` is the same restatement, written
@@ -132,7 +150,7 @@ function compareVersionsDesc(a, b) {
 /**
  * Changeset text was written for GitHub and npm, so it can hold characters MDX
  * parses as syntax: `<slug>` opens a JSX element and `{ … }` is an expression
- * that @usegraft/mdx-safety refuses. Escape `<` and `{` everywhere except in
+ * that @usegraft/core/mdx refuses. Escape `<` and `{` everywhere except in
  * code: fenced blocks and inline spans. A scan, not a regex replace, for the
  * reason gen-error-docs.mjs gives.
  */
@@ -257,33 +275,104 @@ const formatDate = (iso) =>
     timeZone: "UTC",
   });
 
-/** One list item: the changeset text, then the packages and the commit. */
-function renderEntry(entry) {
-  const [first, ...rest] = escapeMdx(entry.body).split("\n");
-  const packages = [...entry.packages]
-    .sort()
-    .map((p) => `\`${p}\``)
-    .join(", ");
-  const commit = entry.sha ? ` · [${entry.sha}](${REPO}/commit/${entry.sha})` : "";
-  return [`- ${first}`, ...rest, "", `  ${packages}${commit}`].join("\n");
+const titles = readJson(TITLES);
+const summaries = readJson(SUMMARIES);
+
+/**
+ * The Upgrading page's section for a version, as a link, or null. A heading can
+ * name more than one version ("1.0.0-beta.1 and 1.0.0-beta.2"). The anchor
+ * follows rehype-slug: lowercase, punctuation dropped, spaces to dashes.
+ */
+const upgradingHeadings = [...readFileSync(UPGRADING, "utf8").matchAll(/^## (.+?)\r?$/gm)].map(
+  ([, heading]) => heading,
+);
+function upgradingLink(version) {
+  const heading = upgradingHeadings.find((text) => text.split(/,\s*|\s+and\s+/).includes(version));
+  if (!heading) return null;
+  const anchor = heading
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s/g, "-");
+  return `/docs/upgrading#${anchor}`;
 }
 
+/**
+ * One change: its title as a heading, so search and links can reach it, then
+ * the detail. `<Change>` folds the detail away on the page; the Markdown twin
+ * prints it in full (see componentsToMarkdown in the docs site's llms.ts).
+ */
+function renderEntry(version, entry) {
+  const { title, detail } = titleAndDetail(entry.body, titles[version]);
+  const packages = [...entry.packages].sort().join(", ");
+  const commit = entry.sha ? ` commit="${entry.sha}"` : "";
+  return [
+    `<Change packages="${packages}"${commit}>`,
+    `#### ${escapeMdx(title)}`,
+    ...(detail ? [escapeMdx(detail)] : []),
+    "</Change>",
+  ].join("\n\n");
+}
+
+/** The newest release shows what a reader came for. Everything else is one line until opened. */
+const opensAtStart = (version, id) => version === versions[0] && id !== "fixes";
+
+/** A release: its date, its summary, and one folded group for each kind of change. */
 function renderRelease(version) {
   const entries = [...releases.get(version).values()];
-  const sections = GROUPS.map(([id, title]) => {
-    const inGroup = entries.filter((e) => group(e.kind, e.body) === id);
-    if (inGroup.length === 0) return null;
-    return [`### ${title}`, "", inGroup.map(renderEntry).join("\n\n")].join("\n");
-  }).filter(Boolean);
+  const groups = GROUPS.map(([id, heading]) => ({
+    id,
+    heading,
+    entries: entries.filter((entry) => group(entry.kind, entry.body) === id),
+  })).filter((g) => g.entries.length > 0);
+  const upgrading = upgradingLink(version);
   return [
     `## ${version}`,
-    "",
     `Released ${formatDate(dates[version])}.`,
-    "",
-    ...sections.flatMap((s) => [s, ""]),
-  ]
-    .join("\n")
-    .trimEnd();
+    ...(summaries[version] ? [escapeMdx(summaries[version])] : []),
+    ...groups.flatMap((g) => [
+      `<ChangeGroup count="${g.entries.length}"${opensAtStart(version, g.id) ? " open" : ""}>`,
+      `### ${g.heading}`,
+      ...(g.id === "breaking" && upgrading
+        ? [`See [Upgrading](${upgrading}) for what to change in your project.`]
+        : []),
+      ...g.entries.map((entry) => renderEntry(version, entry)),
+      "</ChangeGroup>",
+    ]),
+  ].join("\n\n");
+}
+
+/** Every package that appears on the page, for the page's filter. */
+const allPackages = [
+  ...new Set(
+    [...releases.values()].flatMap((changes) =>
+      [...changes.values()].flatMap((entry) => [...entry.packages]),
+    ),
+  ),
+].sort();
+
+/** Titles whose release or opening is gone, which would otherwise rot unseen. */
+const staleTitles = Object.entries(titles).flatMap(([version, byOpening]) => {
+  const openings = new Set(
+    [...(releases.get(version)?.values() ?? [])].map((entry) => splitEntry(entry.body).opening),
+  );
+  return Object.keys(byOpening)
+    .filter((opening) => !openings.has(opening))
+    .map((opening) => `${version}: ${opening}`);
+});
+
+/** Changesets no release has taken yet, as `{ id, summary }`. */
+function pendingChangesets() {
+  const pre = resolve(CHANGESETS, "pre.json");
+  const released = new Set(existsSync(pre) ? readJson(pre).changesets : []);
+  return readdirSync(CHANGESETS)
+    .filter((file) => file.endsWith(".md") && file !== "README.md")
+    .map((file) => ({
+      id: file.slice(0, -3),
+      text: readFileSync(resolve(CHANGESETS, file), "utf8").replace(/\r\n/g, "\n"),
+    }))
+    .filter(({ id }) => !released.has(id))
+    .map(({ id, text }) => ({ id, summary: text.replace(/^---\n[\s\S]*?\n?---\n/, "").trim() }))
+    .filter(({ summary }) => summary !== "");
 }
 
 const changeCount = versions.reduce((n, v) => n + releases.get(v).size, 0);
@@ -295,22 +384,27 @@ const page = `---
 # Source: packages/*/CHANGELOG.md (written by changesets) and scripts/changelog-dates.json
 # Regenerate: node scripts/gen-changelog.mjs
 title: Changelog
-description: "Every change in every Graft release, newest first, with the packages it touched. Dependency-only updates are left out."
+description: "What changed in every Graft release, newest first: breaking changes, features and fixes, with the packages each one touched."
 section: Reference
 order: 8
 ---
 
-<p className="kicker">Every change in every release, newest first, except dependency-only updates.</p>
+<p className="kicker">What changed in every Graft release, newest first. Open a change to read the detail.</p>
 
-All Graft packages release together under one version number, so each release
-below covers all of them. Each change names the packages it touched and links to
-its commit. To move a project across a breaking change, follow
-[Upgrading](/docs/upgrading), which says what to change for each one.
+All packages release together under one version. To move a project across a
+breaking change, follow [Upgrading](/docs/upgrading).
 
-There are ${versions.length} releases and ${changeCount} changes on this page.
+<ChangeFilter packages="${allPackages.join(", ")}" />
 
 ${versions.map(renderRelease).join("\n\n")}
 `;
+
+if (staleTitles.length > 0) {
+  console.error("scripts/changelog/titles.json has titles for changes that no CHANGELOG.md holds:");
+  for (const title of staleTitles) console.error(`  ${title}`);
+  console.error("Remove them, or match each key to the change's opening sentence.");
+  process.exit(1);
+}
 
 if (check) {
   let current = "";
@@ -325,6 +419,15 @@ if (check) {
     console.error("The changelog page is stale.");
     console.error("A CHANGELOG.md changed and docs/changelog.mdx did not.");
     console.error("Run: node scripts/gen-changelog.mjs");
+    process.exit(1);
+  }
+  const tooLong = longOpenings(pendingChangesets());
+  if (tooLong.length > 0) {
+    console.error("A changeset's opening sentence is its title on the changelog page, so it has");
+    console.error(
+      `to fit in ${MAX_TITLE} characters. Say what changed there, and the rest after it.`,
+    );
+    for (const problem of tooLong) console.error(`  ${problem}`);
     process.exit(1);
   }
   console.log(`Changelog is current (${versions.length} releases, ${changeCount} changes).`);

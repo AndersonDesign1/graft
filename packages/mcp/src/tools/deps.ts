@@ -15,10 +15,10 @@ import type {
   ContentChangeNotice,
   ContentStore,
   StoreActor,
-} from "@usegraft/compiler";
+} from "@usegraft/core/compiler";
 import type { AnyCollection, AnyGraftFunction, GraftFunctionsHandler } from "@usegraft/core";
-import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
-import type { Storage } from "@usegraft/assets";
+import type { BranchScope, ContentSearchHit, Database } from "@usegraft/core/db";
+import type { Storage } from "@usegraft/core/assets";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema, ZodRawShapeCompat } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";

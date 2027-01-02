@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 import { completable } from "@modelcontextprotocol/sdk/server/completable.js";
-import { readCollectionDocs } from "@usegraft/compiler/static";
+import { readCollectionDocs } from "@usegraft/core/compiler/static";
 import { ERROR_KNOWLEDGE, explainCode } from "../explain";
 import { documentUri } from "./resource-uri";
 import type { RegisterSurface } from "./deps";

@@ -26,8 +26,8 @@
  *   refusal. Closing a dialog is not a decision, and recording it as one would
  *   put a "denied" in the audit trail that nobody chose.
  */
-import { GraftError } from "@usegraft/contracts";
-import type { Database } from "@usegraft/db";
+import { GraftError } from "@usegraft/core/contracts";
+import type { Database } from "@usegraft/core/db";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export interface ApprovalElicitor {
@@ -122,7 +122,7 @@ export function createApprovalElicitor(options: {
     // named here is the caller that filed the request, this throws
     // APPROVAL_SELF_DECISION exactly as `graft approve` would.
     const row = await (
-      await import("@usegraft/db")
+      await import("@usegraft/core/db")
     ).decideApproval(options.db(), approvalId, approved ? "approved" : "denied", options.decider);
 
     if (!row) {

@@ -4,8 +4,8 @@
  * lands in the document. The inserter is the real one-slot registry a mounted
  * editor fills, so the assertion is on the exact text the editor would get.
  */
-import type { EditorComponentSpec } from "@usegraft/contracts";
-import { EditorComponentSpec as Spec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
+import { EditorComponentSpec as Spec } from "@usegraft/core/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

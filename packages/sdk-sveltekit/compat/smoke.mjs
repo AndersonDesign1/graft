@@ -6,7 +6,7 @@
  *   pnpm --filter sdk-sveltekit-compat-kit3 smoke
  *
  * It needs the adapter and its workspace dependencies built first
- * (`pnpm turbo run build --filter=@usegraft/sdk-sveltekit... --filter=@usegraft/content-api... --filter=@usegraft/cli...`).
+ * (`pnpm turbo run build --filter=@usegraft/sdk-sveltekit... --filter=@usegraft/core... --filter=@usegraft/cli...`).
  *
  * It type-checks the app, which is the SvelteKit guide's code, against this
  * SvelteKit's own types: `graftRoute` as a RequestHandler, and the reads in

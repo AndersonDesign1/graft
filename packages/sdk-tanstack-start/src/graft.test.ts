@@ -5,8 +5,8 @@
  * through the structural server-route context shape).
  */
 import { defineCollection, field } from "@usegraft/core";
-import type { ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
-import type { MdxPropValue, MdxTree, MdxTrust } from "@usegraft/mdx-safety/prepare";
+import type { ClientOptions, Document, SearchHit } from "@usegraft/core/client";
+import type { MdxPropValue, MdxTree, MdxTrust } from "@usegraft/core/mdx/prepare";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft } from "./graft";
 import { graftRoute } from "./routes";

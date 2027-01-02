@@ -47,18 +47,18 @@ outside what the controls below cover.
 
 ## What is enforced
 
-| Control                                                                 | Where                                  |
-| ----------------------------------------------------------------------- | -------------------------------------- |
-| Anonymous MCP callers refused unless explicitly allowed                 | `@usegraft/mcp`, `graft serve`         |
-| Approval decider derived from the verified caller, never from input     | `@usegraft/db`, every deciding surface |
-| A requester can never decide their own approval                         | `decideApproval`                       |
-| Per-route scopes on the Studio API and MCP tools                        | `@usegraft/studio`, `@usegraft/mcp`    |
-| Path containment with symlink refusal on every filesystem sink          | `@usegraft/compiler`                   |
-| Rate identity from the connection peer, not a client header             | `@usegraft/core`                       |
-| Authored MDX refused unless the renderer opts into full MDX             | `@usegraft/mdx-safety`                 |
-| Executable MDX refused at compile, across the whole content tree        | `graft compile`, `mdxTrust`            |
-| Host validation and cross-origin refusal on the local Studio            | `graft serve`, `graft studio`          |
-| Runtime credential has no `UPDATE` on `approvals`, enforced by Postgres | `graft harden`, container by default   |
+| Control                                                                 | Where                                       |
+| ----------------------------------------------------------------------- | ------------------------------------------- |
+| Anonymous MCP callers refused unless explicitly allowed                 | `@usegraft/mcp`, `graft serve`              |
+| Approval decider derived from the verified caller, never from input     | `@usegraft/core/db`, every deciding surface |
+| A requester can never decide their own approval                         | `decideApproval`                            |
+| Per-route scopes on the Studio API and MCP tools                        | `@usegraft/studio`, `@usegraft/mcp`         |
+| Path containment with symlink refusal on every filesystem sink          | `@usegraft/core/compiler`                   |
+| Rate identity from the connection peer, not a client header             | `@usegraft/core`                            |
+| Authored MDX refused unless the renderer opts into full MDX             | `@usegraft/core/mdx`                        |
+| Executable MDX refused at compile, across the whole content tree        | `graft compile`, `mdxTrust`                 |
+| Host validation and cross-origin refusal on the local Studio            | `graft serve`, `graft studio`               |
+| Runtime credential has no `UPDATE` on `approvals`, enforced by Postgres | `graft harden`, container by default        |
 
 The decisions behind these live in [`docs/adr/`](docs/adr/), each stating the
 premise it depends on. If you are reporting something that shows a premise is

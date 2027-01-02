@@ -62,6 +62,6 @@ export type {
 } from "./editor-types";
 // Referenced by the editor DTOs above, so a caller typing responses needs them
 // from the same import.
-export type { ContentChangeNotice, ReviewRequest } from "@usegraft/compiler";
+export type { ContentChangeNotice, ReviewRequest } from "@usegraft/core/compiler";
 
 export const PACKAGE = "@usegraft/studio" as const;

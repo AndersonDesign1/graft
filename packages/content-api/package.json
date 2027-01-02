@@ -1,19 +1,8 @@
 {
   "name": "@usegraft/content-api",
   "version": "1.0.0-beta.13",
-  "description": "A versioned read-only HTTP transport for Graft's authored content index.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "content-api",
-    "graft",
-    "headless-cms",
-    "http",
-    "sdk",
-    "typescript"
-  ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "description": "Moved to @usegraft/core/content-api.",
+  "homepage": "https://graft.page/docs/content-api",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,36 +10,28 @@
     "directory": "packages/content-api"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*"
-  },
-  "devDependencies": {
-    "@usegraft/db": "workspace:*"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/content-api"
   }
 }

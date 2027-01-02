@@ -15,7 +15,7 @@
  * goes through that table: a session is just another way to arrive at a
  * principal with scopes.
  */
-import { withoutTrailingSlashes } from "@usegraft/compiler";
+import { withoutTrailingSlashes } from "@usegraft/core/compiler";
 import {
   bodyLimit,
   DEFAULT_MAX_BODY_BYTES,
@@ -23,7 +23,7 @@ import {
   GraftError,
   isPrivateAddress,
   rateIdentity,
-} from "@usegraft/contracts";
+} from "@usegraft/core/contracts";
 import {
   acceptInvite,
   acceptInviteForEmail,
@@ -43,7 +43,7 @@ import {
   NO_PASSWORD_HASH,
   type Database,
   type StudioAccount,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import {
   assertPassword,
   decoyHash,

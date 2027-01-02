@@ -14,4 +14,4 @@ export {
   type MdxTree,
   type MdxTrust,
   type PrepareMdxOptions,
-} from "@usegraft/mdx-safety/prepare";
+} from "@usegraft/core/mdx/prepare";

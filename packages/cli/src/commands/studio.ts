@@ -5,9 +5,9 @@
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { userInfo } from "node:os";
-import { secretsMatch } from "@usegraft/auth";
-import { revalidateWebhookFromEnv } from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+import { secretsMatch } from "@usegraft/core/auth";
+import { revalidateWebhookFromEnv } from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { parseSiteOrigin } from "../site";
 import { databaseStoreFor } from "../content-source";
@@ -202,7 +202,7 @@ export async function startStudio(options: StudioCommandOptions): Promise<Runnin
   }
 
   const url = requireDatabaseUrl();
-  const { createDb, resolveBranchHandle, scopeWriteBranch } = await import("@usegraft/db");
+  const { createDb, resolveBranchHandle, scopeWriteBranch } = await import("@usegraft/core/db");
   const control = createDb(url);
   let branch: Awaited<ReturnType<typeof resolveBranchHandle>> | undefined;
   try {

@@ -5,7 +5,7 @@
  * Filenames are the wrong source: `parse.ts` honours a frontmatter `slug` over
  * the filename, and a top-level `readdir` never sees a nested *source* file.
  *
- * The slug itself is still kebab-case. `SLUG_RE` in `@usegraft/compiler` rejects
+ * The slug itself is still kebab-case. `SLUG_RE` in `@usegraft/core/compiler` rejects
  * slashes, and `parseDocument` takes `basename(sourcePath)` when frontmatter
  * has no slug — so `content/docs/guides/install/quickstart.mdx` compiles to
  * `quickstart` and the site serves it from `[slug].astro`, not `[...slug]`.
@@ -13,7 +13,7 @@
  * The static artifact has no `deleted` column — every row here is live.
  */
 
-/** Same rule as `packages/compiler/src/parse.ts`. Kept here so this script
+/** Same rule as `packages/core/src/compiler/parse.ts`. Kept here so this script
  *  has no package import (the checker runs against a built site, not src). */
 export const COMPILED_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

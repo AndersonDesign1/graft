@@ -3,7 +3,7 @@
  * read back through the MCP SDK's own client code: if a real client cannot
  * find the authorization server from what Graft serves, these fail.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   discoverOAuthProtectedResourceMetadata,
   extractWWWAuthenticateParams,

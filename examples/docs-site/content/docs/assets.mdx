@@ -120,12 +120,12 @@ lists every variable.
 Copy the files already in `public/` to the bucket under the same keys, so the
 content that points to them keeps working.
 
-Then turn a key into a URL with `@usegraft/assets`:
+Then turn a key into a URL with `@usegraft/core/assets`:
 
 <CodeBlock title="lib/assets.ts">
 
 ```ts
-import { createStorage } from "@usegraft/assets";
+import { createStorage } from "@usegraft/core/assets";
 
 const storage = createStorage(); // reads the S3_* variables
 

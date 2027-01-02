@@ -5,7 +5,7 @@
  * carrying its `fix` and the recovery text from ERROR_KNOWLEDGE; anything else
  * is a real bug and keeps propagating.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { ERROR_KNOWLEDGE } from "./explain";
 
 /**

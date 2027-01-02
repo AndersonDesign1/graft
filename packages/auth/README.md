@@ -1,47 +1,29 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/auth
 
-> Graft verifies identity; it does not mint it. Turn a request into a scoped actor by verifying bearer JWTs against trusted issuers.
+**This package is now part of [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+It decides who can change your content in [Graft CMS](https://graft.page), using the sign-in you already have. Graft is an open-source CMS that lives in your own project.
 
-## Install
+Your code keeps working, because this version passes every import through to `@usegraft/core`. Switch over when it suits you.
+
+## Switch to the new package
 
 ```bash
-npm i @usegraft/auth
+npm i @usegraft/core
+npm uninstall @usegraft/auth
 ```
 
-## Resolve an actor
+Then change the import. The names you import stay the same.
 
-```ts
-import { createActorResolver, betterAuthIssuer } from "@usegraft/auth";
+| Before                  | After                        |
+| ----------------------- | ---------------------------- |
+| `@usegraft/auth`        | `@usegraft/core/auth`        |
+| `@usegraft/auth/scopes` | `@usegraft/core/auth/scopes` |
 
-const resolveActor = createActorResolver({
-  issuers: [betterAuthIssuer("https://example.com")],
-});
-```
-
-Hand that to `graft serve`, the MCP handler, or the functions handler. It verifies the bearer JWT against the issuer's JWKS via OIDC discovery and returns a `FunctionActor` carrying a stable id and the scopes from the standard `scope` claim. A token with no scope claim holds the read scopes only (`READ_SCOPES`); add a `scope` claim at the provider to grant more.
-
-Because it verifies rather than issues, an external IdP drops in unchanged. A Better Auth instance your app hosts and an enterprise IdP take the same path.
-
-## Require scopes
-
-```ts
-import { requireScopes } from "@usegraft/auth";
-
-export const listSubmissions = defineFunction({
-  name: "listSubmissions",
-  authorize: requireScopes("submissions:read"),
-  // …
-});
-```
-
-Being signed in earns nothing. An account gets scopes because something granted them, which is the whole point: open sign-up plus implicit scopes means one free registration reads everything.
-
-## Environment
-
-`GRAFT_TRUSTED_ISSUERS` for OIDC issuers, `GRAFT_DEV_TOKEN` and `GRAFT_DEV_SCOPES` for a static local identity. Anonymous MCP is refused unless `GRAFT_MCP_ALLOW_ANONYMOUS=1`, which nothing sets for you.
+[Documentation](https://graft.page/docs/auth) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/auth/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

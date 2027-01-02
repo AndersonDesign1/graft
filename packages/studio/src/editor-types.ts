@@ -4,7 +4,7 @@
  * sees it, a draft is an unpublished change, publishing is the act that makes
  * it live. Git, files and the index stay underneath.
  */
-import type { ContentChangeNotice, ReviewRequest } from "@usegraft/compiler";
+import type { ContentChangeNotice, ReviewRequest } from "@usegraft/core/compiler";
 
 export type { ReviewRequest };
 

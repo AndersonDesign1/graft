@@ -16,7 +16,7 @@ import {
   hardenRuntimeRole,
   runMigrations,
   type DbHandle,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ApprovalList } from "../types";
 import { createStudioApiHandler } from "../api";

@@ -14,8 +14,8 @@
  * - `worker`: Cloudflare, where a connection belongs to one request. Each
  *   request opens its own through the Hyperdrive binding, which keeps the pool.
  */
-import { GraftError, setRequestPeer } from "@usegraft/contracts";
-import type { DbHandle } from "@usegraft/db";
+import { GraftError, setRequestPeer } from "@usegraft/core/contracts";
+import type { DbHandle } from "@usegraft/core/db";
 import {
   assetReader,
   HostedRuntime,
@@ -156,7 +156,7 @@ export function createGraftNitro(options: GraftNitroOptions): GraftNitro {
 
   const pooled = async (): Promise<Lease> => {
     const url = databaseUrl();
-    pool ??= import("@usegraft/db").then(({ createDb }) =>
+    pool ??= import("@usegraft/core/db").then(({ createDb }) =>
       host === "function"
         ? createLeasedPool(
             () => createDb(url, { max: 5, idle_timeout: FUNCTION_IDLE_SECONDS }),
@@ -169,7 +169,7 @@ export function createGraftNitro(options: GraftNitroOptions): GraftNitro {
 
   const perRequest = async (cloudflare: Partial<CloudflareRuntime> | undefined): Promise<Lease> => {
     const url = hyperdriveUrl(cloudflare?.env);
-    const { createHyperdriveDb } = await import("@usegraft/db");
+    const { createHyperdriveDb } = await import("@usegraft/core/db");
     const handle = createHyperdriveDb(url);
     return {
       handle,

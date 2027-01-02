@@ -3,7 +3,7 @@
  * approval is spent once, and only on the same call, by whoever asked for it,
  * on the same branch.
  */
-import type { ApprovalRequest, ApprovalStore } from "@usegraft/db";
+import type { ApprovalRequest, ApprovalStore } from "@usegraft/core/db";
 
 export function memoryApprovals() {
   const rows = new Map<

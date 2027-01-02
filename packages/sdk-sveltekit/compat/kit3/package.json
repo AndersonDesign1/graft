@@ -11,9 +11,7 @@
     "smoke": "node ../smoke.mjs --port 3133"
   },
   "dependencies": {
-    "@usegraft/content-api": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
     "@usegraft/sdk-sveltekit": "workspace:*"
   },
   "devDependencies": {

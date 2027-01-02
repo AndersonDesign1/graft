@@ -8,7 +8,7 @@ Foundational conventions for the Graft monorepo. Keep this short and current.
 - Each package: `package.json`, `tsconfig.json` (extends `../../tsconfig.base.json`),
   and a `src/` directory with `src/index.ts` as the entry point.
 - Libraries build with `tsup` to `dist/` (ESM + `.d.ts`). Apps (CLI, Studio) may differ.
-- Cross-package imports use the package name (`@usegraft/contracts`), never relative paths
+- Cross-package imports use the package name (`@usegraft/core/contracts`), never relative paths
   across package boundaries.
 
 ## Source of truth (invariants)
@@ -31,7 +31,7 @@ Foundational conventions for the Graft monorepo. Keep this short and current.
   - Drop the dual install when tsup (and peers) support the TS 7 API (expected ~7.1 era).
 - `strict` everywhere (see `tsconfig.base.json`). Target ES2022, ESM, `moduleResolution: Bundler`.
 - Prefer explicit return types on exported functions.
-- Errors thrown across boundaries are `GraftError` (from `@usegraft/contracts`) and must carry a `fix`.
+- Errors thrown across boundaries are `GraftError` (from `@usegraft/core/contracts`) and must carry a `fix`.
 
 ## Scripts (run from the repo root)
 
@@ -197,6 +197,13 @@ it warns and exits 0, and the publish would then push a **stable** version to
 the canary tag. Run it locally with `pnpm check:canary-snapshot`.
 
 ## Adding a package
+
+Most new code belongs in a package that exists. Every package is one more name to
+install, keep on the same version and publish, so a part that several packages
+share is an import path of `@usegraft/core`, like `@usegraft/core/auth`: a folder
+in `packages/core/src/`, an entry in its `tsup.config.ts` and one in its
+`exports`. Give a part its own package only when people install it by itself, or
+when it brings a heavy dependency the rest must not carry, as Studio does.
 
 1. Create `packages/<name>/` with `package.json` (`@usegraft/<name>`), `tsconfig.json`, `src/index.ts`.
 2. Copy the build/test/typecheck/lint scripts from an existing package.

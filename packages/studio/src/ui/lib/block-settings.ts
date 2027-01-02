@@ -8,7 +8,7 @@
  * bare flag can't be set this way: the bar says so and leaves it to the
  * block's source.
  */
-import type { EditorSetting } from "@usegraft/contracts";
+import type { EditorSetting } from "@usegraft/core/contracts";
 import { writeBlock, type Block } from "./component-block";
 
 export type ChoiceSetting = Extract<EditorSetting, { kind: "choice" }>;

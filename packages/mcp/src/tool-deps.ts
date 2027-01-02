@@ -8,15 +8,15 @@
  * load when one happens.
  */
 import { unlinkSync } from "node:fs";
-import { createStorage, storageConfigFromEnv, type Storage } from "@usegraft/assets";
-import { assetStoreFor } from "@usegraft/assets/local";
+import { createStorage, storageConfigFromEnv, type Storage } from "@usegraft/core/assets";
+import { assetStoreFor } from "@usegraft/core/assets/local";
 import {
   compileStatic,
   notifyContentChange,
   resolveContained,
   writingContent,
-} from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+} from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   createFunctionsHandler,
   defineFunction,
@@ -24,10 +24,10 @@ import {
   type AnyGraftFunction,
   type GraftFunctionsHandler,
 } from "@usegraft/core";
-import type { BranchScope, ContentSearchHit, Database } from "@usegraft/db";
-import { openStaticIndex } from "@usegraft/db/static";
+import type { BranchScope, ContentSearchHit, Database } from "@usegraft/core/db";
+import { openStaticIndex } from "@usegraft/core/static";
 import { decodeJwt } from "jose/jwt/decode";
-import type { MdxScanCache } from "@usegraft/mdx-safety";
+import type { MdxScanCache } from "@usegraft/core/mdx";
 import { documentInStore, findDoc, requireCollection } from "./content-hints";
 import type { GraftMcpOptions } from "./options";
 import type { ProjectedContent, ToolDeps } from "./tools/deps";
@@ -194,7 +194,7 @@ export function openToolDeps(
     const result =
       staticIndexPath === undefined && paths && options.source !== "database"
         ? await (
-            await import("@usegraft/compiler")
+            await import("@usegraft/core/compiler")
           ).compileDocuments({
             contentDir,
             paths,
@@ -205,7 +205,7 @@ export function openToolDeps(
           })
         : staticIndexPath === undefined
           ? await (
-              await import("@usegraft/compiler")
+              await import("@usegraft/core/compiler")
             ).compile({
               contentDir,
               collections,
@@ -241,7 +241,7 @@ export function openToolDeps(
    * server serves a static one.
    */
   const checkContent = async (changes: ReadonlyMap<string, string | null>): Promise<void> => {
-    const { checkChange } = await import("@usegraft/compiler");
+    const { checkChange } = await import("@usegraft/core/compiler");
     await checkChange({
       contentDir,
       collections,
@@ -261,7 +261,7 @@ export function openToolDeps(
   }): Promise<ContentSearchHit[]> => {
     if (staticIndexPath === undefined) {
       const db = requireDb("search_content", "");
-      return (await import("@usegraft/db")).searchContent(db, query);
+      return (await import("@usegraft/core/db")).searchContent(db, query);
     }
     const index = await openStaticIndex(staticIndexPath);
     try {
@@ -292,7 +292,9 @@ export function openToolDeps(
         // requireDb throws here, synchronously, as it always has; only the
         // Postgres code that resolves the scope loads on demand.
         const db = requireDb("Branch scope resolution", "");
-        const resolving = import("@usegraft/db").then((pg) => pg.resolveBranchScope(db, branchId));
+        const resolving = import("@usegraft/core/db").then((pg) =>
+          pg.resolveBranchScope(db, branchId),
+        );
         scopePromise = resolving;
         // A failure isn't kept: the next search tries again.
         resolving.catch(() => {
@@ -430,7 +432,7 @@ export function openToolDeps(
         // unlink at a file outside it.
         // Approved is not the same as safe: a deletion that would leave other
         // documents pointing at nothing is refused before the file goes.
-        const { checkRemoval } = await import("@usegraft/compiler");
+        const { checkRemoval } = await import("@usegraft/core/compiler");
         await checkRemoval({ contentDir, collections, paths: [doc.sourcePath] });
         unlinkSync(resolveContained(contentDir, doc.sourcePath, { label: "document path" }));
         return { doc, result: await projectContent([doc.sourcePath]) };

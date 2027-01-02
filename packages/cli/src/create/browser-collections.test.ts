@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPlan, planAdd } from "@usegraft/registry";
+import { applyPlan, planAdd } from "@usegraft/mcp/registry";
 import { createJiti } from "jiti";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../config";

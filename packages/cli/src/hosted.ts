@@ -10,8 +10,8 @@
  * it does under `graft serve`.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { GraftError, type RegistryItemDescriptor } from "@usegraft/contracts";
-import type { Database, DbHandle } from "@usegraft/db";
+import { GraftError } from "@usegraft/core/contracts";
+import type { Database, DbHandle } from "@usegraft/core/db";
 import { configFromModule, type ProjectConfig } from "./config-module";
 import {
   createGraftRuntime,
@@ -20,15 +20,6 @@ import {
   type UiFileReader,
 } from "./runtime";
 import { STUDIO_ASSETS_PREFIX, type AssetsBinding } from "./studio-assets";
-
-/**
- * The registry's items, written in by tsup.config.ts: a bundled server has no
- * registry directory to read. Undefined when the source runs unbundled, in
- * tests, where the directory is there.
- */
-declare const GRAFT_REGISTRY_ITEMS: readonly RegistryItemDescriptor[] | undefined;
-const registryItems =
-  typeof GRAFT_REGISTRY_ITEMS === "undefined" ? undefined : GRAFT_REGISTRY_ITEMS;
 
 export interface HostedRuntimeOptions {
   /** graft.config's exports, as `import * as project from "./graft.config"` gives them. */
@@ -149,7 +140,7 @@ export class HostedRuntime {
   }
 
   private async build(context: RequestContext): Promise<GraftRuntime> {
-    const { resolveBranchHandle, runBundledMigrations } = await import("@usegraft/db");
+    const { resolveBranchHandle, runBundledMigrations } = await import("@usegraft/core/db");
     if (this.options.migrate) {
       const applied = await runBundledMigrations(context.handle.sql);
       if (applied.length > 0) console.log(`graft: applied ${applied.length} schema migration(s)`);
@@ -167,7 +158,6 @@ export class HostedRuntime {
       gitSha: context.gitSha,
       mirrorSchedule: context.mirrorSchedule,
       readUiFile: context.readUiFile,
-      registryItems,
     });
     if (runtime.studioSetup?.code) {
       console.log(

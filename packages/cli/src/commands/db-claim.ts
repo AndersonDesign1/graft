@@ -10,8 +10,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { CLAIMABLE_DATABASE_FILE, readClaimableDatabase } from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+import { CLAIMABLE_DATABASE_FILE, readClaimableDatabase } from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig } from "../config";
 import { claimState, directUrlOf } from "../create/neon";
 
@@ -80,7 +80,7 @@ export async function dbClaimCommand(options: DbClaimOptions): Promise<DbClaimRe
     }
     // The schema check doubles as a check that this is the same database:
     // a different, empty one would need every migration.
-    const { createDb, migrationStatus } = await import("@usegraft/db");
+    const { createDb, migrationStatus } = await import("@usegraft/core/db");
     const handle = createDb(url);
     try {
       const { applied } = await migrationStatus(handle.sql);

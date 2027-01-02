@@ -10,7 +10,7 @@
  *
  * What it checks, in a production build served by `next start`:
  * - the Next.js guide's code type-checks against this Next and React
- * - `withGraft` sets the externals key this Next reads
+ * - `withGraft` adds no key this Next does not know
  * - a page reads a document, renders its MDX, and reads it once per request
  * - a Pages Router page reads it in getStaticProps and renders it with
  *   MdxContent, and its browser bundle carries no server code
@@ -108,14 +108,6 @@ const buildLog = run("pnpm exec next build", { capture: true });
 check(
   !/Invalid next\.config|Unrecognized key/i.test(buildLog),
   "next build reports no config warnings",
-);
-const serverFiles = JSON.parse(
-  readFileSync(join(appDir, ".next/required-server-files.json"), "utf8"),
-);
-const externals = serverFiles.config.serverExternalPackages;
-check(
-  Array.isArray(externals) && externals.includes("@usegraft/registry"),
-  "withGraft set serverExternalPackages",
 );
 
 // 5. Serve it and check behavior over HTTP.

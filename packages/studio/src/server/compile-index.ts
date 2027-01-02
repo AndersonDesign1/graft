@@ -11,10 +11,10 @@ import {
   compileStatic,
   type CompileResult,
   type ContentSource,
-} from "@usegraft/compiler";
+} from "@usegraft/core/compiler";
 import type { AnyCollection } from "@usegraft/core";
-import type { Database } from "@usegraft/db";
-import type { MdxTrust } from "@usegraft/mdx-safety";
+import type { Database } from "@usegraft/core/db";
+import type { MdxTrust } from "@usegraft/core/mdx";
 
 export interface StudioIndex {
   db?: Database;

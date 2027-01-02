@@ -12,7 +12,7 @@
  *   4. Publishing lands one commit on the production branch with the edit.
  *
  * GitHub itself is played by the in-memory GitHub from
- * `@usegraft/compiler/testing`, served over real HTTP, so this runs without
+ * `@usegraft/core/compiler/testing`, served over real HTTP, so this runs without
  * credentials. Against real GitHub the same steps are the manual check in
  * the Studio hosting guide: point GRAFT_GITHUB_* at a test repository.
  */
@@ -29,7 +29,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createGitHubFake } from "@usegraft/compiler/testing";
+import { createGitHubFake } from "@usegraft/core/compiler/testing";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const cli = join(here, "../../packages/cli/dist/index.js");

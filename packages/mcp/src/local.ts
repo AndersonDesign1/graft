@@ -11,7 +11,7 @@
  * against the tool's own schema and refused in the same words, and the result
  * is read the same way. `local.test.ts` holds the two equal.
  */
-import type { MdxScanCache } from "@usegraft/mdx-safety";
+import type { MdxScanCache } from "@usegraft/core/mdx";
 import { z } from "zod";
 import type { GraftMcpOptions } from "./options";
 import {

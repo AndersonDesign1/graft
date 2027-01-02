@@ -16,7 +16,7 @@
  * It restores paths under contentDir only. Never the whole tree — the
  * operator asked to revert content, not their source.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { git } from "./git";
 
 /**

@@ -223,11 +223,5 @@ export default defineConfig({
     // Tailwind v4 processes the fumadocs-ui stylesheet (docs shell only; the
     // landing + tokens stay hand-written CSS).
     plugins: [tailwindcss()],
-    ssr: {
-      // @usegraft/registry reads its bundled primitives from disk at runtime
-      // (path-form registryRoot()) — never inline it into the SSR bundle.
-      // Same reason sdk-next's withGraft sets serverExternalPackages.
-      external: ["@usegraft/registry"],
-    },
   },
 });

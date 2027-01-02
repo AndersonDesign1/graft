@@ -11,8 +11,8 @@
  * report.ts), so a deploy script can pipe the ChangeSet to the app's
  * revalidate route.
  */
-import type { CompileOptions, CompileResult, CompileStaticOptions } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import type { CompileOptions, CompileResult, CompileStaticOptions } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
 import { lookFor } from "../look";
 import { formatCompileResult, showCompile } from "../report";
@@ -62,7 +62,7 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
     assertNoStaticBranch(options.branchId);
     // No database, no env: validate the tree and rebuild the artifact.
     const [{ compileStatic }, { openMdxCache }] = await Promise.all([
-      import("@usegraft/compiler/static"),
+      import("@usegraft/core/compiler/static"),
       import("../mdx-cache"),
     ]);
     const mdxScanCache = openMdxCache(config.contentDir);
@@ -87,8 +87,8 @@ export async function compileBranch(options: CompileCommandOptions): Promise<Com
   // The compiler pulls in the database driver (~1s of import) — load both only
   // once the project is known to be valid, so config errors return in milliseconds.
   const [{ compile }, { createDb, resolveBranchHandle, scopeWriteBranch }] = await Promise.all([
-    import("@usegraft/compiler"),
-    import("@usegraft/db"),
+    import("@usegraft/core/compiler"),
+    import("@usegraft/core/db"),
   ]);
   const control = createDb(url);
   try {

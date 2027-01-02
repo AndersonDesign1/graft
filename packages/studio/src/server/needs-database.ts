@@ -1,8 +1,8 @@
 /**
  * What a Studio without a database says when a view needs one.
  */
-import { GraftError } from "@usegraft/contracts";
-import type { Database } from "@usegraft/db";
+import { GraftError } from "@usegraft/core/contracts";
+import type { Database } from "@usegraft/core/db";
 
 /**
  * The database a feature keeps its data in, or NEEDS_DATABASE saying so in

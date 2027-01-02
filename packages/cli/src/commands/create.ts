@@ -14,8 +14,8 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { CLAIMABLE_DATABASE_FILE } from "@usegraft/compiler/static";
-import { GraftError } from "@usegraft/contracts";
+import { CLAIMABLE_DATABASE_FILE } from "@usegraft/core/compiler/static";
+import { GraftError } from "@usegraft/core/contracts";
 import { createClaimableDatabase, type NewDatabase } from "../create/neon";
 import { scaffoldFiles } from "../create/scaffold";
 import { lookFor, prose, type Look } from "../look";
@@ -299,7 +299,7 @@ export async function createCommand(options: CreateOptions): Promise<CreateResul
 
   // ---- the schema, before anything needs it ------------------------------
   if (url) {
-    const { runMigrations } = await import("@usegraft/db");
+    const { runMigrations } = await import("@usegraft/core/db");
     const result = await runMigrations(url);
     log(`✓ Database ready (${result.applied.length} migrations applied)`);
   }

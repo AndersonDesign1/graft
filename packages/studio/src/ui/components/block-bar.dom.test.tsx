@@ -5,7 +5,7 @@
  * else. Driven through a real ProseMirror view with the card node view, so
  * selection, the write and the re-render are the ones the editor runs.
  */
-import { EditorComponentSpec } from "@usegraft/contracts";
+import { EditorComponentSpec } from "@usegraft/core/contracts";
 import { baseKeymap } from "@milkdown/kit/prose/commands";
 import { keymap } from "@milkdown/kit/prose/keymap";
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";

@@ -212,7 +212,7 @@ check(
 );
 // What server code carries through minification: the static index's SQLite
 // import and its queries, and the Markdown parser. Not bare names such as
-// `openStaticIndex`: sdk-core's read client, which Vue and Nuxt pages run in
+// `openStaticIndex`: core/client's read client, which Vue and Nuxt pages run in
 // the browser over the content API, names it in an error's fix line.
 const SERVER_CODE = /node:sqlite|(?:FROM|INTO) content_index|micromark/;
 check(

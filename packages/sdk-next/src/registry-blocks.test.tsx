@@ -2,7 +2,7 @@
  * The Hero, Picture and Button blocks that `graft add` copies into a project,
  * rendered through `MdxBody` the way a site renders a page.
  *
- * They live in packages/registry as files to copy, not as a module, so this
+ * They live in packages/mcp/registry as files to copy, not as a module, so this
  * loads them from there. Rendering through MdxBody rather than calling the
  * components directly matters: MDX wraps a body written on its own lines in a
  * paragraph, and the default trust refuses anything a snippet must not need.
@@ -18,7 +18,7 @@ import { MdxBody, type MdxComponents } from "./mdx";
 const BLOCKS = { Hero: "hero", Picture: "picture", Button: "button" } as const;
 
 const registryFile = (path: string): string =>
-  fileURLToPath(new URL(`../../registry/registry/${path}`, import.meta.url));
+  fileURLToPath(new URL(`../../mcp/registry/${path}`, import.meta.url));
 
 type Block = (props: Record<string, unknown>) => ReactElement | null;
 const components: MdxComponents = {};

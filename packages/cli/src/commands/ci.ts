@@ -11,7 +11,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadConfig, type ProjectConfig } from "../config";
 
 function git(cwd: string, args: string[]): string | null {

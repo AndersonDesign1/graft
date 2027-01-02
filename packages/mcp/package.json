@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/mcp",
   "version": "1.0.0-beta.13",
-  "description": "An MCP server over your content, schema and typed functions, with errors an agent can act on.",
+  "description": "The MCP server of Graft CMS, so Claude Code, Cursor and other agents can read and edit your content. Includes the list of features behind graft add.",
   "keywords": [
     "agent",
     "agent-tools",
@@ -14,7 +14,7 @@
     "model-context-protocol",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/mcp-tools",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,7 +23,8 @@
   },
   "files": [
     "dist",
-    "docs"
+    "docs",
+    "registry"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -36,6 +37,9 @@
       ],
       "local": [
         "./dist/local.d.ts"
+      ],
+      "registry": [
+        "./dist/registry.d.ts"
       ]
     }
   },
@@ -51,6 +55,10 @@
     "./local": {
       "types": "./dist/local.d.ts",
       "import": "./dist/local.js"
+    },
+    "./registry": {
+      "types": "./dist/registry.d.ts",
+      "import": "./dist/registry.js"
     }
   },
   "publishConfig": {
@@ -58,26 +66,19 @@
   },
   "scripts": {
     "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/explain.ts src/local.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/explain.ts src/local.ts --format esm --watch",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.31.0",
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/registry": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jose": "^6.2.10",
     "zod": "^4.6.7"
   },
-  "devDependencies": {
-    "@usegraft/auth": "workspace:*"
-  },
+  "devDependencies": {},
   "engines": {
     "node": ">=22.16"
   }

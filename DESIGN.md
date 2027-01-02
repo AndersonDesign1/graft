@@ -224,6 +224,13 @@ action pills and meta line; the contents rail (`toc-rail.tsx`); search.
 | `<FieldTable>`                | A schema's fields, read from the live schema |
 | `<TierBadge>`                 | Which engine a page needs                    |
 
+Three more are written by a script, never by an author: `<ChangeGroup>`,
+`<Change>` and `<ChangeFilter>`, on the changelog page.
+
+**Select** (`components/select.tsx`, run by `scripts/select.ts`): one choice
+from a list that is too long for tabs. The button and its menu are Graft's own,
+never the browser's. The chosen option has a check.
+
 Markdown tables, fences and inline code render through `Table`, `Pre` and
 `InlineCode`, so an author never writes a class name.
 
@@ -257,6 +264,16 @@ Markdown tables, fences and inline code render through `Table`, `Pre` and
   hairline rows, numbers right-aligned. Error tables are code, meaning, fix.
   A table of frameworks leads each row with the framework's mark.
 - **Next steps.** `<DocCards>`: a title and one line per link.
+- **Changelog.** A release is its version, a faint line with its date, a
+  summary of at most two sentences, then one line each for Breaking changes,
+  Features and Fixes with a faint count. Only the newest release starts with
+  its breaking changes and features open. A change is one row: a title that
+  makes sense alone, in regular weight and reading ink, and the package it
+  touched in faint meta text. The row opens to the detail, the full package
+  list and the commit. Every line starts on the column's left edge; packages
+  and chevrons each keep their own column on the right. Room separates the
+  releases: no rules, cards or badges. The package filter, a Select, sits above
+  the newest release.
 
 ## Studio
 
@@ -384,7 +401,12 @@ never gates reading.
 | ------------------------------------------------------------- | ---------------------------------------- |
 | Press: `scale(0.96)` on pills, `scale(0.98)` on previous/next | `--duration-press` (140ms), `--ease-out` |
 | Hover color, border and background                            | `--duration-fast` (180ms), `--ease-out`  |
-| Anything new that opens (a menu, a popover), from its trigger | Under 200ms in, faster out, `--ease-out` |
+| A fold or a select's menu, by its height (`scripts/fold.ts`)  | 420ms in, 280ms out                      |
+| Anything else that opens (a popover), from its trigger        | Under 200ms in, faster out, `--ease-out` |
+
+The landing page's questions, the changelog and the Select share that one fold,
+so everything that drops down on the site moves the same way. Opening or closing
+many at once is instant.
 
 The copy buttons swap their icon to a check with no animation, and say
 "Copied" through a live region.
@@ -392,7 +414,7 @@ The copy buttons swap their icon to a check with no animation, and say
 Never in docs: scroll-triggered reveals, typing animations, blinking
 cursors, marquees, parallax, bounce, page-load sequences, animated keyboard
 actions (search opens instantly), `transition: all`, `ease-in` on UI,
-anything over 300ms in UI. Respect `prefers-reduced-motion` everywhere.
+anything else over 300ms in UI. Respect `prefers-reduced-motion` everywhere.
 
 ## Icons
 

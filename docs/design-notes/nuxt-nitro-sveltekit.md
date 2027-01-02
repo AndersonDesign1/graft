@@ -167,7 +167,7 @@ index on first use.
 
 ### 2. `@usegraft/sdk-vue`: the browser client
 
-`createGraft({ endpoint, collections })` over `@usegraft/content-api`,
+`createGraft({ endpoint, collections })` over `@usegraft/core/content-api`,
 returning the same three reads as every adapter. On top sit composables that
 run those reads and report `{ data, error, loading, refresh }` as refs:
 `useContent`, `useContentList` and `useContentSearch`. They come out of a
@@ -298,7 +298,7 @@ runs the `npm run dev` loop. CI runs it as `create-site`. Building them found:
   repo's 22.16 floor.
 - A TanStack Start build is a fetch handler with no Node server. The template
   serves it with srvx rather than Nitro, which is still a release candidate.
-- The Svelte renderer's `prepareMdx` moved to `@usegraft/mdx-safety/prepare`,
+- The Svelte renderer's `prepareMdx` moved to `@usegraft/core/mdx/prepare`,
   so all three share it. React renders the tree with `MdxContent` from
   `@usegraft/sdk-react/mdx`, Astro with an Astro component. The tree now drops
   whitespace between table parts, which the HTML parser drops and React would
@@ -313,7 +313,7 @@ the body, so `{expr}` and `import` stay refused under every trust level. Say
 that difference from `MdxBody` in the docs.
 
 Built (**verified**): `prepareMdx` in `@usegraft/sdk-sveltekit/server` (now
-re-exported from `@usegraft/mdx-safety/prepare`) returns a JSON tree
+re-exported from `@usegraft/core/mdx/prepare`) returns a JSON tree
 of text, element and component nodes, and `MdxContent` in
 `@usegraft/sdk-sveltekit/mdx` renders it. The components ship as Svelte source,
 compiled by the app's own Svelte. The compat apps render a body with Markdown,
@@ -330,7 +330,7 @@ Waiting for Nitro 3 to leave RC. Limits to test before promising anything
 
 - The static index uses `node:sqlite`. It works on Node presets. Treat edge
   presets as Postgres-only until tested.
-- `@usegraft/db` uses the `postgres` driver over TCP. Cloudflare Workers need
+- `@usegraft/core/db` uses the `postgres` driver over TCP. Cloudflare Workers need
   `nodejs_compat` and probably Hyperdrive.
 - `/healthz` and the route map must stay byte-identical to `graft serve`.
   Mount the same router (`createServeRouter`) rather than re-declaring

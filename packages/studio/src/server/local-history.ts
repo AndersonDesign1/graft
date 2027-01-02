@@ -6,8 +6,8 @@
  * content directory. Without git, or outside a repository, there is none,
  * and the editor says so instead of failing.
  */
-import type { ActivityEntry, HistoryEntry, StoredFile } from "@usegraft/compiler";
-import { gitBlobSha } from "@usegraft/compiler";
+import type { ActivityEntry, HistoryEntry, StoredFile } from "@usegraft/core/compiler";
+import { gitBlobSha } from "@usegraft/core/compiler";
 import { git, gitRaw, safeContentPath, toContentRelative } from "../git";
 
 /** Fields one log line carries, separated by the unit separator. */

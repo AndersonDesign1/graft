@@ -26,7 +26,7 @@ import {
   payloadTooLarge,
   readBodyBytes,
   setRequestPeer,
-} from "@usegraft/contracts";
+} from "@usegraft/core/contracts";
 
 export type FetchHandler = (request: Request) => Promise<Response>;
 

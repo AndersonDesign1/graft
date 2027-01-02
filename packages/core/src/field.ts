@@ -11,12 +11,7 @@
  * Nested structure (object / array) is first-class so SEO groups, FAQ lists, and
  * commerce line items stay typed — not opaque field.json blobs.
  */
-import type {
-  FieldConstraints,
-  FieldDescriptor,
-  FieldFormat,
-  SelectOption,
-} from "@usegraft/contracts";
+import type { FieldConstraints, FieldDescriptor, FieldFormat, SelectOption } from "./contracts";
 import { z } from "zod";
 import { isEmail, isHexColor, isWebUrl } from "./formats";
 

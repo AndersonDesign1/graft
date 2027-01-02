@@ -2,7 +2,7 @@
  * The app's Graft handle — lazy so `next build` never needs a database
  * (all pages are dynamic; the first request initializes the connection).
  */
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraft, type Graft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 

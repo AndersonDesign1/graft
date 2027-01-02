@@ -1,45 +1,28 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/content-migrations
 
-> Codemod-style transforms for authored content when the schema changes.
+**This package is now part of [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+When your schema changes, it updates your old content files to match. It works with [Graft CMS](https://graft.page), an open-source CMS that lives in your own project.
 
-## Why
+Your code keeps working, because this version passes every import through to `@usegraft/core`. Switch over when it suits you.
 
-Content lives in files that git owns. When you add a required field or rename one, a hosted CMS would migrate rows behind your back. Here the files are the truth, so the migration rewrites the files and you review the diff.
-
-## Install
+## Switch to the new package
 
 ```bash
-npm i @usegraft/content-migrations
+npm i @usegraft/core
+npm uninstall @usegraft/content-migrations
 ```
 
-## Write one
+Then change the import. The names you import stay the same.
 
-Migrations live in `migrations/<seq>-<name>.ts`.
+| Before                         | After                       |
+| ------------------------------ | --------------------------- |
+| `@usegraft/content-migrations` | `@usegraft/core/migrations` |
 
-```ts
-// migrations/0001-pages-description.ts
-import { defineContentMigration } from "@usegraft/content-migrations";
-
-export default defineContentMigration({
-  collection: "pages",
-  migrate: (doc) => ({
-    ...doc,
-    data: { ...doc.data, description: doc.data.description ?? doc.data.title },
-  }),
-});
-```
-
-## Run it
-
-```bash
-graft migrate            # preview the diff
-graft migrate --apply    # write the files
-```
-
-Applied migrations are recorded in `migrations_applied`, with the git SHA of the checkout at apply time.
+[Documentation](https://graft.page/docs/migrations) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/content-migrations/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

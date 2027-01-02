@@ -7,7 +7,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ChangeSet } from "@usegraft/contracts";
+import type { ChangeSet } from "@usegraft/core/contracts";
 import { defineCollection, field } from "@usegraft/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +15,8 @@ const compiled: { changes: ChangeSet } = {
   changes: { added: [], changed: [], removed: [], unchanged: 0 },
 };
 
-vi.mock("@usegraft/compiler", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@usegraft/compiler")>();
+vi.mock("@usegraft/core/compiler", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usegraft/core/compiler")>();
   const fake = async () => ({ count: 1, docs: [], changes: compiled.changes, gitSha: "abc123" });
   // A save projects the files it wrote; an operator compile projects the tree.
   return {

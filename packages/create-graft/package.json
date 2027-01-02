@@ -1,17 +1,21 @@
 {
   "name": "create-graft",
   "version": "1.0.0-beta.13",
-  "description": "Make a new Graft site: `npm create graft`. Asks a few questions, then sets up the content, a database, Studio and a website in Next.js, Nuxt, SvelteKit, Astro, React Router or TanStack Start.",
+  "description": "Make a new site with Graft, the open-source CMS for agents and humans: `npm create graft` sets up the content, Studio and a website in Next.js, Nuxt, SvelteKit, Astro, React Router or TanStack Start.",
   "keywords": [
+    "astro",
     "cms",
     "create",
     "graft",
+    "headless-cms",
     "mdx",
     "nextjs",
+    "nuxt",
     "postgres",
-    "scaffold"
+    "scaffold",
+    "sveltekit"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/getting-started",
   "license": "MIT",
   "repository": {
     "type": "git",

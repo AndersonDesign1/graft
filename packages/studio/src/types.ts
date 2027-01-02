@@ -1,7 +1,7 @@
-import type { FieldDescriptor } from "@usegraft/contracts";
+import type { FieldDescriptor } from "@usegraft/core/contracts";
 
 /** Serializable shapes matching packages/studio/openapi.yaml */
-import type { ContentChangeNotice } from "@usegraft/compiler";
+import type { ContentChangeNotice } from "@usegraft/core/compiler";
 
 /**
  * Where a document exists relative to the compiled index.
@@ -86,7 +86,7 @@ export interface CompilationList {
 }
 
 /**
- * Result of an operator-triggered compile. Named `…Dto` because @usegraft/compiler
+ * Result of an operator-triggered compile. Named `…Dto` because @usegraft/core/compiler
  * exports its own richer `CompileResult`; this is the flattened wire shape.
  */
 export interface CompileResultDto {

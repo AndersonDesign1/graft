@@ -1,21 +1,8 @@
 {
   "name": "@usegraft/compiler",
   "version": "1.0.0-beta.13",
-  "description": "Validate authored MDX against your collections and project it into the content index.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "compiler",
-    "content-index",
-    "graft",
-    "headless-cms",
-    "mcp",
-    "mdx",
-    "typescript",
-    "validation"
-  ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "description": "Moved to @usegraft/core/compiler.",
+  "homepage": "https://graft.page/docs/the-model",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,54 +10,46 @@
     "directory": "packages/compiler"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "typesVersions": {
     "*": {
       "static": [
-        "./dist/static-entry.d.ts"
+        "./static.d.ts"
       ],
       "testing": [
-        "./dist/testing.d.ts"
+        "./testing.d.ts"
       ]
     }
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./static": {
-      "types": "./dist/static-entry.d.ts",
-      "import": "./dist/static-entry.js"
+      "types": "./static.d.ts",
+      "import": "./static.js"
     },
     "./testing": {
-      "types": "./dist/testing.d.ts",
-      "import": "./dist/testing.js"
+      "types": "./testing.d.ts",
+      "import": "./testing.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/static-entry.ts src/testing.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/static-entry.ts src/testing.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/compiler"
   }
 }

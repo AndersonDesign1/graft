@@ -7,7 +7,7 @@
  */
 import { createServer, request, type Server } from "node:http";
 import { type AddressInfo, connect } from "node:net";
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 import { getRequestPeer } from "@usegraft/core";
 import {
   createGraftMcpHandler,

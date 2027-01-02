@@ -1,48 +1,29 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/assets
 
-> S3-compatible object storage for binary assets. Cloudflare R2, MinIO, Tigris, or anything speaking the same API.
+**This package is now part of [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+It stores the images, videos and files for a website that uses [Graft CMS](https://graft.page), an open-source CMS that lives in your own project.
 
-## Install
+Your code keeps working, because this version passes every import through to `@usegraft/core`. Switch over when it suits you.
+
+## Switch to the new package
 
 ```bash
-npm i @usegraft/assets
+npm i @usegraft/core
+npm uninstall @usegraft/assets
 ```
 
-## Use
+Then change the import. The names you import stay the same.
 
-```ts
-import { createStorage, storageConfigFromEnv } from "@usegraft/assets";
+| Before                   | After                         |
+| ------------------------ | ----------------------------- |
+| `@usegraft/assets`       | `@usegraft/core/assets`       |
+| `@usegraft/assets/local` | `@usegraft/core/assets/local` |
 
-const storage = createStorage(storageConfigFromEnv());
-await storage.put(key, bytes, { contentType });
-const url = await storage.url(key);
-```
-
-To let a client upload directly, `presignPut` returns the link and the headers the PUT must send with it. They are signed into the link, so send them unchanged.
-
-```ts
-const { url, headers } = await storage.presignPut("images/cover.png");
-await fetch(url, { method: "PUT", headers, body: bytes });
-```
-
-`storageConfigFromEnv` reads `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and the optional `S3_PUBLIC_URL` and `S3_REGION` (default `auto`). Set `S3_PUBLIC_URL` for a stable public base; without it, reads come back as presigned GETs.
-
-## Keys
-
-`defaultKeyFor` and `contentTypeFor` derive a content-addressed key and a MIME type from a filename, so an agent uploading a file does not have to invent either.
-
-```ts
-import { defaultKeyFor, contentTypeFor } from "@usegraft/assets";
-```
-
-Videos (`.mp4`, `.m4v`, `.webm`, `.mov`) get a video type too, so Safari plays them from the bucket.
-
-`cacheControlFor` picks the `Cache-Control` an upload stores with the object: a year and `immutable` for a new key, five minutes for a replacement. `graft asset put` and `put_asset` send it. Cached copies of a replaced file stay until they expire, so give a changed file a new key (`hero-v2.mp4`) on a live page.
-
-Upload from the CLI with `graft asset put <file> [key]`, and reference the result from a collection with `field.asset()`.
+[Documentation](https://graft.page/docs/assets) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/assets/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

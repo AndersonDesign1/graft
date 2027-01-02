@@ -4,12 +4,11 @@
  * Split out of server.ts so tool modules can name it without importing the
  * server that hosts them.
  */
-import type { RegistryItemDescriptor } from "@usegraft/contracts";
-import type { Storage } from "@usegraft/assets";
-import type { ContentChangeListener, ContentSource, ContentStore } from "@usegraft/compiler";
+import type { Storage } from "@usegraft/core/assets";
+import type { ContentChangeListener, ContentSource, ContentStore } from "@usegraft/core/compiler";
 import type { AnyCollection, AnyGraftFunction, FunctionActor, RateLimit } from "@usegraft/core";
-import type { ApprovalStore, AuditStore, BranchScope, Database } from "@usegraft/db";
-import type { MdxTrust } from "@usegraft/mdx-safety";
+import type { ApprovalStore, AuditStore, BranchScope, Database } from "@usegraft/core/db";
+import type { MdxTrust } from "@usegraft/core/mdx";
 
 export interface GraftMcpOptions {
   /** Absolute path to the content root (documents live at <contentDir>/<collection>/<slug>.mdx). */
@@ -48,7 +47,7 @@ export interface GraftMcpOptions {
    * — what makes search_content overlay-aware: an overlay branch searches its full
    * ancestor chain, so content inherited from parents is found, branch overrides
    * win, and tombstones hide. When omitted, the server resolves the scope itself
-   * on first search (memoized per server instance, like sdk-core's per-client
+   * on first search (memoized per server instance, like core/client's per-client
    * memo), so a bare branchId still searches the branch's effective content.
    */
   scope?: BranchScope;
@@ -145,15 +144,10 @@ export interface GraftMcpOptions {
   audit?: AuditStore | false;
   approvals?: ApprovalStore;
   /**
-   * Registry root for list_registry / describe_item. Defaults to @usegraft/registry's
-   * bundled primitives — the set `graft add` installs from. Tests point it at a fixture.
+   * Registry root for list_registry / describe_item. Defaults to the
+   * items this package ships, the set `graft add` installs from. Tests point it at a fixture.
    */
   registryRoot?: string;
-  /**
-   * The registry's items, read ahead of time. For a server bundled into one
-   * file, where there is no directory to read. Wins over `registryRoot`.
-   */
-  registryItems?: readonly RegistryItemDescriptor[];
   /**
    * Asset store for put_asset, resolved lazily so content-only servers never
    * need it. Defaults to the bucket the S3_* env vars describe. With

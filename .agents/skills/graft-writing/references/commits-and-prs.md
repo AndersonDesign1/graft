@@ -32,12 +32,20 @@ Every change to a published package (`@usegraft/*`) has one in
 `.changeset/`; private packages and the docs site do not. Name it for the change
 (`approval-policy-to-config.md`).
 
+- The opening sentence is the change's title on the changelog page, in a list
+  a reader scans. Say what is different for them in under 100 characters, so
+  it makes sense on its own: "`graft create` makes a Nuxt site", not "Two
+  fixes". Everything after it is the detail, one click away.
+  `pnpm check:changelog` refuses an opening that is too long.
 - Start with the change in bold if it is breaking: `**BREAKING:** approval
   policy moves from ... to ...`.
 - Then the reason, written for someone upgrading: what was true before, why
   it was wrong, what is true now.
 - Include the new config or code the reader needs, in a fenced block.
 - Changesets become the public changelog page. Write them to be read there.
+- Each release can open with one or two sentences on what it is about. Add
+  them to `scripts/changelog/summaries.json` under the version it will release
+  as, before the version pull request is merged.
 - A breaking changeset also needs its own entry on the Upgrading page
   (`examples/docs-site/content/docs/upgrading.mdx`), under a `## <version>`
   heading for the version it will release as: what changed, why, then

@@ -1,0 +1,20 @@
+{
+  "1.0.0-beta.14": "Graft runs as its own server on any host that Nitro 3 builds for. Studio, the CLI and agents no longer undo each other's work when they save at the same time.",
+  "1.0.0-beta.13": "Graft runs on Cloudflare Workers, and Studio can add blocks and change their settings without code. Most of the breaking changes tighten who can read, write and approve.",
+  "1.0.0-beta.12": "`graft create` starts without a database, and every framework package reads a document the same way. Schemas can hold checked links, email addresses and colors.",
+  "1.0.0-beta.11": "Images work without a storage bucket, and one command imports a v0 CMS project. A hosted MCP server can sign agents in through your identity provider.",
+  "1.0.0-beta.10": "Vue, Nuxt and Nitro join the supported frameworks. `graft create` also makes Astro, React Router, TanStack Start, SvelteKit and Nuxt sites.",
+  "1.0.0-beta.9": "The CLI can read and write content, on your machine or on a hosted site. It starts faster on static projects, and Next.js 14 is no longer supported.",
+  "1.0.0-beta.8": "Studio starts without a database, signs people in with Google or single sign-on, and sets one field on many entries. Broken references are caught before a write.",
+  "1.0.0-beta.7": "Content can live in Postgres instead of git, and `npm create graft` sets up a whole site. Studio gets accounts, history, a media library and a new look.",
+  "1.0.0-beta.6": "Fixes for Studio, GitHub drafts and error handling.",
+  "1.0.0-beta.5": "Studio is rebuilt for editors, with sign-in for a hosted site and drafts saved to GitHub.",
+  "1.0.0-beta.4": "Your app's cache refreshes by itself when content changes.",
+  "1.0.0-beta.3": "Next.js 15 support, JSON output from `graft compile`, and safer asset uploads and migrations.",
+  "1.0.0-beta.2": "Fixes for what a code security scan found.",
+  "1.0.0-beta.1": "Install commands no longer need the `@beta` tag, and dependencies move to versions without known advisories.",
+  "1.0.0-beta.0": "The first 1.0 beta: an HTTP API for reading content, packages for SvelteKit and TanStack Start, and an MCP server that describes itself to agents.",
+  "0.2.0": "A security release. Approvals, MCP access, file paths, rate limits and MDX are all stricter by default.",
+  "0.1.1": "`graft --version` prints the right version.",
+  "0.1.0": "The first public release."
+}

@@ -78,7 +78,7 @@ export default makeSource({ contentDirPath: "content", documentTypes: [Post] });
 <Step title="Install the Next.js SDK and CLI">
 
 ```sh
-npm i @usegraft/core @usegraft/sdk-next @usegraft/db
+npm i @usegraft/core @usegraft/sdk-next
 npm i -D @usegraft/cli
 ```
 
@@ -289,7 +289,7 @@ Create the client once, in a file only the server imports:
 <CodeBlock title="lib/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 

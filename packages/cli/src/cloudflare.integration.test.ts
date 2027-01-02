@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineCollection, defineFunction, field } from "@usegraft/core";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createGraftWorker, type GraftWorkerEnv } from "./cloudflare";
 

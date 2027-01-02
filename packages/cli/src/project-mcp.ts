@@ -14,8 +14,8 @@
  * static dev tokens). See docs/design-notes/agent-mcp.md.
  */
 import { join } from "node:path";
-import { OPERATOR_SCOPES } from "@usegraft/auth/scopes";
-import { revalidateWebhookFromEnv } from "@usegraft/compiler/static";
+import { OPERATOR_SCOPES } from "@usegraft/core/auth/scopes";
+import { revalidateWebhookFromEnv } from "@usegraft/core/compiler/static";
 import type { FunctionActor } from "@usegraft/core";
 import type { createGraftMcp as CreateGraftMcp, GraftMcpOptions, ToolClient } from "@usegraft/mcp";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "./config";
@@ -118,11 +118,11 @@ async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
   // start instead of surfacing on the first write.
   const onContentChange = revalidateWebhookFromEnv();
 
-  // The Postgres side of @usegraft/db loads only with a database to talk to:
+  // The Postgres side of @usegraft/core/db loads only with a database to talk to:
   // a static project's commands never pay for it.
   const [{ scopeWriteBranch }, pg] = await Promise.all([
-    import("@usegraft/db/static"),
-    url !== undefined ? import("@usegraft/db") : undefined,
+    import("@usegraft/core/static"),
+    url !== undefined ? import("@usegraft/core/db") : undefined,
   ]);
 
   const control = url !== undefined && pg !== undefined ? pg.createDb(url) : undefined;
@@ -163,7 +163,7 @@ async function openProject(options: ProjectMcpOptions): Promise<OpenProject> {
     const resolveStdioActor = async (request: Request): Promise<FunctionActor> => {
       // The token library loads only for a call that carries a token.
       if (!request.headers.has("authorization")) return cliActor;
-      const { createActorResolver } = await import("@usegraft/auth");
+      const { createActorResolver } = await import("@usegraft/core/auth");
       const resolve = createActorResolver({
         issuers: [],
         devTokens: devToken ? { [devToken]: cliActor } : undefined,

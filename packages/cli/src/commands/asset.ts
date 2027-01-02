@@ -11,9 +11,9 @@ import {
   contentTypeFor,
   defaultKeyFor,
   type Storage,
-} from "@usegraft/assets";
-import { assetStoreFor, namesBucket } from "@usegraft/assets/local";
-import { GraftError } from "@usegraft/contracts";
+} from "@usegraft/core/assets";
+import { assetStoreFor, namesBucket } from "@usegraft/core/assets/local";
+import { GraftError } from "@usegraft/core/contracts";
 import { findConfig, loadProjectEnv } from "../config";
 
 // Shared with the MCP put_asset tool — one inference/sanitization rule per store.

@@ -52,6 +52,10 @@ const ENGINE_NOTE = new Map([
   ["either", "> Works on both storage engines, static and Postgres."],
 ]);
 
+/** A commit in Graft's repository, as the changelog links it. */
+export const commitUrl = (sha: string): string =>
+  `https://github.com/AndersonDesign1/graft/commit/${sha}`;
+
 const attr = (tag: string, name: string): string | undefined =>
   new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1];
 
@@ -70,6 +74,7 @@ export function componentsToMarkdown(body: string): string {
   let inCallout = false;
   let tabLabels: string[] = [];
   let tabIndex = 0;
+  let change = "";
 
   for (const line of body.split("\n")) {
     if (/^\s*```/.test(line)) inFence = !inFence;
@@ -119,6 +124,18 @@ export function componentsToMarkdown(body: string): string {
       const title = attr(trimmed, "title");
       const href = attr(trimmed, "href");
       out.push(`- [${title}](${href}):`);
+    } else if (trimmed.startsWith("<Change ")) {
+      // A folded change prints in full, its title already a heading in the body.
+      change = trimmed;
+    } else if (trimmed === "</Change>") {
+      const commit = attr(change, "commit");
+      out.push(
+        `Packages: ${attr(change, "packages")}.${commit ? ` Commit: [${commit}](${commitUrl(commit)}).` : ""}`,
+      );
+    } else if (trimmed.startsWith("<ChangeFilter")) {
+      // A control for the HTML page.
+    } else if (/^<\/?ChangeGroup\b/.test(trimmed)) {
+      // A fold on the HTML page: its heading and its changes are in place.
     } else if (trimmed.startsWith("<FieldTable")) {
       out.push(
         `(Field table for the \`${attr(trimmed, "collection")}\` collection: see the HTML page.)`,

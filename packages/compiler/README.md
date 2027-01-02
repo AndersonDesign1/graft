@@ -1,44 +1,30 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/compiler
 
-> Validate authored MDX against your collections and project it into the content index. The bridge that makes file-authored content queryable.
+**This package is now part of [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+[Graft CMS](https://graft.page), an open-source CMS that lives in your own project, uses it to check your content files and build the index your site reads.
 
-## Install
+Your code keeps working, because this version passes every import through to `@usegraft/core`. Switch over when it suits you.
+
+## Switch to the new package
 
 ```bash
-npm i @usegraft/compiler
+npm i @usegraft/core
+npm uninstall @usegraft/compiler
 ```
 
-Most projects use `graft compile` from [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli) rather than calling this directly.
+Then change the import. The names you import stay the same.
 
-## Compile
+| Before                       | After                             |
+| ---------------------------- | --------------------------------- |
+| `@usegraft/compiler`         | `@usegraft/core/compiler`         |
+| `@usegraft/compiler/static`  | `@usegraft/core/compiler/static`  |
+| `@usegraft/compiler/testing` | `@usegraft/core/compiler/testing` |
 
-```ts
-import { compile, compileStatic } from "@usegraft/compiler";
-
-// into Postgres
-const result = await compile({ contentDir, collections, db, branchId: "main" });
-
-// or into a SQLite artifact, with no database at all
-const result = await compileStatic({ contentDir, collections, indexPath: ".graft/index.db" });
-```
-
-Both return a `ChangeSet`: what was added, changed and removed, plus the git SHA the tree was compiled from. Projection is a content-hash diff, not a delete-and-rebuild, so unchanged rows are untouched and removals are a soft delete.
-
-## What it refuses, and why
-
-`readDocs` validates every authored file before anything reaches the index:
-
-- Frontmatter against the collection schema.
-- Slug uniqueness within a collection.
-- Files sitting outside a registered collection folder.
-- **Executable MDX.** `{…}` expressions, `import`, `export` and spread attributes are refused, because rendering evaluates them as JavaScript on the server.
-
-Every offending document is reported at once rather than the first found, because an author fixing them one at a time learns the rule slowly.
-
-Set `export const mdxTrust = "full"` in `graft.config.ts` to allow full MDX. That is correct only where every author of the repository has commit access, since code review then really is the control. It defaults to `"restricted"`, matching `MdxBody`, so a document that compiles is a document that renders.
+[Documentation](https://graft.page/docs/the-model) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/compiler/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

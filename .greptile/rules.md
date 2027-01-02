@@ -65,12 +65,12 @@ container's default setup, check that both halves survive.
   trust the index over the repository.
 - Operational data such as orders, accounts, and progress is owned by Postgres
   and reached only through typed functions. Raw SQL against operational tables
-  from outside `@usegraft/db` is a defect.
+  from outside `@usegraft/core/db` is a defect.
 
 ## Errors
 
 Errors thrown across a package boundary are `GraftError` from
-`@usegraft/contracts`, and they MUST carry a `fix`. The `fix` is the field an
+`@usegraft/core/contracts`, and they MUST carry a `fix`. The `fix` is the field an
 agent acts on, so it has to name the concrete next step rather than restate the
 problem. Flag any new error code with no `fix`, and any `fix` that only rewords
 its own message. A change to an error message with no matching change to its
@@ -93,7 +93,7 @@ its own message. A change to an error message with no matching change to its
 
 ## Filesystem
 
-Every filesystem sink in `@usegraft/compiler` performs path containment with
+Every filesystem sink in `@usegraft/core/compiler` performs path containment with
 symlink refusal, and does it **itself** rather than trusting a resolved path
 from its caller. `writeDocumentFile` takes a root and a relative path for that
 reason. A new sink that joins a path and writes without both checks is a

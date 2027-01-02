@@ -12,7 +12,7 @@ or wire up cache tags. To learn the three reads themselves, start with
 [Reading content](/docs/reading-content). Your framework's guide covers
 installing and creating the client.
 
-Every package reads through `@usegraft/sdk-core`. The framework packages wrap
+Every package reads through `@usegraft/core/client`. The framework packages wrap
 it and adjust it to how each framework works. They keep `getDocument` and
 rename the other two reads (`listDocuments` becomes `listContent`, and
 `searchDocuments` becomes `searchContent`). The same `graft.config.ts` types
@@ -20,7 +20,7 @@ all of them.
 
 | Package | For | Notes |
 | --- | --- | --- |
-| `@usegraft/sdk-core` | any JS | `getDocument` / `listDocuments` / `searchDocuments`; branch-aware; cache-tag helpers. Postgres lives behind `@usegraft/sdk-core/db` |
+| `@usegraft/core/client` | any JS | `getDocument` / `listDocuments` / `searchDocuments`; branch-aware; cache-tag helpers. Postgres lives behind `@usegraft/core/client/db` |
 | `@usegraft/sdk-next` | Next (RSC) | `React.cache` memo; `MdxBody`; `revalidateContent` / `updateContent` |
 | `@usegraft/sdk-astro` | Astro | No request memo; `graftRoute` for endpoint mounts; `MdxContent` from `@usegraft/sdk-astro/mdx` for MDX |
 | `@usegraft/sdk-sveltekit` | SvelteKit | `graftRoute` for `+server.ts`; CDN surrogate keys for tags |
@@ -50,10 +50,10 @@ Unknown collection names are compile-time errors when you pass your
 `collections` map. Reads re-validate; a poisoned index row throws.
 
 Every framework package accepts `db` directly, as above. `createClient` in
-`@usegraft/sdk-core` does not: it takes an `index`. For Postgres without a
-framework, use `createDbClient` from `@usegraft/sdk-core/db`. Keeping the
-database code on its own entry point means a browser install never pulls in a
-Postgres driver.
+`@usegraft/core/client` does not: it takes an `index`. For Postgres without a
+framework, add `drizzle-orm` to your project and use `createDbClient` from
+`@usegraft/core/client/db`. The database code has its own entry point, so a
+browser bundle never contains a Postgres driver.
 
 Pass `index` instead of `db` to read a static SQLite artifact or a remote
 `graft serve` through `createContentApiReader`. The SDK surface does not
@@ -158,9 +158,8 @@ never refreshes `main`.
   paint and in the browser on client navigation, so a handle holding a database
   connection belongs in a server function or server route and never in a loader.
 - **No tag-based data cache outside Next.** Everything else maps the
-  `@usegraft/sdk-core` tag contract onto HTTP: stamp `tagsFor(...)` into a CDN
+  `@usegraft/core/client` tag contract onto HTTP: stamp `tagsFor(...)` into a CDN
   header and purge `tagsForChanges(...)` at the CDN when content changes.
 - **`sdk-react` has no cache and no `db` option,** by design. See above.
-- **Next.js apps that mount the MCP route need `withGraft(nextConfig)`.** It keeps
-  `@usegraft/registry` out of the server bundle, because that package reads its
-  files from disk at runtime.
+- **Next.js apps wrap their config with `withGraft(nextConfig)`.** It warns when
+  the installed Next.js is not supported or has known security advisories.

@@ -1,41 +1,42 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-nitro
 
-> Nitro adapter, for Nuxt 4, Nuxt 5 and standalone Nitro 3: typed content reads and event-handler mounts over the same handlers every other surface serves.
+**Add a CMS to your Nitro server and send its content from the same routes as the rest of your API.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+It works with Nitro 3 on its own, and in a Nuxt app where you'd rather write the server routes yourself. [Graft CMS](https://graft.page) is an open-source CMS that keeps your content as Markdown in your own repository, or in your own Postgres database, so your routes read it directly, with no second service to call.
 
-## Install
+[Documentation](https://graft.page/docs/nitro) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+On Nuxt 4.6 or newer, use [`@usegraft/sdk-nuxt`](https://www.npmjs.com/package/@usegraft/sdk-nuxt), which sets all of this up for you. Use this package for Nitro 3 on its own, for an older Nuxt 4, or to write the routes yourself.
+
+## Set up
 
 ```bash
-npm i @usegraft/sdk-nitro
+npm i @usegraft/sdk-nitro @usegraft/core
+npm i -D @usegraft/cli
+npx graft init      # adds graft.config.ts and a sample page
+npx graft compile   # checks the content and builds the index
 ```
 
-| You run            | Server underneath   |
-| ------------------ | ------------------- |
-| Nuxt 4             | nitropack 2 on h3 1 |
-| Nuxt 5             | Nitro 3 on h3 2     |
-| Nitro 3 on its own | h3 2                |
+You need Node.js 22.16 or newer. You don't need a database: the index is one SQLite file, built from your content.
 
-One package covers all three. It is typed structurally, so it depends on no Nuxt, Nitro or h3 version.
-
-## Read content
-
-Build the handle in `server/utils/`, so it never reaches the browser. Open it on first use: Nuxt 4 compiles server code to ES2019, which has no top-level await.
+## Serve a page
 
 ```ts
 // server/utils/graft.ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft, type Graft } from "@usegraft/sdk-nitro";
 import { collections } from "../../graft.config";
 
 let graft: Promise<Graft<typeof collections>> | undefined;
 
-export function useGraft(): Promise<Graft<typeof collections>> {
+// Nuxt 4 has no top-level await in server code, so open the index on first use.
+export function useGraft() {
   graft ??= openStaticIndex(".graft/index.db")
     .then((index) => createGraft({ index, collections }))
     .catch((error: unknown) => {
-      // Forget a failed open, so the next request tries again.
-      graft = undefined;
+      graft = undefined; // let the next request try again
       throw error;
     });
   return graft;
@@ -45,47 +46,46 @@ export function useGraft(): Promise<Graft<typeof collections>> {
 ```ts
 // server/api/pages/[slug].get.ts
 export default defineEventHandler(async (event) => {
-  const page = await (await useGraft()).getDocument("pages", getRouterParam(event, "slug") ?? "");
+  const graft = await useGraft();
+  const page = await graft.getDocument("pages", getRouterParam(event, "slug") ?? "");
   if (!page) throw createError({ statusCode: 404 });
   return page;
 });
 ```
 
-Return types come from your `defineCollection` schemas, so a renamed field is a build error rather than a runtime `undefined`. For Postgres, pass `db` instead of `index`.
-
-A Nuxt page's `<script setup>` also runs in the browser, so pages fetch through a server route like the one above, never by importing the handle.
-
-## Mount the runtime
-
-`graftHandler` turns a Graft handler into a Nitro event handler, so typed functions and MCP are served from your own app.
+That is a Nuxt 4 route, where the helpers are imported for you. On Nitro 3 alone, turn on the `server/` folder and import them:
 
 ```ts
-// server/api/mcp.ts
-import { resolve } from "node:path";
-import { createGraftMcpHandler } from "@usegraft/mcp";
-import { graftHandler } from "@usegraft/sdk-nitro";
+// nitro.config.ts
+import { defineConfig } from "nitro";
 
-const contentDir = resolve(process.cwd(), "content");
-
-export default defineEventHandler(
-  graftHandler(createGraftMcpHandler({ contentDir, db, collections, functions, actor })),
-);
+export default defineConfig({ serverDir: "./server" });
 ```
 
-It reads the request from `event.req` on h3 2 and builds it from `event.node.req` on h3 1. On h3 1 it finds the body where h3 itself would. That includes a page calling its own route with `$fetch` during server rendering, which Nuxt 4 answers without a network hop. On h3 1 under Node the body streams to the handler, so each handler's own size limit applies (1 MiB for functions, 32 MiB for MCP). `graftHandler` refuses a declared length over 32 MiB with `413` before reading, and stops a body that grows past it as the bytes are read (`graftHandler(handler, { maxBodyBytes })` changes that ceiling). A handler that answers before reading the whole body gets the connection closed after its response. On h3 2, and on h3 1 under a Web runtime such as Cloudflare, Deno or Vercel Edge, the platform's request passes through untouched, each handler reads it under its own limit, and `maxBodyBytes` has no effect.
+```ts
+// at the top of server/api/pages/[slug].get.ts
+import { createError, defineEventHandler, getRouterParam } from "nitro/h3";
+import { useGraft } from "../../utils/graft";
+```
 
-## Rate limits count the real caller
+`page.data` is typed from your schema, so a renamed field fails the type check. To render the Markdown body, use `prepareMdx` from `@usegraft/core/mdx/prepare`.
 
-Nitro hands the adapter the connection, so `graftHandler` records the caller's socket address for Graft's rate limits. When Nitro exposes that address, anonymous callers each get their own limit; when it doesn't, they share one, as on other frameworks. The address comes from the connection, never from a header, so behind a proxy every caller shares the proxy's address. Set `trustedProxyHops` on the handler that rate-limits (`createFunctionsHandler` or `createContentApiHandler`) to count the client behind it.
+## Add forms and agents
 
-## Cache invalidation
+`graftHandler` turns Graft's functions and MCP handlers into Nitro routes, once your project is on Postgres. The [guide](https://graft.page/docs/nitro#serve-functions-and-mcp-from-your-app) has the code. It also covers [rate limits behind a proxy](https://graft.page/docs/nitro#rate-limits-count-the-real-caller).
 
-Nitro has no tag-based data cache, so the [`@usegraft/sdk-core`](https://www.npmjs.com/package/@usegraft/sdk-core) tag contract maps onto HTTP. Stamp `tagsFor(...)` into a CDN surrogate-key header with `setResponseHeader`, and purge `tagsForChanges(branch, changeSet)` from your compile webhook.
+## What it runs on
 
-## MDX
+| You run            | Server underneath   |
+| ------------------ | ------------------- |
+| Nuxt 4             | nitropack 2 on h3 1 |
+| Nuxt 5             | Nitro 3 on h3 2     |
+| Nitro 3 on its own | h3 2                |
 
-Bodies come back as authored source. Render them with your own pipeline.
+## Where it fits
+
+A Graft site needs three packages: this one, [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core) and [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli). The editor and the MCP server come with the CLI, which is a development dependency, so neither goes into your built site.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-nitro/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-nitro/CHANGELOG.md)

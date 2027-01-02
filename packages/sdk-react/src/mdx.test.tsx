@@ -1,5 +1,5 @@
-import { prepareMdx } from "@usegraft/mdx-safety/prepare";
-import type { MdxTree } from "@usegraft/mdx-safety/tree";
+import { prepareMdx } from "@usegraft/core/mdx/prepare";
+import type { MdxTree } from "@usegraft/core/mdx/tree";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";

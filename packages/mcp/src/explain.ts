@@ -1,12 +1,12 @@
 /**
  * The self-teaching error knowledge base behind the `explain_error` tool.
  *
- * Every ErrorCode in @usegraft/contracts has an entry: what the failure means, what
+ * Every ErrorCode in @usegraft/core/contracts has an entry: what the failure means, what
  * usually causes it, and how to recover. A GraftError's `fix` is specific to one
  * failure; this registry is the general lesson an agent can apply next time.
  * A test asserts the registry stays in lockstep with ErrorCodes.
  */
-import { ErrorCodes, type ErrorCode } from "@usegraft/contracts";
+import { ErrorCodes, type ErrorCode } from "@usegraft/core/contracts";
 
 export interface ErrorExplanation {
   code: ErrorCode;
@@ -341,7 +341,7 @@ export const ERROR_KNOWLEDGE: Record<ErrorCode, ErrorExplanation> = {
       "A database schema change is pending",
     ],
     howToRecover:
-      "Run the pending migration (content migrations update the files; DB migrations via @usegraft/db), then retry the operation.",
+      "Run the pending migration (content migrations update the files; DB migrations via @usegraft/core/db), then retry the operation.",
   },
   MIGRATION_FAILED: {
     code: "MIGRATION_FAILED",

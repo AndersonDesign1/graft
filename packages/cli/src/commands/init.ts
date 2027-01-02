@@ -12,9 +12,13 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { setUpAgents, type AgentFile } from "../agents";
-import { barrelSource, COLLECTIONS_BARREL_FILE, collectionsBarrelSource } from "@usegraft/registry";
+import {
+  barrelSource,
+  COLLECTIONS_BARREL_FILE,
+  collectionsBarrelSource,
+} from "@usegraft/mcp/registry";
 import { CONFIG_FILENAMES } from "../config";
 
 export type InitDriver = "static" | "postgres";
@@ -86,7 +90,7 @@ ${
   app builds (e.g. build command: \`graft compile && next build\`) so it ships with
   the deploy.
 - Read it from your app with \`openStaticIndex(".graft/index.db")\` from
-  "@usegraft/db", passed to \`createClient({ index, collections })\`.
+  "@usegraft/core/db", passed to \`createClient({ index, collections })\`.
 - Branches here are just **git branches**: each checkout compiles its own artifact.
 - Operational data (form submissions, orders, comments), typed functions, and
   database branching need the Postgres tier. Adding one fails with NEEDS_DATABASE,

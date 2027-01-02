@@ -5,9 +5,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { defineCollection, field } from "@usegraft/core";
-import type { MdxScanCache, MdxScanResult } from "@usegraft/mdx-safety";
+import type { MdxScanCache, MdxScanResult } from "@usegraft/core/mdx";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectInProcess } from "./client";
 import { openLocalTools } from "./local";

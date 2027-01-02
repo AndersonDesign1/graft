@@ -6,7 +6,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { DbHandle } from "@usegraft/db";
+import type { DbHandle } from "@usegraft/core/db";
 import { defineCollection, field } from "@usegraft/core";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { graft, type NitroLike } from "./nitro";

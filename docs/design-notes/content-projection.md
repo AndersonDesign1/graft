@@ -1,6 +1,6 @@
 # Content projection (Spike A findings)
 
-Hand-off from the Phase 1 spike to the real `@usegraft/compiler` + `@usegraft/db` work.
+Hand-off from the Phase 1 spike to the real `@usegraft/core/compiler` + `@usegraft/core/db` work.
 
 ## Question
 

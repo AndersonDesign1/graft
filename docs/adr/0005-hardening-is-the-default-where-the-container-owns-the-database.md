@@ -70,7 +70,7 @@ handler. That check is more load-bearing after this decision, not less, and
 - A default `docker run` now serves under a credential that cannot approve its
   own destructive operation. That was the point of the layer, and it is the
   first release where the default deployment actually gets it.
-- `packages/db/src/harden.test.ts` asserts the grant list directly. A widening
+- `packages/core/src/db/harden.test.ts` asserts the grant list directly. A widening
   typo there is not a failing feature, it is a runtime credential that can
   decide its own approval, so it fails in unit tests rather than in production.
 - The integration test proves both halves against live Postgres: the hardened

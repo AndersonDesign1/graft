@@ -17,7 +17,7 @@
 // and @milkdown/core mixes two module instances and breaks Slice identity; type
 // imports are erased at build time, so the kit path is safe here — and it is
 // the one @milkdown/prose subpath this package can resolve.
-import type { EditorComponentSpec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView, NodeView, NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { readBlock } from "../lib/component-block";

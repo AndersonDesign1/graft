@@ -22,8 +22,8 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { gitBlobSha, inTurn, resolveContained } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import { gitBlobSha, inTurn, resolveContained } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import type {
   ChangeStatus,
   ChangedFileDto,

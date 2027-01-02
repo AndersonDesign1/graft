@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mdxScanVersion, readScanVersion } from "@usegraft/mdx-safety";
+import { mdxScanVersion, readScanVersion } from "@usegraft/core/mdx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli";
 import { mdxCacheFile, openMdxCache } from "./mdx-cache";

@@ -2,7 +2,7 @@
  * @usegraft/sdk-sveltekit
  * SvelteKit adapter: typed reads (`createGraft`) + endpoint mounts
  * (`graftRoute`) over the same stateless handlers every other surface serves.
- * Cache invalidation is the sdk-core tag contract mapped onto CDN surrogate
+ * Cache invalidation is the core/client tag contract mapped onto CDN surrogate
  * keys. MDX bodies come back as authored source: `prepareMdx` from
  * `@usegraft/sdk-sveltekit/server` turns one into a tree, and `MdxContent`
  * from `@usegraft/sdk-sveltekit/mdx` renders it without evaluating anything.
@@ -27,4 +27,4 @@ export {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";

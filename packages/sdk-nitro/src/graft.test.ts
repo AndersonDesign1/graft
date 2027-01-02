@@ -4,7 +4,7 @@
  * hit the fake db. The mount is covered in routes.test.ts.
  */
 import { defineCollection, field } from "@usegraft/core";
-import type { ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { ClientOptions, Document, SearchHit } from "@usegraft/core/client";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft } from "./graft";
 

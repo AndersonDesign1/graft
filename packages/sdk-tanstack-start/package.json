@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-tanstack-start",
   "version": "1.0.0-beta.13",
-  "description": "TanStack Start adapter: typed content reads and server-route mounts over Graft's stateless handlers.",
+  "description": "TanStack Start SDK for Graft, the open-source CMS for agents and humans: typed content reads, MDX rendering and server-route mounts.",
   "keywords": [
     "agent",
     "ai",
@@ -9,12 +9,13 @@
     "graft",
     "headless-cms",
     "mcp",
+    "mdx",
     "ssr",
     "tanstack",
     "tanstack-start",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/tanstack-start",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -54,14 +55,11 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*",
-    "@usegraft/sdk-react": "workspace:*"
+    "@usegraft/core": "workspace:*",
+    "@usegraft/sdk-react": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
-  "devDependencies": {
-    "@usegraft/core": "workspace:*"
-  },
+  "devDependencies": {},
   "peerDependencies": {
     "react": ">=18.0.0"
   },

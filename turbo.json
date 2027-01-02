@@ -71,20 +71,7 @@
     // list, which is the trade: a dependency added to packages/cli/package.json
     // must be added here too or it will not be built before the CLI.
     "@usegraft/cli#build": {
-      "dependsOn": [
-        "@usegraft/assets#build",
-        "@usegraft/auth#build",
-        "@usegraft/compiler#build",
-        "@usegraft/content-api#build",
-        "@usegraft/content-migrations#build",
-        "@usegraft/contracts#build",
-        "@usegraft/core#build",
-        "@usegraft/db#build",
-        "@usegraft/mcp#build",
-        "@usegraft/mdx-safety#build",
-        "@usegraft/registry#build",
-        "@usegraft/sdk-core#build"
-      ],
+      "dependsOn": ["@usegraft/core#build", "@usegraft/mcp#build"],
       // Package-scoped task config does not inherit the generic "build" entry,
       // so these are restated rather than omitted.
       "env": ["NODE_ENV"],
@@ -113,6 +100,19 @@
     // need its build, not only its dependencies'. Package-scoped config does
     // not inherit "test", so the env list is restated.
     "@usegraft/cli#test": {
+      "dependsOn": ["^build", "build"],
+      "env": [
+        "RUN_INTEGRATION",
+        "RUN_LIVE",
+        "DATABASE_URL",
+        "NEON_API_KEY",
+        "GRAFT_NEON_PROJECT_ID",
+        "S3_ENDPOINT",
+        "S3_ACCESS_KEY"
+      ]
+    },
+    // in-turn.test.ts starts a second program from core's own build.
+    "@usegraft/core#test": {
       "dependsOn": ["^build", "build"],
       "env": [
         "RUN_INTEGRATION",

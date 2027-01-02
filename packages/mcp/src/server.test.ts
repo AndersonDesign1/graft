@@ -6,9 +6,9 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ErrorCodes, RegistryItemDescriptor, SchemaDescription } from "@usegraft/contracts";
+import { ErrorCodes, RegistryItemDescriptor, SchemaDescription } from "@usegraft/core/contracts";
 import { defineCollection, defineFunction, field } from "@usegraft/core";
-import type { Database } from "@usegraft/db";
+import type { Database } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -743,7 +743,7 @@ describe("search_content", () => {
   });
 
   // Ranking itself is proven against a live database in
-  // packages/db/src/search.integration.test.ts ("ranks slug/title matches above
+  // packages/core/src/db/search.integration.test.ts ("ranks slug/title matches above
   // body-only matches"). What THIS test owns is the mapping: which columns of a
   // hit reach the agent, and — more to the point — which do not.
   it("maps a hit to the agent's shape and leaks no internal columns", async () => {

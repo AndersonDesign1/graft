@@ -255,7 +255,7 @@ describe("graft create, with the content in git and no database", () => {
       studio: "graft studio",
     });
     expect(Object.keys(pkg.dependencies)).toEqual(
-      expect.arrayContaining(["@usegraft/core", "@usegraft/db", "@usegraft/sdk-next", "next"]),
+      expect.arrayContaining(["@usegraft/core", "@usegraft/sdk-next", "next"]),
     );
     expect(read("next.config.mjs")).toContain("export default withGraft({});");
   });

@@ -16,7 +16,7 @@
  * provider signs people in and mints the tokens; this module only describes the
  * endpoint and checks that a verified token was meant for it.
  */
-import { GraftError, type ErrorCode } from "@usegraft/contracts";
+import { GraftError, type ErrorCode } from "@usegraft/core/contracts";
 import { decodeJwt } from "jose";
 import { z } from "zod";
 

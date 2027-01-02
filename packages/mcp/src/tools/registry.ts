@@ -3,12 +3,22 @@
  *
  * Read-only: adding an item is `graft add`, which copies files into the project.
  */
-import { describeItem, findItem, listItems, loadItem } from "@usegraft/registry";
+import type { RegistryItemDescriptor } from "@usegraft/core/contracts";
+import { findItem, listItems } from "../registry";
 import { z } from "zod";
 import { guarded } from "../tool-result";
 import { READS } from "./annotations";
 import { describeItemOutput, listRegistryOutput } from "./outputs";
 import type { RegisterTools } from "./deps";
+
+/** The bundled items, written in by tsup.config.ts. Undefined when the source runs unbuilt, in tests. */
+declare const GRAFT_REGISTRY_ITEMS: readonly RegistryItemDescriptor[] | undefined;
+
+/** The items to answer from: a folder the caller names, or the catalogue built in. */
+function catalogue(root: string | undefined): readonly RegistryItemDescriptor[] {
+  if (root !== undefined || typeof GRAFT_REGISTRY_ITEMS === "undefined") return listItems(root);
+  return GRAFT_REGISTRY_ITEMS;
+}
 
 export const registerRegistryTools: RegisterTools = (server, deps) => {
   const { options } = deps;
@@ -25,7 +35,7 @@ export const registerRegistryTools: RegisterTools = (server, deps) => {
     },
     () =>
       guarded(() => ({
-        items: (options.registryItems ?? listItems(options.registryRoot)).map((item) => ({
+        items: catalogue(options.registryRoot).map((item) => ({
           name: item.name,
           type: item.type,
           description: item.description,
@@ -46,11 +56,6 @@ export const registerRegistryTools: RegisterTools = (server, deps) => {
         name: z.string().describe("Item name as returned by list_registry"),
       },
     },
-    ({ name }) =>
-      guarded(() =>
-        options.registryItems
-          ? findItem(name, options.registryItems)
-          : describeItem(loadItem(name, options.registryRoot)),
-      ),
+    ({ name }) => guarded(() => findItem(name, catalogue(options.registryRoot))),
   );
 };

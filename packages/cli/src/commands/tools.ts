@@ -5,9 +5,9 @@
  * output is that answer formatted for a person.
  */
 import { readFileSync } from "node:fs";
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import type { ToolClient, ToolObject, ToolValue } from "@usegraft/mcp";
-import { readFrontmatter, writeFrontmatter } from "@usegraft/mdx-safety/frontmatter";
+import { readFrontmatter, writeFrontmatter } from "@usegraft/core/mdx/frontmatter";
 import { UsageError } from "../args";
 import { PLAIN, count as counted, flow, pad, type Look } from "../look";
 import { terminalSafe } from "../output";

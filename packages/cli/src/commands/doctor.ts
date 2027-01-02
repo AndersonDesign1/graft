@@ -3,7 +3,7 @@
  * one next step. MCP `setup_status` answers the same, so a coding agent and
  * the person it is helping read the same thing.
  */
-import { setupStatus, warnsForLater, type SetupStatus } from "@usegraft/compiler/static";
+import { setupStatus, warnsForLater, type SetupStatus } from "@usegraft/core/compiler/static";
 import { findConfig, loadConfig, loadProjectEnv } from "../config";
 import { flow, pad, type Look } from "../look";
 import { terminalSafe } from "../output";
@@ -40,7 +40,7 @@ export async function doctorCommand(options: { cwd: string }): Promise<SetupStat
   const config = await loadConfig(findConfig(options.cwd));
   const url = process.env.DATABASE_URL;
   const postgres = config.index.driver === "postgres";
-  const handle = postgres && url ? (await import("@usegraft/db")).createDb(url) : undefined;
+  const handle = postgres && url ? (await import("@usegraft/core/db")).createDb(url) : undefined;
   try {
     return await setupStatus({
       projectDir: config.projectDir,

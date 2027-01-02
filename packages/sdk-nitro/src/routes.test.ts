@@ -6,7 +6,7 @@
  */
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { getRequestPeer } from "@usegraft/contracts";
+import { getRequestPeer } from "@usegraft/core/contracts";
 import * as h3v1 from "h3-v1";
 import { H3, toNodeListener as toNodeListenerV2 } from "h3-v2";
 import { afterEach, describe, expect, it } from "vitest";

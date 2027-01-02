@@ -6,7 +6,7 @@
  * saved for, and a site that cannot be reached is REMOTE_UNREACHABLE with a
  * fix instead of a bare fetch error.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import { UsageError } from "../args";
 
 export interface SiteRequest {

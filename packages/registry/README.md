@@ -1,45 +1,30 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/registry
 
-> The shadcn-style registry behind `graft add`. Primitives are copied into your repository, not imported from ours.
+**This package is now part of [`@usegraft/mcp`](https://www.npmjs.com/package/@usegraft/mcp), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+It holds the ready-made features that `graft add` copies into your project, such as comments or an FAQ. They come from [Graft CMS](https://graft.page), an open-source CMS that lives in your own project.
 
-## The model
+Your code keeps working, because this version passes every import through to `@usegraft/mcp`. Switch over when it suits you.
 
-`graft add faq` writes real files into `graft/` in your project and regenerates the barrel. You own them from that moment: edit them, delete them, or diverge entirely. There is no version of ours you are pinned to and no upgrade that overwrites your changes.
-
-That is the whole extensibility story. A plugin you cannot read is a plugin an agent cannot edit.
-
-## Install
+## Switch to the new package
 
 ```bash
-npm i @usegraft/registry
+npm i @usegraft/mcp
+npm uninstall @usegraft/registry
 ```
 
-Most people use `graft add` rather than this package directly.
+Then change the import. The names you import stay the same.
 
-## Browse
+| Before               | After                    |
+| -------------------- | ------------------------ |
+| `@usegraft/registry` | `@usegraft/mcp/registry` |
 
-```ts
-import { listItems, describeItem, loadItem } from "@usegraft/registry";
+If you only run `graft add`, you don't need either package. The CLI brings its own copy.
 
-const items = listItems();
-const detail = describeItem("faq");
-```
-
-Agents reach the same surface over MCP as `list_registry` and `describe_item`.
-
-## Apply
-
-```ts
-import { loadItem, applyPlan } from "@usegraft/registry";
-
-const item = loadItem("faq");
-await applyPlan(plan);
-```
-
-`applyPlan` resolves transitive dependencies, writes the files, and regenerates the `graft/` barrel and the MDX component map.
+[Documentation](https://graft.page/docs/owned-primitives) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/mcp/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/registry/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

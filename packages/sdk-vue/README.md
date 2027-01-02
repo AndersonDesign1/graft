@@ -1,27 +1,47 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/sdk-vue
 
-> Vue client: typed reads over the content API, composables that run them, and MDX rendering with your own Vue components.
+**Show content from a CMS in a Vue app that runs in the browser, such as a live search box, a product list or a whole single-page app.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+You get composables that read from [Graft CMS](https://graft.page) and update when a route or a search changes. Graft is an open-source CMS that keeps your content in your own project, with a browser editor for your team. Your visitors only ever reach a read-only API, never your database.
+
+[Documentation](https://graft.page/docs/vue) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
+
+## When to use it
+
+Use it for a single-page app, or for a part of a page that loads after the rest. On Nuxt, use [`@usegraft/sdk-nuxt`](https://www.npmjs.com/package/@usegraft/sdk-nuxt) instead. It puts your content in the first paint and needs less setup.
+
+It reads over HTTP from Graft's [content API](https://graft.page/docs/content-api), which `graft serve` runs for you.
 
 ## Install
 
 ```bash
-npm i @usegraft/sdk-vue
+npm i @usegraft/sdk-vue @usegraft/core
 ```
 
-`vue` is a peer dependency, 3.5 or newer.
+It needs Vue 3.5 or newer.
 
-## Read content
+## Create the composables
 
 ```ts
 // src/graft.ts
 import { createGraft, createGraftComposables } from "@usegraft/sdk-vue";
-import { collections } from "../graft.config";
+import { collections } from "../graft.collections";
 
-export const graft = createGraft({ endpoint: "/api/content/v1", collections });
+export const graft = createGraft({
+  endpoint: "https://cms.example.com/api/content/v1",
+  collections,
+});
+
 export const { useContent, useContentList, useContentSearch } = createGraftComposables(graft);
 ```
+
+They are typed from your own schema, with no code generation. Move your collections out of `graft.config.ts` into `graft.collections.ts`, and import them from there in both places. The config also holds your server functions, which must not reach the browser.
+
+If the API is on another domain, [allow your app's origin](https://graft.page/docs/content-api#read-it-from-a-browser) there. Each endpoint serves one branch, so a preview needs an endpoint of its own.
+
+## Show a post and search the rest
 
 ```vue
 <script setup lang="ts">
@@ -33,51 +53,33 @@ const route = useRoute();
 const { data: post, loading, error } = useContent("posts", () => String(route.params.slug));
 
 const query = ref("");
-const { data: hits } = useContentSearch("docs", query);
-</script>
-```
-
-Each composable returns `data`, `error` and `loading` as refs, plus `refresh`. Arguments can be plain values, refs or getters, so a read follows the route or a search box. The previous answer clears when the arguments change, and a late answer for old arguments is dropped. A blank search sends no request.
-
-Types come from your own `graft.config.ts` at compile time, so `post.data.title` is checked and an unknown collection name is a compile error. The wire carries documents, never type information.
-
-The composables are a binding, not a cache. During server rendering they report loading. In Nuxt, call `graft.getDocument` inside `useAsyncData` to put content in the first HTML.
-
-`provideGraft(other)` in a component's `setup`, or `app.use(graftPlugin(other))`, points the composables at another handle, such as a preview deployment's endpoint or a fake in tests.
-
-## Render MDX
-
-Prepare on the server, render on the page. `prepareMdx` turns a body into a tree of plain data, and it lives in its own entry, so the Markdown parser never reaches a browser bundle:
-
-```ts
-// in a server route
-import { prepareMdx } from "@usegraft/sdk-vue/server";
-
-const tree = prepareMdx(post.body);
-```
-
-```vue
-<script setup lang="ts">
-import { MdxContent, type MdxTree } from "@usegraft/sdk-vue";
-import Callout from "./Callout.vue";
-
-defineProps<{ tree: MdxTree }>();
+const { data: hits } = useContentSearch("posts", query);
 </script>
 
 <template>
-  <MdxContent :tree="tree" :components="{ Callout }" />
+  <input v-model="query" type="search" aria-label="Search posts" />
+  <ul>
+    <li v-for="hit in hits ?? []" :key="hit.slug">
+      <RouterLink :to="`/posts/${hit.slug}`">{{ hit.data.title }}</RouterLink>
+    </li>
+  </ul>
+
+  <p v-if="loading">Loading...</p>
+  <p v-else-if="error">This post could not load.</p>
+  <h1 v-else-if="post">{{ post.data.title }}</h1>
 </template>
 ```
 
-`MdxContent` renders on the server and again when the page hydrates. A component gets the content between its tags as its default slot, and one the map leaves out renders its content alone.
+Pass a getter or a ref, and the read follows it when the route or the search box changes. Reads start once the component mounts, so a server-rendered page shows the loading text first.
 
-`prepareMdx` refuses executable MDX (`{expressions}`, `import`, `export`, `<script>`, event handlers) under every trust level, because `MdxContent` never evaluates anything. By default it also drops `javascript:` and other script URLs, which Vue would otherwise render as they are. A page needs no `'unsafe-eval'` in its Content-Security-Policy.
+## Render Markdown with your components
 
-## What it cannot do
+Your server prepares the body with `prepareMdx` from `@usegraft/sdk-vue/server`, and `MdxContent` renders it in the page. Nothing in the content is ever run as code. The [Vue guide](https://graft.page/docs/vue#render-mdx-with-vue-components) shows both halves.
 
-- **Reach the database.** There is no `db` option, so a connection string cannot end up in a browser bundle.
-- **Choose a branch.** Each content API endpoint serves one branch. Passing `branch` with `endpoint` throws `CONFIG_INVALID`; point a second client at the preview's endpoint instead.
+## Where it fits
+
+You need this one and [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), where your schema comes from. Core has server code in it too, and none of that goes into the app your visitors download.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-vue/CHANGELOG.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/sdk-vue/CHANGELOG.md)

@@ -6,7 +6,7 @@
  * from the server itself, with no socket to tell callers apart, so one shared
  * bucket would throttle the site. Put a limiter in front of a public deploy.
  */
-import { createContentApiHandler } from "@usegraft/content-api";
+import { createContentApiHandler } from "@usegraft/core/content-api";
 import { graftHandler } from "@usegraft/sdk-nitro";
 import * as graftConfig from "#graft/config";
 import { defineEventHandler } from "nuxt/server";

@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDb, type DbHandle } from "@usegraft/db";
+import { createDb, type DbHandle } from "@usegraft/core/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createCommand } from "./commands/create";
 import { dbClaimCommand } from "./commands/db-claim";

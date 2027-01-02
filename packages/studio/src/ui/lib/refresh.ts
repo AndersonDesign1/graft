@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { ContentChangeNotice } from "@usegraft/compiler";
+import type { ContentChangeNotice } from "@usegraft/core/compiler";
 
 /**
  * Warn when a write landed but the site was not told to refresh.

@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readDocs } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import { readDocs } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { initCommand } from "./commands/init";
 import { findConfig, loadConfig } from "./config";

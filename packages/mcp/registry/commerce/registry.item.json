@@ -1,0 +1,17 @@
+{
+  "name": "commerce",
+  "type": "bundle",
+  "description": "Commerce foundation: file-authoritative product catalog + db-authoritative orders with place/list/update/cancel functions.",
+  "graftVersion": "*",
+  "dependencies": {},
+  "registryDependencies": [],
+  "files": [
+    {
+      "source": "graft/commerce.collections.ts",
+      "target": "graft/commerce.collections.ts",
+      "role": "module"
+    },
+    { "source": "graft/commerce.ts", "target": "graft/commerce.ts", "role": "module" }
+  ],
+  "llms": "graft/commerce.llms.txt"
+}

@@ -12,11 +12,16 @@
  * you have earned it. Raising them all to 90 today would just mean disabling
  * the check by Friday.
  *
+ * `core` and `mcp` hold parts that used to be packages, each a folder under
+ * `src/`. A part has a floor of its own, `core/db` for `packages/core/src/db`,
+ * and plain `core` is every file in no such folder. One figure for the whole
+ * package would let a well-tested part hide a slide in another.
+ *
  * Run: node scripts/coverage.mjs [--update]
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const floorsPath = join(root, "scripts", "coverage-floors.json");
@@ -24,11 +29,31 @@ const floors = JSON.parse(readFileSync(floorsPath, "utf8"));
 const update = process.argv.includes("--update");
 const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
+/** The floors by package, so a package with several runs its tests once. */
+const packages = Map.groupBy(Object.keys(floors), (name) => name.split("/")[0]);
+
+/** Line coverage of the files `name` stands for, out of its package's summary. */
+function linesCovered(summary, name) {
+  const [pkg, part] = name.split("/");
+  const parts = packages.get(pkg).flatMap((key) => key.split("/")[1] ?? []);
+  const src = join(root, "packages", pkg, "src");
+  let covered = 0;
+  let total = 0;
+  for (const [file, { lines }] of Object.entries(summary)) {
+    if (file === "total") continue;
+    const folder = relative(src, file).split(sep)[0];
+    if (part ? folder !== part : parts.includes(folder)) continue;
+    covered += lines.covered;
+    total += lines.total;
+  }
+  return total === 0 ? 0 : Math.round((covered / total) * 10_000) / 100;
+}
+
 const results = [];
 let failed = false;
 const failedSuites = [];
 
-for (const [pkg, floor] of Object.entries(floors)) {
+for (const [pkg, names] of packages) {
   try {
     execFileSync(
       pnpmBin,
@@ -63,17 +88,20 @@ for (const [pkg, floor] of Object.entries(floors)) {
     continue;
   }
 
-  const pct = JSON.parse(readFileSync(summary, "utf8")).total.lines.pct;
-  const ok = pct >= floor;
-  if (!ok) failed = true;
-  results.push({ pkg, pct, floor, ok });
-  if (update) floors[pkg] = Math.floor(pct);
+  const measured = JSON.parse(readFileSync(summary, "utf8"));
+  for (const name of names) {
+    const pct = linesCovered(measured, name);
+    const ok = pct >= floors[name];
+    if (!ok) failed = true;
+    results.push({ name, pct, floor: floors[name], ok });
+    if (update) floors[name] = Math.floor(pct);
+  }
 }
 
-const width = Math.max(...results.map((r) => r.pkg.length));
-for (const { pkg, pct, floor, ok } of results) {
+const width = Math.max(...results.map((r) => r.name.length));
+for (const { name, pct, floor, ok } of results) {
   const mark = ok ? "ok  " : "BELOW";
-  console.log(`${mark} ${pkg.padEnd(width)}  ${String(pct).padStart(6)}%  (floor ${floor}%)`);
+  console.log(`${mark} ${name.padEnd(width)}  ${String(pct).padStart(6)}%  (floor ${floor}%)`);
 }
 
 if (update) {

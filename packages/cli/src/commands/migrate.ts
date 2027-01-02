@@ -14,13 +14,13 @@
  */
 import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { ContentChangeEvent } from "@usegraft/compiler";
-import { GraftError } from "@usegraft/contracts";
+import type { ContentChangeEvent } from "@usegraft/core/compiler";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   runContentMigration,
   type AnyContentMigration,
   type ContentMigrationReport,
-} from "@usegraft/content-migrations";
+} from "@usegraft/core/migrations";
 import { runDataMigration, type AnyDataMigration, type DataMigrationReport } from "@usegraft/core";
 import { createJiti } from "jiti";
 import { findConfig, loadConfig, loadProjectEnv, requireDatabaseUrl } from "../config";
@@ -91,7 +91,7 @@ export async function discoverMigrations(migrationsDir: string): Promise<Discove
       throw new GraftError({
         code: "MIGRATION_FAILED",
         message: `${basename(file)} does not default-export a migration.`,
-        fix: `Add \`export default defineContentMigration({ … })\` (from "@usegraft/content-migrations") or \`export default defineDataMigration({ … })\` (from "@usegraft/core").`,
+        fix: `Add \`export default defineContentMigration({ … })\` (from "@usegraft/core/migrations") or \`export default defineDataMigration({ … })\` (from "@usegraft/core").`,
         details: { file, exports: Object.keys(mod) },
       });
     }
@@ -152,7 +152,7 @@ export async function migrateCommand(
       scopeWriteBranch,
       withMigrationLock,
     },
-  ] = await Promise.all([import("@usegraft/compiler"), import("@usegraft/db")]);
+  ] = await Promise.all([import("@usegraft/core/compiler"), import("@usegraft/core/db")]);
   // Before any connection opens, so a bad GRAFT_REVALIDATE_URL stops the run.
   const onContentChange = revalidateWebhookFromEnv();
   const control = createDb(url);

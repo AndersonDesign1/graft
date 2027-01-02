@@ -1,6 +1,6 @@
-import { GraftError, setRequestPeer } from "@usegraft/contracts";
-import { AUDIT_IN_FLIGHT } from "@usegraft/db";
-import type { ApprovalStore, AuditEntry, AuditStore, Database } from "@usegraft/db";
+import { GraftError, setRequestPeer } from "./contracts";
+import { AUDIT_IN_FLIGHT } from "./db";
+import type { ApprovalStore, AuditEntry, AuditStore, Database } from "./db";
 import { describe, expect, it, vi } from "vitest";
 import { field } from "./field";
 import { defineFunction, type FunctionContext } from "./function";

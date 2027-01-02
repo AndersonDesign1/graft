@@ -23,15 +23,15 @@ import {
   OPERATOR_SCOPES,
   trustedIssuersFrom,
   type TrustedIssuer,
-} from "@usegraft/auth";
+} from "@usegraft/core/auth";
 import {
   fireDeployHooks,
   githubStoreFromEnv,
   revalidateWebhookFromEnv,
   type MirrorResult,
-} from "@usegraft/compiler";
-import { bodyLimit, GraftError, type RegistryItemDescriptor } from "@usegraft/contracts";
-import type { BranchHandle, Database } from "@usegraft/db";
+} from "@usegraft/core/compiler";
+import { bodyLimit, GraftError } from "@usegraft/core/contracts";
+import type { BranchHandle, Database } from "@usegraft/core/db";
 import type { defineProtectedResource, ProtectedResource } from "@usegraft/mcp";
 import type { ProjectConfig } from "./config-module";
 import { databaseStoreFor, mirrorFor, startMirrorSchedule } from "./content-source";
@@ -270,8 +270,6 @@ export interface GraftRuntimeOptions {
   mirrorSchedule: boolean;
   /** Where Studio's UI files come from on a host with no filesystem. See createStudioHandler. */
   readUiFile?: UiFileReader;
-  /** The registry's items, for a bundled server that has no registry directory to read. */
-  registryItems?: readonly RegistryItemDescriptor[];
 }
 
 export interface GraftRuntime {
@@ -309,8 +307,8 @@ export async function createGraftRuntime(options: GraftRuntimeOptions): Promise<
   ] = await Promise.all([
     import("@usegraft/core"),
     import("@usegraft/mcp"),
-    import("@usegraft/content-api"),
-    import("@usegraft/db"),
+    import("@usegraft/core/content-api"),
+    import("@usegraft/core/db"),
     options.studio ? import("@usegraft/studio") : Promise.resolve(null),
   ]);
 
@@ -411,7 +409,6 @@ export async function createGraftRuntime(options: GraftRuntimeOptions): Promise<
       actor: resolveActor,
       allowAnonymous,
       protectedResource,
-      registryItems: options.registryItems,
       // The same backstop the functions handler gets. Without it a function with
       // no per-function rateLimit was capped over POST /api/fn and uncapped over
       // run_function, so the transport decided the limit — and tools/functions.ts
@@ -581,7 +578,7 @@ export async function createGraftRuntime(options: GraftRuntimeOptions): Promise<
       ? byLocality(buildStudio(true), buildStudio(false))
       : buildStudio(false);
     if (access) {
-      const { countAccounts } = await import("@usegraft/db");
+      const { countAccounts } = await import("@usegraft/core/db");
       if ((await countAccounts(control.db)) === 0) {
         studioSetup = loopback ? {} : { code: studioMod.setupCode(access.secret) };
       }

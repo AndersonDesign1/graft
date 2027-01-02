@@ -18,7 +18,7 @@
  * caches reads with `'use cache'` + `cacheTag(...tagsFor(...))` — see llms.txt.
  * Gated by the same actor resolver as the function runtime: anonymous → 401.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import type { ChangeSet } from "@usegraft/sdk-next";
 import { revalidateContent } from "@usegraft/sdk-next";
 import { resolveActor } from "@/lib/actor";

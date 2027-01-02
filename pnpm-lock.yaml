@@ -162,6 +162,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    drizzle-orm:
+      specifier: ^0.45.2
+      version: 0.45.2
+
 overrides:
   browserslist: 4.28.8
   path-to-regexp@6.1.0: 6.3.0
@@ -264,27 +270,15 @@ importers:
 
   deploy/docker/project:
     dependencies:
-      '@usegraft/assets':
-        specifier: workspace:*
-        version: link:../../../packages/assets
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../../../packages/auth
       '@usegraft/cli':
         specifier: workspace:*
         version: link:../../../packages/cli
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../packages/core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../packages/db
       '@usegraft/mcp':
         specifier: workspace:*
         version: link:../../../packages/mcp
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../../../packages/sdk-core
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -315,24 +309,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.5
         version: 19.2.5(@types/react@19.2.18)
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@usegraft/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
-      '@usegraft/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
       '@usegraft/sdk-astro':
         specifier: workspace:*
         version: link:../../packages/sdk-astro
@@ -388,12 +370,6 @@ importers:
       '@usegraft/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../../packages/compiler
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../../packages/mdx-safety
       '@usegraft/studio':
         specifier: workspace:*
         version: link:../../packages/studio
@@ -412,24 +388,12 @@ importers:
 
   examples/landing-page:
     dependencies:
-      '@usegraft/assets':
-        specifier: workspace:*
-        version: link:../../packages/assets
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@usegraft/db':
+      '@usegraft/mcp':
         specifier: workspace:*
-        version: link:../../packages/db
-      '@usegraft/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
+        version: link:../../packages/mcp
       '@usegraft/sdk-next':
         specifier: workspace:*
         version: link:../../packages/sdk-next
@@ -461,15 +425,6 @@ importers:
       '@usegraft/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../../packages/compiler
-      '@usegraft/content-migrations':
-        specifier: workspace:*
-        version: link:../../packages/content-migrations
-      '@usegraft/mcp':
-        specifier: workspace:*
-        version: link:../../packages/mcp
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
@@ -489,76 +444,36 @@ importers:
       '@types/node':
         specifier: ^22.20.1
         version: 22.20.1
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../../packages/compiler
 
   packages/assets:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      aws4fetch:
-        specifier: ^1.0.20
-        version: 1.0.20
+      '@usegraft/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/auth:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
-      jose:
-        specifier: ^6.2.10
-        version: 6.2.10
 
   packages/cli:
     dependencies:
-      '@usegraft/assets':
-        specifier: workspace:*
-        version: link:../assets
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@usegraft/content-api':
-        specifier: workspace:*
-        version: link:../content-api
-      '@usegraft/content-migrations':
-        specifier: workspace:*
-        version: link:../content-migrations
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
       '@usegraft/mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/registry':
-        specifier: workspace:*
-        version: link:../registry
       '@usegraft/studio':
         specifier: workspace:*
         version: link:../studio
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
-    devDependencies:
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
 
   packages/cli/compat/nitro:
     dependencies:
@@ -572,9 +487,6 @@ importers:
         specifier: workspace:*
         version: link:../../../core
     devDependencies:
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       nitro:
         specifier: 3.0.26122300
         version: 3.0.26122300
@@ -584,145 +496,60 @@ importers:
 
   packages/compiler:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
 
   packages/content-api:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-    devDependencies:
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
+      '@usegraft/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/content-migrations:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
 
   packages/contracts:
     dependencies:
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
+      '@usegraft/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/core:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-
-  packages/create-graft:
-    dependencies:
-      '@usegraft/cli':
-        specifier: workspace:*
-        version: link:../cli
-
-  packages/db:
-    dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      drizzle-orm:
-        specifier: ^0.45.2
-        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
-      postgres:
-        specifier: ^3.4.9
-        version: 3.4.9
-    devDependencies:
-      drizzle-kit:
-        specifier: ^0.31.10
-        version: 0.31.10
-
-  packages/mcp:
-    dependencies:
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.31.0
-        version: 1.32.1(supports-color@7.2.0)(zod@4.6.7)
-      '@usegraft/assets':
-        specifier: workspace:*
-        version: link:../assets
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/registry':
-        specifier: workspace:*
-        version: link:../registry
-      jose:
-        specifier: ^6.2.10
-        version: 6.2.10
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../auth
-
-  packages/mdx-safety:
-    dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
+      aws4fetch:
+        specifier: ^1.0.20
+        version: 1.0.20
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
+      jose:
+        specifier: ^6.2.10
+        version: 6.2.10
       mdast-util-mdx:
         specifier: ^3.0.0
-        version: 3.0.0(supports-color@7.2.0)
+        version: 3.0.0(supports-color@10.2.2)
       mdast-util-mdx-jsx:
         specifier: ^3.2.0
-        version: 3.2.0(supports-color@7.2.0)
+        version: 3.2.0(supports-color@10.2.2)
+      postgres:
+        specifier: ^3.4.9
+        version: 3.4.9
       property-information:
         specifier: ^7.1.0
         version: 7.2.0
       remark-gfm:
         specifier: ^4.0.1
-        version: 4.0.1(supports-color@7.2.0)
+        version: 4.0.1(supports-color@10.2.2)
       remark-mdx:
         specifier: ^3.1.1
-        version: 3.1.1(supports-color@7.2.0)
+        version: 3.1.1(supports-color@10.2.2)
       remark-parse:
         specifier: ^11.0.0
-        version: 11.0.0(supports-color@7.2.0)
+        version: 11.0.0(supports-color@10.2.2)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
@@ -735,72 +562,94 @@ importers:
       unist-util-visit:
         specifier: ^5.1.0
         version: 5.1.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4
+      drizzle-kit:
+        specifier: ^0.31.10
+        version: 0.31.10
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
 
-  packages/registry:
+  packages/create-graft:
     dependencies:
-      '@usegraft/contracts':
+      '@usegraft/cli':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../cli
+
+  packages/db:
+    dependencies:
+      '@usegraft/core':
+        specifier: workspace:^
+        version: link:../core
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
+
+  packages/mcp:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.31.0
+        version: 1.32.1(supports-color@7.2.0)(zod@4.6.7)
+      '@usegraft/core':
+        specifier: workspace:*
+        version: link:../core
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
+      jose:
+        specifier: ^6.2.10
+        version: 6.2.10
       zod:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/mdx-safety:
+    dependencies:
+      '@usegraft/core':
+        specifier: workspace:^
+        version: link:../core
+
+  packages/registry:
+    dependencies:
+      '@usegraft/mcp':
+        specifier: workspace:^
+        version: link:../mcp
+
   packages/sdk-astro:
     dependencies:
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-    devDependencies:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
 
   packages/sdk-core:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
-    devDependencies:
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
 
   packages/sdk-next:
     dependencies:
       '@mdx-js/mdx':
         specifier: ^3.1.1
         version: 3.1.1(supports-color@7.2.0)
-      '@usegraft/contracts':
+      '@usegraft/core':
         specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
+        version: link:../core
       '@usegraft/sdk-react':
         specifier: workspace:*
         version: link:../sdk-react
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@7.2.0)
@@ -814,12 +663,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.5
         version: 19.2.5(@types/react@19.2.18)
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
       '@usegraft/mcp':
         specifier: workspace:*
         version: link:../mcp
@@ -838,9 +681,6 @@ importers:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-next':
         specifier: workspace:*
         version: file:packages/sdk-next(next@15.5.29(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@7.2.0)
@@ -878,9 +718,6 @@ importers:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-next':
         specifier: workspace:*
         version: file:packages/sdk-next(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@7.2.0)
@@ -912,19 +749,13 @@ importers:
 
   packages/sdk-nitro:
     dependencies:
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-    devDependencies:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
+    devDependencies:
       h3-v1:
         specifier: npm:h3@1.15.11
         version: h3@1.15.11
@@ -937,21 +768,18 @@ importers:
       '@nuxt/kit':
         specifier: ^4.6.3
         version: 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.70.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))
-      '@usegraft/content-api':
+      '@usegraft/core':
         specifier: workspace:*
-        version: link:../content-api
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
+        version: link:../core
       '@usegraft/sdk-nitro':
         specifier: workspace:*
         version: link:../sdk-nitro
       '@usegraft/sdk-vue':
         specifier: workspace:*
         version: link:../sdk-vue
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       nuxt:
         specifier: 4.6.4
         version: 4.6.4(15faa2b9fe41cd348e383d6b2d4925ea)
@@ -959,12 +787,6 @@ importers:
       '@nuxt/schema':
         specifier: ^4.6.3
         version: 4.6.4
-      '@usegraft/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
       '@usegraft/mcp':
         specifier: workspace:*
         version: link:../mcp
@@ -980,9 +802,6 @@ importers:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-nuxt':
         specifier: workspace:*
         version: file:packages/sdk-nuxt(0f84a22795a640b3ad691ca061b9d2bb)
@@ -1011,9 +830,6 @@ importers:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-nuxt':
         specifier: workspace:*
         version: file:packages/sdk-nuxt(@nuxt/schema-nightly@5.0.0-2610291341-744179a)(@usegraft/core@packages+core)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt-nightly@5.0.0-2610291341-744179a(448b899ca5c1cb00d37b1161f5d53375))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.66.0)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))(vue@3.5.44(@typescript/typescript6@6.0.2))
@@ -1039,18 +855,9 @@ importers:
 
   packages/sdk-react:
     dependencies:
-      '@usegraft/content-api':
+      '@usegraft/core':
         specifier: workspace:*
-        version: link:../content-api
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
+        version: link:../core
     devDependencies:
       '@testing-library/react':
         specifier: ^16.3.3
@@ -1061,9 +868,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.5
         version: 19.2.5(@types/react@19.2.18)
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1(supports-color@7.2.0)
@@ -1076,59 +880,40 @@ importers:
 
   packages/sdk-react-router:
     dependencies:
-      '@usegraft/db':
+      '@usegraft/core':
         specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
+        version: link:../core
       '@usegraft/sdk-react':
         specifier: workspace:*
         version: link:../sdk-react
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       react:
         specifier: '>=18.0.0'
         version: 19.2.8
-    devDependencies:
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/sdk-sveltekit:
     dependencies:
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-    devDependencies:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
+    devDependencies:
       svelte:
         specifier: 5.57.3
         version: 5.57.3
 
   packages/sdk-sveltekit/compat/kit2:
     dependencies:
-      '@usegraft/content-api':
-        specifier: workspace:*
-        version: link:../../../content-api
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-sveltekit':
         specifier: workspace:*
-        version: file:packages/sdk-sveltekit(svelte@5.57.3)
+        version: file:packages/sdk-sveltekit(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)(svelte@5.57.3)
     dependenciesMeta:
       '@usegraft/sdk-sveltekit':
         injected: true
@@ -1163,18 +948,12 @@ importers:
 
   packages/sdk-sveltekit/compat/kit3:
     dependencies:
-      '@usegraft/content-api':
-        specifier: workspace:*
-        version: link:../../../content-api
       '@usegraft/core':
         specifier: workspace:*
         version: link:../../../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../../../db
       '@usegraft/sdk-sveltekit':
         specifier: workspace:*
-        version: file:packages/sdk-sveltekit(svelte@5.57.3)
+        version: file:packages/sdk-sveltekit(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)(svelte@5.57.3)
     dependenciesMeta:
       '@usegraft/sdk-sveltekit':
         injected: true
@@ -1209,44 +988,25 @@ importers:
 
   packages/sdk-tanstack-start:
     dependencies:
-      '@usegraft/db':
+      '@usegraft/core':
         specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
+        version: link:../core
       '@usegraft/sdk-react':
         specifier: workspace:*
         version: link:../sdk-react
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       react:
         specifier: '>=18.0.0'
         version: 19.2.8
-    devDependencies:
-      '@usegraft/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/sdk-vue:
     dependencies:
-      '@usegraft/content-api':
-        specifier: workspace:*
-        version: link:../content-api
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
-      '@usegraft/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-    devDependencies:
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1(supports-color@7.2.0)
@@ -1256,24 +1016,12 @@ importers:
 
   packages/studio:
     dependencies:
-      '@usegraft/assets':
-        specifier: workspace:*
-        version: link:../assets
-      '@usegraft/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@usegraft/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@usegraft/core':
         specifier: workspace:*
         version: link:../core
-      '@usegraft/db':
-        specifier: workspace:*
-        version: link:../db
-      '@usegraft/mdx-safety':
-        specifier: workspace:*
-        version: link:../mdx-safety
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       jose:
         specifier: ^6.2.10
         version: 6.2.10
@@ -1341,6 +1089,9 @@ importers:
       lucide-react:
         specifier: ^1.37.0
         version: 1.37.0(react@19.2.8)
+      postcss:
+        specifier: ^8.5.31
+        version: 8.5.34
       react:
         specifier: ^19.2.8
         version: 19.2.8
@@ -5439,14 +5190,11 @@ packages:
     resolution: {directory: packages/sdk-nuxt, type: directory}
     engines: {node: '>=22.16'}
     peerDependencies:
-      '@usegraft/auth': workspace:*
       '@usegraft/core': workspace:*
       '@usegraft/mcp': workspace:*
       nuxt: 4.6.4
       vue: '>=3.5.0'
     peerDependenciesMeta:
-      '@usegraft/auth':
-        optional: true
       '@usegraft/core':
         optional: true
       '@usegraft/mcp':
@@ -8238,11 +7986,6 @@ packages:
   mz@2.7.0:
     resolution: {integrity: sha512-z81GNO7nnYMEhrGh9LeymoE4+Yr0Wn5McHIZMK5cfQCl+NDX08sCZgUc9/6MHni9IWuFLm1Z3HTCXu2z9fN62Q==}
 
-  nanoid@3.3.19:
-    resolution: {integrity: sha512-Y2tUNy4ouw6tq5oDSKeQYGOyhkUBhNOcGV/02KC+6kd9eDGqdZd++mjMiIDilrBYvjEnCYvVtsuHCuP+okSfug==}
-    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
-    hasBin: true
-
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -8859,10 +8602,6 @@ packages:
 
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
-    engines: {node: ^10 || ^12 || >=14}
-
-  postcss@8.5.28:
-    resolution: {integrity: sha512-RRuzqDtt5Y9h3quz5hWhK+TPnsmVs6WwSU6LkJMeY4HstUEDuYTG8UJSdawMRzmzAtV+KEoG8N3Qg2qLy5vM/A==}
     engines: {node: ^10 || ^12 || >=14}
 
   postcss@8.5.31:
@@ -15907,86 +15646,223 @@ snapshots:
   '@usegraft/sdk-next@file:packages/sdk-next(next@15.5.29(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@7.2.0)':
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
-      '@usegraft/contracts': link:packages/contracts
-      '@usegraft/db': link:packages/db
-      '@usegraft/mdx-safety': link:packages/mdx-safety
-      '@usegraft/sdk-core': link:packages/sdk-core
+      '@usegraft/core': link:packages/core
       '@usegraft/sdk-react': link:packages/sdk-react
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       next: 15.5.29(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       remark-gfm: 4.0.1(supports-color@7.2.0)
     transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
+      - expo-sqlite
+      - gel
+      - knex
+      - kysely
+      - mysql2
+      - pg
+      - postgres
+      - prisma
+      - sql.js
+      - sqlite3
       - supports-color
 
   '@usegraft/sdk-next@file:packages/sdk-next(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@7.2.0)':
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
-      '@usegraft/contracts': link:packages/contracts
-      '@usegraft/db': link:packages/db
-      '@usegraft/mdx-safety': link:packages/mdx-safety
-      '@usegraft/sdk-core': link:packages/sdk-core
+      '@usegraft/core': link:packages/core
       '@usegraft/sdk-react': link:packages/sdk-react
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       remark-gfm: 4.0.1(supports-color@7.2.0)
     transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
+      - expo-sqlite
+      - gel
+      - knex
+      - kysely
+      - mysql2
+      - pg
+      - postgres
+      - prisma
+      - sql.js
+      - sqlite3
       - supports-color
 
   '@usegraft/sdk-nuxt@file:packages/sdk-nuxt(0f84a22795a640b3ad691ca061b9d2bb)':
     dependencies:
       '@nuxt/kit': 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.70.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.1)))
-      '@usegraft/content-api': link:packages/content-api
-      '@usegraft/contracts': link:packages/contracts
-      '@usegraft/db': link:packages/db
       '@usegraft/sdk-nitro': link:packages/sdk-nitro
       '@usegraft/sdk-vue': link:packages/sdk-vue
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       nuxt: 4.6.4(@babel/plugin-proposal-decorators@8.0.2(@babel/core@8.0.9))(@babel/plugin-syntax-jsx@8.0.1(@babel/core@8.0.9))(@babel/plugin-syntax-typescript@8.0.3(@babel/core@8.0.9))(@oxc-project/types@0.161.0)(@types/node@22.20.1)(@typescript/typescript6@6.0.2)(@vercel/functions@3.9.5)(@vue/compiler-sfc@3.5.44)(acorn@8.18.0)(aws4fetch@1.0.20)(confbox@0.3.2)(dotenv@17.4.2)(drizzle-orm@0.45.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(lightningcss@1.33.0)(meow@14.1.0)(mlly@1.8.2)(oxlint@1.98.0)(rolldown@1.2.19)(rollup-plugin-visualizer@7.3.0(rolldown@1.2.19)(rollup@4.70.2))(rollup@4.70.2)(srvx@1.0.11)(stylelint@17.16.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2))(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.13)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.1))(vue-tsc@3.3.13(@typescript/typescript6@6.0.2))(yaml@2.9.1)
       vue: 3.5.44(@typescript/typescript6@6.0.2)
     optionalDependencies:
       '@usegraft/core': link:packages/core
     transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
       - '@nuxt/schema'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
       - confbox
       - dotenv
+      - expo-sqlite
+      - gel
       - giget
       - jiti
+      - knex
+      - kysely
       - magic-string
       - mlly
+      - mysql2
       - oxc-parser
+      - pg
+      - postgres
+      - prisma
       - rolldown
+      - sql.js
+      - sqlite3
       - unplugin
 
   '@usegraft/sdk-nuxt@file:packages/sdk-nuxt(@nuxt/schema-nightly@5.0.0-2610291341-744179a)(@usegraft/core@packages+core)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt-nightly@5.0.0-2610291341-744179a(448b899ca5c1cb00d37b1161f5d53375))(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.66.0)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))(vue@3.5.44(@typescript/typescript6@6.0.2))':
     dependencies:
       '@nuxt/kit': 4.6.4(@nuxt/schema-nightly@5.0.0-2610291341-744179a)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.66.0)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))
-      '@usegraft/content-api': link:packages/content-api
-      '@usegraft/contracts': link:packages/contracts
-      '@usegraft/db': link:packages/db
       '@usegraft/sdk-nitro': link:packages/sdk-nitro
       '@usegraft/sdk-vue': link:packages/sdk-vue
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
       nuxt: nuxt-nightly@5.0.0-2610291341-744179a(448b899ca5c1cb00d37b1161f5d53375)
       vue: 3.5.44(@typescript/typescript6@6.0.2)
     optionalDependencies:
       '@usegraft/core': link:packages/core
     transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
       - '@nuxt/schema'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
       - confbox
       - dotenv
+      - expo-sqlite
+      - gel
       - giget
       - jiti
+      - knex
+      - kysely
       - magic-string
       - mlly
+      - mysql2
       - oxc-parser
+      - pg
+      - postgres
+      - prisma
       - rolldown
+      - sql.js
+      - sqlite3
       - unplugin
 
-  '@usegraft/sdk-sveltekit@file:packages/sdk-sveltekit(svelte@5.57.3)':
+  '@usegraft/sdk-sveltekit@file:packages/sdk-sveltekit(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)(svelte@5.57.3)':
     dependencies:
-      '@usegraft/db': link:packages/db
-      '@usegraft/mdx-safety': link:packages/mdx-safety
-      '@usegraft/sdk-core': link:packages/sdk-core
+      '@usegraft/core': link:packages/core
+      drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20261216.1)(@types/pg@8.23.1)(kysely@0.29.5)(pg@8.23.0)(postgres@3.4.9)
     optionalDependencies:
       svelte: 5.57.3
+    transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@upstash/redis'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bun-types
+      - expo-sqlite
+      - gel
+      - knex
+      - kysely
+      - mysql2
+      - pg
+      - postgres
+      - prisma
+      - sql.js
+      - sqlite3
 
   '@vercel/analytics@1.6.1(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0)))(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(svelte@5.57.3)(vue@3.5.42(typescript@6.0.3))':
     optionalDependencies:
@@ -16274,7 +16150,7 @@ snapshots:
       '@vue/shared': 3.5.42
       estree-walker: 2.0.2
       magic-string: 0.30.21
-      postcss: 8.5.28
+      postcss: 8.5.34
       source-map-js: 1.2.2
 
   '@vue/compiler-sfc@3.5.44':
@@ -18668,6 +18544,23 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.0.2
 
+  mdast-util-from-markdown@2.0.3(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      decode-named-character-reference: 1.3.0
+      devlop: 1.1.0
+      mdast-util-to-string: 4.0.0
+      micromark: 4.0.2(supports-color@10.2.2)
+      micromark-util-decode-numeric-character-reference: 2.0.2
+      micromark-util-decode-string: 2.0.1
+      micromark-util-normalize-identifier: 2.0.1
+      micromark-util-symbol: 2.0.1
+      micromark-util-types: 2.0.2
+      unist-util-stringify-position: 4.0.0
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-from-markdown@2.0.3(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
@@ -18693,6 +18586,16 @@ snapshots:
       mdast-util-find-and-replace: 3.0.2
       micromark-util-character: 2.1.1
 
+  mdast-util-gfm-footnote@2.1.0(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+      micromark-util-normalize-identifier: 2.0.1
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-gfm-footnote@2.1.0(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
@@ -18703,10 +18606,28 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  mdast-util-gfm-strikethrough@2.0.0(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-gfm-strikethrough@2.0.0(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       mdast-util-from-markdown: 2.0.3(supports-color@7.2.0)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
+  mdast-util-gfm-table@2.0.0(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      devlop: 1.1.0
+      markdown-table: 3.0.4
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
       mdast-util-to-markdown: 2.1.2
     transitivePeerDependencies:
       - supports-color
@@ -18721,11 +18642,32 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  mdast-util-gfm-task-list-item@2.0.0(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-gfm-task-list-item@2.0.0(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       devlop: 1.1.0
       mdast-util-from-markdown: 2.0.3(supports-color@7.2.0)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
+  mdast-util-gfm@3.1.0(supports-color@10.2.2):
+    dependencies:
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-gfm-autolink-literal: 2.0.1
+      mdast-util-gfm-footnote: 2.1.0(supports-color@10.2.2)
+      mdast-util-gfm-strikethrough: 2.0.0(supports-color@10.2.2)
+      mdast-util-gfm-table: 2.0.0(supports-color@10.2.2)
+      mdast-util-gfm-task-list-item: 2.0.0(supports-color@10.2.2)
       mdast-util-to-markdown: 2.1.2
     transitivePeerDependencies:
       - supports-color
@@ -18754,6 +18696,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  mdast-util-mdx-expression@2.0.1(supports-color@10.2.2):
+    dependencies:
+      '@types/estree-jsx': 1.0.5
+      '@types/hast': 3.0.5
+      '@types/mdast': 4.0.4
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-mdx-expression@2.0.1(supports-color@7.2.0):
     dependencies:
       '@types/estree-jsx': 1.0.5
@@ -18762,6 +18715,23 @@ snapshots:
       devlop: 1.1.0
       mdast-util-from-markdown: 2.0.3(supports-color@7.2.0)
       mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
+  mdast-util-mdx-jsx@3.2.0(supports-color@10.2.2):
+    dependencies:
+      '@types/estree-jsx': 1.0.5
+      '@types/hast': 3.0.5
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      ccount: 2.0.1
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+      parse-entities: 4.0.2
+      stringify-entities: 4.0.4
+      unist-util-stringify-position: 4.0.0
+      vfile-message: 4.0.3
     transitivePeerDependencies:
       - supports-color
 
@@ -18782,12 +18752,33 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  mdast-util-mdx@3.0.0(supports-color@10.2.2):
+    dependencies:
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      mdast-util-mdx-expression: 2.0.1(supports-color@10.2.2)
+      mdast-util-mdx-jsx: 3.2.0(supports-color@10.2.2)
+      mdast-util-mdxjs-esm: 2.0.1(supports-color@10.2.2)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-mdx@3.0.0(supports-color@7.2.0):
     dependencies:
       mdast-util-from-markdown: 2.0.3(supports-color@7.2.0)
       mdast-util-mdx-expression: 2.0.1(supports-color@7.2.0)
       mdast-util-mdx-jsx: 3.2.0(supports-color@7.2.0)
       mdast-util-mdxjs-esm: 2.0.1(supports-color@7.2.0)
+      mdast-util-to-markdown: 2.1.2
+    transitivePeerDependencies:
+      - supports-color
+
+  mdast-util-mdxjs-esm@2.0.1(supports-color@10.2.2):
+    dependencies:
+      '@types/estree-jsx': 1.0.5
+      '@types/hast': 3.0.5
+      '@types/mdast': 4.0.4
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
       mdast-util-to-markdown: 2.1.2
     transitivePeerDependencies:
       - supports-color
@@ -19104,6 +19095,28 @@ snapshots:
 
   micromark-util-types@2.0.2: {}
 
+  micromark@4.0.2(supports-color@10.2.2):
+    dependencies:
+      '@types/debug': 4.1.13
+      debug: 4.4.3(supports-color@10.2.2)
+      decode-named-character-reference: 1.3.0
+      devlop: 1.1.0
+      micromark-core-commonmark: 2.0.3
+      micromark-factory-space: 2.0.1
+      micromark-util-character: 2.1.1
+      micromark-util-chunked: 2.0.1
+      micromark-util-combine-extensions: 2.0.1
+      micromark-util-decode-numeric-character-reference: 2.0.2
+      micromark-util-encode: 2.0.1
+      micromark-util-normalize-identifier: 2.0.1
+      micromark-util-resolve-all: 2.0.1
+      micromark-util-sanitize-uri: 2.0.1
+      micromark-util-subtokenize: 2.1.0
+      micromark-util-symbol: 2.0.1
+      micromark-util-types: 2.0.2
+    transitivePeerDependencies:
+      - supports-color
+
   micromark@4.0.2(supports-color@7.2.0):
     dependencies:
       '@types/debug': 4.1.13
@@ -19256,8 +19269,6 @@ snapshots:
       any-promise: 1.3.0
       object-assign: 4.1.1
       thenify-all: 1.6.0
-
-  nanoid@3.3.19: {}
 
   nanoid@3.3.20: {}
 
@@ -20391,12 +20402,6 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postcss@8.5.28:
-    dependencies:
-      nanoid: 3.3.19
-      picocolors: 1.1.1
-      source-map-js: 1.2.2
-
   postcss@8.5.31:
     dependencies:
       nanoid: 3.3.20
@@ -20723,6 +20728,17 @@ snapshots:
       hast-util-to-string: 3.0.1
       unist-util-visit: 5.1.0
 
+  remark-gfm@4.0.1(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      mdast-util-gfm: 3.1.0(supports-color@10.2.2)
+      micromark-extension-gfm: 3.0.0
+      remark-parse: 11.0.0(supports-color@10.2.2)
+      remark-stringify: 11.0.0
+      unified: 11.0.5
+    transitivePeerDependencies:
+      - supports-color
+
   remark-gfm@4.0.1(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
@@ -20749,10 +20765,26 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  remark-mdx@3.1.1(supports-color@10.2.2):
+    dependencies:
+      mdast-util-mdx: 3.0.0(supports-color@10.2.2)
+      micromark-extension-mdxjs: 3.0.0
+    transitivePeerDependencies:
+      - supports-color
+
   remark-mdx@3.1.1(supports-color@7.2.0):
     dependencies:
       mdast-util-mdx: 3.0.0(supports-color@7.2.0)
       micromark-extension-mdxjs: 3.0.0
+    transitivePeerDependencies:
+      - supports-color
+
+  remark-parse@11.0.0(supports-color@10.2.2):
+    dependencies:
+      '@types/mdast': 4.0.4
+      mdast-util-from-markdown: 2.0.3(supports-color@10.2.2)
+      micromark-util-types: 2.0.2
+      unified: 11.0.5
     transitivePeerDependencies:
       - supports-color
 

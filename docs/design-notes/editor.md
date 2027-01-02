@@ -88,14 +88,14 @@ so it cannot import `components/Callout.tsx` from the project and render it. The
 only way to let a third party control presentation with _code_ would be to
 evaluate code they authored inside the editor, which is not something to ship.
 So the contract is **declarative data the editor interprets** —
-`EditorComponentSpec` in `@usegraft/contracts`: which prop is the title, which is
+`EditorComponentSpec` in `@usegraft/core/contracts`: which prop is the title, which is
 a link, which prop maps to which tone, which props are already implied.
 
 **It is owned, not resolved.** A registry item ships `editor/<Component>.json`
 with file role `editor`, and `graft add` copies it to `graft/editor/` beside the
 component — so from that moment it is the operator's file. Rename a prop, retone
 it, delete it. The Studio reads `graft/editor/*.json` **from the project, never
-from `@usegraft/registry`**: reading the registry's copy would silently ignore
+from `@usegraft/mcp/registry`**: reading the registry's copy would silently ignore
 those edits and reintroduce exactly the plugin-black-box coupling the
 shadcn-style owned model exists to avoid. It also means a third-party registry
 needs no runtime reachability — the file is already in the repo.

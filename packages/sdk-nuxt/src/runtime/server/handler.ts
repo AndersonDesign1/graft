@@ -7,7 +7,7 @@
  * framework's bare 500. A failed build is forgotten, so the request after the
  * fix succeeds without a restart.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import type { FetchHandler } from "@usegraft/sdk-nitro";
 
 export function lazyHandler(build: () => Promise<FetchHandler>): FetchHandler {

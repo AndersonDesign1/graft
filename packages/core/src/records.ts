@@ -1,14 +1,14 @@
 /**
  * Typed operational data — the write/read path for db-authoritative collections.
  *
- * Rows live in @usegraft/db's `data_records` (Postgres owns them; the invariant:
+ * Rows live in @usegraft/core/db's `data_records` (Postgres owns them; the invariant:
  * operational data is accessed only through typed functions). These helpers are
  * what function handlers call: they enforce the collection's authority, validate
  * against its Zod schema (the same one Zod layer collections already carry), and
  * stamp actor + correlationId — the pre-audit-log breadcrumb trail.
  */
-import { GraftError, MAX_RECORD_LIMIT } from "@usegraft/contracts";
-import type { DataRecordRow } from "@usegraft/db";
+import { GraftError, MAX_RECORD_LIMIT } from "./contracts";
+import type { DataRecordRow } from "./db";
 import type { AnyCollection, DocumentData } from "./collection";
 import type { FunctionContext } from "./function";
 
@@ -78,7 +78,7 @@ export async function insertRecord<TCollection extends AnyCollection>(
   collection: TCollection,
   data: DocumentData<TCollection>,
 ): Promise<DataRecord<DocumentData<TCollection>>> {
-  const { dataRecords } = await import("@usegraft/db");
+  const { dataRecords } = await import("./db");
   assertDbAuthoritative(collection, "insertRecord");
 
   const parsed = collection.schema.safeParse(data);
@@ -116,7 +116,7 @@ export async function listRecords<TCollection extends AnyCollection>(
   collection: TCollection,
   options: ListRecordsOptions = {},
 ): Promise<DataRecord<DocumentData<TCollection>>[]> {
-  const { and, dataRecords, desc, eq, sql } = await import("@usegraft/db");
+  const { and, dataRecords, desc, eq, sql } = await import("./db");
   assertDbAuthoritative(collection, "listRecords");
 
   const rows = await ctx.db
@@ -179,7 +179,7 @@ export async function searchRecords<TCollection extends AnyCollection>(
   query: string,
   options: SearchRecordsOptions = {},
 ): Promise<DataRecordHit<DocumentData<TCollection>>[]> {
-  const { searchData } = await import("@usegraft/db");
+  const { searchData } = await import("./db");
   assertDbAuthoritative(collection, "searchRecords");
 
   const hits = await searchData(ctx.db, {
@@ -202,7 +202,7 @@ export async function deleteRecord(
   collection: AnyCollection,
   id: string,
 ): Promise<{ id: string; data: Record<string, unknown> }> {
-  const { and, dataRecords, eq } = await import("@usegraft/db");
+  const { and, dataRecords, eq } = await import("./db");
   assertDbAuthoritative(collection, "deleteRecord");
 
   const [row] = await ctx.db
@@ -240,7 +240,7 @@ export async function updateRecord<TCollection extends AnyCollection>(
   id: string,
   patch: Partial<DocumentData<TCollection>>,
 ): Promise<DataRecord<DocumentData<TCollection>>> {
-  const { and, dataRecords, eq } = await import("@usegraft/db");
+  const { and, dataRecords, eq } = await import("./db");
   assertDbAuthoritative(collection, "updateRecord");
 
   // Read, merge and write in ONE transaction, with the row locked.

@@ -7,7 +7,7 @@
  * on its own.
  */
 import { resolve } from "node:path";
-import { GraftError, STATIC_INDEX_DEFAULT_PATH } from "@usegraft/contracts";
+import { GraftError, STATIC_INDEX_DEFAULT_PATH } from "@usegraft/core/contracts";
 
 export type Engine =
   | { readonly kind: "static"; readonly path: string }

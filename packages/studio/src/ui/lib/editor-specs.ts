@@ -6,7 +6,7 @@
  * demo, can leave them out. Reading `.length` of a field that is not there
  * stops all of Studio, so a missing list reads as an empty one.
  */
-import type { EditorComponentSpec } from "@usegraft/contracts";
+import type { EditorComponentSpec } from "@usegraft/core/contracts";
 
 const list = <T>(value: readonly T[] | undefined): T[] => (Array.isArray(value) ? [...value] : []);
 

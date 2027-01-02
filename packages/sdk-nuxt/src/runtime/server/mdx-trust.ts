@@ -2,9 +2,9 @@
  * The optional `mdxTrust` export of graft.config.ts, and `prepareMdx` with it
  * as the default trust. Its own file, with no auth import and no Nuxt alias,
  * so `prepareMdx` can use it in an app that has not installed the optional
- * `@usegraft/auth` peer, and it is tested on its own.
+ * `@usegraft/core/auth` peer, and it is tested on its own.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   prepareMdx as prepareMdxTree,
   type MdxTree,

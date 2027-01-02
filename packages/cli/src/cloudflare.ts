@@ -30,7 +30,7 @@
  * `wrangler hyperdrive create … --caching-disabled`, or `update <id>
  * --caching-disabled` for one that exists.
  */
-import { setRequestPeer } from "@usegraft/contracts";
+import { setRequestPeer } from "@usegraft/core/contracts";
 import {
   assetReader,
   HostedRuntime,
@@ -94,7 +94,7 @@ export function createGraftWorker(options: GraftWorkerOptions): GraftWorker {
     work: (runtime: GraftRuntime) => Promise<T>,
   ): Promise<T> => {
     const databaseUrl = hyperdriveUrl(env);
-    const { createHyperdriveDb } = await import("@usegraft/db");
+    const { createHyperdriveDb } = await import("@usegraft/core/db");
     const handle = createHyperdriveDb(databaseUrl);
     try {
       return await hosted.run(

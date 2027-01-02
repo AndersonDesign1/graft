@@ -18,8 +18,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import type { MdxScanCache, MdxScanResult } from "@usegraft/mdx-safety";
-import { readScanVersion, scanVersionHolds, type ScanVersion } from "@usegraft/mdx-safety/light";
+import type { MdxScanCache, MdxScanResult } from "@usegraft/core/mdx";
+import { readScanVersion, scanVersionHolds, type ScanVersion } from "@usegraft/core/mdx/light";
 
 export interface FileScanCache extends MdxScanCache {
   /** Write the results this run used. Never throws. */

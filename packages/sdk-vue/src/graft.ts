@@ -5,7 +5,7 @@
  *
  * Types do not cross the wire. The app imports its own `collections` from
  * `graft.config.ts` at compile time, exactly as a server adapter does, and
- * `@usegraft/content-api`'s reader supplies the runtime data. So the schema
+ * `@usegraft/core/content-api`'s reader supplies the runtime data. So the schema
  * still types every read with no codegen and no generated client, and the wire
  * carries documents rather than type information.
  *
@@ -15,8 +15,8 @@
  * `createContentApiHandler`), which is already scoped to one branch and one set
  * of collections on the server side.
  */
-import { createContentApiReader } from "@usegraft/content-api";
-import { GraftError } from "@usegraft/contracts";
+import { createContentApiReader } from "@usegraft/core/content-api";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   createClient,
   type AnyCollection,
@@ -27,7 +27,7 @@ import {
   type ReadOptions,
   type SearchHit,
   type SearchOptions,
-} from "@usegraft/sdk-core";
+} from "@usegraft/core/client";
 
 export interface GraftOptions<TCollections extends Record<string, AnyCollection>> extends Omit<
   ClientOptions<TCollections>,
@@ -77,7 +77,7 @@ export interface Graft<TCollections extends Record<string, AnyCollection>> {
     query: string,
     options?: SearchOptions,
   ): Promise<SearchHit<TCollections[K]>[]>;
-  /** The underlying sdk-core client, for anything the helpers don't cover. */
+  /** The underlying `@usegraft/core/client`, for anything the helpers don't cover. */
   client: GraftClient<TCollections>;
 }
 
@@ -175,7 +175,7 @@ export function createGraft<TCollections extends Record<string, AnyCollection>>(
     });
   }
 
-  // `graft.client` gets the same guard. sdk-core fills in "main" for a read
+  // `graft.client` gets the same guard. core/client fills in "main" for a read
   // with no branch, so the reader cannot tell an explicit `branch: "main"`
   // from none, and a preview endpoint would answer "main" with its own branch.
   const guarded: GraftClient<TCollections> = endpointPinned

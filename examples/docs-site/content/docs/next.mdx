@@ -65,7 +65,7 @@ graft: Next.js 15.5.23 has known critical security advisories. Upgrade to 15.5.2
 <Tab>
 
 ```sh
-npm i @usegraft/sdk-next @usegraft/db
+npm i @usegraft/sdk-next @usegraft/core
 ```
 
 </Tab>
@@ -73,7 +73,7 @@ npm i @usegraft/sdk-next @usegraft/db
 <Tab>
 
 ```sh
-pnpm add @usegraft/sdk-next @usegraft/db
+pnpm add @usegraft/sdk-next @usegraft/core
 ```
 
 </Tab>
@@ -81,7 +81,7 @@ pnpm add @usegraft/sdk-next @usegraft/db
 <Tab>
 
 ```sh
-bun add @usegraft/sdk-next @usegraft/db
+bun add @usegraft/sdk-next @usegraft/core
 ```
 
 </Tab>
@@ -90,11 +90,10 @@ bun add @usegraft/sdk-next @usegraft/db
 
 ## Wrap your Next.js config
 
-Wrap your config with `withGraft`. It keeps `@usegraft/registry` out of the
-server bundle, because that package reads files from disk at runtime, and it
-writes the setting under the name your Next.js version reads. Plain content
-reads work without it, but the
-[MCP route](#serve-functions-and-mcp-from-your-app) needs it, so add it now:
+Wrap your config with `withGraft`. It warns you when your Next.js version is not
+supported or has known security advisories, and it is where Graft puts any
+setting a later version of Next.js needs. It leaves your own options as they
+are:
 
 <CodeBlock title="next.config.ts">
 
@@ -123,7 +122,7 @@ your [storage engine](/docs/tiers).
 <CodeBlock title="lib/graft.ts">
 
 ```ts
-import { openStaticIndex } from "@usegraft/db";
+import { openStaticIndex } from "@usegraft/core/static";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 
@@ -142,7 +141,7 @@ export const graft = createGraft({
 <CodeBlock title="lib/graft.ts">
 
 ```ts
-import { createDb } from "@usegraft/db";
+import { createDb } from "@usegraft/core/db";
 import { createGraft } from "@usegraft/sdk-next";
 import { collections } from "@/graft.config";
 
@@ -406,10 +405,10 @@ Skip this section unless you need it. Mount these routes when you want to:
   `POST /api/fn/<name>`, or
 - let remote agents read and write content over MCP at `POST /api/mcp`.
 
-Both need the Postgres engine and three more packages:
+Both need the Postgres engine and one more package:
 
 ```sh
-npm i @usegraft/core @usegraft/auth @usegraft/mcp
+npm i @usegraft/mcp
 ```
 
 Both routes need to know who is calling. This resolver accepts one token from
@@ -420,7 +419,7 @@ how to accept signed tokens from your identity provider.
 <CodeBlock title="lib/actor.ts">
 
 ```ts
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 
 // A dev token never expires, so it is accepted only in development. An unset
 // NODE_ENV counts as production, so a deploy that forgets it stays closed.
@@ -759,12 +758,11 @@ What changes from the steps above:
   unless you pass `--legacy-peer-deps`:
 
   ```sh
-  npm i @usegraft/sdk-next @usegraft/db --legacy-peer-deps
+  npm i @usegraft/sdk-next @usegraft/core --legacy-peer-deps
   ```
 
 - **Config.** Next.js 14 cannot load a TypeScript config. Name the file
-  `next.config.mjs`. `withGraft` writes the externals setting under the name
-  14 reads, `experimental.serverComponentsExternalPackages`:
+  `next.config.mjs`:
 
   <CodeBlock title="next.config.mjs">
 

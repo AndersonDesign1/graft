@@ -120,7 +120,7 @@ cd "$PROJECT_DIR"
 
 # ── migrate → compile (operator credential) ─────────────────────────────────
 log "applying schema migrations…"
-node /opt/graft/packages/db/scripts/migrate.mjs
+node /opt/graft/packages/core/scripts/migrate.mjs
 
 log "compiling authored content…"
 graft compile

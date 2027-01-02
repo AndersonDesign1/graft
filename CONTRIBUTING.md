@@ -74,17 +74,18 @@ artifact by default, and the whole unit suite runs against it.
 
 | Path                                                                                                                 | What lives there                                             |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `packages/contracts`                                                                                                 | Error codes and the introspection types every package shares |
 | `packages/core`                                                                                                      | `defineCollection`, `defineFunction`, the function runtime   |
-| `packages/db`                                                                                                        | Postgres client, migrations, the static SQLite index         |
-| `packages/compiler`                                                                                                  | Authored MDX to a projected index, plus the ChangeSet        |
-| `packages/sdk-core`                                                                                                  | The typed read client every framework SDK wraps              |
-| `packages/content-api`                                                                                               | Read-only HTTP transport for the authored-content index      |
+| `packages/core/src/contracts`                                                                                        | Error codes and the introspection types every package shares |
+| `packages/core/src/db`                                                                                               | Postgres client, migrations, the static SQLite index         |
+| `packages/core/src/compiler`                                                                                         | Authored MDX to a projected index, plus the ChangeSet        |
+| `packages/core/src/client`                                                                                           | The typed read client every framework SDK wraps              |
+| `packages/core/src/content-api`                                                                                      | Read-only HTTP transport for the authored-content index      |
+| `packages/core/src/auth`, `assets`, `mdx`, `migrations`                                                              | Sign-in, file storage, MDX checks and content migrations     |
 | `packages/sdk-next`, `sdk-astro`, `sdk-sveltekit`, `sdk-tanstack-start`, `sdk-react-router`, `sdk-nitro`, `sdk-nuxt` | Framework adapters                                           |
 | `packages/cli`                                                                                                       | `graft init`, `compile`, `serve`, `mcp`, `add`, and the rest |
 | `packages/mcp`                                                                                                       | The agent surface, over stdio and Streamable HTTP            |
 | `packages/studio`                                                                                                    | The optional human editor and approval queue                 |
-| `packages/registry`                                                                                                  | Owned primitives that `graft add` copies into a project      |
+| `packages/mcp/registry`                                                                                              | Owned primitives that `graft add` copies into a project      |
 | `examples/docs-site`                                                                                                 | The documentation site, which runs on Graft                  |
 | `examples/landing-page`                                                                                              | The commerce and functions demo                              |
 | `docs/adr`                                                                                                           | Decisions that are settled, with the premise each rests on   |
@@ -146,7 +147,7 @@ undeclared flag silently does nothing.
 
 ### Coverage
 
-`pnpm coverage` enforces a per-package floor from
+`pnpm coverage` enforces a floor for each package, and for each part of `core` and `mcp`, from
 `scripts/coverage-floors.json`. The floors only go up. If your change earns a
 higher floor, raise it in the same pull request.
 

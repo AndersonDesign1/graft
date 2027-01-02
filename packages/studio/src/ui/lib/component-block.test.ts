@@ -31,7 +31,10 @@ function mdxFiles(dir: string): string[] {
   return out;
 }
 
-const files = [...mdxFiles(join(repo, "examples")), ...mdxFiles(join(repo, "packages/registry"))];
+const files = [
+  ...mdxFiles(join(repo, "examples")),
+  ...mdxFiles(join(repo, "packages/mcp/registry")),
+];
 const pages = files.map((path) => ({ path, text: readFileSync(path, "utf8") }));
 const callouts = pages.flatMap((p) =>
   splitSegments(p.text)

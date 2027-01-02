@@ -1,24 +1,24 @@
 /**
  * Content readers, wearing the MCP surface's guidance.
  *
- * The readers themselves live in @usegraft/compiler — three copies of them
+ * The readers themselves live in @usegraft/core/compiler — three copies of them
  * existed, two byte-identical. What legitimately differs per surface is the
  * `fix`: telling an agent to call `write_content` is useless to a Studio user,
  * and this repo requires every GraftError to carry a fix its caller can act on.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   findDoc as findDocIn,
   parseDocument,
   requireCollection as requireCollectionIn,
   type ContentStore,
   type StoreActor,
-} from "@usegraft/compiler/static";
+} from "@usegraft/core/compiler/static";
 import type { AnyCollection } from "@usegraft/core";
 
 /**
  * How the MCP surface tells an agent to fix a content miss. The shared readers
- * live in @usegraft/compiler; only the guidance is surface-specific.
+ * live in @usegraft/core/compiler; only the guidance is surface-specific.
  */
 const MCP_HINTS = {
   listCollections: "see list_collections",

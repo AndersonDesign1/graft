@@ -107,7 +107,7 @@ automatically here, so pass the issuers and their settings yourself:
 <CodeBlock title="lib/graft-auth.ts">
 
 ```ts
-import { createActorResolver } from "@usegraft/auth";
+import { createActorResolver } from "@usegraft/core/auth";
 
 // A dev token never expires, so it is accepted only in development. An unset
 // NODE_ENV counts as production, so a deploy that forgets it stays closed.
@@ -160,7 +160,7 @@ it:
 <CodeBlock title="graft.config.ts">
 
 ```ts
-import { requireScopes } from "@usegraft/auth";
+import { requireScopes } from "@usegraft/core/auth";
 
 export const recentSubmissions = defineFunction({
   name: "recentSubmissions",

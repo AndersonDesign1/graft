@@ -9,8 +9,13 @@
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, unlinkSync } from "node:fs";
 import { stat } from "node:fs/promises";
-import type { DraftChange, DraftWorkflow, PublishResult, StoredFile } from "@usegraft/compiler";
-import { assertDiscardable, gitBlobSha } from "@usegraft/compiler";
+import type {
+  DraftChange,
+  DraftWorkflow,
+  PublishResult,
+  StoredFile,
+} from "@usegraft/core/compiler";
+import { assertDiscardable, gitBlobSha } from "@usegraft/core/compiler";
 import { commitChanges, git, gitRaw, readChanges, safeContentPath } from "../git";
 
 async function changesOnDisk(contentDir: string): Promise<DraftChange[]> {

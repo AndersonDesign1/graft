@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-sveltekit",
   "version": "1.0.0-beta.13",
-  "description": "SvelteKit adapter: typed content reads and endpoint mounts over Graft's stateless handlers.",
+  "description": "SvelteKit SDK for Graft, the open-source CMS for agents and humans: typed content reads, MDX rendering and endpoint mounts.",
   "keywords": [
     "agent",
     "ai",
@@ -9,11 +9,12 @@
     "graft",
     "headless-cms",
     "mcp",
+    "mdx",
     "svelte",
     "sveltekit",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/sveltekit",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -54,12 +55,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
-    "@usegraft/sdk-core": "workspace:*"
+    "@usegraft/core": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
-    "@usegraft/core": "workspace:*",
     "svelte": "5.57.3"
   },
   "peerDependencies": {

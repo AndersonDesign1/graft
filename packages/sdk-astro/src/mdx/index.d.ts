@@ -1,6 +1,6 @@
-import type { MdxTree, MdxTrust } from "@usegraft/mdx-safety/prepare";
+import type { MdxTree, MdxTrust } from "@usegraft/core/mdx/prepare";
 
-export type { MdxNode, MdxTree } from "@usegraft/mdx-safety/prepare";
+export type { MdxNode, MdxTree } from "@usegraft/core/mdx/prepare";
 
 export interface MdxContentProps {
   /** The document's MDX body, such as `doc.body`. */

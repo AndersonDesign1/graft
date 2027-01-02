@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/studio",
   "version": "1.0.0-beta.13",
-  "description": "Graft's optional editing UI. Headless-first: every operation also exists on MCP and the CLI.",
+  "description": "Graft Studio, the optional editing UI for Graft CMS. Every operation also exists on MCP and the CLI.",
   "keywords": [
     "admin-ui",
     "agent",
@@ -15,7 +15,7 @@
     "studio",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/studio",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -63,12 +63,8 @@
     "clean:lib": "node ./scripts/clean-lib.mjs"
   },
   "dependencies": {
-    "@usegraft/assets": "workspace:*",
-    "@usegraft/compiler": "workspace:*",
-    "@usegraft/contracts": "workspace:*",
     "@usegraft/core": "workspace:*",
-    "@usegraft/db": "workspace:*",
-    "@usegraft/mdx-safety": "workspace:*",
+    "drizzle-orm": "catalog:",
     "jose": "^6.2.10"
   },
   "devDependencies": {
@@ -93,6 +89,7 @@
     "cmdk": "^1.1.1",
     "jsdom": "^25.0.1",
     "lucide-react": "^1.37.0",
+    "postcss": "^8.5.31",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sonner": "^2.0.8",

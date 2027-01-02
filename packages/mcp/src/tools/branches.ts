@@ -28,7 +28,7 @@ export const registerBranchTools: RegisterTools = (server, deps) => {
         return {
           branches: (
             await (
-              await import("@usegraft/db")
+              await import("@usegraft/core/db")
             ).listBranches(
               requireDb(
                 "list_branches",
@@ -66,7 +66,7 @@ export const registerBranchTools: RegisterTools = (server, deps) => {
         return {
           compilations: (
             await (
-              await import("@usegraft/db")
+              await import("@usegraft/core/db")
             ).listCompilations(
               requireDb(
                 "list_compilations",

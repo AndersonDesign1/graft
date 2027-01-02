@@ -97,6 +97,9 @@ jobs:
       # built at the end of this job on the newest Node 22.
       - run: pnpm exec turbo run typecheck --filter='!docs-site'
       - run: pnpm exec turbo run build --filter='!docs-site'
+      # A limit for each package, so a font format nobody loads or a bundled
+      # library cannot slip into what people install. Needs the build above.
+      - run: pnpm check:package-size
       # The error reference on the docs site is generated from ERROR_KNOWLEDGE
       # in @usegraft/mcp, which is already under test. Prose does not fail a
       # build, so a second hand-written copy would drift invisibly. Needs the
@@ -275,7 +278,7 @@ jobs:
 
       # The adapter, the content API the app mounts, everything they import,
       # and the CLI that compiles the app's index.
-      - run: pnpm turbo run build --filter=@usegraft/sdk-sveltekit... --filter=@usegraft/content-api... --filter=@usegraft/cli...
+      - run: pnpm turbo run build --filter=@usegraft/sdk-sveltekit... --filter=@usegraft/core... --filter=@usegraft/cli...
       # The browser the smoke drives, for the Playwright version the app pins.
       - run: pnpm --filter sdk-sveltekit-compat-kit${{ matrix.kit }} exec playwright install --with-deps chromium
       - run: pnpm --filter sdk-sveltekit-compat-kit${{ matrix.kit }} smoke
@@ -570,11 +573,11 @@ jobs:
       # it on newer Node. Its tests below need only the packages it imports.
       - run: pnpm exec turbo run build --filter='!docs-site'
 
-      # Not `pnpm --filter @usegraft/db db:migrate`: that wrapper passes
+      # Not `pnpm --filter @usegraft/core db:migrate`: that wrapper passes
       # --env-file=../../.env, and there is no .env in CI. Same entrypoint,
       # environment supplied by the job instead of a file.
       - name: Apply schema
-        run: node packages/db/scripts/migrate.mjs
+        run: node packages/core/scripts/migrate.mjs
 
       # Per-package floors, not one repo-wide number — a single figure hides
       # that `core` is above 95% while `studio` is far lower. A ratchet: it
@@ -598,7 +601,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >-
           pnpm turbo run test --concurrency=50%
-          $(node -p "Object.keys(require('./scripts/coverage-floors.json')).map((p) => '--filter=!@usegraft/' + p).join(' ')")
+          $(node -p "[...new Set(Object.keys(require('./scripts/coverage-floors.json')).map((p) => p.split('/')[0]))].map((p) => '--filter=!@usegraft/' + p).join(' ')")
         env:
           RUN_INTEGRATION: "1"
 

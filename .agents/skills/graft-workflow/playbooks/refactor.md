@@ -14,7 +14,7 @@ Behavior stays the same. Prove it before and after.
    commit the script's output separately from hand edits.
 5. Migrate every caller and delete the old API in the same PR.
 6. Run the same tests, unchanged, and they pass. Run `pnpm typecheck`,
-   `pnpm lint`, `pnpm check:registry-drift` if `packages/registry` or
+   `pnpm lint`, `pnpm check:registry-drift` if `packages/mcp/registry` or
    `examples/*/graft` changed.
 7. Run [opening-a-pr](opening-a-pr.md).
 

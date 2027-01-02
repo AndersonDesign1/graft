@@ -7,9 +7,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ContentStore, StoredFile } from "@usegraft/compiler";
+import type { ContentStore, StoredFile } from "@usegraft/core/compiler";
 import { defineCollection, field } from "@usegraft/core";
-import type { ApprovalStore } from "@usegraft/db";
+import type { ApprovalStore } from "@usegraft/core/db";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";

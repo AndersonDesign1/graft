@@ -1,66 +1,28 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/content-api
 
-> A versioned, read-only HTTP transport for Graft's authored content index.
+**This package is now part of [`@usegraft/core`](https://www.npmjs.com/package/@usegraft/core), and this is its last version.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+It sends the content you keep in [Graft CMS](https://graft.page) to other apps as read-only JSON. Graft is an open-source CMS that lives in your own project.
 
-## Install
+Your code keeps working, because this version passes every import through to `@usegraft/core`. Switch over when it suits you.
+
+## Switch to the new package
 
 ```bash
-npm i @usegraft/content-api
+npm i @usegraft/core
+npm uninstall @usegraft/content-api
 ```
 
-## Serve authored content
+Then change the import. The names you import stay the same.
 
-`graft serve` mounts this handler at `/api/content/v1`. You can also mount it in any runtime that accepts Web `Request` and `Response` objects.
+| Before                  | After                        |
+| ----------------------- | ---------------------------- |
+| `@usegraft/content-api` | `@usegraft/core/content-api` |
 
-```ts
-import { createContentApiHandler } from "@usegraft/content-api";
-import { createDb, createDbIndexReader } from "@usegraft/db";
-import { collections } from "./graft.config";
-
-const database = createDb(process.env.DATABASE_URL!);
-
-export const GET = createContentApiHandler({
-  collections: Object.keys(collections),
-  branch: "main",
-  index: createDbIndexReader(database.db),
-});
-```
-
-The handler serves:
-
-- `GET /api/content/v1/documents?collection=pages`
-- `GET /api/content/v1/documents?collection=pages&slug=home`
-- `GET /api/content/v1/search?collection=pages&query=pricing`
-
-An endpoint represents one branch. It does not accept a branch query parameter, so a caller cannot switch a production endpoint to preview content.
-
-The handler does not authenticate callers. Put a proxy or check Authorization before invoking it if the index is not public. The handler does not close its reader or database. The application that created those handles owns their lifecycle.
-
-## Use the existing typed SDK
-
-The remote reader implements `ContentIndexReader`, so the framework-agnostic client and framework adapters need no HTTP-specific API.
-
-```ts
-import { createContentApiReader } from "@usegraft/content-api";
-import { createClient } from "@usegraft/sdk-core";
-import { collections } from "./graft.config";
-
-const graft = createClient({
-  index: createContentApiReader({
-    endpoint: "https://cms.example.com/api/content/v1",
-    headers: { authorization: `Bearer ${process.env.GRAFT_CONTENT_TOKEN}` },
-  }),
-  collections,
-});
-
-const page = await graft.getDocument("pages", "home");
-const hits = await graft.searchDocuments("pages", "pricing");
-```
-
-Pass `fetch` to `createContentApiReader` when the runtime needs a custom implementation. `headers` are static and sent on every request, which suits an auth token or proxy header.
+[Documentation](https://graft.page/docs/content-api) · [Upgrading](https://graft.page/docs/upgrading) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/core/CHANGELOG.md)
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft)

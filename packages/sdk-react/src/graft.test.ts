@@ -7,9 +7,9 @@
  * the configurations this package refuses, and a round trip through the
  * real content API handler — no network, no database, the actual wire format.
  */
-import { createContentApiHandler } from "@usegraft/content-api";
+import { createContentApiHandler } from "@usegraft/core/content-api";
 import { defineCollection, field } from "@usegraft/core";
-import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/sdk-core";
+import type { AnyCollection, ClientOptions, Document, SearchHit } from "@usegraft/core/client";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGraft } from "./graft";
 
@@ -131,7 +131,7 @@ describe("createGraft configuration", () => {
 
   it("refuses a branch passed through graft.client, which skips the helpers' guard", async () => {
     const graft = servedGraft();
-    // "main" too: sdk-core fills it in for a read with no branch, so only the
+    // "main" too: core/client fills it in for a read with no branch, so only the
     // handle can tell it was asked for, and a preview endpoint would answer it.
     for (const branch of ["preview/redesign", "main"]) {
       await expect(graft.client.getDocument("docs", "intro", { branch })).rejects.toMatchObject({

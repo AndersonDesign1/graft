@@ -2,9 +2,9 @@
  * What a project's content source decides for the CLI: which store a writing
  * surface mounts, and which commands have nothing to act on.
  */
-import { GraftError } from "@usegraft/contracts";
-import type { ContentStore, MirrorResult } from "@usegraft/compiler";
-import type { Database } from "@usegraft/db";
+import { GraftError } from "@usegraft/core/contracts";
+import type { ContentStore, MirrorResult } from "@usegraft/core/compiler";
+import type { Database } from "@usegraft/core/db";
 import type { ProjectConfig } from "./config";
 
 /**
@@ -25,7 +25,7 @@ export async function databaseStoreFor(
   allowLoopbackHooks = false,
 ): Promise<ContentStore | undefined> {
   if (config.content.source !== "database") return undefined;
-  const { DatabaseStore, fireDeployHooks } = await import("@usegraft/compiler");
+  const { DatabaseStore, fireDeployHooks } = await import("@usegraft/core/compiler");
   const mirror =
     config.content.mirror?.mode === "each" ? await mirrorFor(config, db, branchId) : undefined;
   return new DatabaseStore({
@@ -58,7 +58,7 @@ export async function mirrorFor(
   branchId: string,
 ): Promise<(() => Promise<MirrorResult>) | undefined> {
   if (config.content.source !== "database" || !config.content.mirror) return undefined;
-  const { githubStoreFromEnv, mirrorToGit } = await import("@usegraft/compiler");
+  const { githubStoreFromEnv, mirrorToGit } = await import("@usegraft/core/compiler");
   const github = githubStoreFromEnv({
     contentDir: config.contentDir,
     projectRoot: config.projectDir,

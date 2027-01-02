@@ -7,8 +7,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GitHubStore, tokenAuth } from "@usegraft/compiler";
-import { createGitHubFake, type GitHubFake } from "@usegraft/compiler/testing";
+import { GitHubStore, tokenAuth } from "@usegraft/core/compiler";
+import { createGitHubFake, type GitHubFake } from "@usegraft/core/compiler/testing";
 import { defineCollection, field } from "@usegraft/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";

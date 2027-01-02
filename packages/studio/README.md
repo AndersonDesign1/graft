@@ -1,48 +1,67 @@
+<a href="https://graft.page"><img src="https://graft.page/brand/graft-app-icon.svg" alt="Graft CMS" width="48" height="48"></a>
+
 # @usegraft/studio
 
-> The optional editing UI. Headless-first: every operation it performs also exists on MCP and the CLI.
+**The editor your team opens in a browser to write pages, add images and publish, without touching code.**
 
-Part of [Graft](https://github.com/AndersonDesign1/graft), a CMS built so an AI agent is the primary operator.
+Studio is the editing side of [Graft CMS](https://graft.page), an open-source CMS that lives in your own project. It builds a form for each kind of content you have, so a writer can fill in a title, a price or a cover image, check what changed, and publish. Pages are saved to your own files, GitHub repository or database, and images go to your own folder or storage bucket.
 
-The Studio is opt-in, Drizzle-style. Nothing depends on it, and the UI is only a client of the same OpenAPI surface an agent uses.
+[Documentation](https://graft.page/docs/studio) · [Start a new site](https://graft.page/docs/getting-started) · [All packages](https://github.com/AndersonDesign1/graft#packages)
 
-## Install
+## Open it
 
 ```bash
-npm i @usegraft/studio
+npm i -D @usegraft/cli
+npx graft studio
 ```
 
-Or just run `graft studio` from [`@usegraft/cli`](https://www.npmjs.com/package/@usegraft/cli).
+Studio opens in your browser, on your own machine. It needs no account, and no database while your content is in files. If you made your site with `npm create graft`, `npm run dev` already starts it.
 
-## Mount it
+## What your team gets
+
+- **Forms made from your schema.** A price looks like a price, a choice is a list, and a mistake shows on the field before anything is saved.
+- **A rich editor for the page itself.** It saves back to Markdown, and keeps drafts as people type.
+- **A clear way to publish.** One button shows what changed. It makes a Git commit on your own machine, and a hosted Studio puts the change live.
+- **A way back.** Every published version is in the history, and restoring one takes a click.
+
+Every change ends up in the same files you edit, or in Postgres if that's where your content lives. Anyone who prefers code can carry on in Git.
+
+## Put it online for your team
+
+`graft serve --studio` runs a hosted Studio with sign-in, roles and an inbox of things to review. [Host Studio for your team](https://graft.page/docs/studio-hosting) walks through it.
+
+## Mount it in your own server
+
+```bash
+npm i @usegraft/studio @usegraft/core
+```
 
 ```ts
 import { createStudioHandler } from "@usegraft/studio";
+import { collections } from "./graft.config";
+import { actor } from "./lib/actor"; // from @usegraft/core/auth
+import { db } from "./lib/graft";
 
-const handler = createStudioHandler({
+export const studio = createStudioHandler({
   db,
   collections,
-  contentDir,
-  defaultBranch: "main",
-  decider: { kind: "human", id: operatorEmail },
-  authenticate,
+  contentDir: "/srv/my-site/content", // an absolute path
+  uiBasePath: "/studio",
+  authenticate: async (request) => {
+    const { kind, id, scopes } = await actor(request);
+    return id ? { kind, id, scopes } : null; // null refuses the request
+  },
 });
 ```
 
-`decider` is resolved when the Studio is mounted, never from the request. It is the value the separation-of-duties check compares against the requester, so a request that could name it could always approve its own destructive operation.
+Always pass `authenticate` on a server other people can reach. Without it, Studio asks nobody to sign in, which is only right on your own machine.
 
-## Authorization
+Everything Studio does goes through an HTTP API you can call too. `STUDIO_OPENAPI` holds the full description.
 
-Routes live in a table where `scope` is a required column, not something derived from the HTTP method. A route cannot be added without deciding what it permits, and the whole authorization surface reads as one column. Reading a preview and rewriting content are different scopes even when they share a path.
+## Where it fits
 
-## Local safety
-
-Host validation and cross-origin refusal are on by default, because a Studio bound to loopback is still reachable from a page in your browser.
-
-## OpenAPI
-
-`STUDIO_OPENAPI` is the served spec. The UI is generated against it, which is what keeps headless parity honest.
+It comes with the CLI, so your site never includes the editor unless you mount it there yourself.
 
 ---
 
-MIT. [Repository](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/studio/CHANGELOG.md) · [Security policy](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)
+MIT licensed · [GitHub](https://github.com/AndersonDesign1/graft) · [Changelog](https://github.com/AndersonDesign1/graft/blob/main/packages/studio/CHANGELOG.md) · [Report a vulnerability](https://github.com/AndersonDesign1/graft/blob/main/SECURITY.md)

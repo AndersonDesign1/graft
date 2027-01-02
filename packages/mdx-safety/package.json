@@ -1,21 +1,8 @@
 {
   "name": "@usegraft/mdx-safety",
   "version": "1.0.0-beta.13",
-  "description": "Refuse executable MDX before it is stored or rendered. MDX is code, and rendering evaluates it on the server.",
-  "keywords": [
-    "agent",
-    "ai",
-    "cms",
-    "content-security",
-    "graft",
-    "headless-cms",
-    "mcp",
-    "mdx",
-    "sandbox",
-    "security",
-    "typescript"
-  ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "description": "Moved to @usegraft/core/mdx.",
+  "homepage": "https://graft.page/docs/mdx-safety",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,76 +10,60 @@
     "directory": "packages/mdx-safety"
   },
   "files": [
-    "dist",
-    "docs"
+    "*.js",
+    "*.d.ts"
   ],
   "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "typesVersions": {
     "*": {
       "frontmatter": [
-        "./dist/frontmatter.d.ts"
+        "./frontmatter.d.ts"
       ],
       "tree": [
-        "./dist/tree.d.ts"
+        "./tree.d.ts"
       ],
       "prepare": [
-        "./dist/prepare.d.ts"
+        "./prepare.d.ts"
       ],
       "light": [
-        "./dist/light.d.ts"
+        "./light.d.ts"
       ]
     }
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./index.d.ts",
+      "import": "./index.js"
     },
     "./frontmatter": {
-      "types": "./dist/frontmatter.d.ts",
-      "default": "./dist/frontmatter.js"
+      "types": "./frontmatter.d.ts",
+      "import": "./frontmatter.js"
     },
     "./tree": {
-      "types": "./dist/tree.d.ts",
-      "default": "./dist/tree.js"
+      "types": "./tree.d.ts",
+      "import": "./tree.js"
     },
     "./prepare": {
-      "types": "./dist/prepare.d.ts",
-      "default": "./dist/prepare.js"
+      "types": "./prepare.d.ts",
+      "import": "./prepare.js"
     },
     "./light": {
-      "types": "./dist/light.d.ts",
-      "default": "./dist/light.js"
+      "types": "./light.d.ts",
+      "import": "./light.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "prepack": "node --experimental-strip-types ../../scripts/package-docs.mjs",
-    "build": "tsup src/index.ts src/frontmatter.ts src/tree.ts src/prepare.ts src/light.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/frontmatter.ts src/tree.ts src/prepare.ts src/light.ts --format esm --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
-  },
   "dependencies": {
-    "@usegraft/contracts": "workspace:*",
-    "gray-matter": "^4.0.3",
-    "mdast-util-mdx": "^3.0.0",
-    "mdast-util-mdx-jsx": "^3.2.0",
-    "property-information": "^7.1.0",
-    "remark-gfm": "^4.0.1",
-    "remark-mdx": "^3.1.1",
-    "remark-parse": "^11.0.0",
-    "remark-rehype": "^11.1.2",
-    "remark-stringify": "^11.0.0",
-    "unified": "^11.0.5",
-    "unist-util-visit": "^5.1.0"
-  },
-  "devDependencies": {
-    "@types/mdast": "^4.0.4"
+    "@usegraft/core": "workspace:^"
   },
   "engines": {
     "node": ">=22.16"
+  },
+  "graft": {
+    "movedTo": "@usegraft/core/mdx"
   }
 }

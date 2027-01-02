@@ -7,7 +7,7 @@
  * Primitives from `graft add` live under graft/ and merge via the barrel.
  * Field helpers (seo, faq) are composed into collections below.
  */
-import { requireScopes } from "@usegraft/auth";
+import { requireScopes } from "@usegraft/core/auth";
 import {
   defineCollection,
   defineFunction,

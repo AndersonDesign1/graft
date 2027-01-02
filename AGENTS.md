@@ -41,7 +41,7 @@ Skills live in `.agents/skills/` (`.claude/skills` links to it).
   `examples/docs-site/content/docs`. A new package or framework guide goes in the
   lists in `scripts/package-docs.mjs`, which also name the few packages that
   carry none.
-- `packages/registry/registry/*/graft/` and `examples/*/graft/` are copies on
+- `packages/mcp/registry/*/graft/` and `examples/*/graft/` are copies on
   purpose. Change both; `pnpm check:registry-drift` checks them.
 
 ## Never
@@ -77,7 +77,9 @@ file is a candidate to move up into a check.
 | The error reference matches the code                                                                                          | `pnpm check:error-docs`                                                                    |
 | The CLI reference and README command table match the command registry                                                         | `pnpm check:cli-docs`                                                                      |
 | Every published package ships its docs, and links in them resolve                                                             | `pnpm check:package-docs`                                                                  |
+| A published package stays under its size limit                                                                                | `pnpm check:package-size`                                                                  |
 | Every breaking change has an Upgrading entry before it ships                                                                  | `pnpm check:upgrading`                                                                     |
+| A changeset opens with a sentence short enough to be its title on the changelog page                                          | `pnpm check:changelog`                                                                     |
 | Static-engine commands never load drizzle-orm or the Postgres driver                                                          | `packages/cli/src/static-startup.test.ts`                                                  |
 | Every docs route builds                                                                                                       | `pnpm check:site`                                                                          |
 | Coverage never drops                                                                                                          | `pnpm coverage` floors                                                                     |

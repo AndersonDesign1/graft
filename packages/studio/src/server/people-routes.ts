@@ -3,7 +3,7 @@
  * table under the `studio:people` scope, which only admins carry, so the same
  * origin and scope checks guard it as every other write.
  */
-import { GraftError } from "@usegraft/contracts";
+import { GraftError } from "@usegraft/core/contracts";
 import {
   createInvite,
   createPasswordReset,
@@ -13,7 +13,7 @@ import {
   revokeInvite,
   setAccountRole,
   type AccessChange,
-} from "@usegraft/db";
+} from "@usegraft/core/db";
 import type { Route, RouteContext } from "../api";
 import { readJson } from "../body";
 import { requireDatabase } from "./needs-database";

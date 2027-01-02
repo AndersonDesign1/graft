@@ -3,10 +3,10 @@
 
 # Surfaces where a mistake is a security bug rather than a defect. Called out
 # separately so the reason is visible in the review, not just the rule.
-/packages/auth/          @AndersonDesign1
-/packages/mdx-safety/    @AndersonDesign1
-/packages/db/src/harden.ts     @AndersonDesign1
-/packages/db/src/approvals.ts  @AndersonDesign1
+/packages/core/src/auth/          @AndersonDesign1
+/packages/core/src/mdx/    @AndersonDesign1
+/packages/core/src/db/harden.ts     @AndersonDesign1
+/packages/core/src/db/approvals.ts  @AndersonDesign1
 /SECURITY.md             @AndersonDesign1
 /docs/adr/               @AndersonDesign1
 
