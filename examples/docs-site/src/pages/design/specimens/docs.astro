@@ -1,0 +1,159 @@
+---
+/**
+ * The docs components, rendered with the docs' own stylesheet, for the frame
+ * on /design. Kept out of search: it is a part of that page, not a page.
+ * The parent tells it the scheme, and it tells the parent its height.
+ */
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "../../../styles/fumadocs.css";
+import { renderMdx } from "../../../lib/mdx";
+
+// Written as a docs author would write it, and rendered by the same pipeline
+// as every docs page, so a change to a component shows here too.
+const source = `
+## Agent prompt
+
+<AgentPrompt>Add Graft to this Astro site and compile the content.</AgentPrompt>
+
+## Code block
+
+<CodeBlock title="graft.config.ts">
+
+\`\`\`ts
+export const pages = defineCollection({
+  name: "pages",
+  fields: { title: field.string() },
+});
+\`\`\`
+
+</CodeBlock>
+
+## Package tabs
+
+<Tabs labels="npm, pnpm, yarn, bun">
+<Tab>
+
+\`\`\`bash
+npm install @usegraft/cli
+\`\`\`
+
+</Tab>
+<Tab>
+
+\`\`\`bash
+pnpm add @usegraft/cli
+\`\`\`
+
+</Tab>
+<Tab>
+
+\`\`\`bash
+yarn add @usegraft/cli
+\`\`\`
+
+</Tab>
+<Tab>
+
+\`\`\`bash
+bun add @usegraft/cli
+\`\`\`
+
+</Tab>
+</Tabs>
+
+## Steps
+
+<Steps>
+<Step title="Install the CLI">
+
+Add Graft to the project you already have.
+
+</Step>
+<Step title="Compile your content">
+
+Graft checks every file against your schema.
+
+</Step>
+</Steps>
+
+## Callouts
+
+<Callout type="note" label="Content stays in your repo">Graft reads the files. It never keeps a second copy.</Callout>
+
+<Callout type="warning" label="A person has to approve this">The delete waits until someone on your team says yes.</Callout>
+
+<Callout type="danger" label="Deletes cannot be undone">Once approved, the file is gone from the branch.</Callout>
+
+## Table
+
+| Code | Meaning | Fix |
+| --- | --- | --- |
+| \`SCHEMA_VALIDATION_FAILED\` | A file does not match its collection | Fill the field the message names |
+| \`DESTRUCTIVE_OP_REQUIRES_APPROVAL\` | A delete is waiting for a person | Approve it in Studio |
+
+## Tier badges
+
+<TierBadge tier="static" /> <TierBadge tier="postgres" /> <TierBadge tier="either" />
+
+## Inline code
+
+Run \`graft compile --watch\`, then open \`content/pages/home.mdx\`.
+
+## Next steps
+
+<DocCards>
+<DocCard title="Getting started" href="/docs/getting-started">Set up Graft in a project you already have.</DocCard>
+<DocCard title="How Graft works" href="/docs/the-model">Git is the source, the index is derived.</DocCard>
+</DocCards>
+`;
+
+const html = await renderMdx(source);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Docs components</title>
+    <script is:inline>
+      // Take the parent's scheme before the first paint.
+      const t = new URLSearchParams(location.search).get("theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    </script>
+    <style is:global>
+      body.ds-specimen {
+        margin: 0;
+        padding: var(--space-2) var(--space-1) var(--space-8);
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+      }
+      .ds-specimen .prose > h2:first-child {
+        margin-top: 0;
+      }
+    </style>
+  </head>
+  <body class="ds-specimen">
+    <main id="nd-page">
+      <div class="prose" set:html={html} />
+    </main>
+    <script>
+      const root = document.documentElement;
+      addEventListener("message", (event) => {
+        if (event.origin !== location.origin) return;
+        const theme = event.data?.graftTheme;
+        if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+      });
+      // Links leave the frame, not replace it.
+      for (const link of document.querySelectorAll("a[href^='/']")) link.setAttribute("target", "_top");
+      const report = () =>
+        parent.postMessage({ graftSpecimenHeight: document.body.scrollHeight }, location.origin);
+      new ResizeObserver(report).observe(document.body);
+    </script>
+  </body>
+</html>
