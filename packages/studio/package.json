@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/studio",
   "version": "1.0.0-beta.13",
-  "description": "Graft's optional editing UI. Headless-first: every operation also exists on MCP and the CLI.",
+  "description": "Graft Studio, the optional editing UI for Graft CMS. Every operation also exists on MCP and the CLI.",
   "keywords": [
     "admin-ui",
     "agent",
@@ -15,7 +15,7 @@
     "studio",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/studio",
   "license": "MIT",
   "repository": {
     "type": "git",

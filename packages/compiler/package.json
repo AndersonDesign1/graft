@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/compiler",
   "version": "1.0.0-beta.13",
-  "description": "Validate authored MDX against your collections and project it into the content index.",
+  "description": "The content compiler for Graft CMS: checks Markdown and MDX files against your schema and builds the index your app reads.",
   "keywords": [
     "agent",
     "ai",
@@ -10,12 +10,13 @@
     "content-index",
     "graft",
     "headless-cms",
+    "markdown",
     "mcp",
     "mdx",
     "typescript",
     "validation"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/the-model",
   "license": "MIT",
   "repository": {
     "type": "git",

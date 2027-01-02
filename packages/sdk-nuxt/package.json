@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-nuxt",
   "version": "1.0.0-beta.13",
-  "description": "Nuxt module: typed server reads, server-rendered content composables, and the content API, functions and MCP routes, on Nuxt 4 and Nuxt 5.",
+  "description": "Nuxt module for Graft, the open-source CMS for agents and humans: typed content composables, server reads, MDX rendering, and content API, functions and MCP routes, on Nuxt 4 and Nuxt 5.",
   "keywords": [
     "agent",
     "ai",
@@ -9,12 +9,13 @@
     "graft",
     "headless-cms",
     "mcp",
+    "mdx",
     "nuxt",
     "nuxt-module",
     "typescript",
     "vue"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/nuxt",
   "license": "MIT",
   "repository": {
     "type": "git",

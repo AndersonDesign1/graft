@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/content-migrations",
   "version": "1.0.0-beta.13",
-  "description": "Codemod-style transforms for authored content when the schema changes.",
+  "description": "Content migrations for Graft CMS: codemod-style transforms that rewrite your Markdown and MDX files when the schema changes.",
   "keywords": [
     "agent",
     "ai",
@@ -14,7 +14,7 @@
     "migrations",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/migrations",
   "license": "MIT",
   "repository": {
     "type": "git",

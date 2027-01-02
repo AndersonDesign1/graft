@@ -1,7 +1,7 @@
 {
   "name": "@usegraft/sdk-next",
   "version": "1.0.0-beta.13",
-  "description": "Next.js adapter for the App Router and the Pages Router: typed content reads, cache-tag invalidation, and real MDX rendering.",
+  "description": "Next.js SDK for Graft, the open-source CMS for agents and humans: typed content reads, cache refresh by tag and MDX rendering, for the App Router and the Pages Router.",
   "keywords": [
     "agent",
     "ai",
@@ -17,7 +17,7 @@
     "rsc",
     "typescript"
   ],
-  "homepage": "https://github.com/AndersonDesign1/graft#readme",
+  "homepage": "https://graft.page/docs/next",
   "license": "MIT",
   "repository": {
     "type": "git",
